@@ -50,4 +50,16 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then ship the binary together with `resources/views/`, `public/` (including `public/build/`), a writable `storage/` directory and a production `.env` (`APP_ENV=production`, `APP_DEBUG=false`, its own `APP_KEY`, and `APP_URL` set to the public address). Run `migrate` and `admin:create` once on the server. Keep `storage/app/database.sqlite` backed up — it holds every guest message.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` backed up — it holds every guest message.
+
+### On Laravel Forge
+
+The `deploy/` folder has what Forge needs for a site that proxies Nginx to the app:
+
+| File | Where it goes |
+| --- | --- |
+| `deploy/production.env.example` | The site's environment file, with `APP_KEY` filled in from `key:generate --show` |
+| `deploy/forge-deploy.sh` | The site's deploy script |
+| `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
+
+The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the admin account over SSH with `./target/release/wedding-invitation admin:create`.
