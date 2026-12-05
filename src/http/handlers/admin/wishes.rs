@@ -1,0 +1,65 @@
+use laravel::model::update;
+use laravel::prelude::*;
+use laravel::view::View;
+use serde::Serialize;
+
+use crate::models::{Wish, WishStatus};
+
+#[laravel::query]
+pub struct Filters {
+    pub status: Option<WishStatus>,
+}
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct Moderation {
+    pub status: WishStatus,
+}
+
+#[derive(Serialize)]
+struct Counts {
+    all: u64,
+    pending: u64,
+    approved: u64,
+    rejected: u64,
+}
+
+#[laravel::auth::page(home)]
+pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<View> {
+    let mut query = Wish::query();
+
+    if let Some(status) = filters.status {
+        query = query.filter(Wish::status.eq(status));
+    }
+
+    let wishes = query
+        .order_by(Wish::updated_at.desc())
+        .order_by(Wish::id.desc())
+        .get()
+        .await?;
+
+    let counts = Counts {
+        all: Wish::query().count().await?,
+        pending: count(WishStatus::Pending).await?,
+        approved: count(WishStatus::Approved).await?,
+        rejected: count(WishStatus::Rejected).await?,
+    };
+
+    Ok(view("admin.wishes", data! { wishes, counts, status => filters.status }))
+}
+
+pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel::Result<Redirect> {
+    update!(wish { status: input.status }).await?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn destroy(wish: Wish) -> laravel::Result<Redirect> {
+    wish.delete().await?;
+
+    Ok(Redirect::back())
+}
+
+async fn count(status: WishStatus) -> laravel::Result<u64> {
+    Wish::query().filter(Wish::status.eq(status)).count().await
+}

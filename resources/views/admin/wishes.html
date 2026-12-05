@@ -1,0 +1,86 @@
+{% extends "layouts.admin" %}
+
+{% block title %}رسائل الضيوف{% endblock %}
+
+{% macro tab(label, value, total) %}
+    <a class="tab{{ " active" if status == value }}" href="{{ route("admin::wishes::index", status=value) if value else route("admin::wishes::index") }}">
+        {{ label }} <b>{{ total }}</b>
+    </a>
+{% endmacro %}
+
+{% macro moderate(wish, value, label, class) %}
+    <form method="POST" action="{{ route("admin::wishes::update", wish) }}">
+        {{ csrf_field() }}
+        <input type="hidden" name="_method" value="PATCH">
+        <input type="hidden" name="status" value="{{ value }}">
+        <button class="btn {{ class }}" type="submit">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% block body %}
+<header class="bar">
+    <div>
+        <h1 class="brand">أويس <span>و</span> إسراء</h1>
+        <p class="muted">رسائل وتهاني الضيوف</p>
+    </div>
+    <div class="bar-actions">
+        <a class="btn" href="{{ url("/") }}" target="_blank" rel="noopener">عرض الدعوة</a>
+        <form method="POST" action="{{ route("sessions::destroy") }}">
+            {{ csrf_field() }}
+            <input type="hidden" name="_method" value="DELETE">
+            <button class="btn" type="submit">خروج</button>
+        </form>
+    </div>
+</header>
+
+<main class="page">
+    <nav class="tabs" aria-label="تصفية الرسائل">
+        {{ tab("الكل", none, counts.all) }}
+        {{ tab("بانتظار الموافقة", "pending", counts.pending) }}
+        {{ tab("المعروضة", "approved", counts.approved) }}
+        {{ tab("المرفوضة", "rejected", counts.rejected) }}
+    </nav>
+
+    {% if not wishes %}
+        <p class="empty">لا توجد رسائل هنا بعد.</p>
+    {% endif %}
+
+    <div class="list">
+        {% for wish in wishes %}
+            <article class="wish {{ wish.status }}">
+                <p class="message" dir="auto">{{ wish.message }}</p>
+                <footer>
+                    <div class="who">
+                        <b dir="auto">{{ wish.name }}</b>
+                        <time datetime="{{ wish.created_at }}" dir="ltr">{{ wish.created_at|date("%Y-%m-%d %H:%M", tz="Asia/Riyadh") }}</time>
+                        <span class="badge {{ wish.status }}">
+                            {{ "معروضة" if wish.status == "approved" else "مرفوضة" if wish.status == "rejected" else "بانتظار الموافقة" }}
+                        </span>
+                    </div>
+                    <div class="actions">
+                        {% if wish.status != "approved" %}
+                            {{ moderate(wish, "approved", "موافقة", "solid") }}
+                        {% endif %}
+                        {% if wish.status != "rejected" %}
+                            {{ moderate(wish, "rejected", "رفض", "") }}
+                        {% endif %}
+                        <form method="POST" action="{{ route("admin::wishes::destroy", wish) }}" data-confirm="حذف هذه الرسالة نهائياً؟">
+                            {{ csrf_field() }}
+                            <input type="hidden" name="_method" value="DELETE">
+                            <button class="btn danger" type="submit">حذف</button>
+                        </form>
+                    </div>
+                </footer>
+            </article>
+        {% endfor %}
+    </div>
+</main>
+
+<script>
+document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+});
+</script>
+{% endblock %}
