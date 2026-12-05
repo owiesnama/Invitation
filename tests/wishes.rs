@@ -115,3 +115,41 @@ async fn a_guest_cannot_flood_the_wall(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_saved_wish_is_confirmed_to_the_guest(app: Application) {
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!")])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .flash("wish", "sent")
+        .equals("status", json!(null))
+        .equals("mine.status", "pending");
+}
+
+#[laravel::test]
+async fn an_expired_form_is_not_saved_and_says_so(app: Application) -> laravel::Result<()> {
+    let expired = app
+        .post("/wishes")
+        .from("/")
+        .header("x-inertia", "true")
+        .header("sec-fetch-site", "cross-site")
+        .form([("name", "Khalid"), ("message", "Mabrouk!")])
+        .await;
+
+    expired.assert_redirect_back().assert_session_has("status", "expired");
+
+    assert_eq!(Wish::query().count().await?, 0);
+
+    app.get("/")
+        .with_cookies_from(&expired)
+        .await
+        .assert_inertia()
+        .equals("status", "expired")
+        .missing_flash("wish")
+        .equals("mine", json!(null));
+
+    Ok(())
+}

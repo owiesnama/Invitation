@@ -29,9 +29,9 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_errors(|errors, _| {
             errors.respond(|response, _error, request| {
-                // An expired form goes back to its page instead of showing the 419 screen...
+                // An expired form goes back to its page, which tells the guest to try again...
                 if response.status() == 419 && request.header("X-Inertia").is_some() {
-                    return Redirect::back().status(303).into_response();
+                    return Redirect::back().status(303).with("status", "expired").into_response();
                 }
 
                 response

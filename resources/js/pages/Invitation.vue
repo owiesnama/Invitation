@@ -117,7 +117,7 @@ const form = useForm({
     name: props.mine?.name ?? '',
     message: props.mine?.message ?? '',
 });
-const outcome = ref<'idle' | 'incomplete' | 'sent' | 'failed'>('idle');
+const outcome = ref<'idle' | 'incomplete' | 'sent' | 'expired' | 'failed'>('idle');
 
 const wallDate = computed(
     () => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: props.wedding.time_zone }),
@@ -128,6 +128,7 @@ const formStatus = computed(() => {
     if (form.errors.message === 'throttled') return t.value.tooMany;
     if (form.hasErrors || outcome.value === 'incomplete') return t.value.needBoth;
     if (outcome.value === 'sent') return t.value.sent;
+    if (outcome.value === 'expired') return t.value.expired;
     if (outcome.value === 'failed') return t.value.failed;
 
     return '';
@@ -151,11 +152,14 @@ function submitWish() {
     outcome.value = 'idle';
     form.transform((data) => ({ name: data.name.trim(), message: data.message.trim() })).post('/wishes', {
         preserveScroll: true,
-        onSuccess: () => {
-            outcome.value = 'sent';
+        preserveState: true,
+        // Only the server's own confirmation counts: an expired form also redirects back without errors...
+        onSuccess: (page) => {
+            if (page.flash?.wish === 'sent') outcome.value = 'sent';
+            else if (page.props.status === 'expired') outcome.value = 'expired';
         },
         onFinish: () => {
-            if (outcome.value !== 'sent' && !form.hasErrors) outcome.value = 'failed';
+            if (outcome.value === 'idle' && !form.hasErrors) outcome.value = 'failed';
         },
     });
 }

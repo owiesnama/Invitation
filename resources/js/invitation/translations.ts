@@ -25,6 +25,7 @@ export const translations = {
     needBoth: "Please add your name and a short message.",
     failed: "Your wish didn't save. Check your connection and try again.",
     tooMany: "Too many attempts. Please wait a minute and try again.",
+    expired: "Your session expired. Please try again.",
     empty: "No wishes yet. Be the first to write one.",
     calTitle: (g: string, b: string) => `Wedding of ${g} & ${b}`
   },
@@ -51,6 +52,7 @@ export const translations = {
     needBoth: "يرجى كتابة اسمك ورسالة قصيرة.",
     failed: "لم تُحفظ التهنئة. تحقق من الاتصال وحاول مجدداً.",
     tooMany: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً.",
+    expired: "انتهت صلاحية الجلسة. يرجى المحاولة مرة أخرى.",
     empty: "لا توجد تهانٍ بعد. كن أول من يكتب.",
     calTitle: (g: string, b: string) => `زفاف ${g} و${b}`
   }
