@@ -23,6 +23,9 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // Nginx on the same server forwards every request, so the guest's address is the one it reports...
+            middleware.trust_proxies(["127.0.0.1", "::1"]);
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
