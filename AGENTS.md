@@ -1,6 +1,6 @@
 # Laravel for Rust Application
 
-This is a Laravel for Rust application: Owies & Israa's wedding invitation, a guest wishes wall stored in SQLite, and an admin panel at `/admin` for moderating wishes. Pages are server-rendered views with plain CSS and JavaScript in `public/`; there is no Node build step.
+This is a Laravel for Rust application: Owies & Israa's wedding invitation, a guest wishes wall stored in SQLite, and an admin panel at `/admin` for moderating wishes. Pages are Inertia v3 + Vue 3 + TypeScript components styled with Tailwind CSS v4 and built by Vite.
 
 ## Project Layout
 
@@ -13,8 +13,10 @@ This is a Laravel for Rust application: Owies & Israa's wedding invitation, a gu
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `resources/views/` — Templates (`invitation.html`, `admin/`, `layouts/`). Wedding details live in the `CONFIG` block of `invitation.html`.
-- `public/css/`, `public/js/` — Static styles and the invitation script.
+- `src/support/wedding.rs` — The wedding details passed to the invitation as typed props.
+- `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Admin/`, `Error.vue`); shared types in `resources/js/types.ts`.
+- `resources/css/app.css` — Tailwind entry point and theme tokens; `invitation.css` holds the invitation's scoped ornamental styles.
+- `resources/views/app.html` — The Inertia root view.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands
@@ -23,12 +25,15 @@ This is a Laravel for Rust application: Owies & Israa's wedding invitation, a gu
 - Run app commands: `laravel <command>` (e.g. `laravel route:list`, `laravel list`, `laravel migrate`), or `cargo run -- <command>` if the `laravel` CLI is not installed
 - Lint Rust: `cargo clippy --all-targets`
 - Format Rust: `cargo fmt`
+- Typecheck frontend: `npm run types:check`
+- Build frontend assets: `npm run build`
 
 ## Conventions
 
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers lean and resource-oriented, using standard CRUD actions (`index`, `show`, `create`, `store`, `edit`, `update`, `destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler module rather than adding custom verb functions to an existing resource.
+- Never add Claude or AI attribution to commits: no `Co-Authored-By` trailers, session links, or generated-with lines.
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 

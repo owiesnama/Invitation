@@ -1,6 +1,6 @@
+use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::view::View;
 use serde::Serialize;
 
 use crate::models::{Wish, WishStatus};
@@ -25,7 +25,7 @@ struct Counts {
 }
 
 #[laravel::auth::page(home)]
-pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<View> {
+pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
     let mut query = Wish::query();
 
     if let Some(status) = filters.status {
@@ -45,7 +45,10 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<View> {
         rejected: count(WishStatus::Rejected).await?,
     };
 
-    Ok(view("admin.wishes", data! { wishes, counts, status => filters.status }))
+    Ok(inertia::render(
+        "Admin/Wishes",
+        props! { wishes, counts, status => filters.status },
+    ))
 }
 
 pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel::Result<Redirect> {

@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import './invitation.css' layer(components);
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --color-paper: #faf7f1;
+    --color-card: #fffdf9;
+    --color-gold: #a9853a;
+    --color-gold-light: #d8c08a;
+    --color-gold-wash: #f3ead6;
+    --color-ink: #3b3128;
+    --color-muted: #7d7266;
+    --color-rose: #b4766a;
+    --color-rose-wash: #f5e6e2;
+    --color-sage: #5c7a4d;
+    --color-sage-wash: #e7efe2;
+    --color-line: rgba(169, 133, 58, 0.35);
+    --color-field: #e3d7bd;
+
+    --font-sans: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+    --font-verse: 'Amiri', 'Traditional Arabic', 'Times New Roman', serif;
+    --font-display-en: 'Marcellus', Georgia, serif;
+    --font-display-ar: 'Aref Ruqaa', 'Amiri', serif;
+    --font-body-en: 'Jost', 'Helvetica Neue', Arial, sans-serif;
+    --font-body-ar: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+}
+
+@layer base {
+    html {
+        color-scheme: light;
+    }
+
+    body {
+        background-color: var(--color-paper);
+        color: var(--color-ink);
+    }
+}

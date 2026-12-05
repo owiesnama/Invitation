@@ -1,6 +1,8 @@
+use laravel::inertia;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use serde::Serialize;
+use laravel::rate_limit::{self, Limit};
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::models::{Wish, WishStatus};
 
@@ -15,12 +17,13 @@ pub struct NewWish {
     pub message: String,
 }
 
-#[derive(Serialize)]
-pub struct Receipt {
-    status: WishStatus,
-}
+pub async fn store(session: Session, input: ValidRequest<NewWish>) -> laravel::Result<Redirect> {
+    let key = format!("wishes:{}", input.request().ip());
 
-pub async fn store(session: Session, Valid(input): Valid<NewWish>) -> laravel::Result<Json<Receipt>> {
+    if rate_limit::attempt(&key, Limit::per_minute(6)).await?.is_err() {
+        invalid!(message => "throttled");
+    }
+
     let existing = match session.get::<u64>(GUEST_WISH) {
         Some(id) => Wish::find(id).await?,
         None => None,
@@ -30,8 +33,8 @@ pub async fn store(session: Session, Valid(input): Valid<NewWish>) -> laravel::R
     let wish = match existing {
         Some(mut wish) => {
             update!(wish {
-                name: input.name,
-                message: input.message,
+                name: &input.name,
+                message: &input.message,
                 status: WishStatus::Pending,
             })
             .await?;
@@ -40,8 +43,8 @@ pub async fn store(session: Session, Valid(input): Valid<NewWish>) -> laravel::R
         }
         None => {
             create!(Wish {
-                name: input.name,
-                message: input.message,
+                name: &input.name,
+                message: &input.message,
                 status: WishStatus::Pending,
             })
             .await?
@@ -49,6 +52,7 @@ pub async fn store(session: Session, Valid(input): Valid<NewWish>) -> laravel::R
     };
 
     session.put(GUEST_WISH, wish.id);
+    inertia::flash("wish", "sent")?;
 
-    Ok(Json(Receipt { status: wish.status }))
+    Ok(Redirect::back())
 }

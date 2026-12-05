@@ -1,9 +1,9 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
+use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
-use laravel::view::View;
 
 use crate::http::handlers::admin::wishes;
 use crate::models::User;
@@ -21,8 +21,8 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> View {
-    view("admin.login", ())
+pub async fn create() -> Page {
+    inertia::render("Admin/Login", ())
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {

@@ -4,6 +4,7 @@ use laravel::testing::prelude::*;
 #[laravel::test]
 async fn guests_are_sent_to_the_login_page(app: Application) {
     app.get("/admin").await.assert_redirect_to("/admin/login");
+    app.get("/admin/login").await.assert_inertia().component("Admin/Login");
 }
 
 #[laravel::test]
@@ -28,22 +29,27 @@ async fn an_admin_can_sign_in(app: Application) -> laravel::Result<()> {
 #[laravel::test]
 async fn the_admin_sees_every_wish_and_can_filter_them(app: Application) -> laravel::Result<()> {
     let admin = User::factory().create().await?;
-    let pending = Wish::factory().create().await?;
+    Wish::factory().create().await?;
     let approved = Wish::factory().approved().create().await?;
 
     app.get("/admin")
         .acting_as(&admin)
         .await
-        .assert_ok()
-        .assert_see(&pending.message)
-        .assert_see(&approved.message);
+        .assert_inertia()
+        .component("Admin/Wishes")
+        .has_count("wishes", 2)
+        .equals("counts.all", 2)
+        .equals("counts.pending", 1)
+        .equals("counts.approved", 1)
+        .equals("status", json!(null));
 
     app.get("/admin?status=approved")
         .acting_as(&admin)
         .await
-        .assert_ok()
-        .assert_see(&approved.message)
-        .assert_dont_see(&pending.message);
+        .assert_inertia()
+        .has_count("wishes", 1)
+        .equals("wishes.0.message", &approved.message)
+        .equals("status", "approved");
 
     Ok(())
 }

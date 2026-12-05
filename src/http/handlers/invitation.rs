@@ -1,10 +1,18 @@
+use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
-use laravel::view::View;
 use serde::Serialize;
 
 use crate::http::handlers::wishes::GUEST_WISH;
 use crate::models::{Wish, WishStatus};
+use crate::support::wedding::{self, Wedding};
+
+#[derive(Serialize)]
+struct Invitation {
+    wedding: Wedding,
+    wall: Vec<WallWish>,
+    mine: Option<GuestWish>,
+}
 
 #[derive(Serialize)]
 struct WallWish {
@@ -20,8 +28,8 @@ struct GuestWish {
     status: WishStatus,
 }
 
-pub async fn show(session: Session) -> laravel::Result<View> {
-    let wall: Vec<WallWish> = Wish::query()
+pub async fn show(session: Session) -> laravel::Result<Page> {
+    let wall = Wish::query()
         .filter(Wish::status.eq(WishStatus::Approved))
         .order_by(Wish::created_at.desc())
         .order_by(Wish::id.desc())
@@ -46,5 +54,12 @@ pub async fn show(session: Session) -> laravel::Result<View> {
         status: wish.status,
     });
 
-    Ok(view("invitation", data! { wall, mine }))
+    Ok(inertia::render(
+        "Invitation",
+        Invitation {
+            wedding: wedding::details(),
+            wall,
+            mine,
+        },
+    ))
 }

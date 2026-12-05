@@ -2,25 +2,31 @@ use app::models::{Wish, WishStatus};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
-async fn the_invitation_renders(app: Application) {
+async fn the_invitation_renders_with_the_wedding_details(app: Application) {
     app.get("/")
         .await
         .assert_ok()
-        .assert_view_is("invitation")
-        .assert_see("wish-form");
+        .assert_inertia()
+        .component("Invitation")
+        .equals("wedding.groom.en", "Owies")
+        .equals("wedding.bride.en", "Israa")
+        .has("wedding.events.0.place")
+        .has_count("wall", 0)
+        .equals("mine", json!(null));
 }
 
 #[laravel::test]
 async fn only_approved_wishes_reach_the_wall(app: Application) -> laravel::Result<()> {
     let approved = Wish::factory().approved().create().await?;
-    let pending = Wish::factory().create().await?;
+    Wish::factory().create().await?;
 
     app.get("/")
         .await
-        .assert_ok()
-        .assert_view_has("wall.0.name", &approved.name)
-        .assert_view_where("wall", |wall: Vec<serde_json::Value>| wall.len() == 1)
-        .assert_dont_see(&pending.message);
+        .assert_inertia()
+        .has_count("wall", 1)
+        .equals("wall.0.name", &approved.name)
+        .missing("wall.0.id")
+        .missing("wall.0.status");
 
     Ok(())
 }
@@ -28,10 +34,10 @@ async fn only_approved_wishes_reach_the_wall(app: Application) -> laravel::Resul
 #[laravel::test]
 async fn a_guest_wish_waits_for_approval(app: Application) -> laravel::Result<()> {
     app.post("/wishes")
-        .json(json!({ "name": "Khalid", "message": "Mabrouk!" }))
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!")])
         .await
-        .assert_ok()
-        .assert_json(json!({ "status": "pending" }));
+        .assert_redirect_back_without_errors();
 
     let wish = Wish::query().first().await?.expect("the wish was stored");
 
@@ -42,14 +48,30 @@ async fn a_guest_wish_waits_for_approval(app: Application) -> laravel::Result<()
 }
 
 #[laravel::test]
+async fn a_guest_sees_the_status_of_their_own_wish(app: Application) -> laravel::Result<()> {
+    let wish = Wish::factory().create().await?;
+
+    app.get("/")
+        .with_session(json!({ "wish_id": wish.id }))
+        .await
+        .assert_inertia()
+        .equals("mine.name", &wish.name)
+        .equals("mine.status", "pending")
+        .has_count("wall", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn editing_a_wish_sends_it_back_for_approval(app: Application) -> laravel::Result<()> {
     let wish = Wish::factory().approved().create().await?;
 
     app.post("/wishes")
+        .from("/")
         .with_session(json!({ "wish_id": wish.id }))
-        .json(json!({ "name": "Khalid", "message": "Edited" }))
+        .form([("name", "Khalid"), ("message", "Edited")])
         .await
-        .assert_ok();
+        .assert_redirect_back_without_errors();
 
     let wishes = Wish::all().await?;
 
@@ -62,12 +84,34 @@ async fn editing_a_wish_sends_it_back_for_approval(app: Application) -> laravel:
 
 #[laravel::test]
 async fn a_wish_needs_a_name_and_a_short_message(app: Application) -> laravel::Result<()> {
+    let long_message = "x".repeat(601);
+
     app.post("/wishes")
-        .json(json!({ "name": "", "message": "x".repeat(601) }))
+        .from("/")
+        .form([("name", ""), ("message", long_message.as_str())])
         .await
-        .assert_unprocessable();
+        .assert_redirect_back_with_errors(&["name", "message"]);
 
     assert_eq!(Wish::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_cannot_flood_the_wall(app: Application) -> laravel::Result<()> {
+    for _ in 0..6 {
+        app.post("/wishes")
+            .from("/")
+            .form([("name", "Khalid"), ("message", "Mabrouk!")])
+            .await
+            .assert_redirect_back_without_errors();
+    }
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!")])
+        .await
+        .assert_redirect_back_with_errors(&["message"]);
 
     Ok(())
 }

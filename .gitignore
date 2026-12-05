@@ -13,3 +13,6 @@
 /storage/framework/sessions/
 /target
 Thumbs.db
+/node_modules
+/public/build
+/public/hot

@@ -1,14 +1,11 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{admin, invitation, wishes};
 
 pub fn routes(route: &mut Router) {
     route.get("/", invitation::show);
-    route
-        .post("/wishes", wishes::store)
-        .middleware(Throttle::per_minute(6).bucket("wishes"));
+    route.post("/wishes", wishes::store);
 
     route.prefix("/admin").group(|route| {
         route.middleware(RedirectIfAuthenticated).group(|route| {
