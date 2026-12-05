@@ -5,12 +5,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { startGoldDust } from '@/invitation/goldDust';
 import { createMusic } from '@/invitation/music';
 import { translations } from '@/invitation/translations';
-import type { GuestWish, Lang, WallWish, Wedding } from '@/types';
+import type { ApprovedWish, Lang, OwnWish, Wedding } from '@/types';
 
 const props = defineProps<{
     wedding: Wedding;
-    wall: WallWish[];
-    mine: GuestWish | null;
+    approved_wishes: ApprovedWish[];
+    own_wish: OwnWish | null;
 }>();
 
 /* ---------------- Language ---------------- */
@@ -114,55 +114,75 @@ const countdown = computed(() => {
 
 /* ---------------- Wishes ---------------- */
 const form = useForm({
-    name: props.mine?.name ?? '',
-    message: props.mine?.message ?? '',
+    name: props.own_wish?.name ?? '',
+    message: props.own_wish?.message ?? '',
+    wish: null,
 });
-const outcome = ref<'idle' | 'incomplete' | 'sent' | 'expired' | 'failed'>('idle');
 
-const wallDate = computed(
+type Feedback = 'none' | 'incomplete' | 'sent' | 'updated' | 'expired' | 'failed';
+const feedback = ref<Feedback>('none');
+
+const approvedWishDate = computed(
     () => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: props.wedding.time_zone }),
 );
 
-const formStatus = computed(() => {
+const formFeedback = computed(() => {
     if (form.processing) return t.value.sending;
-    if (form.errors.message === 'throttled') return t.value.tooMany;
-    if (form.hasErrors || outcome.value === 'incomplete') return t.value.needBoth;
-    if (outcome.value === 'sent') return t.value.sent;
-    if (outcome.value === 'expired') return t.value.expired;
-    if (outcome.value === 'failed') return t.value.failed;
+    if (form.errors.wish === 'throttled') return t.value.tooMany;
+    if (form.errors.wish === 'already_sent') return t.value.alreadySent;
+    if (form.errors.wish === 'not_editable') return t.value.notEditable;
+    if (form.hasErrors || feedback.value === 'incomplete') return t.value.needBoth;
+    if (feedback.value === 'sent') return t.value.sent;
+    if (feedback.value === 'updated') return t.value.updated;
+    if (feedback.value === 'expired') return t.value.expired;
+    if (feedback.value === 'failed') return t.value.failed;
 
     return '';
 });
 
-const mineStatus = computed(() => {
-    if (!props.mine) return '';
-    if (props.mine.status === 'approved') return t.value.mineApproved;
-    if (props.mine.status === 'rejected') return t.value.mineRejected;
+const ownWishStatus = computed(() => {
+    if (!props.own_wish) return '';
+    if (props.own_wish.status === 'approved') return t.value.ownWishApproved;
+    if (props.own_wish.status === 'rejected') return t.value.ownWishRejected;
 
-    return t.value.minePending;
+    return t.value.ownWishPending;
 });
 
 function submitWish() {
     form.clearErrors();
     if (!form.name.trim() || !form.message.trim()) {
-        outcome.value = 'incomplete';
+        feedback.value = 'incomplete';
         return;
     }
 
-    outcome.value = 'idle';
-    form.transform((data) => ({ name: data.name.trim(), message: data.message.trim() })).post('/wishes', {
-        preserveScroll: true,
-        preserveState: true,
-        // Only the server's own confirmation counts: an expired form also redirects back without errors...
-        onSuccess: (page) => {
-            if (page.flash?.wish === 'sent') outcome.value = 'sent';
-            else if (page.props.status === 'expired') outcome.value = 'expired';
-        },
-        onFinish: () => {
-            if (outcome.value === 'idle' && !form.hasErrors) outcome.value = 'failed';
-        },
-    });
+    feedback.value = 'none';
+    form.transform((wish) => ({ name: wish.name.trim(), message: wish.message.trim() }));
+
+    if (props.own_wish) saveChanges();
+    else sendWish();
 }
+
+function sendWish() {
+    form.post('/wishes', confirmedByServer);
+}
+
+function saveChanges() {
+    form.patch('/wishes/mine', confirmedByServer);
+}
+
+const confirmedByServer = {
+    preserveScroll: true,
+    preserveState: true,
+    // Only the server's own confirmation counts: an expired form also redirects back without errors...
+    onSuccess: (page: { flash?: Record<string, unknown>; props: Record<string, unknown> }) => {
+        if (page.flash?.wish === 'sent') feedback.value = 'sent';
+        else if (page.flash?.wish === 'updated') feedback.value = 'updated';
+        else if (page.props.status === 'expired') feedback.value = 'expired';
+    },
+    onFinish: () => {
+        if (feedback.value === 'none' && !form.hasErrors) feedback.value = 'failed';
+    },
+};
 
 /* ---------------- Music, gold dust, scroll reveals ---------------- */
 const music = createMusic();
@@ -440,20 +460,22 @@ onBeforeUnmount(() => {
                     <div class="form-row">
                         <span class="count">{{ form.message.length }} / 600</span>
                         <button class="btn solid" type="submit" :disabled="form.processing">
-                            {{ mine ? t.update : t.send }}
+                            {{ own_wish ? t.saveChanges : t.send }}
                         </button>
                     </div>
-                    <p class="status" role="status">{{ formStatus }}</p>
-                    <p v-if="mine" class="mine" :class="{ approved: mine.status === 'approved' }">{{ mineStatus }}</p>
+                    <p class="status" role="status">{{ formFeedback }}</p>
+                    <p v-if="own_wish" class="own-wish" :class="{ approved: own_wish.status === 'approved' }">
+                        {{ ownWishStatus }}
+                    </p>
                 </form>
 
-                <div class="wall" aria-live="polite">
-                    <div v-if="!wall.length" class="empty">{{ t.empty }}</div>
-                    <article v-for="(wish, index) in wall" :key="index" class="wish">
+                <div class="approved-wishes" aria-live="polite">
+                    <div v-if="!approved_wishes.length" class="empty">{{ t.empty }}</div>
+                    <article v-for="(wish, index) in approved_wishes" :key="index" class="wish">
                         <p>{{ wish.message }}</p>
                         <footer>
                             <span>— <b>{{ wish.name }}</b></span>
-                            <span>{{ wallDate.format(new Date(wish.created_at)) }}</span>
+                            <span>{{ approvedWishDate.format(new Date(wish.created_at)) }}</span>
                         </footer>
                     </article>
                 </div>

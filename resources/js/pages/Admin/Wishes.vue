@@ -42,11 +42,19 @@ const sentAt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
     timeZone: 'Asia/Riyadh',
 });
 
+function approveWish(wish: Wish) {
+    moderate(wish, 'approved');
+}
+
+function rejectWish(wish: Wish) {
+    moderate(wish, 'rejected');
+}
+
 function moderate(wish: Wish, status: WishStatus) {
     router.patch(`/admin/wishes/${wish.id}`, { status }, { preserveScroll: true });
 }
 
-function remove(wish: Wish) {
+function deleteWish(wish: Wish) {
     if (window.confirm('حذف هذه الرسالة نهائياً؟')) {
         router.delete(`/admin/wishes/${wish.id}`, { preserveScroll: true });
     }
@@ -115,7 +123,7 @@ const button =
                                 v-if="wish.status !== 'approved'"
                                 type="button"
                                 :class="[button, 'bg-gold text-card']"
-                                @click="moderate(wish, 'approved')"
+                                @click="approveWish(wish)"
                             >
                                 موافقة
                             </button>
@@ -123,14 +131,14 @@ const button =
                                 v-if="wish.status !== 'rejected'"
                                 type="button"
                                 :class="[button, 'text-gold']"
-                                @click="moderate(wish, 'rejected')"
+                                @click="rejectWish(wish)"
                             >
                                 رفض
                             </button>
                             <button
                                 type="button"
                                 class="cursor-pointer rounded-full px-2 py-1.5 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                                @click="remove(wish)"
+                                @click="deleteWish(wish)"
                             >
                                 حذف
                             </button>

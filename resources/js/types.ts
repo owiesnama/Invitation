@@ -25,19 +25,19 @@ export interface Wedding {
     rsvp_by: Bilingual | null;
 }
 
-export interface WallWish {
+export interface ApprovedWish {
     name: string;
     message: string;
     created_at: string;
 }
 
-export interface GuestWish {
+export interface OwnWish {
     name: string;
     message: string;
     status: WishStatus;
 }
 
-export interface Wish extends GuestWish {
+export interface Wish extends OwnWish {
     id: number;
     created_at: string;
     updated_at: string;
