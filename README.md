@@ -3,7 +3,8 @@
 A small [Laravel for Rust](https://laravel.com/rust) application that serves the wedding invitation and collects guests' wishes in a SQLite database, with a password-protected panel for the couple to read and moderate them. Pages are Inertia + Vue 3 components styled with Tailwind CSS.
 
 - **`/`** — the bilingual (Arabic / English) invitation: countdown, venue, calendar link, music, and the wishes wall.
-- **`POST /wishes`** — a guest leaves one wish per browser session (name + message). It is stored as *pending*; editing it later sends it back for approval. Limited to 6 submissions a minute per visitor.
+- **`POST /wishes`** — a guest sends a wish (name + message) without an account. It is stored as *pending* and its ID is kept in the guest's server-side session, so each browser session has one wish. A second POST from the same session is refused.
+- **`PATCH /wishes/mine`** — the guest edits that wish from the same browser while the session lasts. The wish is found from the session only and goes back to *pending*. A new browser or an expired session cannot edit it. Both routes share a limit of 6 attempts a minute per visitor.
 - **`/admin`** — sign in to see every message, filter by status, approve, decline, or delete. Only approved wishes appear on the invitation.
 
 ## Running it

@@ -6,6 +6,7 @@ use crate::http::handlers::{admin, invitation, wishes};
 pub fn routes(route: &mut Router) {
     route.get("/", invitation::show);
     route.post("/wishes", wishes::store);
+    route.patch("/wishes/mine", wishes::update);
 
     route.prefix("/admin").group(|route| {
         route.middleware(RedirectIfAuthenticated).group(|route| {

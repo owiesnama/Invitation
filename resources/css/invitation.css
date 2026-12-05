@@ -74,9 +74,9 @@ html[lang="ar"] .invitation .event .when { font-family: var(--font-body-ar); fon
 .invitation .form-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .invitation .count { font-size: 12px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .invitation .status { font-size: 14px; color: var(--color-rose); min-height: 1.4em; margin: 0; }
-.invitation .mine { margin: 0; font-size: 14px; background: var(--color-gold-wash); border-radius: 6px; padding: 10px 12px; }
-.invitation .mine.approved { background: #e7efe2; }
-.invitation .wall { display: grid; gap: 14px; margin-top: 26px; }
+.invitation .own-wish { margin: 0; font-size: 14px; background: var(--color-gold-wash); border-radius: 6px; padding: 10px 12px; }
+.invitation .own-wish.approved { background: #e7efe2; }
+.invitation .approved-wishes { display: grid; gap: 14px; margin-top: 26px; }
 .invitation .wish { border-inline-start: 2px solid var(--color-gold-light); padding: 6px 14px 8px; display: grid; gap: 4px; min-width: 0; }
 .invitation .wish p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .invitation .wish footer { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--color-muted); }
