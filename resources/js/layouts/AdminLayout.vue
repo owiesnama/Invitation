@@ -13,7 +13,6 @@ onMounted(() => {
 <template>
     <Head>
         <title>{{ title }} · لوحة العروسين</title>
-        <meta name="robots" content="noindex, nofollow" />
     </Head>
 
     <div class="min-h-screen bg-paper font-sans text-base leading-relaxed text-ink">

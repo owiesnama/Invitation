@@ -14,6 +14,7 @@ pub fn configure() -> ApplicationBuilder {
             ("APP_DEBUG", "true"),
             ("BCRYPT_ROUNDS", "4"),
             ("BROADCAST_CONNECTION", "discard"),
+            ("APP_URL", "http://localhost:8000"),
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "sqlite"),
             ("DATABASE_URL", "sqlite://storage/app/testing.sqlite?mode=rwc"),

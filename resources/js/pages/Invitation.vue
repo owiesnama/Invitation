@@ -262,10 +262,6 @@ onBeforeUnmount(() => {
 <template>
     <Head>
         <title>دعوة زفاف أويس وإسراء · Owies &amp; Israa's Wedding</title>
-        <meta name="description" content="بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف أويس وإسراء." />
-        <meta property="og:title" content="دعوة زفاف أويس وإسراء" />
-        <meta property="og:description" content="حضوركم يكتمل به الفرح" />
-        <meta property="og:type" content="website" />
     </Head>
 
     <div ref="page" class="invitation">
