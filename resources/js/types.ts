@@ -70,3 +70,20 @@ export interface Wish {
     created_at: string;
     updated_at: string;
 }
+
+/** What every theme receives. A theme decides how this looks, never what it contains. */
+export interface ThemeProps {
+    wedding: Wedding;
+    approved_wishes: ApprovedWish[];
+    own_wish: OwnWish | null;
+}
+
+/** A theme's own description, from its theme.json. */
+export interface ThemeManifest {
+    slug: string;
+    name: Bilingual;
+    description: Bilingual;
+    author: string;
+    /** A few colours that give a feel for the theme in the admin panel. */
+    swatches: string[];
+}
