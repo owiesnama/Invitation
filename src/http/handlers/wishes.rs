@@ -22,6 +22,10 @@ pub struct WishSubmission {
     pub message: String,
     pub media_kind: Option<MediaKind>,
     pub media: Option<UploadedFile>,
+    #[serde(default = "public")]
+    pub message_is_public: bool,
+    #[serde(default = "public")]
+    pub media_is_public: bool,
 }
 
 #[laravel::input]
@@ -33,6 +37,15 @@ pub struct WishEdit {
     pub message: String,
     pub media_kind: Option<MediaKind>,
     pub media: Option<UploadedFile>,
+    #[serde(default = "public")]
+    pub message_is_public: bool,
+    #[serde(default = "public")]
+    pub media_is_public: bool,
+}
+
+/// A wish is public unless its guest says otherwise.
+fn public() -> bool {
+    true
 }
 
 /// A photo, voice note or video a guest attached, saved to disk.
@@ -58,6 +71,8 @@ pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -
         status: WishStatus::Pending,
         media_kind: media.as_ref().map(|media| media.kind),
         media_path: media.map(|media| media.path),
+        message_is_public: submission.message_is_public,
+        media_is_public: submission.media_is_public,
     })
     .await?;
 
@@ -77,13 +92,24 @@ pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::
     };
 
     let new_media = store_media(edit.media_kind, edit.media, &request).await?;
+    let media_goes_public = edit.media_is_public && !wish.media_is_public;
 
     update!(wish {
         name: edit.name,
         message: edit.message,
         status: WishStatus::Pending,
+        message_is_public: edit.message_is_public,
+        media_is_public: edit.media_is_public,
     })
     .await?;
+
+    // The couple have not reviewed an attachment for the wall while it was private...
+    if media_goes_public {
+        update!(wish {
+            media_status: WishStatus::Pending
+        })
+        .await?;
+    }
 
     if let Some(media) = new_media {
         replace_media(wish, media).await?;

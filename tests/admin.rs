@@ -95,3 +95,34 @@ async fn admin_pages_have_no_link_preview_and_are_not_indexed(app: Application) 
         .assert_see(r#"<meta name="robots" content="noindex, nofollow">"#)
         .assert_dont_see("og:image");
 }
+
+#[laravel::test]
+async fn private_messages_are_listed_apart_from_those_to_moderate(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().create().await?;
+    Wish::factory().create().await?;
+    let private = Wish::factory().with_private_message().create().await?;
+
+    app.get("/admin")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("wishes", 2)
+        .equals("counts.pending", 1)
+        .equals("counts.private", 1);
+
+    app.get("/admin?status=pending")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("wishes", 1);
+
+    app.get("/admin?private=true")
+        .acting_as(&admin)
+        .await
+        .assert_inertia()
+        .has_count("wishes", 1)
+        .equals("wishes.0.message", &private.message)
+        .equals("private", true);
+
+    Ok(())
+}
