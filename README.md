@@ -26,11 +26,17 @@ To run without the Vite dev server, build the assets once with `npm run build` a
 
 `cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups.
 
+## Themes
+
+The invitation's whole design is a theme. Five are built in: Gold, Minimal white, Emerald night, Blush floral and Sudanese heritage. Sign in and open `/admin/theme` to preview one and make it the theme guests see; the change takes effect at once.
+
+Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
+
 ## Changing the wedding details
 
 Names, families, date, times, venue and the map link live in `src/support/wedding.rs` and reach the page as typed props. The start and end times are still placeholders.
 
-Texts and translations are in `resources/js/invitation/translations.ts`. The colour and font tokens are in `resources/css/app.css`; the invitation's ornamental styles are in `resources/css/invitation.css`.
+Texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
 
 ## Admin accounts
 
@@ -47,13 +53,15 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 | `src/support/wedding.rs` | The wedding details |
 | `src/console/create_admin.rs` | The `admin:create` command |
 | `database/migrations/` | Schema, including the `wishes` table |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue` |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue`, `Admin/Theme.vue` |
+| `resources/js/themes/` | The theme library, one folder per theme |
+| `src/support/themes.rs` | Reads the theme library and remembers the couple's choice |
 | `resources/views/app.html` | The Inertia root view |
 | `tests/` | Feature tests (`cargo test`) |
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
 
 ### On Laravel Forge
 

@@ -1,0 +1,40 @@
+/* Emerald night: gold on deep green, with a slow twinkle in the sky. */
+@layer components {
+    .theme-emerald {
+        --color-paper: #0d2a22;
+        --color-card: #12352b;
+        --color-gold: #d9b96a;
+        --color-gold-light: #8c7a45;
+        --color-gold-wash: #1b4437;
+        --color-ink: #f3ecd9;
+        --color-muted: #a9b8ae;
+        --color-rose: #e8a996;
+        --color-line: rgba(217, 185, 106, 0.3);
+        --color-field: #2f5a4a;
+        --color-sage: #8fd0a8;
+        --color-sage-wash: #1d4a3a;
+        --radius-field: 10px;
+        --radius-button: 999px;
+
+        color-scheme: dark;
+        font-family: var(--font-body-en);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% 0%, rgba(217, 185, 106, 0.14), transparent 70%),
+            radial-gradient(circle at 20% 80%, rgba(30, 90, 70, 0.5), transparent 55%);
+    }
+
+    html[lang='ar'] .theme-emerald { font-family: var(--font-body-ar); }
+    .theme-emerald .display { font-family: var(--font-display-en); }
+    html[lang='ar'] .theme-emerald .display { font-family: var(--font-display-ar); }
+    .theme-emerald .verse { font-family: var(--font-verse); }
+    body:has(.theme-emerald) { background-color: #0d2a22; }
+
+    .theme-emerald .glow { text-shadow: 0 0 28px rgba(217, 185, 106, 0.35); }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-emerald .star { animation: emerald-twinkle 4s ease-in-out infinite; }
+        .theme-emerald .star:nth-child(2n) { animation-delay: 1.3s; }
+        .theme-emerald .star:nth-child(3n) { animation-delay: 2.4s; }
+        @keyframes emerald-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+    }
+}

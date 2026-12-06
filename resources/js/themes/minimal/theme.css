@@ -1,0 +1,25 @@
+/* Minimal white: black type on white, hairlines for structure, square corners. */
+@layer components {
+    .theme-minimal {
+        --color-paper: #ffffff;
+        --color-card: #ffffff;
+        --color-gold: #111111;
+        --color-gold-light: #bdbdbd;
+        --color-gold-wash: #f4f4f4;
+        --color-ink: #111111;
+        --color-muted: #6b6b6b;
+        --color-rose: #b42318;
+        --color-line: rgba(0, 0, 0, 0.14);
+        --color-field: #cfcfcf;
+        --color-sage: #1f6f43;
+        --color-sage-wash: #eef6f0;
+        --radius-field: 0px;
+        --radius-button: 0px;
+
+        font-family: var(--font-body-en);
+        font-weight: 300;
+    }
+
+    html[lang='ar'] .theme-minimal { font-family: var(--font-body-ar); }
+    body:has(.theme-minimal) { background-color: #ffffff; }
+}
