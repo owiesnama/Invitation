@@ -1,29 +1,44 @@
+use laravel::http::UploadedFile;
 use laravel::inertia;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
+use laravel::storage;
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::models::{Wish, WishStatus};
+use crate::models::{MediaKind, Wish, WishStatus};
 
 pub const GUEST_WISH_ID_SESSION_KEY: &str = "guest_wish_id";
 
-#[laravel::input(fills = Wish)]
+/// Room for the largest video plus the rest of the form.
+pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
+
+#[laravel::input]
 #[validate(anyone)]
 pub struct WishSubmission {
     #[validate(required, max_length(60))]
     pub name: String,
     #[validate(required, max_length(600))]
     pub message: String,
+    pub media_kind: Option<MediaKind>,
+    pub media: Option<UploadedFile>,
 }
 
-#[laravel::input(fills = Wish)]
+#[laravel::input]
 #[validate(anyone)]
 pub struct WishEdit {
     #[validate(required, max_length(60))]
     pub name: String,
     #[validate(required, max_length(600))]
     pub message: String,
+    pub media_kind: Option<MediaKind>,
+    pub media: Option<UploadedFile>,
+}
+
+/// A photo, voice note or video a guest attached, saved to disk.
+pub struct StoredMedia {
+    kind: MediaKind,
+    path: String,
 }
 
 pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -> laravel::Result<Redirect> {
@@ -35,9 +50,14 @@ pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -
         invalid!(wish => "already_sent");
     }
 
+    let media = store_media(submission.media_kind, submission.media, &request).await?;
+
     let wish = create!(Wish {
+        name: submission.name,
+        message: submission.message,
         status: WishStatus::Pending,
-        ..submission
+        media_kind: media.as_ref().map(|media| media.kind),
+        media_path: media.map(|media| media.path),
     })
     .await?;
 
@@ -52,11 +72,23 @@ pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::
 
     allow_another_attempt(&request).await?;
 
-    let Some(wish) = own_wish(&session).await? else {
+    let Some(mut wish) = own_wish(&session).await? else {
         invalid!(wish => "not_editable");
     };
 
-    resubmit_for_review(wish, edit).await?;
+    let new_media = store_media(edit.media_kind, edit.media, &request).await?;
+
+    update!(wish {
+        name: edit.name,
+        message: edit.message,
+        status: WishStatus::Pending,
+    })
+    .await?;
+
+    if let Some(media) = new_media {
+        replace_media(wish, media).await?;
+    }
+
     inertia::flash("wish", "updated")?;
 
     Ok(Redirect::back())
@@ -70,10 +102,62 @@ pub async fn own_wish(session: &Session) -> laravel::Result<Option<Wish>> {
     }
 }
 
-async fn resubmit_for_review(mut wish: Wish, edit: WishEdit) -> laravel::Result<()> {
+/// Delete a wish's media file and forget it, leaving the wish itself as it is.
+pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
+    if let Some(path) = &wish.media_path {
+        storage::delete(path).await?;
+    }
+
     update!(wish {
-        status: WishStatus::Pending,
-        ..edit
+        media_kind: None,
+        media_path: None,
+        media_status: WishStatus::Pending,
+    })
+    .await?;
+
+    Ok(())
+}
+
+async fn store_media(
+    kind: Option<MediaKind>,
+    file: Option<UploadedFile>,
+    request: &Request,
+) -> laravel::Result<Option<StoredMedia>> {
+    let Some(file) = file else {
+        return Ok(None);
+    };
+
+    let Some(kind) = kind.filter(|kind| {
+        file.content_type()
+            .is_some_and(|content_type| kind.accepts(content_type))
+    }) else {
+        invalid!(media => "unsupported");
+    };
+
+    if file.size() > kind.max_megabytes() * 1024 * 1024 {
+        invalid!(media => "too_large");
+    }
+
+    let uploads = format!("wish-media:{}", request.ip());
+
+    if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
+        invalid!(wish => "throttled");
+    }
+
+    let path = file.store("wishes").await?;
+
+    Ok(Some(StoredMedia { kind, path }))
+}
+
+async fn replace_media(mut wish: Wish, media: StoredMedia) -> laravel::Result<()> {
+    if let Some(previous) = &wish.media_path {
+        storage::delete(previous).await?;
+    }
+
+    update!(wish {
+        media_kind: Some(media.kind),
+        media_path: Some(media.path),
+        media_status: WishStatus::Pending,
     })
     .await?;
 
