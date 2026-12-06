@@ -4,6 +4,35 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#faf7f1">
+
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+        {# Link previews are read by crawlers that never run JavaScript, so the card lives here, not in a Vue page. #}
+        {% if page.component == "Invitation" %}
+            <title inertia>دعوة زفاف أويس وإسراء · Owies &amp; Israa's Wedding</title>
+            <meta name="description" content="بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف أويس وإسراء، الخميس ١٧ ديسمبر ٢٠٢٦ في قصر الأميري بالرياض.">
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="أويس وإسراء">
+            <meta property="og:locale" content="ar_SA">
+            <meta property="og:locale:alternate" content="en_GB">
+            <meta property="og:url" content="{{ url("/") }}">
+            <meta property="og:title" content="دعوة زفاف أويس وإسراء">
+            <meta property="og:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري، الرياض. حضوركم يكتمل به الفرح.">
+            <meta property="og:image" content="{{ url("/og-card.jpg") }}">
+            <meta property="og:image:type" content="image/jpeg">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="دعوة زفاف أويس وإسراء، الخميس ١٧ ديسمبر ٢٠٢٦، قصر الأميري بالرياض">
+            <meta name="twitter:card" content="summary_large_image">
+            <meta name="twitter:title" content="دعوة زفاف أويس وإسراء">
+            <meta name="twitter:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري، الرياض. حضوركم يكتمل به الفرح.">
+            <meta name="twitter:image" content="{{ url("/og-card.jpg") }}">
+        {% else %}
+            <meta name="robots" content="noindex, nofollow">
+        {% endif %}
+
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=Marcellus&family=Jost:wght@300;400;500&family=Tajawal:wght@300;400;500;700&display=swap">

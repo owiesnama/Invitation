@@ -86,3 +86,12 @@ async fn guests_cannot_moderate_wishes(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn admin_pages_have_no_link_preview_and_are_not_indexed(app: Application) {
+    app.get("/admin/login")
+        .await
+        .assert_ok()
+        .assert_see(r#"<meta name="robots" content="noindex, nofollow">"#)
+        .assert_dont_see("og:image");
+}
