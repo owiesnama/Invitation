@@ -49,14 +49,22 @@ pub struct Wish {
     pub media_path: Option<String>,
     #[default]
     pub media_status: WishStatus,
+    /// The guest's own choice: a private message or attachment is only ever seen by the couple.
+    pub message_is_public: bool,
+    pub media_is_public: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }
 
 impl Wish {
-    /// A wish's media is shown to everyone only once the wish and its media are both approved.
+    /// A message is shown to everyone once its guest made it public and the couple approved it.
+    pub fn has_public_message(&self) -> bool {
+        self.message_is_public && self.status == WishStatus::Approved
+    }
+
+    /// An attachment is shown to everyone once its guest made it public and the couple approved it.
     pub fn has_public_media(&self) -> bool {
-        self.media_path.is_some() && self.status == WishStatus::Approved && self.media_status == WishStatus::Approved
+        self.media_path.is_some() && self.media_is_public && self.media_status == WishStatus::Approved
     }
 }
 
@@ -71,6 +79,8 @@ impl WishFactory {
             status: WishStatus::Pending,
             media_kind: None,
             media_path: None,
+            message_is_public: true,
+            media_is_public: true,
         })
     }
 
@@ -83,6 +93,14 @@ impl WishFactory {
             wish.media_kind(Some(MediaKind::Photo))
                 .media_path(Some(path.to_string()))
         })
+    }
+
+    pub fn with_private_message(self) -> Self {
+        self.state(|wish, _| wish.message_is_public(false))
+    }
+
+    pub fn with_private_media(self) -> Self {
+        self.state(|wish, _| wish.media_is_public(false))
     }
 
     pub fn with_approved_media(self) -> Self {

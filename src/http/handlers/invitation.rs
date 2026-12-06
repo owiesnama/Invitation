@@ -17,7 +17,8 @@ struct Invitation {
 #[derive(Serialize)]
 struct ApprovedWish {
     name: String,
-    message: String,
+    /// Absent when only the attachment is public.
+    message: Option<String>,
     created_at: Timestamp,
     media: Option<Media>,
 }
@@ -27,6 +28,8 @@ struct OwnWish {
     name: String,
     message: String,
     status: WishStatus,
+    message_is_public: bool,
+    media_is_public: bool,
     media: Option<Media>,
 }
 
@@ -52,23 +55,29 @@ impl Media {
 
 pub async fn show(session: Session) -> laravel::Result<Page> {
     let approved_wishes = Wish::query()
-        .filter(Wish::status.eq(WishStatus::Approved))
+        .filter(
+            (Wish::message_is_public.eq(true) & Wish::status.eq(WishStatus::Approved))
+                | (Wish::media_is_public.eq(true) & Wish::media_status.eq(WishStatus::Approved)),
+        )
         .order_by(Wish::created_at.desc())
         .order_by(Wish::id.desc())
         .limit(500)
         .get()
         .await?
         .into_iter()
+        .filter(|wish| wish.has_public_message() || wish.has_public_media())
         .map(|wish| ApprovedWish {
             media: Media::of(&wish).filter(|_| wish.has_public_media()),
+            message: wish.has_public_message().then_some(wish.message),
             name: wish.name,
-            message: wish.message,
             created_at: wish.created_at,
         })
-        .collect();
+        .collect::<Vec<_>>();
 
     let own_wish = wishes::own_wish(&session).await?.map(|wish| OwnWish {
         media: Media::of(&wish),
+        message_is_public: wish.message_is_public,
+        media_is_public: wish.media_is_public,
         name: wish.name,
         message: wish.message,
         status: wish.status,

@@ -120,6 +120,8 @@ const form = useForm({
     message: props.own_wish?.message ?? '',
     wish: null,
     media: null,
+    message_is_public: props.own_wish?.message_is_public ?? true,
+    media_is_public: props.own_wish?.media_is_public ?? true,
 });
 
 const chosenMedia = ref<ChosenMedia | null>(null);
@@ -140,6 +142,8 @@ const formFeedback = computed(() => {
     if (form.errors.wish === 'already_sent') return t.value.alreadySent;
     if (form.errors.wish === 'not_editable') return t.value.notEditable;
     if (form.hasErrors || feedback.value === 'incomplete') return t.value.needBoth;
+    const saved = feedback.value === 'sent' || feedback.value === 'updated';
+    if (saved && props.own_wish && !props.own_wish.message_is_public) return t.value.savedPrivately;
     if (feedback.value === 'sent') return t.value.sent;
     if (feedback.value === 'updated') return t.value.updated;
     if (feedback.value === 'expired') return t.value.expired;
@@ -150,6 +154,7 @@ const formFeedback = computed(() => {
 
 const ownWishStatus = computed(() => {
     if (!props.own_wish) return '';
+    if (!props.own_wish.message_is_public) return t.value.ownWishPrivate;
     if (props.own_wish.status === 'approved') return t.value.ownWishApproved;
     if (props.own_wish.status === 'rejected') return t.value.ownWishRejected;
 
@@ -158,6 +163,7 @@ const ownWishStatus = computed(() => {
 
 const ownMediaStatus = computed(() => {
     const status = props.own_wish?.media?.status;
+    if (!props.own_wish?.media_is_public) return t.value.ownMediaPrivate;
     if (status === 'approved') return t.value.ownMediaApproved;
     if (status === 'rejected') return t.value.ownMediaRejected;
 
@@ -179,6 +185,8 @@ function submitWish() {
     form.transform((wish) => ({
         name: wish.name.trim(),
         message: wish.message.trim(),
+        message_is_public: wish.message_is_public,
+        media_is_public: wish.media_is_public,
         ...(chosenMedia.value && { media_kind: chosenMedia.value.kind, media: chosenMedia.value.file }),
     }));
 
@@ -488,6 +496,10 @@ onBeforeUnmount(() => {
                         <textarea id="w-msg" v-model="form.message" name="message" maxlength="600" required></textarea>
                     </label>
                     <span class="count">{{ form.message.length }} / 600</span>
+                    <label class="flex! cursor-pointer items-center gap-2 text-sm! text-ink!">
+                        <input v-model="form.message_is_public" type="checkbox" class="size-4 w-4! flex-none accent-gold" />
+                        {{ t.showMessage }}
+                    </label>
 
                     <div v-if="own_wish?.media && !chosenMedia" class="grid gap-2" data-testid="own-media">
                         <WishMedia :kind="own_wish.media.kind" :url="own_wish.media.url" :label="t.yourMedia" />
@@ -510,13 +522,26 @@ onBeforeUnmount(() => {
                         @recording="quietForRecording"
                     />
 
+                    <label
+                        v-if="chosenMedia || own_wish?.media"
+                        class="flex! cursor-pointer items-center gap-2 text-sm! text-ink!"
+                    >
+                        <input v-model="form.media_is_public" type="checkbox" class="size-4 w-4! flex-none accent-gold" />
+                        {{ t.showMedia }}
+                    </label>
+                    <p class="m-0 text-[13px] text-muted">{{ t.privateHint }}</p>
+
                     <div class="form-row justify-end!">
                         <button class="btn solid" type="submit" :disabled="form.processing">
                             {{ own_wish ? t.saveChanges : t.send }}
                         </button>
                     </div>
                     <p class="status" role="status">{{ formFeedback }}</p>
-                    <p v-if="own_wish" class="own-wish" :class="{ approved: own_wish.status === 'approved' }">
+                    <p
+                        v-if="own_wish"
+                        class="own-wish"
+                        :class="{ approved: own_wish.message_is_public && own_wish.status === 'approved' }"
+                    >
                         {{ ownWishStatus }}
                     </p>
                 </form>
@@ -524,7 +549,7 @@ onBeforeUnmount(() => {
                 <div class="approved-wishes" aria-live="polite">
                     <div v-if="!approved_wishes.length" class="empty">{{ t.empty }}</div>
                     <article v-for="(wish, index) in approved_wishes" :key="index" class="wish">
-                        <p>{{ wish.message }}</p>
+                        <p v-if="wish.message">{{ wish.message }}</p>
                         <WishMedia
                             v-if="wish.media"
                             :kind="wish.media.kind"
