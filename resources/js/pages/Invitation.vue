@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 
+import WishMedia from '@/components/WishMedia.vue';
+import WishMediaPicker from '@/components/WishMediaPicker.vue';
 import { startGoldDust } from '@/invitation/goldDust';
 import { createMusic } from '@/invitation/music';
 import { translations } from '@/invitation/translations';
-import type { ApprovedWish, Lang, OwnWish, Wedding } from '@/types';
+import type { ApprovedWish, ChosenMedia, Lang, OwnWish, Wedding } from '@/types';
 
 const props = defineProps<{
     wedding: Wedding;
@@ -117,7 +119,10 @@ const form = useForm({
     name: props.own_wish?.name ?? '',
     message: props.own_wish?.message ?? '',
     wish: null,
+    media: null,
 });
+
+const chosenMedia = ref<ChosenMedia | null>(null);
 
 type Feedback = 'none' | 'incomplete' | 'sent' | 'updated' | 'expired' | 'failed';
 const feedback = ref<Feedback>('none');
@@ -127,7 +132,10 @@ const approvedWishDate = computed(
 );
 
 const formFeedback = computed(() => {
+    if (form.processing && form.progress) return `${t.value.uploading} ${form.progress.percentage}%`;
     if (form.processing) return t.value.sending;
+    if (form.errors.media === 'too_large') return t.value.mediaTooLarge;
+    if (form.errors.media === 'unsupported') return t.value.mediaUnsupported;
     if (form.errors.wish === 'throttled') return t.value.tooMany;
     if (form.errors.wish === 'already_sent') return t.value.alreadySent;
     if (form.errors.wish === 'not_editable') return t.value.notEditable;
@@ -148,6 +156,18 @@ const ownWishStatus = computed(() => {
     return t.value.ownWishPending;
 });
 
+const ownMediaStatus = computed(() => {
+    const status = props.own_wish?.media?.status;
+    if (status === 'approved') return t.value.ownMediaApproved;
+    if (status === 'rejected') return t.value.ownMediaRejected;
+
+    return t.value.ownMediaPending;
+});
+
+function removeOwnMedia() {
+    router.delete('/wishes/mine/media', { preserveScroll: true, preserveState: true });
+}
+
 function submitWish() {
     form.clearErrors();
     if (!form.name.trim() || !form.message.trim()) {
@@ -156,7 +176,11 @@ function submitWish() {
     }
 
     feedback.value = 'none';
-    form.transform((wish) => ({ name: wish.name.trim(), message: wish.message.trim() }));
+    form.transform((wish) => ({
+        name: wish.name.trim(),
+        message: wish.message.trim(),
+        ...(chosenMedia.value && { media_kind: chosenMedia.value.kind, media: chosenMedia.value.file }),
+    }));
 
     if (props.own_wish) saveChanges();
     else sendWish();
@@ -178,6 +202,9 @@ const confirmedByServer = {
         if (page.flash?.wish === 'sent') feedback.value = 'sent';
         else if (page.flash?.wish === 'updated') feedback.value = 'updated';
         else if (page.props.status === 'expired') feedback.value = 'expired';
+
+        // Once saved, the wish shows the stored copy; an unsaved choice stays in the form to try again.
+        if (feedback.value === 'sent' || feedback.value === 'updated') chosenMedia.value = null;
     },
     onFinish: () => {
         if (feedback.value === 'none' && !form.hasErrors) feedback.value = 'failed';
@@ -190,6 +217,13 @@ const playing = ref(false);
 const dust = ref<HTMLCanvasElement | null>(null);
 const page = ref<HTMLElement | null>(null);
 const wishes = ref<HTMLElement | null>(null);
+
+function quietForRecording() {
+    if (playing.value) {
+        music.pause();
+        playing.value = false;
+    }
+}
 
 async function toggleMusic() {
     if (playing.value) {
@@ -453,8 +487,30 @@ onBeforeUnmount(() => {
                         <span>{{ t.yourWish }}</span>
                         <textarea id="w-msg" v-model="form.message" name="message" maxlength="600" required></textarea>
                     </label>
-                    <div class="form-row">
-                        <span class="count">{{ form.message.length }} / 600</span>
+                    <span class="count">{{ form.message.length }} / 600</span>
+
+                    <div v-if="own_wish?.media && !chosenMedia" class="grid gap-2" data-testid="own-media">
+                        <WishMedia :kind="own_wish.media.kind" :url="own_wish.media.url" :label="t.yourMedia" />
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted">
+                            <span>{{ ownMediaStatus }}</span>
+                            <button
+                                type="button"
+                                class="cursor-pointer underline underline-offset-2"
+                                :disabled="form.processing"
+                                @click="removeOwnMedia"
+                            >
+                                {{ t.removeMedia }}
+                            </button>
+                        </div>
+                    </div>
+                    <WishMediaPicker
+                        v-model="chosenMedia"
+                        :t="t"
+                        :disabled="form.processing"
+                        @recording="quietForRecording"
+                    />
+
+                    <div class="form-row justify-end!">
                         <button class="btn solid" type="submit" :disabled="form.processing">
                             {{ own_wish ? t.saveChanges : t.send }}
                         </button>
@@ -469,6 +525,12 @@ onBeforeUnmount(() => {
                     <div v-if="!approved_wishes.length" class="empty">{{ t.empty }}</div>
                     <article v-for="(wish, index) in approved_wishes" :key="index" class="wish">
                         <p>{{ wish.message }}</p>
+                        <WishMedia
+                            v-if="wish.media"
+                            :kind="wish.media.kind"
+                            :url="wish.media.url"
+                            :label="t.mediaFrom(wish.name)"
+                        />
                         <footer>
                             <span>— <b>{{ wish.name }}</b></span>
                             <span>{{ approvedWishDate.format(new Date(wish.created_at)) }}</span>

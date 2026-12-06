@@ -1,12 +1,19 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, invitation, wishes};
+use crate::http::handlers::{admin, invitation, wish_media, wishes};
 
 pub fn routes(route: &mut Router) {
     route.get("/", invitation::show);
-    route.post("/wishes", wishes::store);
-    route.patch("/wishes/mine", wishes::update);
+    route
+        .middleware(LimitUploads::megabytes(wishes::UPLOAD_LIMIT_MEGABYTES))
+        .group(|route| {
+            route.post("/wishes", wishes::store);
+            route.patch("/wishes/mine", wishes::update);
+        });
+    route.delete("/wishes/mine/media", wish_media::destroy);
+    route.get("/wishes/{wish}/media", wish_media::show);
 
     route.prefix("/admin").group(|route| {
         route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -17,6 +24,7 @@ pub fn routes(route: &mut Router) {
         route.middleware(Authenticate).group(|route| {
             route.get("/", admin::wishes::index);
             route.patch("/wishes/{wish}", admin::wishes::update);
+            route.patch("/wishes/{wish}/media", admin::wish_media::update);
             route.delete("/wishes/{wish}", admin::wishes::destroy);
             route.delete("/session", admin::sessions::destroy);
         });

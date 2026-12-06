@@ -1,0 +1,298 @@
+use app::models::{MediaKind, User, Wish, WishStatus};
+use laravel::http::client::Attachment;
+use laravel::storage;
+use laravel::stream::TryStreamExt;
+use laravel::testing::prelude::*;
+
+const A_PHOTO_ON_DISK: &str = "wishes/photo.png";
+
+fn a_photo() -> Attachment {
+    Attachment::fake_image("photo.png", 320, 240)
+}
+
+fn a_file_of(megabytes: usize, signature: &[u8], name: &str) -> Attachment {
+    let mut contents = signature.to_vec();
+    contents.resize(megabytes * 1024 * 1024, 0);
+
+    Attachment::from_data(contents, name)
+}
+
+async fn stored_media() -> laravel::Result<Vec<String>> {
+    storage::all_files("")?.try_collect().await
+}
+
+async fn a_wish_with_a_photo(approved_wish: bool, approved_media: bool) -> laravel::Result<Wish> {
+    storage::put(A_PHOTO_ON_DISK, "a photo").await?;
+
+    let mut wish = Wish::factory().with_photo(A_PHOTO_ON_DISK);
+
+    if approved_wish {
+        wish = wish.approved();
+    }
+    if approved_media {
+        wish = wish.with_approved_media();
+    }
+
+    wish.create().await
+}
+
+#[laravel::test]
+async fn a_guest_can_attach_a_photo_to_their_wish(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "photo")])
+        .attach("media", a_photo())
+        .await
+        .assert_redirect_back_without_errors();
+
+    let wish = Wish::query().first().await?.expect("the wish was stored");
+    let path = wish.media_path.expect("the photo was stored");
+
+    assert_eq!(wish.media_kind, Some(MediaKind::Photo));
+    assert_eq!(wish.media_status, WishStatus::Pending);
+    assert!(path.starts_with("wishes/") && path.ends_with(".png"));
+    disk.assert_exists(&path).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_file_that_is_not_the_stated_kind_of_media_is_refused(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "photo")])
+        .attach("media", Attachment::from_data("<script>alert(1)</script>", "photo.png"))
+        .await
+        .assert_redirect_back_with_errors(&["media"]);
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "video")])
+        .attach("media", a_photo())
+        .await
+        .assert_redirect_back_with_errors(&["media"]);
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!")])
+        .attach("media", a_photo())
+        .await
+        .assert_redirect_back_with_errors(&["media"]);
+
+    assert_eq!(Wish::query().count().await?, 0);
+    assert!(stored_media().await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_over_its_size_limit_is_refused(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    app.post("/wishes")
+        .from("/")
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "photo")])
+        .attach("media", a_file_of(11, b"\x89PNG\r\n\x1a\n", "photo.png"))
+        .await
+        .assert_redirect_back_with_errors(&["media"]);
+
+    assert_eq!(Wish::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn media_stays_private_until_the_wish_and_its_media_are_both_approved(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    for (approved_wish, approved_media) in [(false, false), (true, false), (false, true)] {
+        let wish = a_wish_with_a_photo(approved_wish, approved_media).await?;
+
+        app.get(format!("/wishes/{}/media", wish.id)).await.assert_not_found();
+    }
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("approved_wishes.0.media", json!(null));
+
+    let wish = a_wish_with_a_photo(true, true).await?;
+
+    app.get(format!("/wishes/{}/media", wish.id)).await.assert_ok();
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals("approved_wishes.0.media.kind", "photo")
+        .missing("approved_wishes.0.media.path");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_sender_and_the_couple_can_see_media_awaiting_approval(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    let admin = User::factory().create().await?;
+    let wish = a_wish_with_a_photo(false, false).await?;
+
+    app.get(format!("/wishes/{}/media", wish.id))
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .await
+        .assert_ok();
+
+    app.get(format!("/wishes/{}/media", wish.id))
+        .acting_as(&admin)
+        .await
+        .assert_ok();
+
+    app.get("/")
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .await
+        .assert_inertia()
+        .equals("own_wish.media.kind", "photo")
+        .equals("own_wish.media.status", "pending");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_couple_approve_media_separately_from_the_text(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    let admin = User::factory().create().await?;
+    let wish = a_wish_with_a_photo(false, false).await?;
+
+    app.patch(format!("/admin/wishes/{}/media", wish.id))
+        .acting_as(&admin)
+        .form([("status", "approved")])
+        .await;
+
+    let moderated = Wish::find_or_fail(wish.id).await?;
+
+    assert_eq!(moderated.media_status, WishStatus::Approved);
+    assert_eq!(moderated.status, WishStatus::Pending);
+
+    app.patch(format!("/admin/wishes/{}", wish.id))
+        .acting_as(&admin)
+        .form([("status", "approved")])
+        .await;
+    app.patch(format!("/admin/wishes/{}/media", wish.id))
+        .acting_as(&admin)
+        .form([("status", "rejected")])
+        .await;
+
+    let moderated = Wish::find_or_fail(wish.id).await?;
+
+    assert_eq!(moderated.status, WishStatus::Approved);
+    assert_eq!(moderated.media_status, WishStatus::Rejected);
+    app.get(format!("/wishes/{}/media", wish.id)).await.assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_cannot_moderate_media(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    let wish = a_wish_with_a_photo(true, false).await?;
+
+    app.patch(format!("/admin/wishes/{}/media", wish.id))
+        .form([("status", "approved")])
+        .await;
+
+    assert_eq!(Wish::find_or_fail(wish.id).await?.media_status, WishStatus::Pending);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn replacing_media_removes_the_old_file_and_awaits_approval_again(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
+    let wish = a_wish_with_a_photo(true, true).await?;
+
+    app.patch("/wishes/mine")
+        .from("/")
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .form([("name", "Khalid"), ("message", "Edited"), ("media_kind", "photo")])
+        .attach("media", a_photo())
+        .await
+        .assert_redirect_back_without_errors();
+
+    let edited = Wish::find_or_fail(wish.id).await?;
+    let path = edited.media_path.expect("the new photo was stored");
+
+    assert_ne!(path, A_PHOTO_ON_DISK);
+    assert_eq!(edited.media_status, WishStatus::Pending);
+    disk.assert_exists(&path).await;
+    disk.assert_missing(A_PHOTO_ON_DISK).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn editing_only_the_text_keeps_the_media(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
+    let wish = a_wish_with_a_photo(true, true).await?;
+
+    app.patch("/wishes/mine")
+        .from("/")
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .form([("name", "Khalid"), ("message", "Edited")])
+        .await
+        .assert_redirect_back_without_errors();
+
+    let edited = Wish::find_or_fail(wish.id).await?;
+
+    assert_eq!(edited.media_path.as_deref(), Some(A_PHOTO_ON_DISK));
+    assert_eq!(edited.media_status, WishStatus::Approved);
+    assert_eq!(edited.status, WishStatus::Pending);
+    disk.assert_exists(A_PHOTO_ON_DISK).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_can_remove_the_media_from_their_own_wish_only(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
+    let wish = a_wish_with_a_photo(true, true).await?;
+
+    app.delete("/wishes/mine/media").from("/").await.assert_redirect_back();
+
+    disk.assert_exists(A_PHOTO_ON_DISK).await;
+
+    app.delete("/wishes/mine/media")
+        .from("/")
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .await
+        .assert_redirect_back();
+
+    let wish = Wish::find_or_fail(wish.id).await?;
+
+    assert_eq!(wish.media_kind, None);
+    assert_eq!(wish.media_path, None);
+    disk.assert_missing(A_PHOTO_ON_DISK).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_wish_deletes_its_media(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
+    let admin = User::factory().create().await?;
+    let wish = a_wish_with_a_photo(true, true).await?;
+
+    app.delete(format!("/admin/wishes/{}", wish.id)).acting_as(&admin).await;
+
+    assert!(Wish::find(wish.id).await?.is_none());
+    disk.assert_missing(A_PHOTO_ON_DISK).await;
+
+    Ok(())
+}

@@ -14,6 +14,7 @@ This is a Laravel for Rust application: Owies & Israa's wedding invitation, a gu
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
 - `src/support/wedding.rs` — The wedding details passed to the invitation as typed props.
+- `resources/js/components/` — Shared Vue components (`WishMedia.vue`, `WishMediaPicker.vue`).
 - `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Admin/`, `Error.vue`); shared types in `resources/js/types.ts`.
 - `resources/css/app.css` — Tailwind entry point and theme tokens; `invitation.css` holds the invitation's scoped ornamental styles.
 - `resources/views/app.html` — The Inertia root view.

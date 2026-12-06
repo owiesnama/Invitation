@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::storage;
 use serde::Serialize;
 
 use crate::models::{Wish, WishStatus};
@@ -58,6 +59,10 @@ pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel:
 }
 
 pub async fn destroy(wish: Wish) -> laravel::Result<Redirect> {
+    if let Some(path) = &wish.media_path {
+        storage::delete(path).await?;
+    }
+
     wish.delete().await?;
 
     Ok(Redirect::back())

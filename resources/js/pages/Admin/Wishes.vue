@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import type { Wish, WishStatus } from '@/types';
 
@@ -53,6 +54,24 @@ function rejectWish(wish: Wish) {
 function moderate(wish: Wish, status: WishStatus) {
     router.patch(`/admin/wishes/${wish.id}`, { status }, { preserveScroll: true });
 }
+
+function approveMedia(wish: Wish) {
+    moderateMedia(wish, 'approved');
+}
+
+function rejectMedia(wish: Wish) {
+    moderateMedia(wish, 'rejected');
+}
+
+function moderateMedia(wish: Wish, status: WishStatus) {
+    router.patch(`/admin/wishes/${wish.id}/media`, { status }, { preserveScroll: true });
+}
+
+function mediaUrl(wish: Wish) {
+    return `/wishes/${wish.id}/media?v=${encodeURIComponent(wish.updated_at)}`;
+}
+
+const mediaNames = { photo: 'صورة', audio: 'رسالة صوتية', video: 'فيديو' };
 
 function deleteWish(wish: Wish) {
     if (window.confirm('حذف هذه الرسالة نهائياً؟')) {
@@ -108,6 +127,39 @@ const button =
                     :class="edges[wish.status]"
                 >
                     <p class="text-[17px] wrap-anywhere whitespace-pre-wrap" dir="auto">{{ wish.message }}</p>
+                    <section
+                        v-if="wish.media_kind"
+                        class="grid gap-2.5 rounded-lg border border-dashed border-line p-3"
+                        :aria-label="mediaNames[wish.media_kind]"
+                    >
+                        <WishMedia :kind="wish.media_kind" :url="mediaUrl(wish)" :label="mediaNames[wish.media_kind]" />
+                        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+                                <span>{{ mediaNames[wish.media_kind] }}</span>
+                                <span class="rounded-full px-2.5 py-px text-xs" :class="badges[wish.media_status]">
+                                    {{ labels[wish.media_status] }}
+                                </span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button
+                                    v-if="wish.media_status !== 'approved'"
+                                    type="button"
+                                    :class="[button, 'bg-gold text-card']"
+                                    @click="approveMedia(wish)"
+                                >
+                                    موافقة على المرفق
+                                </button>
+                                <button
+                                    v-if="wish.media_status !== 'rejected'"
+                                    type="button"
+                                    :class="[button, 'text-gold']"
+                                    @click="rejectMedia(wish)"
+                                >
+                                    رفض المرفق
+                                </button>
+                            </div>
+                        </div>
+                    </section>
                     <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
                         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
                             <b class="font-bold wrap-anywhere text-gold" dir="auto">{{ wish.name }}</b>
