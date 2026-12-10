@@ -174,39 +174,38 @@ const heading = 'font-display-ar text-2xl leading-snug text-gold';
                         <h2 id="themes-heading" :class="heading">المظهر</h2>
                         <p class="text-sm text-muted">اضغط على مظهر لمعاينته. لا يتغيّر شيء لضيوفك حتى تختاره.</p>
                     </div>
-                    <div class="grid gap-2.5 sm:grid-cols-2">
-                        <article
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4" role="group" aria-label="المظاهر">
+                        <button
                             v-for="theme in themes"
                             :key="theme.slug"
-                            class="grid gap-2 rounded-lg border bg-paper px-3.5 py-3"
-                            :class="theme.slug === previewedTheme ? 'border-gold ring-2 ring-gold-light' : 'border-line'"
+                            type="button"
+                            class="grid cursor-pointer gap-1.5 rounded-lg border bg-paper p-2 text-start focus-visible:outline-2 focus-visible:outline-gold"
+                            :class="theme.slug === previewedTheme ? 'border-gold ring-2 ring-gold-light' : 'border-line hover:border-gold-light'"
+                            :aria-pressed="theme.slug === previewedTheme"
                             :data-theme="theme.slug"
+                            @click="previewedTheme = theme.slug"
                         >
-                            <button
-                                type="button"
-                                class="grid cursor-pointer gap-1 text-start focus-visible:outline-2 focus-visible:outline-gold"
-                                :aria-pressed="theme.slug === previewedTheme"
-                                @click="previewedTheme = theme.slug"
-                            >
-                                <span class="flex items-start justify-between gap-2">
-                                    <span class="font-bold">
-                                        {{ theme.name.ar }}
-                                        <span class="text-xs font-normal text-muted" dir="ltr">{{ theme.name.en }}</span>
-                                    </span>
-                                    <span class="flex shrink-0 overflow-hidden rounded border border-line" aria-hidden="true">
-                                        <span v-for="colour in theme.swatches" :key="colour" class="h-6 w-4" :style="{ backgroundColor: colour }"></span>
-                                    </span>
-                                </span>
-                                <span class="text-xs text-muted">{{ theme.description.ar }}</span>
-                            </button>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span v-if="theme.slug === active_theme" class="rounded-full bg-sage-wash px-2.5 py-px text-xs text-sage">المظهر الحالي</span>
-                                <button v-else type="button" :class="[button, 'bg-gold py-1 text-xs text-card']" @click="activate(theme)">
-                                    استخدم هذا المظهر
-                                </button>
-                                <span class="text-xs text-muted">تصميم: {{ theme.author }}</span>
-                            </div>
-                        </article>
+                            <span class="flex h-9 overflow-hidden rounded border border-line" aria-hidden="true">
+                                <span v-for="colour in theme.swatches" :key="colour" class="flex-1" :style="{ backgroundColor: colour }"></span>
+                            </span>
+                            <span class="flex items-center justify-between gap-1">
+                                <span class="truncate text-sm font-bold">{{ theme.name.ar }}</span>
+                                <span v-if="theme.slug === active_theme" class="shrink-0 rounded-full bg-sage-wash px-2 text-[0.7rem] text-sage">الحالي</span>
+                            </span>
+                            <span class="truncate text-xs text-muted" dir="ltr">{{ theme.name.en }}</span>
+                        </button>
+                    </div>
+                    <div v-if="previewed" class="grid gap-2 rounded-lg border border-line bg-paper px-3.5 py-3">
+                        <p class="font-bold">
+                            {{ previewed.name.ar }}
+                            <span class="text-xs font-normal text-muted" dir="ltr">{{ previewed.name.en }}</span>
+                        </p>
+                        <p class="text-sm text-muted">{{ previewed.description.ar }}</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span v-if="previewed.slug === active_theme" class="rounded-full bg-sage-wash px-2.5 py-px text-xs text-sage">المظهر الحالي لضيوفك</span>
+                            <button v-else type="button" :class="[button, 'bg-gold text-card']" @click="activate(previewed)">استخدم هذا المظهر</button>
+                            <span class="text-xs text-muted">تصميم: {{ previewed.author }}</span>
+                        </div>
                     </div>
                 </section>
 
