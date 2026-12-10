@@ -38,7 +38,7 @@
     <text x="600" y="320" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#a9853a"
         font-size="{{ fit(names, 'Aref Ruqaa', 104, 600, 700) }}">{{ names }}</text>
     <text x="600" y="382" text-anchor="middle" font-family="Marcellus" fill="#3b3128" letter-spacing="3"
-        font-size="{{ fit(names_en, 'Marcellus', 38, 560) }}">{{ names_en }}</text>
+        font-size="{{ fit(names_en, 'Marcellus', 38, 560 - 3 * names_en|length) }}">{{ names_en }}</text>
 
     <path d="M470 418 H570 M630 418 H730" stroke="#a9853a" stroke-width="1" />
     <path d="M600 408 L610 418 L600 428 L590 418 Z" fill="none" stroke="#a9853a" stroke-width="1.2" />
