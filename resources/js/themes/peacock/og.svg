@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Peacock: a fan of peacock feathers opening behind iridescent names on deep teal and indigo, touched with gold. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <radialGradient id="teal-glow" cx="50%" cy="20%" r="60%">
+            <stop offset="0" stop-color="#1fa89a" stop-opacity=".35" />
+            <stop offset="1" stop-color="#1fa89a" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="indigo-glow" cx="0%" cy="70%" r="55%">
+            <stop offset="0" stop-color="#343eaa" stop-opacity=".55" />
+            <stop offset="1" stop-color="#343eaa" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="sea-glow" cx="100%" cy="95%" r="50%">
+            <stop offset="0" stop-color="#14786e" stop-opacity=".45" />
+            <stop offset="1" stop-color="#14786e" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="vane" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#1fa89a" stop-opacity=".1" />
+            <stop offset=".55" stop-color="#3fbf86" stop-opacity=".5" />
+            <stop offset="1" stop-color="#2f6fd6" stop-opacity=".65" />
+        </linearGradient>
+        <radialGradient id="ring" cx=".5" cy=".55" r=".5">
+            <stop offset=".3" stop-color="#16226e" />
+            <stop offset=".5" stop-color="#1fa89a" />
+            <stop offset=".78" stop-color="#5fd39a" />
+            <stop offset=".8" stop-color="#d9b45a" />
+            <stop offset="1" stop-color="#b8923e" />
+        </radialGradient>
+        <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#0a1a33" stop-opacity=".95" />
+            <stop offset=".6" stop-color="#0a1a33" stop-opacity=".75" />
+            <stop offset="1" stop-color="#0a1a33" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="iris" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#5fe0cf" />
+            <stop offset=".35" stop-color="#8cf0b0" />
+            <stop offset=".6" stop-color="#e7c66c" />
+            <stop offset="1" stop-color="#7fb0ff" />
+        </linearGradient>
+        <g id="feather">
+            <path d="M0 -40C-32 -90 -38 -160 0 -208 38 -160 32 -90 0 -40Z" fill="url(#vane)" />
+            <path d="M0 2V-196" stroke="#d9b45a" stroke-width="1.6" stroke-linecap="round" opacity=".8" />
+            <ellipse cy="-165" rx="21" ry="26.5" fill="url(#ring)" />
+            <ellipse cy="-162" rx="8.3" ry="11" fill="#0a1235" />
+            <ellipse cx="-3" cy="-166" rx="2.3" ry="3.2" fill="#7fe0d0" opacity=".7" />
+        </g>
+    </defs>
+
+    <rect width="1200" height="630" fill="#0a1a33" />
+    <rect width="1200" height="630" fill="url(#teal-glow)" />
+    <rect width="1200" height="630" fill="url(#indigo-glow)" />
+    <rect width="1200" height="630" fill="url(#sea-glow)" />
+
+    <g transform="translate(600 362) scale(1.12)" opacity=".8">
+        {%- for turn in [-80, -60, -40, -20, 0, 20, 40, 60, 80] %}
+        <use href="#feather" transform="rotate({{ turn }})" />
+        {%- endfor %}
+    </g>
+    <ellipse cx="600" cy="350" rx="440" ry="140" fill="url(#halo)" />
+
+    <rect x="24" y="24" width="1152" height="582" rx="40" fill="none" stroke="#ddb85c" stroke-width="2" opacity=".7" />
+
+    <text x="600" y="70" text-anchor="middle" font-family="Amiri" font-size="30" fill="#ddb85c">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="112" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#f4a7b4"
+        font-size="{{ fit(wedding.title.ar, 'Tajawal', 26, 560, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="352" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="url(#iris)"
+        font-size="{{ fit(names, 'Aref Ruqaa', 112, 760, 700) }}">{{ names }}</text>
+    <text x="600" y="412" text-anchor="middle" font-family="Cinzel" font-weight="600" fill="#ddb85c" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Cinzel', 38, 600, 600) }}">{{ names_en }}</text>
+
+    <path d="M440 446 H576 M624 446 H760" stroke="#ddb85c" stroke-width="1.2" />
+    <ellipse cx="600" cy="446" rx="12" ry="15" fill="url(#ring)" />
+    <ellipse cx="600" cy="448" rx="4.5" ry="6" fill="#0a1235" />
+
+    <text x="600" y="510" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="38" fill="#e9f5f2">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="562" text-anchor="middle" font-family="Tajawal" fill="#a3c2c4"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 30, 760) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="562" text-anchor="middle" font-family="Tajawal" font-size="30" fill="#a3c2c4">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>
