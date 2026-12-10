@@ -1,0 +1,40 @@
+/* Burgundy velvet: deep wine with a soft velvet sheen, champagne gold rules and a classic high-contrast serif. */
+@layer components {
+    .theme-burgundy {
+        --color-paper: #4a0e1c;
+        --color-card: #571527;
+        --color-gold: #dcc08a;
+        --color-gold-light: #9c7d52;
+        --color-gold-wash: #6b2235;
+        --color-ink: #f6ead6;
+        --color-muted: #d6bba6;
+        --color-rose: #f0a7ae;
+        --color-line: rgba(220, 192, 138, 0.3);
+        --color-field: #8a4456;
+        --color-sage: #b9dca9;
+        --color-sage-wash: #3c3a22;
+        --radius-field: 2px;
+        --radius-button: 2px;
+
+        color-scheme: dark;
+        font-family: var(--font-body-en);
+        background-image:
+            radial-gradient(ellipse 70% 45% at 30% 0%, rgba(150, 34, 62, 0.55), transparent 70%),
+            radial-gradient(ellipse 60% 40% at 85% 55%, rgba(120, 22, 48, 0.4), transparent 70%),
+            radial-gradient(ellipse 80% 50% at 50% 100%, rgba(20, 2, 8, 0.55), transparent 70%),
+            repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 5px);
+    }
+
+    html[lang='ar'] .theme-burgundy { font-family: var(--font-body-ar); }
+    .theme-burgundy .display { font-family: 'Cormorant Garamond', var(--font-display-en); font-weight: 500; }
+    .theme-burgundy .display-italic { font-family: 'Cormorant Garamond', var(--font-display-en); font-style: italic; font-weight: 500; }
+    html[lang='ar'] .theme-burgundy :is(.display, .display-italic) { font-family: var(--font-verse); font-style: normal; font-weight: 700; }
+    html[lang='ar'] .theme-burgundy .italic { font-style: normal; }
+    .theme-burgundy .verse { font-family: var(--font-verse); }
+    body:has(.theme-burgundy) { background-color: #4a0e1c; }
+
+    .theme-burgundy .burgundy-sheen {
+        background-image: linear-gradient(160deg, rgba(255, 220, 200, 0.07), transparent 40%, rgba(0, 0, 0, 0.18));
+        box-shadow: 0 40px 80px -50px rgba(0, 0, 0, 0.8);
+    }
+}
