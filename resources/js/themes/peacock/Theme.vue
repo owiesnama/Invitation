@@ -100,6 +100,7 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
 
+                <p v-if="copy.title" class="text-xs tracking-[0.3em] text-gold uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
                 <div class="relative grid w-full justify-items-center pt-36 sm:pt-44">
                     <svg viewBox="-210 -215 420 225" class="absolute inset-x-0 top-0 mx-auto w-full max-w-md" aria-hidden="true">
                         <g class="peacock-fan">
@@ -107,7 +108,6 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
                         </g>
                     </svg>
                     <div class="peacock-halo relative grid justify-items-center gap-2 px-4 py-4">
-                        <p v-if="copy.title" class="text-xs tracking-[0.3em] text-gold uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
                         <h1 class="display flex flex-wrap items-baseline justify-center gap-x-3 text-5xl leading-tight sm:text-6xl rtl:leading-[1.7]">
                             <span class="peacock-iris">{{ couple.groom }}</span>
                             <span class="text-2xl text-gold">{{ t.and }}</span>

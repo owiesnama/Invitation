@@ -48,7 +48,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
     <Head>
         <link
             rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Tajawal:wght@200&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Tajawal:wght@300&display=swap"
         />
     </Head>
 
@@ -109,7 +109,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 <p v-if="copy.invite" class="max-w-[36ch] leading-relaxed">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-xs tracking-[0.4em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
-                <h1 class="display grid justify-items-center gap-2 py-4 text-6xl leading-tight font-light text-gold sm:text-7xl rtl:leading-[1.5] rtl:font-extralight">
+                <h1 class="display grid justify-items-center gap-2 py-4 text-6xl leading-tight font-light text-gold sm:text-7xl rtl:leading-[1.5] rtl:font-light">
                     <span class="max-w-full break-words">{{ couple.groom }}</span>
                     <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
                     <span class="max-w-full break-words">{{ couple.bride }}</span>
