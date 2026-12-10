@@ -2,7 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::support::themes;
+use crate::support::{themes, wedding};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -17,6 +17,7 @@ pub async fn edit() -> laravel::Result<Page> {
         props! {
             themes => themes::library(),
             active_theme => themes::active().await?,
+            wedding => wedding::current().await?,
         },
     ))
 }

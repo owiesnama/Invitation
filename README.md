@@ -34,9 +34,13 @@ Each theme is a folder in `resources/js/themes/` that the app discovers by itsel
 
 ## Changing the wedding details
 
-Names, families, date, times, venue and the map link live in `src/support/wedding.rs` and reach the page as typed props. The start and end times are still placeholders.
+Everything the invitation says is edited at `/admin/theme`, next to the theme: the couple's names and families, the occasion's title, the invitation wording, the blessing and closing line, the day and time zone, the agenda (each item with its title, times, place, address and map link) and notes on dress code and RSVP. Each is written in Arabic and English; wording left blank in one language disappears from the invitation in that language.
 
-Texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
+A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
+
+The details are stored as JSON in the `settings` table. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`. `public/og-card.jpg`, the picture in the link preview, is a fixed image, so replace it if the names change.
+
+The interface's own texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
 
 ## Admin accounts
 
@@ -50,7 +54,7 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 | `src/http/handlers/invitation.rs`, `wishes.rs` | The public page and the guest wish form |
 | `src/http/handlers/admin/` | Admin sign-in and wish moderation |
 | `src/models/wish.rs` | The `Wish` model and its status |
-| `src/support/wedding.rs` | The wedding details |
+| `src/support/wedding.rs` | The wedding details, their validation and storage, and the link preview card |
 | `src/console/create_admin.rs` | The `admin:create` command |
 | `database/migrations/` | Schema, including the `wishes` table |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue`, `Admin/Theme.vue` |

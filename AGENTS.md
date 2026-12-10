@@ -13,7 +13,7 @@ This is a Laravel for Rust application: Owies & Israa's wedding invitation, a gu
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `src/support/wedding.rs` — The wedding details passed to the invitation as typed props.
+- `src/support/wedding.rs` — The wedding details: the couple edit them at `/admin/theme` with a live preview, they are validated as one input, stored as JSON in `settings`, and passed to every theme as typed props.
 - `resources/js/components/` — Components every theme shares (`WishForm.vue`, `ApprovedWishes.vue`, `WishMedia.vue`, `WishMediaPicker.vue`), coloured by the theme's tokens.
 - `resources/js/themes/` — The theme library: one folder per theme (`Theme.vue`, `theme.json`, optional `theme.css`), discovered automatically. Read its `README.md` before adding or changing a theme, and never hard-code a couple's details in one.
 - `resources/js/invitation/useInvitation.ts` — What every theme shares: language, dates, countdown, links and music.

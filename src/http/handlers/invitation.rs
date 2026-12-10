@@ -12,6 +12,8 @@ use crate::support::wedding::{self, Wedding};
 #[derive(Serialize)]
 struct Invitation {
     theme: String,
+    /// The couple are looking at a theme from the admin panel, which may send unsaved details to show instead.
+    previewing: bool,
     wedding: Wedding,
     approved_wishes: Vec<ApprovedWish>,
     own_wish: Option<OwnWish>,
@@ -63,10 +65,12 @@ pub struct Preview {
 }
 
 pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Preview>) -> laravel::Result<Page> {
-    let theme = match preview.theme.filter(|slug| themes::exists(slug)) {
-        Some(previewed) if auth.check().await? => previewed,
-        _ => themes::active().await?,
+    let (theme, previewing) = match preview.theme.filter(|slug| themes::exists(slug)) {
+        Some(previewed) if auth.check().await? => (previewed, true),
+        _ => (themes::active().await?, false),
     };
+    let wedding = wedding::current().await?;
+    let link_preview = wedding.link_preview();
 
     let approved_wishes = Wish::query()
         .filter(
@@ -101,9 +105,11 @@ pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Prev
         "Invitation",
         Invitation {
             theme,
-            wedding: wedding::details(),
+            previewing,
+            wedding,
             approved_wishes,
             own_wish,
         },
-    ))
+    )
+    .with_view_data("link_preview", link_preview))
 }

@@ -36,15 +36,17 @@ themes/
 
 | Prop | What it is |
 | --- | --- |
-| `wedding` | Names, families, date, events, in Arabic and English |
+| `wedding` | Everything the couple wrote in the admin panel: names, families, title, wording, day, agenda and notes, in Arabic and English |
 | `approved_wishes` | The wishes the couple approved |
 | `own_wish` | The wish this guest sent, if any |
 
-Never write a couple's names, a date or a venue into a theme. A theme that does cannot be reused for another invitation.
+Never write a couple's names, a date, a venue or their invitation wording into a theme. A theme that does cannot be reused for another invitation, and ignores what the couple type in the admin panel.
+
+Any wording may be blank (`null`) in either language, and so may an agenda item's place, address, end time and map link. Show each only when it is set (`v-if`), so a blank field leaves no empty line or stray separator.
 
 ## What a theme may use
 
-- **`useInvitation(wedding)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated texts (`t`), formatted dates, the events, the countdown, the calendar and map links, and the music with its toggle.
+- **`useInvitation(wedding)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, and the music with its toggle.
 - **`<WishForm>`** and **`<ApprovedWishes>`** from `@/components` are the guest's form and the list of wishes. Use them as they are: sending, editing, media, privacy and feedback are already handled, and they take their colours from your theme.
 - **Tailwind utilities** for layout and type.
 

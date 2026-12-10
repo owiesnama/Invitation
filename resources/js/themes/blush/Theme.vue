@@ -19,7 +19,8 @@ const {
     locale,
     formatDate,
     couple,
-    events,
+    copy,
+    agenda,
     notes,
     calendarUrl,
     remaining,
@@ -92,16 +93,17 @@ const heading = 'display text-center text-3xl text-gold';
                 <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
                 <p class="text-xs text-muted">{{ t.verseRef }}</p>
 
-                <p class="mt-2 text-sm text-muted">
-                    {{ wedding.groom_family[lang] }} <span class="text-gold">{{ t.and }}</span> {{ wedding.bride_family[lang] }}
+                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
+                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
                 </p>
-                <p class="max-w-[38ch]">{{ t.invite }}</p>
+                <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
+                <p v-if="copy.title" class="text-sm tracking-[0.2em] text-rose uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display flex flex-wrap items-baseline justify-center gap-x-4 text-6xl leading-tight text-gold sm:text-7xl rtl:leading-[1.7]">
                     <span>{{ couple.groom }}</span>
                     <span class="text-3xl text-rose">{{ t.and }}</span>
                     <span>{{ couple.bride }}</span>
                 </h1>
-                <p class="max-w-[40ch] text-muted">{{ t.dua }}</p>
+                <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 <p class="rounded-full bg-gold-wash px-6 py-2.5 text-lg tabular-nums">
                     {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
                 </p>
@@ -120,12 +122,12 @@ const heading = 'display text-center text-3xl text-gold';
 
             <section :class="card" aria-labelledby="blush-details">
                 <h2 id="blush-details" :class="heading">{{ t.detailsTitle }}</h2>
-                <div v-for="event in events" :key="event.key" class="mt-5 grid justify-items-center gap-1 text-center">
-                    <h3 class="text-sm text-rose">{{ event.title }}</h3>
-                    <p class="display text-2xl tabular-nums">{{ event.when }}</p>
-                    <p class="text-lg font-medium">{{ event.place }}</p>
-                    <p class="text-muted">{{ event.address }}</p>
-                    <a class="mt-1 text-gold underline underline-offset-4" :href="event.map" target="_blank" rel="noopener">{{ t.directions }}</a>
+                <div v-for="item in agenda" :key="item.key" class="mt-5 grid justify-items-center gap-1 text-center">
+                    <h3 v-if="item.title" class="text-sm text-rose">{{ item.title }}</h3>
+                    <p class="display text-2xl tabular-nums">{{ item.when }}</p>
+                    <p v-if="item.place" class="text-lg font-medium">{{ item.place }}</p>
+                    <p v-if="item.address" class="text-muted">{{ item.address }}</p>
+                    <a v-if="item.map" class="mt-1 text-gold underline underline-offset-4" :href="item.map" target="_blank" rel="noopener">{{ t.directions }}</a>
                 </div>
                 <p v-for="note in notes" :key="note.label" class="mt-4 text-center text-sm text-muted">{{ note.label }}: {{ note.text }}</p>
                 <div class="mt-6 flex justify-center">
@@ -145,7 +147,7 @@ const heading = 'display text-center text-3xl text-gold';
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
                 <svg class="size-9" aria-hidden="true"><use href="#blush-flower" /></svg>
                 <p class="display text-3xl text-gold">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
-                <p>{{ t.presence }}</p>
+                <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>
     </div>

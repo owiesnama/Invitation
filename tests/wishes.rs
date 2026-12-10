@@ -12,7 +12,7 @@ async fn the_invitation_renders_with_the_wedding_details(app: Application) {
         .component("Invitation")
         .equals("wedding.groom.en", "Owies")
         .equals("wedding.bride.en", "Israa")
-        .has("wedding.events.0.place")
+        .has("wedding.agenda.0.place")
         .has_count("approved_wishes", 0)
         .equals("own_wish", json!(null));
 }

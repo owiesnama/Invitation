@@ -28,14 +28,23 @@ export function useInvitation(wedding: Ref<Wedding>) {
     });
 
     /* ---------------- Dates ---------------- */
-    const target = computed(() => new Date(wedding.value.date));
+    const target = computed(() => {
+        const { day, time_zone, agenda } = wedding.value;
+
+        return zonedInstant(day, agenda[0]?.start || '00:00', time_zone);
+    });
 
     function formatDate(options: Intl.DateTimeFormatOptions) {
+        if (Number.isNaN(target.value.getTime())) return '';
+
         return new Intl.DateTimeFormat(locale.value, { timeZone: wedding.value.time_zone, ...options }).format(target.value);
     }
 
-    function formatTime(clock: string) {
-        const [hours, minutes] = clock.split(':').map(Number);
+    function formatTime(clock: string | null) {
+        const parsed = parseClock(clock);
+        if (!parsed) return '';
+
+        const [hours, minutes] = parsed;
 
         return new Intl.DateTimeFormat(locale.value, {
             hour: 'numeric',
@@ -50,40 +59,55 @@ export function useInvitation(wedding: Ref<Wedding>) {
         bride: wedding.value.bride[lang.value],
     }));
 
-    const events = computed(() =>
-        wedding.value.events.map((event) => ({
-            key: event.kind,
-            title: t.value[event.kind],
-            when: `${formatTime(event.start)} – ${formatTime(event.end)}`,
-            place: event.place[lang.value],
-            address: event.address[lang.value],
-            map: event.map,
+    /** The couple's own wording in the current language. Any of it may be blank, so show each only when it is set. */
+    const copy = computed(() => ({
+        title: wedding.value.title[lang.value],
+        invite: wedding.value.invite[lang.value],
+        blessing: wedding.value.blessing[lang.value],
+        closing: wedding.value.closing[lang.value],
+        groomFamily: wedding.value.groom_family[lang.value],
+        brideFamily: wedding.value.bride_family[lang.value],
+    }));
+
+    const agenda = computed(() =>
+        wedding.value.agenda.map((item, index) => ({
+            key: index,
+            title: item.title[lang.value],
+            when: [formatTime(item.start), formatTime(item.end)].filter(Boolean).join(' – '),
+            place: item.place[lang.value],
+            address: item.address[lang.value],
+            map: item.map || undefined,
         })),
     );
 
     const notes = computed(() =>
         [
-            { label: t.value.dress, value: wedding.value.dress_code },
-            { label: t.value.rsvp, value: wedding.value.rsvp_by },
-        ].flatMap((note) => (note.value ? [{ label: note.label, text: note.value[lang.value] }] : [])),
+            { label: t.value.dress, text: wedding.value.dress_code[lang.value] },
+            { label: t.value.rsvp, text: wedding.value.rsvp_by[lang.value] },
+        ].filter((note) => note.text),
     );
 
-    const mapUrl = computed(() => wedding.value.events[0]?.map);
+    const mapUrl = computed(() => wedding.value.agenda.find((item) => item.map)?.map ?? undefined);
 
     const calendarUrl = computed(() => {
-        const first = wedding.value.events[0];
-        const last = wedding.value.events[wedding.value.events.length - 1];
+        const { day, time_zone, agenda } = wedding.value;
+        const first = agenda[0];
+        const last = agenda[agenda.length - 1];
         if (!first || !last) return undefined;
 
-        const day = wedding.value.date.slice(0, 10);
-        const offset = wedding.value.date.slice(19);
-        const stamp = (clock: string) => new Date(`${day}T${clock}:00${offset}`).toISOString().replace(/[-:]|\.\d{3}/g, '');
+        const starts = zonedInstant(day, first.start, time_zone);
+        let ends = zonedInstant(day, last.end || last.start, time_zone);
+        if (ends <= starts) ends = new Date(ends.getTime() + (last.end ? 24 : 1) * 3600_000);
+        if (Number.isNaN(starts.getTime()) || Number.isNaN(ends.getTime())) return undefined;
+
+        const stamp = (at: Date) => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
+        const place = agenda.find((item) => item.place[lang.value]);
         const params = new URLSearchParams({
             action: 'TEMPLATE',
             text: t.value.calTitle(couple.value.groom, couple.value.bride),
-            dates: `${stamp(first.start)}/${stamp(last.end)}`,
-            location: `${first.place[lang.value]}, ${first.address[lang.value]}`,
-            details: `${t.value.invite} ${couple.value.groom} ${t.value.and} ${couple.value.bride}`,
+            dates: `${stamp(starts)}/${stamp(ends)}`,
+            location: place ? [place.place[lang.value], place.address[lang.value]].filter(Boolean).join(', ') : '',
+            details: `${copy.value.invite ?? ''} ${couple.value.groom} ${t.value.and} ${couple.value.bride}`.trim(),
         });
 
         return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -158,7 +182,8 @@ export function useInvitation(wedding: Ref<Wedding>) {
         locale,
         formatDate,
         couple,
-        events,
+        copy,
+        agenda,
         notes,
         mapUrl,
         calendarUrl,
@@ -171,3 +196,38 @@ export function useInvitation(wedding: Ref<Wedding>) {
 }
 
 export type Invitation = ReturnType<typeof useInvitation>;
+
+/** The moment a wall clock in `timeZone` shows `clock` on `day`. */
+function zonedInstant(day: string, clock: string, timeZone: string): Date {
+    const [year, month, date] = day.split('-').map(Number);
+    const [hours, minutes] = parseClock(clock) ?? [0, 0];
+    const wallClock = Date.UTC(year, month - 1, date, hours, minutes);
+    if (Number.isNaN(wallClock)) return new Date(NaN);
+
+    const offsetAt = (instant: number) => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            hourCycle: 'h23',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric',
+        }).formatToParts(instant);
+        const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+
+        return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute')) - instant;
+    };
+
+    // Asking twice settles the offset on days the clocks change...
+    const guess = wallClock - offsetAt(wallClock);
+
+    return new Date(wallClock - offsetAt(guess));
+}
+
+/** Hours and minutes from "HH:MM", or nothing while the couple are still typing it. */
+function parseClock(clock: string | null): [number, number] | undefined {
+    const match = /^(\d{1,2}):(\d{2})/.exec(clock ?? '');
+
+    return match ? [Number(match[1]), Number(match[2])] : undefined;
+}

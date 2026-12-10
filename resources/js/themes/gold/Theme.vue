@@ -20,7 +20,8 @@ const {
     locale,
     formatDate,
     couple,
-    events,
+    copy,
+    agenda,
     notes,
     mapUrl,
     calendarUrl,
@@ -120,21 +121,21 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                     <circle cx="128" cy="12" r="2" />
                 </svg>
 
-                <div class="families">
-                    <span>{{ wedding.groom_family[lang] }}</span>
+                <div v-if="copy.groomFamily || copy.brideFamily" class="families">
+                    <span>{{ copy.groomFamily }}</span>
                     <span class="amp">{{ t.and }}</span>
-                    <span>{{ wedding.bride_family[lang] }}</span>
+                    <span>{{ copy.brideFamily }}</span>
                 </div>
-                <p class="invite-line">{{ t.invite }}</p>
-                <div v-if="t.occasion" class="occasion">{{ t.occasion }}</div>
+                <p v-if="copy.invite" class="invite-line">{{ copy.invite }}</p>
+                <div v-if="copy.title" class="occasion">{{ copy.title }}</div>
                 <h1 class="names disp">
                     <span id="groom">{{ couple.groom }}</span>
                     <span class="amp">{{ t.and }}</span>
                     <span id="bride">{{ couple.bride }}</span>
                 </h1>
-                <p class="dua">{{ t.dua }}</p>
-                <div class="presence">
-                    <span>{{ t.presence }}</span>
+                <p v-if="copy.blessing" class="dua">{{ copy.blessing }}</p>
+                <div v-if="copy.closing" class="presence">
+                    <span>{{ copy.closing }}</span>
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path
                             fill="currentColor"
@@ -203,12 +204,12 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
             <section class="card reveal" aria-labelledby="det-title">
                 <h2 id="det-title" class="disp">{{ t.detailsTitle }}</h2>
                 <div class="events">
-                    <div v-for="event in events" :key="event.key" class="event">
-                        <h3>{{ event.title }}</h3>
-                        <div class="when">{{ event.when }}</div>
-                        <div class="place">{{ event.place }}</div>
-                        <p>{{ event.address }}</p>
-                        <a :href="event.map" target="_blank" rel="noopener">
+                    <div v-for="item in agenda" :key="item.key" class="event">
+                        <h3 v-if="item.title">{{ item.title }}</h3>
+                        <div class="when">{{ item.when }}</div>
+                        <div v-if="item.place" class="place">{{ item.place }}</div>
+                        <p v-if="item.address">{{ item.address }}</p>
+                        <a v-if="item.map" :href="item.map" target="_blank" rel="noopener">
                             {{ t.directions }} {{ lang === 'ar' ? '←' : '→' }}
                         </a>
                     </div>
@@ -240,7 +241,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
 
             <footer class="foot reveal">
                 <div class="disp">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</div>
-                <div>{{ t.presence }}</div>
+                <div v-if="copy.closing">{{ copy.closing }}</div>
             </footer>
         </div>
 

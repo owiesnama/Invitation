@@ -11,23 +11,23 @@
 
         {# Link previews are read by crawlers that never run JavaScript, so the card lives here, not in a Vue page. #}
         {% if page.component == "Invitation" %}
-            <title inertia>دعوة زفاف أويس وإسراء · Owies &amp; Israa's Wedding</title>
-            <meta name="description" content="بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف أويس وإسراء، الخميس ١٧ ديسمبر ٢٠٢٦ في قصر الأميري بالرياض.">
+            <title inertia>{{ link_preview.title }}</title>
+            <meta name="description" content="{{ link_preview.description }}">
             <meta property="og:type" content="website">
-            <meta property="og:site_name" content="أويس وإسراء">
+            <meta property="og:site_name" content="{{ link_preview.site_name }}">
             <meta property="og:locale" content="ar_SA">
             <meta property="og:locale:alternate" content="en_GB">
             <meta property="og:url" content="{{ url("/") }}">
-            <meta property="og:title" content="دعوة زفاف أويس وإسراء">
-            <meta property="og:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري، الرياض. حضوركم يكتمل به الفرح.">
+            <meta property="og:title" content="{{ link_preview.title }}">
+            <meta property="og:description" content="{{ link_preview.summary }}">
             <meta property="og:image" content="{{ url("/og-card.jpg") }}">
             <meta property="og:image:type" content="image/jpeg">
             <meta property="og:image:width" content="1200">
             <meta property="og:image:height" content="630">
-            <meta property="og:image:alt" content="دعوة زفاف أويس وإسراء، الخميس ١٧ ديسمبر ٢٠٢٦، قصر الأميري بالرياض">
+            <meta property="og:image:alt" content="{{ link_preview.title }}">
             <meta name="twitter:card" content="summary_large_image">
-            <meta name="twitter:title" content="دعوة زفاف أويس وإسراء">
-            <meta name="twitter:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري، الرياض. حضوركم يكتمل به الفرح.">
+            <meta name="twitter:title" content="{{ link_preview.title }}">
+            <meta name="twitter:description" content="{{ link_preview.summary }}">
             <meta name="twitter:image" content="{{ url("/og-card.jpg") }}">
         {% else %}
             <meta name="robots" content="noindex, nofollow">
