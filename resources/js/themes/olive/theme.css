@@ -1,0 +1,34 @@
+/* Olive grove: cream and sage with deep olive green and a hint of antique gold; the sprigs sway a little. */
+@layer components {
+    .theme-olive {
+        --color-paper: #f5f0e1;
+        --color-card: #fbf8ee;
+        --color-gold: #4b5a2a;
+        --color-gold-light: #b5bf93;
+        --color-gold-wash: #ebedd9;
+        --color-ink: #33361f;
+        --color-muted: #646850;
+        --color-rose: #a3472f;
+        --color-line: rgba(75, 90, 42, 0.22);
+        --color-field: #d3d3b6;
+        --color-sage: #4a7536;
+        --color-sage-wash: #e3ebd3;
+        --radius-field: 6px;
+        --radius-button: 6px;
+        --olive-gold: #7d5f1a;
+
+        font-family: var(--font-body-en);
+        background-image: radial-gradient(ellipse 70% 35% at 50% 18%, #fbf8ee, transparent 75%);
+    }
+
+    html[lang='ar'] .theme-olive { font-family: var(--font-body-ar); }
+    .theme-olive .display { font-family: 'EB Garamond', Georgia, serif; font-style: italic; }
+    html[lang='ar'] .theme-olive .display { font-family: var(--font-display-ar); font-style: normal; }
+    .theme-olive .verse { font-family: var(--font-verse); }
+    body:has(.theme-olive) { background-color: #f5f0e1; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-olive .olive-sway { animation: olive-sway 6s ease-in-out infinite; transform-origin: 0% 50%; }
+        @keyframes olive-sway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+    }
+}

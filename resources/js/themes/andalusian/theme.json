@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Andalusian courtyard", "ar": "الفناء الأندلسي" },
+    "description": {
+        "en": "Whitewashed plaster with cobalt and terracotta zellige bands, the names framed in a horseshoe arch.",
+        "ar": "جدران مطليّة بالجير مع شرائط زليج بالأزرق الكوبالتي والطيني، والاسمان داخل قوس حدوة الحصان."
+    },
+    "author": "Owies",
+    "swatches": ["#f7f3ea", "#1f4e9c", "#b5532f", "#e0a526"]
+}
