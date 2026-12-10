@@ -1,0 +1,49 @@
+/* Ink & parchment: black and red ink on a darkened-edge parchment, with double ruled margins down both sides of the page. */
+@layer components {
+    .theme-ink {
+        --color-paper: #efe3c8;
+        --color-card: #f6ecd6;
+        --color-gold: #9b1c1c;
+        --color-gold-light: #c9a98a;
+        --color-gold-wash: #ead8b8;
+        --color-ink: #1d1712;
+        --color-muted: #5a4c3c;
+        --color-rose: #8a1a12;
+        --color-line: rgba(29, 23, 18, 0.22);
+        --color-field: #b39b74;
+        --color-sage: #3d5a2a;
+        --color-sage-wash: #e2e4c8;
+        --radius-field: 2px;
+        --radius-button: 2px;
+        --ink-rule: rgba(155, 28, 28, 0.45);
+
+        font-family: 'IM Fell English', var(--font-verse);
+        background-image:
+            radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(120, 84, 40, 0.18)),
+            radial-gradient(circle at 80% 12%, rgba(180, 140, 80, 0.12), transparent 30%),
+            radial-gradient(circle at 15% 70%, rgba(180, 140, 80, 0.1), transparent 35%);
+    }
+
+    html[lang='ar'] .theme-ink { font-family: var(--font-verse); }
+    .theme-ink .display { font-family: 'IM Fell English', var(--font-display-en); }
+    html[lang='ar'] .theme-ink .display { font-family: var(--font-display-ar); }
+    .theme-ink .verse { font-family: var(--font-verse); }
+    body:has(.theme-ink) { background-color: #efe3c8; }
+
+    .theme-ink .ink-names { font-size: clamp(3.25rem, 17vw, 7.5rem); }
+
+    /* Ruled margins: a double red line a little inside each edge of the page, as in an old book. */
+    .theme-ink .ink-folio {
+        background-image:
+            linear-gradient(to right,
+                transparent 10px, var(--ink-rule) 10px 11px, transparent 11px 15px, var(--ink-rule) 15px 16px,
+                transparent 16px calc(100% - 16px),
+                var(--ink-rule) calc(100% - 16px) calc(100% - 15px), transparent calc(100% - 15px) calc(100% - 11px),
+                var(--ink-rule) calc(100% - 11px) calc(100% - 10px), transparent calc(100% - 10px));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-ink .ink-names { animation: ink-dry 1.6s ease-out both; }
+        @keyframes ink-dry { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: blur(0); } }
+    }
+}
