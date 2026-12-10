@@ -291,7 +291,7 @@ async fn the_invitation_carries_its_link_preview_card(app: Application) {
         .await
         .assert_ok()
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف أويس وإسراء">"#)
-        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg">"#)
+        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg?v="#)
         .assert_see(r#"<meta name="twitter:card" content="summary_large_image">"#)
         .assert_see(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#)
         .assert_dont_see("noindex");

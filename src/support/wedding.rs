@@ -1,4 +1,4 @@
-use laravel::time::civil::{Date, Weekday};
+use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::models::Setting;
@@ -104,7 +104,48 @@ pub async fn save(wedding: &Wedding) -> laravel::Result<()> {
     Setting::remember(DETAILS_SETTING, &details).await
 }
 
+/// The wedding day spelled out in one language, for text drawn outside the browser such as the share card.
+#[derive(Clone, Debug, Serialize)]
+pub struct DateWords {
+    pub weekday: String,
+    pub day: String,
+    pub month: String,
+    pub year: String,
+    pub full: String,
+    /// When the first agenda item starts.
+    pub time: String,
+}
+
 impl Wedding {
+    pub fn date_in_arabic(&self) -> DateWords {
+        DateWords {
+            weekday: ARABIC_WEEKDAYS[weekday_index(self.day)].to_string(),
+            day: arabic_digits(&self.day.day().to_string()),
+            month: ARABIC_MONTHS[self.day.month() as usize - 1].to_string(),
+            year: arabic_digits(&self.day.year().to_string()),
+            full: arabic_date(self.day),
+            time: twelve_hour(self.first_start(), true),
+        }
+    }
+
+    pub fn date_in_english(&self) -> DateWords {
+        let weekday = ENGLISH_WEEKDAYS[weekday_index(self.day)];
+        let month = ENGLISH_MONTHS[self.day.month() as usize - 1];
+
+        DateWords {
+            weekday: weekday.to_string(),
+            day: self.day.day().to_string(),
+            month: month.to_string(),
+            year: self.day.year().to_string(),
+            full: format!("{weekday} {} {month} {}", self.day.day(), self.day.year()),
+            time: twelve_hour(self.first_start(), false),
+        }
+    }
+
+    fn first_start(&self) -> &str {
+        self.agenda.first().map_or("", |item| item.start.as_str())
+    }
+
     pub fn link_preview(&self) -> LinkPreview {
         let couple = format!("{} و{}", self.groom.ar, self.bride.ar);
         let date = arabic_date(self.day);
@@ -130,34 +171,74 @@ impl Wedding {
     }
 }
 
-fn arabic_date(day: Date) -> String {
-    const MONTHS: [&str; 12] = [
-        "يناير",
-        "فبراير",
-        "مارس",
-        "أبريل",
-        "مايو",
-        "يونيو",
-        "يوليو",
-        "أغسطس",
-        "سبتمبر",
-        "أكتوبر",
-        "نوفمبر",
-        "ديسمبر",
-    ];
+const ARABIC_WEEKDAYS: [&str; 7] = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"];
+const ENGLISH_WEEKDAYS: [&str; 7] = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+];
+const ARABIC_MONTHS: [&str; 12] = [
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+];
+const ENGLISH_MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
 
-    let weekday = match day.weekday() {
-        Weekday::Monday => "الاثنين",
-        Weekday::Tuesday => "الثلاثاء",
-        Weekday::Wednesday => "الأربعاء",
-        Weekday::Thursday => "الخميس",
-        Weekday::Friday => "الجمعة",
-        Weekday::Saturday => "السبت",
-        Weekday::Sunday => "الأحد",
-    };
-    let month = MONTHS[day.month() as usize - 1];
+fn arabic_date(day: Date) -> String {
+    let weekday = ARABIC_WEEKDAYS[weekday_index(day)];
+    let month = ARABIC_MONTHS[day.month() as usize - 1];
 
     arabic_digits(&format!("{weekday} {} {month} {}", day.day(), day.year()))
+}
+
+fn weekday_index(day: Date) -> usize {
+    day.weekday().to_monday_zero_offset() as usize
+}
+
+/// "20:30" as a guest reads it: "8:30 PM", or "٨:٣٠ م" in Arabic.
+fn twelve_hour(clock: &str, arabic: bool) -> String {
+    let Some((hours, minutes)) = clock.split_once(':') else {
+        return clock.to_string();
+    };
+    let hours: u8 = hours.parse().unwrap_or(0);
+    let on_clock_face = match hours % 12 {
+        0 => 12,
+        hour => hour,
+    };
+
+    match (arabic, hours < 12) {
+        (true, morning) => arabic_digits(&format!(
+            "{on_clock_face}:{minutes} {}",
+            if morning { "ص" } else { "م" }
+        )),
+        (false, morning) => format!("{on_clock_face}:{minutes} {}", if morning { "AM" } else { "PM" }),
+    }
 }
 
 fn arabic_digits(text: &str) -> String {

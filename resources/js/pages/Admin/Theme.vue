@@ -17,6 +17,10 @@ const props = defineProps<{
 const previewedTheme = ref(props.active_theme);
 const previewed = computed(() => props.themes.find((theme) => theme.slug === previewedTheme.value));
 
+/* The share card is drawn on the server from the saved details, so it changes only when they are saved. */
+const cardDrawnAt = ref(Date.now());
+const cardUrl = computed(() => `/og-card.jpg?theme=${encodeURIComponent(previewedTheme.value)}&drawn=${cardDrawnAt.value}`);
+
 function activate(theme: ThemeManifest) {
     router.patch('/admin/theme', { theme: theme.slug }, { preserveScroll: true, preserveState: true });
 }
@@ -34,6 +38,7 @@ function save() {
 
             form.defaults();
             saved.value = true;
+            cardDrawnAt.value = Date.now();
         },
     });
 }
@@ -206,6 +211,19 @@ const heading = 'font-display-ar text-2xl leading-snug text-gold';
                             <button v-else type="button" :class="[button, 'bg-gold text-card']" @click="activate(previewed)">استخدم هذا المظهر</button>
                             <span class="text-xs text-muted">تصميم: {{ previewed.author }}</span>
                         </div>
+                        <figure class="mt-1 grid gap-1.5">
+                            <img
+                                :src="cardUrl"
+                                :alt="`بطاقة المشاركة بمظهر ${previewed.name.ar}`"
+                                width="1200"
+                                height="630"
+                                class="aspect-[1200/630] w-full rounded-md border border-line bg-card"
+                                loading="lazy"
+                            />
+                            <figcaption class="text-xs text-muted">
+                                بطاقة المشاركة: الصورة التي تظهر مع رابط الدعوة في واتساب وغيره. تُرسم بهذا المظهر من التفاصيل المحفوظة<span v-if="form.isDirty">، فاحفظ تعديلاتك لتظهر فيها</span>.
+                            </figcaption>
+                        </figure>
                     </div>
                 </section>
 

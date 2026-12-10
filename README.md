@@ -38,7 +38,9 @@ Everything the invitation says is edited at `/admin/theme`, next to the theme: t
 
 A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
 
-The details are stored as JSON in the `settings` table. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`. `public/og-card.jpg`, the picture in the link preview, is a fixed image, so replace it if the names change.
+The details are stored as JSON in the `settings` table. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`.
+
+The picture in the link preview (`/og-card.jpg`) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The admin page shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/`, and the fonts they are drawn with are in `resources/fonts/`.
 
 The interface's own texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
 
@@ -55,6 +57,8 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 | `src/http/handlers/admin/` | Admin sign-in and wish moderation |
 | `src/models/wish.rs` | The `Wish` model and its status |
 | `src/support/wedding.rs` | The wedding details, their validation and storage, and the link preview card |
+| `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
+| `resources/fonts/` | Fonts the share cards are drawn with |
 | `src/console/create_admin.rs` | The `admin:create` command |
 | `database/migrations/` | Schema, including the `wishes` table |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue`, `Admin/Theme.vue` |
@@ -65,7 +69,7 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
 
 ### On Laravel Forge
 

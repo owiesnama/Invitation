@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::http::handlers::wishes;
 use crate::models::{MediaKind, User, Wish, WishStatus};
+use crate::support::share_card::ShareCard;
 use crate::support::themes;
 use crate::support::wedding::{self, Wedding};
 
@@ -71,6 +72,7 @@ pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Prev
     };
     let wedding = wedding::current().await?;
     let link_preview = wedding.link_preview();
+    let share_card = ShareCard::of(&theme, &wedding)?.version;
 
     let approved_wishes = Wish::query()
         .filter(
@@ -111,5 +113,6 @@ pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Prev
             own_wish,
         },
     )
-    .with_view_data("link_preview", link_preview))
+    .with_view_data("link_preview", link_preview)
+    .with_view_data("share_card_version", share_card))
 }

@@ -10,6 +10,7 @@ themes/
     Theme.vue      the layout
     theme.json     its name and description for the admin panel
     theme.css      its colours and any styles of its own (optional)
+    og.svg         its share card: the picture messaging apps show beside the link
 ```
 
 ## Adding a theme
@@ -85,3 +86,28 @@ The names keep the words of the first theme: `gold` means "accent" whatever its 
 - Give the root element the class `theme-<slug>` and keep `id="wishes"` on the wishes section.
 - Respect `prefers-reduced-motion` for anything that moves.
 - If you load a web font, do it from your own `Theme.vue` with `<Head>`, so other themes do not pay for it.
+
+## The share card (`og.svg`)
+
+When the invitation's link is sent on WhatsApp or another app, the app shows a 1200×630 picture beside it. Each theme draws its own in `og.svg`, so the card looks like the invitation. The server fills the template with the couple's saved details, draws it with resvg and serves it at `/og-card.jpg`. It is drawn again whenever the couple choose a theme or save their details, and the link carries a new version each time, so apps that cache pictures fetch the new one.
+
+`og.svg` is an SVG 1200×630 that is also a [MiniJinja](https://docs.rs/minijinja) (Jinja2) template. It receives:
+
+| Value | What it is |
+| --- | --- |
+| `wedding` | The same details a theme gets: `wedding.groom.ar`, `wedding.bride.en`, `wedding.title.ar`, `wedding.agenda[0].place.ar`… |
+| `date.ar`, `date.en` | The day in words: `weekday`, `day`, `month`, `year`, `full` ("الخميس ١٧ ديسمبر ٢٠٢٦", "Thursday 17 December 2026") and `time`, when the first agenda item starts ("٨:٠٠ م", "8:00 PM") |
+| `venue`, `address` | The first agenda item's place and address that are set, each `{ ar, en }`, or nothing |
+| `fit(text, family, size, width, weight)` | The largest font size up to `size` at which `text` fits in `width` pixels, measured with the real font. Use it for names and anything else whose length you don't know |
+
+Rules:
+
+- The card's main language is Arabic: show the names in Arabic, and the date and place in Arabic. English names as a second line are welcome.
+- Any wording may be blank: wrap it in `{% if … %}`. A blank value prints as nothing, never "none". Values are escaped for you.
+- Draw with the fonts in `resources/fonts/` only, named as the renderer knows them: Amiri (400, 700), Aref Ruqaa (400, 700), Tajawal (400, 700), Tajawal Light, Marcellus, Jost (300, 400, 500), Cormorant Garamond (500, 500 italic, 600), Cinzel (500, 600), Lalezar, El Messiri (500, 700), Reem Kufi (500, 700), Cairo (700, 900), Anton, Caveat (600), Playfair Display (500 italic), Italiana, Courier Prime, Libre Caslon Text, IM FELL English (400, italic), Lemonada (500), EB Garamond (500 italic), Josefin Sans (300). Arabic text needs an Arabic font: Amiri, Aref Ruqaa, Tajawal, Lalezar, El Messiri, Reem Kufi, Cairo or Lemonada.
+- Keep the important text inside the middle 1000×560: some apps crop the edges. Keep text large: the card is often shown small.
+- In Arabic, a middle dot (·) looks like the digit zero (٠). Separate with "،" or words instead.
+- Use only shapes, gradients, patterns and text: no external images, no CSS classes, no `<style>` with web fonts, no filters such as blur (resvg draws them, but slowly).
+- Give every `id` (gradient, pattern) a name; there is no clash with other themes, since each card is drawn alone.
+
+To look at a card while you work, sign in and open `/og-card.jpg?theme=your-slug`. The template is read on every request, so you only need to reload. `cargo test share_card` draws every theme's card with full and with mostly blank details.

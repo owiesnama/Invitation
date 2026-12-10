@@ -2,10 +2,11 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::http::middleware::LimitUploads;
 use laravel::prelude::*;
 
-use crate::http::handlers::{admin, invitation, wish_media, wishes};
+use crate::http::handlers::{admin, invitation, share_card, wish_media, wishes};
 
 pub fn routes(route: &mut Router) {
     route.get("/", invitation::show);
+    route.get("/og-card.jpg", share_card::show);
     route
         .middleware(LimitUploads::megabytes(wishes::UPLOAD_LIMIT_MEGABYTES))
         .group(|route| {

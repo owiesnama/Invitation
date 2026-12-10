@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::models::Setting;
 
 /// Where themes live. Each folder holding a `theme.json` is a theme, named by its folder.
-const LIBRARY: &str = "resources/js/themes";
+pub const LIBRARY: &str = "resources/js/themes";
 const ACTIVE_THEME_SETTING: &str = "theme";
 
 pub const DEFAULT_THEME: &str = "gold";
