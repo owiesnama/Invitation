@@ -28,7 +28,7 @@ To run without the Vite dev server, build the assets once with `npm run build` a
 
 ## Themes
 
-The invitation's whole design is a theme. Five are built in: Gold, Minimal white, Emerald night, Blush floral and Sudanese heritage. Sign in and open `/admin/theme` to preview one and make it the theme guests see; the change takes effect at once.
+The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open `/admin/theme` to preview one and make it the theme guests see; the change takes effect at once.
 
 Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
 
