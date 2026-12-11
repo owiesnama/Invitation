@@ -5,13 +5,16 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import BilingualInput from '@/components/BilingualInput.vue';
 import { PREVIEW_DRAFT, PREVIEW_READY } from '@/invitation/preview';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import type { AgendaItem, Bilingual, ThemeManifest, Wedding } from '@/types';
+import type { AgendaItem, Bilingual, InvitationSummary, ThemeManifest, Wedding } from '@/types';
 
 const props = defineProps<{
+    invitation: InvitationSummary;
     themes: ThemeManifest[];
     active_theme: string;
     wedding: Wedding;
 }>();
+
+const base = `/dashboard/invitations/${props.invitation.slug}`;
 
 /* ---------------- Theme ---------------- */
 const previewedTheme = ref(props.active_theme);
@@ -19,10 +22,10 @@ const previewed = computed(() => props.themes.find((theme) => theme.slug === pre
 
 /* The share card is drawn on the server from the saved details, so it changes only when they are saved. */
 const cardDrawnAt = ref(Date.now());
-const cardUrl = computed(() => `/og-card.jpg?theme=${encodeURIComponent(previewedTheme.value)}&drawn=${cardDrawnAt.value}`);
+const cardUrl = computed(() => `${base}/share-card?theme=${encodeURIComponent(previewedTheme.value)}&drawn=${cardDrawnAt.value}`);
 
 function activate(theme: ThemeManifest) {
-    router.patch('/admin/theme', { theme: theme.slug }, { preserveScroll: true, preserveState: true });
+    router.patch(`${base}/theme`, { theme: theme.slug }, { preserveScroll: true, preserveState: true });
 }
 
 /* ---------------- Details ---------------- */
@@ -30,7 +33,7 @@ const form = useForm<Wedding>(plainCopy(props.wedding));
 const saved = ref(false);
 
 function save() {
-    form.patch('/admin/wedding', {
+    form.patch(`${base}/details`, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: (page: { flash?: Record<string, unknown> }) => {
@@ -94,7 +97,7 @@ const timeZones = computed(() => {
 
 /* ---------------- Live preview ---------------- */
 const frame = ref<HTMLIFrameElement | null>(null);
-const frameUrl = computed(() => `/?theme=${encodeURIComponent(previewedTheme.value)}`);
+const frameUrl = computed(() => `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}`);
 
 function sendDraft() {
     frame.value?.contentWindow?.postMessage({ type: PREVIEW_DRAFT, wedding: plainCopy(form.data()) }, window.location.origin);
@@ -147,7 +150,7 @@ const heading = 'font-display-ar text-2xl leading-snug text-gold';
                     <h1 class="font-display-ar text-3xl leading-snug text-gold">مظهر الدعوة ومحتواها</h1>
                     <p class="text-sm text-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
                 </div>
-                <Link :class="[button, 'text-gold']" href="/admin">رسائل الضيوف</Link>
+                <Link :class="[button, 'text-gold']" :href="base">رسائل الضيوف</Link>
             </div>
         </header>
 

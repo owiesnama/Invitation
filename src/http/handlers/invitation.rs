@@ -1,19 +1,19 @@
-use laravel::auth::Auth;
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::http::CurrentInvitation;
 use crate::http::handlers::wishes;
-use crate::models::{MediaKind, User, Wish, WishStatus};
+use crate::models::{Invitation, MediaKind, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
-use crate::support::themes;
-use crate::support::wedding::{self, Wedding};
+use crate::support::wedding::Wedding;
 
 #[derive(Serialize)]
-struct Invitation {
+struct InvitationPage {
     theme: String,
-    /// The couple are looking at a theme from the admin panel, which may send unsaved details to show instead.
+    /// The couple are looking at a theme from the dashboard, which may send unsaved details to show instead.
     previewing: bool,
     wedding: Wedding,
     approved_wishes: Vec<ApprovedWish>,
@@ -47,34 +47,48 @@ struct Media {
 }
 
 impl Media {
-    fn of(wish: &Wish) -> Option<Self> {
+    /// `base` is where the invitation's attachments are served from: its own host for guests, the dashboard for
+    /// the couple's preview.
+    fn of(wish: &Wish, base: &str) -> Option<Self> {
         wish.media_path.as_ref()?;
 
         Some(Self {
             kind: wish.media_kind?,
             // The version keeps a replaced file from being served out of the browser's cache...
-            url: format!("/wishes/{}/media?v={}", wish.id, wish.updated_at.as_second()),
+            url: format!("{base}/{}/media?v={}", wish.id, wish.updated_at.as_second()),
             status: wish.media_status,
         })
     }
 }
 
-#[laravel::query]
-pub struct Preview {
-    /// A theme the couple want to look at before choosing it for their guests.
-    pub theme: Option<String>,
+pub async fn show(CurrentInvitation(invitation): CurrentInvitation, session: Session) -> laravel::Result<Page> {
+    let own_wish = wishes::own_wish(&session, &invitation).await?;
+    let theme = invitation.active_theme();
+
+    render(&invitation, theme, invitation.wedding(), own_wish, false).await
 }
 
-pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Preview>) -> laravel::Result<Page> {
-    let (theme, previewing) = match preview.theme.filter(|slug| themes::exists(slug)) {
-        Some(previewed) if auth.check().await? => (previewed, true),
-        _ => (themes::active().await?, false),
+/// The invitation's page in a theme, with the given details, as guests or the couple's preview see it.
+pub async fn render(
+    invitation: &Invitation,
+    theme: String,
+    wedding: Wedding,
+    own_wish: Option<Wish>,
+    previewing: bool,
+) -> laravel::Result<Page> {
+    // The preview is served from the dashboard, whose host can't reach the invitation's private attachments...
+    let media_base = if previewing {
+        format!("/dashboard/invitations/{}/wishes", invitation.slug)
+    } else {
+        "/wishes".to_string()
     };
-    let wedding = wedding::current().await?;
     let link_preview = wedding.link_preview();
-    let share_card = ShareCard::of(&theme, &wedding)?.version;
+    // The page is titled with this invitation's own words, never the platform's name.
+    head::merge(Head::new().exact_title(&link_preview.title));
+    let share_card = ShareCard::of(invitation.id, &theme, &wedding)?.version;
 
-    let approved_wishes = Wish::query()
+    let approved_wishes = invitation
+        .wishes()
         .filter(
             (Wish::message_is_public.eq(true) & Wish::status.eq(WishStatus::Approved))
                 | (Wish::media_is_public.eq(true) & Wish::media_status.eq(WishStatus::Approved)),
@@ -87,15 +101,15 @@ pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Prev
         .into_iter()
         .filter(|wish| wish.has_public_message() || wish.has_public_media())
         .map(|wish| ApprovedWish {
-            media: Media::of(&wish).filter(|_| wish.has_public_media()),
+            media: Media::of(&wish, &media_base).filter(|_| wish.has_public_media()),
             message: wish.has_public_message().then_some(wish.message),
             name: wish.name,
             created_at: wish.created_at,
         })
         .collect::<Vec<_>>();
 
-    let own_wish = wishes::own_wish(&session).await?.map(|wish| OwnWish {
-        media: Media::of(&wish),
+    let own_wish = own_wish.map(|wish| OwnWish {
+        media: Media::of(&wish, &media_base),
         message_is_public: wish.message_is_public,
         media_is_public: wish.media_is_public,
         name: wish.name,
@@ -105,7 +119,7 @@ pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Prev
 
     Ok(inertia::render(
         "Invitation",
-        Invitation {
+        InvitationPage {
             theme,
             previewing,
             wedding,

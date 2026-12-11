@@ -10,9 +10,9 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | Phase | Items | Done |
 | --- | --- | --- |
-| 0. Repository stabilization | 8 | 0 |
-| 1. Invitation domain and multi-tenancy | 10 | 1 |
-| 2. Customer accounts | 7 | 0 |
+| 0. Repository stabilization | 8 | 8 |
+| 1. Invitation domain and multi-tenancy | 10 | 10 |
+| 2. Customer accounts | 8 | 0 |
 | 3. Invitation builder | 7 | 0 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
@@ -27,14 +27,14 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Status | Pull request |
 | --- | --- | --- | --- |
-| P0-1 | Guests keep their message or attachment private | In review | #5 |
-| P0-2 | The invitation's design is a swappable theme | In review | #6 |
-| P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | In review | #7 |
-| P0-4 | Roadmap, product requirements and this backlog | In review | #8 |
-| P0-5 | Require Rust 1.99: already enforced by `rust-version` in `Cargo.toml`, which stops older compilers with a clear error; no toolchain file, so newer compilers keep working | In review | #9 |
-| P0-6 | List the single-event assumptions Phase 1 removes (see below) | In review | #8 |
-| P0-7 | Back up and restore the live database and attachments (`deploy/backup.sh`, README), tested by restoring a wish written while the app ran | In review | #9 |
-| P0-8 | Check the Gold theme matches the live design: same page apart from the wish form's new privacy choice (#5); the preview description drops "، الرياض" and the preview picture becomes the drawn card | In review | #9 |
+| P0-1 | Guests keep their message or attachment private | Done | #5 |
+| P0-2 | The invitation's design is a swappable theme | Done | #6 |
+| P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | Done | #7 |
+| P0-4 | Roadmap, product requirements and this backlog | Done | #8 |
+| P0-5 | Require Rust 1.99: already enforced by `rust-version` in `Cargo.toml`, which stops older compilers with a clear error; no toolchain file, so newer compilers keep working | Done | #9 |
+| P0-6 | List the single-event assumptions Phase 1 removes (see below) | Done | #8 |
+| P0-7 | Back up and restore the live database and attachments (`deploy/backup.sh`, README), tested by restoring a wish written while the app ran | Done | #9 |
+| P0-8 | Check the Gold theme matches the live design: same page apart from the wish form's new privacy choice (#5); the preview description drops "، الرياض" and the preview picture becomes the drawn card | Done | #9 |
 
 ### Single-event assumptions to remove in Phase 1
 
@@ -48,20 +48,20 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 ## Phase 1: Invitation domain and multi-tenancy
 
-Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
+Plan: [phases/phase-1.md](phases/phase-1.md) (approved). The review of #11 and its fixes are in the plan's [review findings](phases/phase-1.md#review-findings). Phase 1 passed its final review and is done.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
-| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | To do |
-| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | To do |
-| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | To do |
-| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | To do |
-| P1-6 | Guest sessions kept per invitation | GST-6 | To do |
-| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | To do |
-| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | To do |
-| P1-9 | Cross-invitation isolation tests | NFR-1 | To do |
-| P1-10 | Update `AGENTS.md` and the README for many invitations | | To do |
+| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | Done (#11) |
+| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | Done (#11) |
+| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | Done (#11) |
+| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | Done (#11) |
+| P1-6 | Guest sessions kept per invitation | GST-6 | Done (#11) |
+| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | Done (#11) |
+| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | Done (#11) |
+| P1-9 | Cross-invitation isolation tests | NFR-1 | Done (#11) |
+| P1-10 | Update `AGENTS.md` and the README for many invitations | | Done (#11) |
 
 ## Phase 2: Customer accounts
 
@@ -74,6 +74,7 @@ Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
 | P2-5 | Onboarding | ACC-4 | To do |
 | P2-6 | Separate customer and administrator roles | ACC-6 | To do |
 | P2-7 | Rate limits on authentication forms | ACC-7 | To do |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | To do |
 
 ## Phase 3: Invitation builder
 
@@ -181,3 +182,13 @@ Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
+
+## Technical debt
+
+Known shortcuts, each with where it was found. Pay one off in the phase that touches its code, or plan it as an item.
+
+| ID | Debt | Found in | Status |
+| --- | --- | --- | --- |
+| TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
+| TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. | Phase 1 CI | Open |

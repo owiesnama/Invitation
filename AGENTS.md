@@ -1,27 +1,29 @@
 # Laravel for Rust Application
 
-This is a Laravel for Rust application: Owies & Israa's wedding invitation, a guest wishes wall stored in SQLite, and an admin panel at `/admin` for moderating wishes. Pages are Inertia v3 + Vue 3 + TypeScript components styled with Tailwind CSS v4 and built by Vite.
+This is a Laravel for Rust application serving wedding invitations, each with a guest wishes wall stored in SQLite, and a dashboard at `/dashboard` where each couple moderates wishes and edits their invitation. The platform is at `APP_URL`'s host, each invitation at `{slug}.` that host or at a domain of its own listed in `INVITATION_DOMAINS`; Owies & Israa's is the first. Pages are Inertia v3 + Vue 3 + TypeScript components styled with Tailwind CSS v4 and built by Vite.
 
 ## Project Layout
 
 - `src/app.rs` — Application configuration (`Application::configure()`), migrations, auth, routing, and middleware.
 - `src/routes/` — Route definitions (`web.rs`, `api.rs`, `channels.rs`).
-- `src/http/handlers/` — Request handlers organized by resource.
+- `src/http/handlers/` — Request handlers organized by resource; the couple's are in `dashboard/`, scoped to an `{invitation}` route parameter and checked with `InvitationPolicy`.
+- `src/http/current_invitation.rs` — The `CurrentInvitation` extractor: the invitation the request's host names. Every guest-facing handler takes it and scopes its queries to it.
 - `src/http/middleware/` — Application middleware.
-- `src/models/` — Database models and factories.
+- `src/models/` — Database models and factories. Every invitation's data hangs off `Invitation`; query wishes through `invitation.wishes()`, never across invitations.
 - `src/config/` — Application configuration structs.
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `src/support/wedding.rs` — The wedding details: the couple edit them at `/admin/theme` with a live preview, they are validated as one input, stored as JSON in `settings`, and passed to every theme as typed props.
-- `src/support/share_card.rs` — Draws the link preview picture from the active theme's `og.svg` and the saved details with the fonts in `resources/fonts/`; redrawn whenever the theme or details change.
+- `src/support/wedding.rs` — The wedding details: the couple edit them on the dashboard's theme page with a live preview, they are validated as one input, stored as JSON on the invitation's row, and passed to every theme as typed props. New invitations get `wedding::placeholder()`; never put a real couple's details in code.
+- `src/support/hosts.rs` — The platform's host, invitation subdomains and domains of their own; routes are grouped by host in `src/routes/web.rs`.
+- `src/support/share_card.rs` — Draws each invitation's link preview picture from its theme's `og.svg` and the saved details with the fonts in `resources/fonts/`; redrawn whenever the theme or details change.
 - `resources/js/components/` — Components every theme shares (`WishForm.vue`, `ApprovedWishes.vue`, `WishMedia.vue`, `WishMediaPicker.vue`), coloured by the theme's tokens.
 - `resources/js/themes/` — The theme library: one folder per theme (`Theme.vue`, `theme.json`, optional `theme.css`), discovered automatically. Read its `README.md` before adding or changing a theme, and never hard-code a couple's details in one.
 - `resources/js/invitation/useInvitation.ts` — What every theme shares: language, dates, countdown, links and music.
-- `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Admin/`, `Error.vue`); shared types in `resources/js/types.ts`.
+- `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Home.vue`, `Login.vue`, `Dashboard/`, `Error.vue`); shared types in `resources/js/types.ts`.
 - `resources/css/app.css` — Tailwind entry point and the default tokens that themes override.
 - `resources/views/app.html` — The Inertia root view.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `tests/` — Feature and direct component tests (`#[laravel::test]`). Request an invitation's pages at its host with `app::testing::at(&invitation, path)` and its dashboard with `dashboard(&invitation, path)`; `tests/tenancy.rs` holds the cross-invitation isolation tests.
 
 ## Roadmap
 

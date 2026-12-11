@@ -4,21 +4,24 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
-import type { Wish, WishStatus } from '@/types';
+import type { InvitationSummary, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
+    invitation: InvitationSummary;
     wishes: Wish[];
     counts: Record<'all' | 'private' | WishStatus, number>;
     status: WishStatus | null;
     private: boolean;
 }>();
 
+const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
+
 const tabs = computed(() => [
-    { label: 'الكل', value: null, total: props.counts.all, href: '/admin' },
-    { label: 'الخاصة', value: 'private', total: props.counts.private, href: '/admin?private=true' },
-    { label: 'بانتظار الموافقة', value: 'pending', total: props.counts.pending, href: '/admin?status=pending' },
-    { label: 'المعروضة', value: 'approved', total: props.counts.approved, href: '/admin?status=approved' },
-    { label: 'المرفوضة', value: 'rejected', total: props.counts.rejected, href: '/admin?status=rejected' },
+    { label: 'الكل', value: null, total: props.counts.all, href: base.value },
+    { label: 'الخاصة', value: 'private', total: props.counts.private, href: `${base.value}?private=true` },
+    { label: 'بانتظار الموافقة', value: 'pending', total: props.counts.pending, href: `${base.value}?status=pending` },
+    { label: 'المعروضة', value: 'approved', total: props.counts.approved, href: `${base.value}?status=approved` },
+    { label: 'المرفوضة', value: 'rejected', total: props.counts.rejected, href: `${base.value}?status=rejected` },
 ]);
 
 const activeTab = computed(() => (props.private ? 'private' : props.status));
@@ -59,7 +62,7 @@ function rejectWish(wish: Wish) {
 }
 
 function moderate(wish: Wish, status: WishStatus) {
-    router.patch(`/admin/wishes/${wish.id}`, { status }, { preserveScroll: true });
+    router.patch(`${base.value}/wishes/${wish.id}`, { status }, { preserveScroll: true });
 }
 
 function approveMedia(wish: Wish) {
@@ -71,18 +74,18 @@ function rejectMedia(wish: Wish) {
 }
 
 function moderateMedia(wish: Wish, status: WishStatus) {
-    router.patch(`/admin/wishes/${wish.id}/media`, { status }, { preserveScroll: true });
+    router.patch(`${base.value}/wishes/${wish.id}/media`, { status }, { preserveScroll: true });
 }
 
 function mediaUrl(wish: Wish) {
-    return `/wishes/${wish.id}/media?v=${encodeURIComponent(wish.updated_at)}`;
+    return `${base.value}/wishes/${wish.id}/media?v=${encodeURIComponent(wish.updated_at)}`;
 }
 
 const mediaNames = { photo: 'صورة', audio: 'رسالة صوتية', video: 'فيديو' };
 
 function deleteWish(wish: Wish) {
     if (window.confirm('حذف هذه الرسالة نهائياً؟')) {
-        router.delete(`/admin/wishes/${wish.id}`, { preserveScroll: true });
+        router.delete(`${base.value}/wishes/${wish.id}`, { preserveScroll: true });
     }
 }
 
@@ -96,14 +99,15 @@ const button =
             <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <div>
                     <h1 class="font-display-ar text-3xl leading-snug text-gold">
-                        أويس <span class="text-xl text-rose">و</span> إسراء
+                        {{ invitation.groom }} <span class="text-xl text-rose">و</span> {{ invitation.bride }}
                     </h1>
                     <p class="text-sm text-muted">رسائل وتهاني الضيوف</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <Link :class="[button, 'text-gold']" href="/admin/theme">مظهر الدعوة ومحتواها</Link>
-                    <a :class="[button, 'text-gold']" href="/" target="_blank" rel="noopener">عرض الدعوة</a>
-                    <Link :class="[button, 'text-gold']" href="/admin/session" method="delete" as="button">خروج</Link>
+                    <Link :class="[button, 'text-gold']" :href="`${base}/theme`">مظهر الدعوة ومحتواها</Link>
+                    <a :class="[button, 'text-gold']" :href="invitation.url" target="_blank" rel="noopener">عرض الدعوة</a>
+                    <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
+                    <Link :class="[button, 'text-gold']" href="/session" method="delete" as="button">خروج</Link>
                 </div>
             </div>
         </header>

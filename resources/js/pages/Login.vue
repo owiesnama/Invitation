@@ -10,17 +10,15 @@ const form = useForm({
 });
 
 function signIn() {
-    form.post('/admin/login', { onFinish: () => form.reset('password') });
+    form.post('/login', { onFinish: () => form.reset('password') });
 }
 </script>
 
 <template>
     <AdminLayout title="تسجيل الدخول">
         <main class="mx-auto grid max-w-sm gap-1.5 px-4 pt-[12vh] pb-12 text-center">
-            <h1 class="font-display-ar text-5xl leading-snug text-gold">
-                أويس <span class="text-3xl text-rose">و</span> إسراء
-            </h1>
-            <p class="text-sm text-muted">لوحة العروسين · رسائل الضيوف</p>
+            <h1 class="font-display-ar text-5xl leading-snug text-gold">تسجيل الدخول</h1>
+            <p class="text-sm text-muted">لوحة التحكم بدعواتك ورسائل ضيوفك</p>
 
             <form class="mt-5 grid gap-3.5 rounded-xl border border-line bg-card p-6 text-start" @submit.prevent="signIn">
                 <label class="grid gap-1 text-sm text-muted" for="email">

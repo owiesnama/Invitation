@@ -2,13 +2,13 @@
 
 A theme is the whole look of an invitation: its layout, ornaments, typefaces and colours. Every theme shows the same invitation, so guests lose nothing when the couple switch.
 
-Each folder here is one theme. The app finds it by itself: nothing else in the code names a theme, and the couple pick the active one at `/admin/theme`.
+Each folder here is one theme. The app finds it by itself: nothing else in the code names a theme, and each couple pick their invitation's theme on its **Theme** page in the dashboard.
 
 ```
 themes/
   emerald/
     Theme.vue      the layout
-    theme.json     its name and description for the admin panel
+    theme.json     its name and description for the dashboard
     theme.css      its colours and any styles of its own (optional)
     og.svg         its share card: the picture messaging apps show beside the link
 ```
@@ -28,7 +28,7 @@ themes/
    ```
 
 3. Build your layout in `Theme.vue`.
-4. Preview it, signed in as an admin, at `/?theme=your-slug`. Guests never see a preview.
+4. Preview it, signed in, at `/dashboard/invitations/{slug}/preview?theme=your-slug` for one of your invitations, or pick it on the invitation's **Theme** page. Guests never see a preview.
 5. Run `npm run types:check`, `npm run build` and `cargo test`.
 
 ## What a theme receives
@@ -37,11 +37,11 @@ themes/
 
 | Prop | What it is |
 | --- | --- |
-| `wedding` | Everything the couple wrote in the admin panel: names, families, title, wording, day, agenda and notes, in Arabic and English |
+| `wedding` | Everything the couple wrote in the dashboard: names, families, title, wording, day, agenda and notes, in Arabic and English |
 | `approved_wishes` | The wishes the couple approved |
 | `own_wish` | The wish this guest sent, if any |
 
-Never write a couple's names, a date, a venue or their invitation wording into a theme. A theme that does cannot be reused for another invitation, and ignores what the couple type in the admin panel.
+Never write a couple's names, a date, a venue or their invitation wording into a theme. A theme that does cannot be reused for another invitation, and ignores what the couple type in the dashboard.
 
 Any wording may be blank (`null`) in either language, and so may an agenda item's place, address, end time and map link. Show each only when it is set (`v-if`), so a blank field leaves no empty line or stray separator.
 
@@ -89,7 +89,7 @@ The names keep the words of the first theme: `gold` means "accent" whatever its 
 
 ## The share card (`og.svg`)
 
-When the invitation's link is sent on WhatsApp or another app, the app shows a 1200×630 picture beside it. Each theme draws its own in `og.svg`, so the card looks like the invitation. The server fills the template with the couple's saved details, draws it with resvg and serves it at `/og-card.jpg`. It is drawn again whenever the couple choose a theme or save their details, and the link carries a new version each time, so apps that cache pictures fetch the new one.
+When the invitation's link is sent on WhatsApp or another app, the app shows a 1200×630 picture beside it. Each theme draws its own in `og.svg`, so the card looks like the invitation. The server fills the template with the couple's saved details, draws it with resvg and serves it at `/og-card.jpg` on the invitation's host. It is drawn again whenever the couple choose a theme or save their details, and the link carries a new version each time, so apps that cache pictures fetch the new one.
 
 `og.svg` is an SVG 1200×630 that is also a [MiniJinja](https://docs.rs/minijinja) (Jinja2) template. It receives:
 
@@ -110,4 +110,4 @@ Rules:
 - Use only shapes, gradients, patterns and text: no external images, no CSS classes, no `<style>` with web fonts, no filters such as blur (resvg draws them, but slowly).
 - Give every `id` (gradient, pattern) a name; there is no clash with other themes, since each card is drawn alone.
 
-To look at a card while you work, sign in and open `/og-card.jpg?theme=your-slug`. The template is read on every request, so you only need to reload. `cargo test share_card` draws every theme's card with full and with mostly blank details.
+To look at a card while you work, sign in and open `/dashboard/invitations/{slug}/share-card?theme=your-slug` for one of your invitations. The template is read on every request, so you only need to reload. `cargo test share_card` draws every theme's card with full and with mostly blank details.

@@ -7,6 +7,11 @@ pub fn create() -> Application {
 }
 
 pub fn configure() -> ApplicationBuilder {
+    on_database("sqlite://storage/app/testing.sqlite?mode=rwc").refresh_database()
+}
+
+/// An application for tests on a database of their own, such as one built as an older version of the app left it.
+pub fn on_database(url: &str) -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
@@ -17,7 +22,6 @@ pub fn configure() -> ApplicationBuilder {
             ("APP_URL", "http://localhost:8000"),
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "sqlite"),
-            ("DATABASE_URL", "sqlite://storage/app/testing.sqlite?mode=rwc"),
             ("FEATURE_STORE", "memory"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
@@ -28,5 +32,20 @@ pub fn configure() -> ApplicationBuilder {
             ("SMS_SENDER", "log"),
             ("WORKFLOW_STORE", "memory"),
         ])
-        .refresh_database()
+        .with_env("DATABASE_URL", url)
+}
+
+/// The address of a page of an invitation, at its own subdomain.
+pub fn at(invitation: &crate::models::Invitation, path: &str) -> String {
+    format!("http://{}.localhost:8000{path}", invitation.slug)
+}
+
+/// The address of a page of an invitation in its owner's dashboard.
+pub fn dashboard(invitation: &crate::models::Invitation, path: &str) -> String {
+    format!("/dashboard/invitations/{}{path}", invitation.slug)
+}
+
+/// A guest's session that remembers sending `wish_id` to the invitation.
+pub fn guest_session(invitation: &crate::models::Invitation, wish_id: u64) -> serde_json::Value {
+    serde_json::json!({ crate::http::handlers::wishes::own_wish_key(invitation): wish_id })
 }

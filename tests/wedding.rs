@@ -1,4 +1,5 @@
-use app::models::User;
+use app::models::{Invitation, User};
+use app::testing::{at, dashboard};
 use laravel::testing::prelude::*;
 
 fn new_details() -> serde_json::Value {
@@ -38,24 +39,24 @@ fn new_details() -> serde_json::Value {
 
 #[laravel::test]
 async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get("/admin/theme")
-        .acting_as(&admin)
+    app.get(dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("wedding.groom.en", "Owies")
-        .equals("wedding.day", "2026-12-17")
+        .equals("wedding.groom.en", "Groom's name")
         .has("wedding.agenda.0.title.ar");
 
-    app.patch("/admin/wedding")
-        .from("/admin/theme")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/details"))
+        .from(&dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
         .json(new_details())
         .await
         .assert_redirect_back_without_errors();
 
-    app.get("/")
+    app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
         .equals("wedding.groom.ar", "عمر")
@@ -68,8 +69,8 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
         .equals("wedding.agenda.1.end", "23:00")
         .equals("wedding.dress_code.ar", "رسمي");
 
-    app.get("/admin/theme")
-        .acting_as(&admin)
+    app.get(dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("wedding.groom.en", "Omar");
@@ -79,31 +80,33 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
 
 #[laravel::test]
 async fn the_link_preview_follows_the_couples_details(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get("/").await.assert_see(
-        r#"<meta property="og:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري. حضوركم يكتمل به الفرح">"#,
-    );
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_see(r#"<meta property="og:title" content="دعوة زفاف اسم العريس واسم العروس">"#);
 
-    app.patch("/admin/wedding")
-        .from("/admin/theme")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/details"))
+        .from(&dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
         .json(new_details())
         .await
         .assert_redirect_back_without_errors();
 
-    app.get("/")
+    app.get(at(&invitation, "/"))
         .await
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف عمر وهدى">"#)
         .assert_see(r#"<meta property="og:description" content="الخميس ٤ مارس ٢٠٢٧ · مسجد النيلين. بانتظاركم">"#)
-        .assert_dont_see("أويس");
+        .assert_dont_see("اسم العريس");
 
     Ok(())
 }
 
 #[laravel::test]
 async fn details_the_invitation_cannot_do_without_are_refused(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
 
     let mut details = new_details();
     details["groom"]["ar"] = json!(null);
@@ -111,8 +114,8 @@ async fn details_the_invitation_cannot_do_without_are_refused(app: Application) 
     details["agenda"][1]["start"] = json!("8pm");
     details["agenda"][1]["map"] = json!("javascript:alert(1)");
 
-    app.patch("/admin/wedding")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/details"))
+        .acting_as(&owner)
         .json(details)
         .await
         .assert_invalid(&["groom.ar", "time_zone", "agenda.1.start", "agenda.1.map"])
@@ -121,43 +124,105 @@ async fn details_the_invitation_cannot_do_without_are_refused(app: Application) 
     let mut details = new_details();
     details["agenda"] = json!([]);
 
-    app.patch("/admin/wedding")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/details"))
+        .acting_as(&owner)
         .json(details)
         .await
         .assert_invalid(&["agenda"]);
 
-    app.get("/").await.assert_inertia().equals("wedding.groom.en", "Owies");
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .equals("wedding.groom.en", "Groom's name");
 
     Ok(())
 }
 
 #[laravel::test]
-async fn guests_cannot_change_the_details(app: Application) {
-    app.patch("/admin/wedding").json(new_details()).await.assert_status(401);
+async fn guests_cannot_change_the_details(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    app.patch(dashboard(&invitation, "/details"))
+        .json(new_details())
+        .await
+        .assert_status(401);
 
-    app.get("/").await.assert_inertia().equals("wedding.groom.en", "Owies");
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .equals("wedding.groom.en", "Groom's name");
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn only_the_couples_preview_takes_unsaved_details(app: Application) -> laravel::Result<()> {
-    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get("/?theme=emerald")
-        .acting_as(&admin)
+    app.get(dashboard(&invitation, "/preview?theme=emerald"))
+        .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("previewing", true);
 
-    app.get("/")
-        .acting_as(&admin)
+    app.get(at(&invitation, "/"))
+        .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("previewing", false);
-    app.get("/?theme=emerald")
+    app.get(at(&invitation, "/?theme=emerald"))
         .await
         .assert_inertia()
         .equals("previewing", false);
+
+    Ok(())
+}
+
+/// Words only the wedding this app was built for uses. No other invitation may ever show them.
+const THE_FIRST_WEDDING: [&str; 6] = ["Owies", "أويس", "Israa", "إسراء", "قصر الأميري", "Abdellatif"];
+
+fn assert_shows_nothing_of_the_first_wedding(page: &str) {
+    for word in THE_FIRST_WEDDING {
+        assert!(!page.contains(word), "the page shows `{word}`, from another wedding");
+    }
+}
+
+#[laravel::test]
+async fn a_new_invitation_shows_a_placeholder_for_its_couple_to_fill_in(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    app.command(&format!("invitation:create fresh-start --owner={}", owner.email))
+        .await
+        .assert_successful();
+    let invitation = Invitation::find_by_slug("fresh-start")
+        .await?
+        .expect("the invitation was created");
+
+    let page = app.get(at(&invitation, "/")).await;
+    page.assert_inertia()
+        .equals("wedding.groom.en", "Groom's name")
+        .equals("wedding.bride.ar", "اسم العروس")
+        .equals("wedding.agenda.0.place.en", json!(null))
+        .equals("wedding.agenda.0.map", json!(null));
+    assert_shows_nothing_of_the_first_wedding(&page.text());
+    assert!(
+        invitation.details.is_some(),
+        "the placeholder is saved with the invitation"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn details_that_no_longer_read_show_the_placeholder(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let unreadable = r#"{"groom": 42}"#;
+    laravel::db::query!("UPDATE invitations SET details = {unreadable}")
+        .statement()
+        .await?;
+
+    let page = app.get(at(&invitation, "/")).await;
+    page.assert_inertia().equals("wedding.groom.en", "Groom's name");
+    assert_shows_nothing_of_the_first_wedding(&page.text());
 
     Ok(())
 }

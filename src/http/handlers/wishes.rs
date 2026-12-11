@@ -6,9 +6,8 @@ use laravel::rate_limit::{self, Limit};
 use laravel::storage;
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::models::{MediaKind, Wish, WishStatus};
-
-pub const GUEST_WISH_ID_SESSION_KEY: &str = "guest_wish_id";
+use crate::http::CurrentInvitation;
+use crate::models::{Invitation, MediaKind, Wish, WishStatus};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -54,18 +53,23 @@ pub struct StoredMedia {
     path: String,
 }
 
-pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -> laravel::Result<Redirect> {
+pub async fn store(
+    CurrentInvitation(invitation): CurrentInvitation,
+    session: Session,
+    submission: ValidRequest<WishSubmission>,
+) -> laravel::Result<Redirect> {
     let (submission, request) = submission.into_parts();
 
-    allow_another_attempt(&request).await?;
+    allow_another_attempt(&invitation, &request).await?;
 
-    if own_wish(&session).await?.is_some() {
+    if own_wish(&session, &invitation).await?.is_some() {
         invalid!(wish => "already_sent");
     }
 
-    let media = store_media(submission.media_kind, submission.media, &request).await?;
+    let media = store_media(&invitation, submission.media_kind, submission.media, &request).await?;
+    let media_path = media.as_ref().map(|media| media.path.clone());
 
-    let wish = create!(Wish {
+    let wish = create!(invitation.wishes() {
         name: submission.name,
         message: submission.message,
         status: WishStatus::Pending,
@@ -74,45 +78,73 @@ pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -
         message_is_public: submission.message_is_public,
         media_is_public: submission.media_is_public,
     })
-    .await?;
+    .await;
 
-    session.put(GUEST_WISH_ID_SESSION_KEY, wish.id);
+    let wish = match wish {
+        Ok(wish) => wish,
+        Err(error) => {
+            if let Some(path) = media_path {
+                delete_unused(&path).await;
+            }
+            return Err(error);
+        }
+    };
+
+    session.put(&own_wish_key(&invitation), wish.id);
     inertia::flash("wish", "sent")?;
 
     Ok(Redirect::back())
 }
 
-pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::Result<Redirect> {
+pub async fn update(
+    CurrentInvitation(invitation): CurrentInvitation,
+    session: Session,
+    edit: ValidRequest<WishEdit>,
+) -> laravel::Result<Redirect> {
     let (edit, request) = edit.into_parts();
 
-    allow_another_attempt(&request).await?;
+    allow_another_attempt(&invitation, &request).await?;
 
-    let Some(mut wish) = own_wish(&session).await? else {
+    let Some(mut wish) = own_wish(&session, &invitation).await? else {
         invalid!(wish => "not_editable");
     };
 
-    let new_media = store_media(edit.media_kind, edit.media, &request).await?;
-    let media_goes_public = edit.media_is_public && !wish.media_is_public;
+    let new_media = store_media(&invitation, edit.media_kind, edit.media, &request).await?;
 
-    update!(wish {
+    // The couple have reviewed neither a new attachment nor, for the wall, one that was private until now. Everything
+    // changes in one write, so an attachment is never public and approved before it has been reviewed as such.
+    let media_status = if new_media.is_some() || (edit.media_is_public && !wish.media_is_public) {
+        WishStatus::Pending
+    } else {
+        wish.media_status
+    };
+    let replaced = new_media.as_ref().and(wish.media_path.clone());
+    let (media_kind, media_path) = match &new_media {
+        Some(media) => (Some(media.kind), Some(media.path.clone())),
+        None => (wish.media_kind, wish.media_path.clone()),
+    };
+
+    let saved = update!(wish {
         name: edit.name,
         message: edit.message,
         status: WishStatus::Pending,
         message_is_public: edit.message_is_public,
         media_is_public: edit.media_is_public,
+        media_kind: media_kind,
+        media_path: media_path,
+        media_status: media_status,
     })
-    .await?;
+    .await;
 
-    // The couple have not reviewed an attachment for the wall while it was private...
-    if media_goes_public {
-        update!(wish {
-            media_status: WishStatus::Pending
-        })
-        .await?;
+    // The file the wish doesn't point to goes: the new upload if the wish couldn't be saved, else the one it replaced.
+    if let Err(error) = saved {
+        if let Some(media) = new_media {
+            delete_unused(&media.path).await;
+        }
+        return Err(error);
     }
-
-    if let Some(media) = new_media {
-        replace_media(wish, media).await?;
+    if let Some(path) = replaced {
+        delete_unused(&path).await;
     }
 
     inertia::flash("wish", "updated")?;
@@ -120,19 +152,44 @@ pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::
     Ok(Redirect::back())
 }
 
-/// The wish this browser session sent, if it still exists.
-pub async fn own_wish(session: &Session) -> laravel::Result<Option<Wish>> {
-    match session.get::<u64>(GUEST_WISH_ID_SESSION_KEY) {
-        Some(id) => Wish::find(id).await,
-        None => Ok(None),
+/// The wish this browser session sent to the invitation, if it still exists.
+pub async fn own_wish(session: &Session, invitation: &Invitation) -> laravel::Result<Option<Wish>> {
+    if let Some(id) = session.get::<u64>(&own_wish_key(invitation)) {
+        return invitation.wishes().filter(Wish::id.eq(id)).first().await;
     }
+
+    // Guests who wrote before the site held more than one invitation keep their wish under the old key. Only the
+    // invitation that site became can have such guests, and only its own wishes are found.
+    if invitation.slug != Invitation::MOVED_IN {
+        return Ok(None);
+    }
+    let Some(id) = session.get::<u64>(LEGACY_WISH_KEY) else {
+        return Ok(None);
+    };
+    let wish = invitation.wishes().filter(Wish::id.eq(id)).first().await?;
+
+    if let Some(wish) = &wish {
+        session.forget(LEGACY_WISH_KEY);
+        session.put(&own_wish_key(invitation), wish.id);
+    }
+
+    Ok(wish)
 }
 
-/// Delete a wish's media file and forget it, leaving the wish itself as it is.
+/// Where the single-wedding site kept a guest's wish.
+const LEGACY_WISH_KEY: &str = "guest_wish_id";
+
+/// Where the session keeps the guest's own wish. Each invitation's host has its own session already; the key keeps
+/// them apart even if a session ever reached another invitation.
+pub fn own_wish_key(invitation: &Invitation) -> String {
+    format!("guest_wish.{}", invitation.id)
+}
+
+/// Forget a wish's media and delete its file, leaving the wish itself as it is.
 pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
-    if let Some(path) = &wish.media_path {
-        storage::delete(path).await?;
-    }
+    let Some(path) = wish.media_path.clone() else {
+        return Ok(());
+    };
 
     update!(wish {
         media_kind: None,
@@ -141,10 +198,22 @@ pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
     })
     .await?;
 
+    delete_unused(&path).await;
+
     Ok(())
 }
 
+/// Delete a file no wish points to any more. Files are deleted only after the database has let go of them, so a
+/// failure here leaves an unused file on disk rather than a wish whose attachment is gone; it is logged, not raised,
+/// because the change it follows has already been saved.
+pub async fn delete_unused(path: &str) {
+    if let Err(error) = storage::delete(path).await {
+        tracing::warn!("The unused attachment `{path}` could not be deleted ({error}) and is left on disk.");
+    }
+}
+
 async fn store_media(
+    invitation: &Invitation,
     kind: Option<MediaKind>,
     file: Option<UploadedFile>,
     request: &Request,
@@ -164,34 +233,19 @@ async fn store_media(
         invalid!(media => "too_large");
     }
 
-    let uploads = format!("wish-media:{}", request.ip());
+    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
 
     if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
         invalid!(wish => "throttled");
     }
 
-    let path = file.store("wishes").await?;
+    let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
 
     Ok(Some(StoredMedia { kind, path }))
 }
 
-async fn replace_media(mut wish: Wish, media: StoredMedia) -> laravel::Result<()> {
-    if let Some(previous) = &wish.media_path {
-        storage::delete(previous).await?;
-    }
-
-    update!(wish {
-        media_kind: Some(media.kind),
-        media_path: Some(media.path),
-        media_status: WishStatus::Pending,
-    })
-    .await?;
-
-    Ok(())
-}
-
-async fn allow_another_attempt(request: &Request) -> laravel::Result<()> {
-    let attempts = format!("wishes:{}", request.ip());
+async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
+    let attempts = format!("wishes:{}:{}", invitation.id, request.ip());
 
     if rate_limit::attempt(&attempts, Limit::per_minute(6)).await?.is_err() {
         invalid!(wish => "throttled");

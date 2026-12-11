@@ -5,6 +5,7 @@ use laravel::{Application, inertia, model};
 use crate::http::middleware::HandleInertiaRequests;
 use crate::models::User;
 use crate::routes;
+use crate::support::hosts::Hosts;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -15,16 +16,23 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
+            let hosts = Hosts::of(config);
+
             routing
-                .web(routes::web::routes)
+                .web(move |route| routes::web::routes(route, &hosts))
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
             // Nginx on the same server forwards every request, so the guest's address is the one it reports...
             middleware.trust_proxies(["127.0.0.1", "::1"]);
+
+            let hosts = Hosts::of(config);
+            let mut trusted = vec![hosts.platform.clone(), format!("*.{}", hosts.platform)];
+            trusted.extend(hosts.own_domains.into_iter().map(|(domain, _)| domain));
+            middleware.trust_hosts(trusted);
 
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));

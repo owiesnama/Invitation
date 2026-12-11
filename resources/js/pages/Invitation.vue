@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
 
-import { PREVIEW_DRAFT, PREVIEW_READY } from '@/invitation/preview';
+import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
 import type { ThemeProps, Wedding } from '@/types';
 
@@ -10,7 +10,10 @@ const props = defineProps<ThemeProps & { theme: string; previewing: boolean }>()
 
 const Theme = computed(() => themeComponent(props.theme));
 
-/* While the couple edit their details in the admin panel, this page sits in a frame there and shows what they have
+// Every theme's wish form reads this, so none of them has to pass it along.
+provide(PREVIEWING, props.previewing);
+
+/* While the couple edit their details in the dashboard, this page sits in a frame there and shows what they have
    typed before they save it. Guests never get a draft: only a signed-in preview listens for one. */
 const draft = ref<Wedding | null>(null);
 const wedding = computed(() => draft.value ?? props.wedding);

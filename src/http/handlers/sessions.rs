@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
-use crate::http::handlers::admin::wishes;
+use crate::http::handlers::dashboard::invitations;
+use crate::http::handlers::home;
 use crate::models::User;
 
 #[laravel::input]
@@ -22,7 +23,7 @@ pub struct Login {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    inertia::render("Admin/Login", ())
+    inertia::render("Login", ())
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
@@ -43,11 +44,11 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::clear(&key).await?;
 
-    Ok(Redirect::intended(wishes::index, ()))
+    Ok(Redirect::intended(invitations::index, ()))
 }
 
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.logout().await?;
 
-    Ok(redirect!(create))
+    Ok(redirect!(home::show))
 }
