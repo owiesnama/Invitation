@@ -59,7 +59,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| PUB-1 | Each invitation has a unique public URL with a slug the customer can change. | Must |
+| PUB-1 | Each invitation is served at its own subdomain (`{slug}.<platform domain>`), with a slug the customer can change. | Must |
 | PUB-2 | An invitation is draft, published, unpublished, archived or expired. | Must |
 | PUB-3 | Only the owner can open a draft or unpublished invitation, through a private preview. | Must |
 | PUB-4 | Publishing requires complete details and an active package. | Must |
@@ -158,12 +158,27 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 
 Recurring subscriptions, native mobile apps, drag-and-drop page builders, a third-party template marketplace, white-label reseller accounts, custom domains per customer, team collaboration, microservices, a database per tenant, AI-generated designs and marketing automation.
 
+## Decisions
+
+### Each invitation has its own subdomain (decided 2026-12-11)
+
+A published invitation lives at `{slug}.<platform domain>`, for example `owies-israa.<platform domain>`. The bare domain is the marketing site, and the customer dashboard and platform admin live on reserved subdomains (such as `app.` and `admin.`).
+
+What follows from it:
+
+- DNS needs one wildcard record (`*.<platform domain>`) and the server one wildcard TLS certificate, which Let's Encrypt only issues through a DNS challenge, so the DNS provider must offer an API the certificate tool supports.
+- The app finds the invitation from the request's host, not its path. Every route and every generated URL (share card, attachments, Open Graph tags) uses the invitation's own host.
+- Session cookies stay host-only by default, so a guest's session on one invitation is never sent to another (GST-6). The dashboard's sign-in cookie must not be set for the whole domain either.
+- Slugs follow DNS rules: lowercase letters, digits and hyphens, 3 to 63 characters, not starting or ending with a hyphen. Reserved names (`www`, `app`, `admin`, `api`, `mail`, `static`, `assets` and similar) can't be taken.
+- Changing a slug changes the link guests already have, so the old subdomain redirects to the new one for a period.
+- In development, `{slug}.localhost` reaches the local server in current browsers with no hosts-file change.
+
 ## Open decisions
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| Public URL scheme | Phase 1 | Path (`/i/{slug}`) or subdomain (`{slug}.example.com`). Path needs no DNS or certificate work per invitation. |
-| Where Owies & Israa's invitation lives after migration | Phase 1 | Keep it at `/` until the event, or move it to its slug with a redirect from `/`. |
+| Platform domain | Phase 1 | The domain the subdomains hang off, and whether it is the one the live invitation uses today. |
+| Where Owies & Israa's invitation lives after migration | Phase 1 | Keep it on its current domain until the event, or move it to its own subdomain with a redirect from the current address. |
 | Database for production | Phase 1, reviewed in 11 | Stay on SQLite, or move to PostgreSQL or MySQL before customers arrive. |
 | Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
 | Packages and prices | Phase 5 | Number of tiers, what each includes, currencies. |

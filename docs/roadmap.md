@@ -67,7 +67,7 @@ Remove the single-event design.
 - An `invitations` table holding what `settings` holds today: details, theme and share card.
 - Each invitation belongs to an account; an account can have several.
 - Wishes and their attachments belong to an invitation.
-- Routes find the invitation from the URL, and every query is scoped to it.
+- Routes find the invitation from the request's subdomain, and every query is scoped to it.
 - Ownership checks on every customer action.
 - A guest's session, attachments, cache keys and background jobs are kept per invitation.
 - A migration moves the live wedding and every wish and attachment into the first invitation, with nothing lost.
@@ -103,7 +103,7 @@ Done when: a customer builds a complete invitation in the app.
 
 ### Phase 4: Publishing and lifecycle
 
-- A unique public URL per invitation, with an editable slug.
+- Each invitation at its own subdomain, with an editable slug and a redirect from the old one.
 - States: draft, published, unpublished, archived and expired.
 - Private previews that only the owner can open.
 - Publishing only when the invitation is eligible (details complete, package active).

@@ -50,10 +50,10 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P1-1 | Decide the public URL scheme and where the live invitation lives | open decisions | To do |
+| P1-1 | Decide the platform domain and where the live invitation lives (URL scheme decided: one subdomain per invitation) | open decisions | To do |
 | P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | To do |
 | P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | To do |
-| P1-4 | Routes resolve the invitation from the URL; queries scoped to it | INV-2 | To do |
+| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | To do |
 | P1-5 | Ownership policy on every admin action | INV-2 | To do |
 | P1-6 | Guest sessions kept per invitation | GST-6 | To do |
 | P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | To do |
@@ -89,7 +89,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P4-1 | Public URL and editable slug | PUB-1 | To do |
+| P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
 | P4-2 | Invitation states and transitions | PUB-2 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |
 | P4-4 | Publishing eligibility | PUB-4 | To do |
@@ -174,7 +174,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | P11-3 | Payment and entitlement integrity review | PAY-4, PAY-7 | To do |
 | P11-4 | Rate limits, error monitoring and structured logs | NFR-2 | To do |
 | P11-5 | Background jobs and scheduled tasks in production | | To do |
-| P11-6 | Backups with a tested restore; deploy and rollback procedure | NFR-6 | To do |
+| P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
