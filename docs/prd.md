@@ -162,13 +162,13 @@ Recurring subscriptions, native mobile apps, drag-and-drop page builders, a thir
 
 ### Each invitation has its own subdomain (decided 2026-12-11)
 
-A published invitation lives at `{slug}.<platform domain>`, for example `owies-israa.<platform domain>`. The bare domain is the marketing site, and the customer dashboard and platform admin live on reserved subdomains (such as `app.` and `admin.`).
+A published invitation lives at `{slug}.<platform domain>`, for example `owies-israa.<platform domain>`. The bare domain has the marketing site (Phase 9; a plain home page until then), the customer dashboard at `/dashboard` and the platform owner's administration at `/admin`. The home page links to the dashboard when the customer is signed in.
 
 What follows from it:
 
 - DNS needs one wildcard record (`*.<platform domain>`) and the server one wildcard TLS certificate, which Let's Encrypt only issues through a DNS challenge, so the DNS provider must offer an API the certificate tool supports.
 - The app finds the invitation from the request's host, not its path. Every route and every generated URL (share card, attachments, Open Graph tags) uses the invitation's own host.
-- Session cookies stay host-only by default, so a guest's session on one invitation is never sent to another (GST-6). The dashboard's sign-in cookie must not be set for the whole domain either.
+- Session cookies stay host-only by default, so a guest's session on one invitation is never sent to another (GST-6). The dashboard's sign-in cookie belongs to the bare domain only and is never sent to invitation hosts.
 - Slugs follow DNS rules: lowercase letters, digits and hyphens, 3 to 63 characters, not starting or ending with a hyphen. Reserved names (`www`, `app`, `admin`, `api`, `mail`, `static`, `assets` and similar) can't be taken.
 - Changing a slug changes the link guests already have, so the old subdomain redirects to the new one for a period.
 - In development, `{slug}.localhost` reaches the local server in current browsers with no hosts-file change.

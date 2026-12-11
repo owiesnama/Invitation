@@ -16,7 +16,7 @@ This plan builds on the theme engine, editable details and share cards (#5, #6, 
 | Share cards in one `share-cards/` folder, named by theme and version | `src/support/share_card.rs` |
 | A guest's session holds one `guest_wish_id` for the whole site | `src/http/handlers/wishes.rs`, `wish_media.rs` |
 | Upload and wish rate limits keyed by the guest's address only | `src/http/handlers/wishes.rs` |
-| Routes on any host: `/`, `/og-card.jpg`, `/wishes...`, `/admin...` | `src/routes/web.rs` |
+| Routes on any host: `/`, `/og-card.jpg`, `/wishes...`, and the couple's area at `/admin...` | `src/routes/web.rs` |
 | Every user is an administrator of everything | `src/http/handlers/admin/` |
 
 There is no cache use and there are no background jobs yet, so isolating those is a rule for later phases, not work now.
@@ -67,7 +67,7 @@ Before deploying, run `deploy/backup.sh`.
 - `route.domain("{invitation}.<APP_URL host>")`: every invitation's subdomain, such as `owies-israa.localhost:8000`.
 - One `route.domain(host)` group per entry in a new `INVITATION_DOMAINS` setting (`owiesandisraa.com=owies-israa`, comma-separated): the live invitation's current domain. Each of these hosts is also added to the trusted hosts.
 
-A `CurrentInvitation` extractor reads the request's host, takes the subdomain or looks the host up in `INVITATION_DOMAINS`, and loads the invitation by slug, or answers 404. Handlers take `CurrentInvitation` instead of reading settings. Requests to the bare platform domain's `/` get a 404 for now; the marketing site is Phase 9.
+A `CurrentInvitation` extractor reads the request's host, takes the subdomain or looks the host up in `INVITATION_DOMAINS`, and loads the invitation by slug, or answers 404. Handlers take `CurrentInvitation` instead of reading settings. The bare platform domain doesn't serve invitations; it has the home page and dashboard below.
 
 Guest routes: `/`, `/og-card.jpg`, `POST /wishes`, `PATCH /wishes/mine`, `DELETE /wishes/mine/media`, `GET /wishes/{wish}/media`. A wish in a URL must belong to the current invitation, or the answer is 404.
 
@@ -83,18 +83,24 @@ Generated URLs (share card, attachments, `og:url`) use the invitation's own host
 
 Cards are stored at `share-cards/{invitation id}/{theme}-{version}.jpg`, and refreshing a card deletes old cards in that invitation's folder only. The version hash already covers the theme and details.
 
-### The admin, scoped to what you own
+### The dashboard, scoped to what you own
 
-The admin stays at `/admin` on the platform domain (`admin.` and `app.` subdomains come with customer accounts in Phase 2):
+Today's `/admin` becomes the customer's dashboard at `/dashboard` on the bare platform domain. `/admin` is kept free for the platform owner's own administration (Phase 10), which customers never see.
 
 | Route | Does |
 | --- | --- |
-| `GET /admin` | Lists your invitations; with exactly one, goes straight to it |
-| `GET /admin/invitations/{invitation}` | That invitation's wishes (today's `/admin`) |
-| `GET /admin/invitations/{invitation}/theme`, `PATCH .../theme`, `PATCH .../details` | Today's theme and details editor |
-| `PATCH`/`DELETE /admin/invitations/{invitation}/wishes/{wish}...` | Today's moderation |
+| `GET /` | The platform's home page. Signed in, it shows a "لوحة التحكم" (Dashboard) link to `/dashboard`; signed out, a sign-in link. Replaced by the marketing site in Phase 9, which keeps the same link. |
+| `GET /login`, `POST /login`, `DELETE /session` | Sign in and out (today's `/admin/login`) |
+| `GET /dashboard` | Lists your invitations; with exactly one, goes straight to it |
+| `GET /dashboard/invitations/{invitation}` | That invitation's wishes (today's `/admin`) |
+| `GET /dashboard/invitations/{invitation}/theme`, `PATCH .../theme`, `PATCH .../details` | Today's theme and details editor |
+| `PATCH`/`DELETE /dashboard/invitations/{invitation}/wishes/{wish}...` | Today's moderation |
 
-Every route checks the policy (403 if you don't own the invitation) and that the wish belongs to the invitation (404 otherwise). `/admin` on the live invitation's own domain redirects to the platform's `/admin`, so the couple's bookmark keeps working. Signing in once on the platform domain is enough; the admin's session isn't shared with invitation hosts.
+Every dashboard route checks the policy (403 if you don't own the invitation) and that the wish belongs to the invitation (404 otherwise). The dashboard's pages keep the link back to the home page and a sign-out button.
+
+The sign-in cookie belongs to the bare domain only, so it is never sent to invitation hosts. That is also why an invitation page can't tell that its owner is signed in, and doesn't show them a dashboard link; the link lives on the platform's home page and in the dashboard's emails later.
+
+`/admin` and `/admin/login` on the platform domain and on the live invitation's own domain redirect to `/dashboard` and `/login` on the platform domain, so the couple's bookmarks keep working until Phase 10 takes `/admin` over.
 
 `invitation:create {slug} --owner=email` (console) creates an invitation for testing and for the owner until Phase 3.
 
@@ -108,8 +114,8 @@ All target `saas`. Each one passes the full check suite on its own.
 
 1. **Invitations table and moving the live invitation in** (P1-2, P1-3, P1-8). The model, factory, policy and migration. Details, theme and wishes are read through invitation 1, and routes don't change yet, so the app behaves exactly as before. Tests: the migration moves settings and wishes into invitation 1; a fresh database gets no invitation; the factory makes a valid invitation.
 2. **Serve each invitation at its own host** (P1-4, P1-6, P1-7). Domain routes, `CurrentInvitation`, `INVITATION_DOMAINS`, trusted hosts, per-invitation session keys, rate limits, attachment folder and share card folder. Tests: each guest route on two invitations.
-3. **Scope the admin to invitations you own** (P1-5). Invitation list, nested routes, the policy, the redirect from the live domain, `invitation:create`. Tests: owners and non-owners on every admin route.
-4. **Cross-invitation isolation suite and docs** (P1-9, P1-10). One test file that tries every way of reaching invitation B's data from invitation A: as a guest with A's session, through B's wish ids on A's host, as A's owner in B's admin routes, and through share cards and attachments. `AGENTS.md`, README and backlog updated.
+3. **The dashboard, scoped to invitations you own** (P1-5). Home page with the dashboard link, `/login`, the invitation list, nested `/dashboard` routes, the policy, redirects from the old `/admin` addresses, `invitation:create`. Tests: the home page link signed in and out, owners and non-owners on every dashboard route, the redirects.
+4. **Cross-invitation isolation suite and docs** (P1-9, P1-10). One test file that tries every way of reaching invitation B's data from invitation A: as a guest with A's session, through B's wish ids on A's host, as A's owner in B's dashboard routes, and through share cards and attachments. `AGENTS.md`, README and backlog updated.
 
 ## Acceptance criteria
 
@@ -117,7 +123,8 @@ All target `saas`. Each one passes the full check suite on its own.
 - A second invitation at its own subdomain shows only its own details, theme, share card and wishes.
 - A guest who left a wish on A can't see, edit or delete anything on B, even with A's session cookie sent to B.
 - `GET /wishes/{id}/media` on A's host for a wish of B is 404.
-- A user who owns A gets 403 on every admin route of B.
+- A user who owns A gets 403 on every dashboard route of B.
+- The platform home page shows the dashboard link only when signed in.
 - An unknown subdomain is 404.
 - The migration on a copy of the production database leaves every wish attached to invitation 1, with the same count before and after.
 - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `npm run types:check` and `npm run build` pass.
@@ -126,7 +133,7 @@ All target `saas`. Each one passes the full check suite on its own.
 
 - Invitation 1 is owned by the first user account. Other admin accounts, if there are any, lose access until roles arrive in Phase 2. If several people should keep access now, the migration can make every existing user an owner instead, which needs an owners table rather than `user_id`.
 - The live invitation's slug is `owies-israa`.
-- The bare platform domain answers 404 until Phase 9.
+- The customer area is `/dashboard` on the bare platform domain, linked from the home page when signed in; `/admin` is reserved for the platform owner (Phase 10).
 
 ## Risks
 
