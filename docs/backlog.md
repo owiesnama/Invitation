@@ -48,6 +48,8 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 ## Phase 1: Invitation domain and multi-tenancy
 
+Plan: [phases/phase-1.md](phases/phase-1.md) (proposed, waiting for approval).
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
