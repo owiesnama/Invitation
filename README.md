@@ -1,13 +1,20 @@
 # Owies & Israa — Wedding Invitation
 
-A small [Laravel for Rust](https://laravel.com/rust) application that serves the wedding invitation and collects guests' wishes in a SQLite database, with a password-protected panel for the couple to read and moderate them. Pages are Inertia + Vue 3 components styled with Tailwind CSS.
+A small [Laravel for Rust](https://laravel.com/rust) application that serves wedding invitations and collects guests' wishes in a SQLite database, with a password-protected dashboard for each couple to read and moderate them. Pages are Inertia + Vue 3 components styled with Tailwind CSS.
+
+It is becoming a platform for many invitations (see [`docs/roadmap.md`](docs/roadmap.md)). The platform lives at `APP_URL`'s host, and each invitation at a subdomain of it named by the invitation's slug: with `APP_URL=https://example.com`, the invitation `owies-israa` is at `https://owies-israa.example.com`. An invitation can also keep a domain of its own (see [Domains](#domains)). Everything below is per invitation: each has its own details, theme, share card, wishes and attachments, and a guest's session on one invitation means nothing on another.
+
+On an invitation's host:
 
 - **`/`** — the bilingual (Arabic / English) invitation: countdown, venue, calendar link, music, and the wishes wall.
 - **`POST /wishes`** — a guest sends a wish (name + message) without an account. It is stored as *pending* and its ID is kept in the guest's server-side session, so each browser session has one wish. A second POST from the same session is refused.
 - **`PATCH /wishes/mine`** — the guest edits that wish from the same browser while the session lasts. The wish is found from the session only and goes back to *pending*. A new browser or an expired session cannot edit it. Both routes share a limit of 6 attempts a minute per visitor.
-- **Media** — a wish may carry one photo (JPEG, PNG or WebP, up to 10 MB), one voice note (up to 10 MB) or one video (MP4, WebM or MOV, up to 50 MB). Guests record voice notes (2 minutes) and videos (30 seconds) in the page, or pick a file with their phone's chooser. Files are stored privately in `storage/app/private/wishes` and served through `GET /wishes/{wish}/media`. `DELETE /wishes/mine/media` removes a guest's own attachment.
+- **Media** — a wish may carry one photo (JPEG, PNG or WebP, up to 10 MB), one voice note (up to 10 MB) or one video (MP4, WebM or MOV, up to 50 MB). Guests record voice notes (2 minutes) and videos (30 seconds) in the page, or pick a file with their phone's chooser. Files are stored privately in `storage/app/private/invitations/{id}/wishes` and served through `GET /wishes/{wish}/media`. `DELETE /wishes/mine/media` removes a guest's own attachment.
 - **Public or private** — the guest chooses, separately for the message and for the attachment, whether it may appear on the wishes wall. Both are public unless unticked. A private message or attachment is only ever seen by the couple.
-- **`/admin`** — sign in to see every message, filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it.
+On the platform's host:
+
+- **`/`** — the platform's home page, with a link to the dashboard when signed in.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin` and `/admin/login` links redirect to the dashboard and sign-in page.
 
 ## Running it
 
@@ -19,34 +26,49 @@ npm install
 cargo run -- key:generate      # writes APP_KEY into .env
 cargo run -- migrate           # creates storage/app/database.sqlite
 cargo run -- admin:create      # asks for a name, email and password
-npm run dev                    # app on http://127.0.0.1:8000 with Vite hot reload
+cargo run -- invitation:create owies-israa --owner=you@example.com
+npm run dev                    # app on http://localhost:8000 with Vite hot reload
 ```
+
+With `APP_URL=http://localhost:8000`, the platform is at `http://localhost:8000` and that invitation at `http://owies-israa.localhost:8000`: browsers send every `*.localhost` name to your own machine, so no hosts file changes are needed.
 
 To run without the Vite dev server, build the assets once with `npm run build` and start the app with `cargo run`.
 
-`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups.
+`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with the first draft of the details and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
 
 ## Themes
 
-The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open `/admin/theme` to preview one and make it the theme guests see; the change takes effect at once.
+The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's **Theme** page in the dashboard to preview one and make it the theme guests see; the change takes effect at once.
 
 Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
 
 ## Changing the wedding details
 
-Everything the invitation says is edited at `/admin/theme`, next to the theme: the couple's names and families, the occasion's title, the invitation wording, the blessing and closing line, the day and time zone, the agenda (each item with its title, times, place, address and map link) and notes on dress code and RSVP. Each is written in Arabic and English; wording left blank in one language disappears from the invitation in that language.
+Everything the invitation says is edited on the same page, next to the theme: the couple's names and families, the occasion's title, the invitation wording, the blessing and closing line, the day and time zone, the agenda (each item with its title, times, place, address and map link) and notes on dress code and RSVP. Each is written in Arabic and English; wording left blank in one language disappears from the invitation in that language.
 
 A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
 
-The details are stored as JSON in the `settings` table. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`.
+The details are stored as JSON on the invitation's row in the `invitations` table, with its theme. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`.
 
-The picture in the link preview (`/og-card.jpg`) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The admin page shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/`, and the fonts they are drawn with are in `resources/fonts/`.
+The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
 
 The interface's own texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
 
-## Admin accounts
+## Accounts
 
-Every account can moderate wishes, and accounts can only be created with `admin:create` on the server. There is no sign-up page.
+Accounts can only be created with `admin:create` on the server, and invitations with `invitation:create`; there is no sign-up page yet. An account sees and changes only the invitations it owns.
+
+## Domains
+
+The platform answers on `APP_URL`'s host, and an invitation on `{slug}.` that host, so production needs DNS (a wildcard `*` record), Nginx and a TLS certificate for both the domain and its subdomains. Any other host gets a 404.
+
+An invitation can also be served at a domain of its own, so a link already sent to guests keeps working. List each such domain with the invitation's slug in `INVITATION_DOMAINS`, separated by commas:
+
+```sh
+INVITATION_DOMAINS=owiesandisraa.space=owies-israa
+```
+
+That domain then serves the invitation like its subdomain does, and its `/admin` and `/admin/login` redirect to the platform's dashboard and sign-in page. A domain of its own must not be `APP_URL`'s host: there the platform's home page wins.
 
 ## Layout
 
@@ -54,22 +76,26 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 | --- | --- |
 | `src/routes/web.rs` | All routes |
 | `src/http/handlers/invitation.rs`, `wishes.rs` | The public page and the guest wish form |
-| `src/http/handlers/admin/` | Admin sign-in and wish moderation |
+| `src/http/current_invitation.rs` | Finds the invitation a request's host names |
+| `src/http/handlers/sessions.rs`, `home.rs` | Sign-in and the platform's home page |
+| `src/http/handlers/dashboard/` | The couple's dashboard: their invitations, wish moderation, theme and details |
+| `src/models/invitation.rs` | The `Invitation` model, who may change it, and its details and theme |
 | `src/models/wish.rs` | The `Wish` model and its status |
-| `src/support/wedding.rs` | The wedding details, their validation and storage, and the link preview card |
+| `src/support/hosts.rs` | The platform's host, invitation subdomains and domains of their own |
+| `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
-| `src/console/create_admin.rs` | The `admin:create` command |
-| `database/migrations/` | Schema, including the `wishes` table |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue`, `Admin/Theme.vue` |
+| `src/console/` | The `admin:create` and `invitation:create` commands |
+| `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
-| `src/support/themes.rs` | Reads the theme library and remembers the couple's choice |
+| `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
 | `tests/` | Feature tests (`cargo test`) |
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below, and always before a deploy that runs new migrations. Attachments are not transcoded or resized, so watch the server's free disk space.
 
 ### On Laravel Forge
 
@@ -82,6 +108,16 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
 Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the admin account over SSH with `./target/release/wedding-invitation admin:create`.
+
+### Moving a live single invitation onto the platform
+
+The migration that adds invitations moves the existing site into an invitation named `owies-israa`, owned by the first account, with the theme, details and every wish it had; attachments stay where they are. It stops, changing nothing, if there are wishes but no account to own them, so create the account with `admin:create` first. Before deploying it:
+
+1. Run `deploy/backup.sh`.
+2. Set `APP_URL` to the platform's domain and `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`.
+3. Point the platform's domain and its wildcard subdomains at the server, with a certificate for both.
+
+The couple then sign in at the platform's `/login`.
 
 ### Backups
 

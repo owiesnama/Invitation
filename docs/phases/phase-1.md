@@ -117,6 +117,8 @@ All target `saas`. Each one passes the full check suite on its own.
 3. **The dashboard, scoped to invitations you own** (P1-5). Home page with the dashboard link, `/login`, the invitation list, nested `/dashboard` routes, the policy, redirects from the old `/admin` addresses, `invitation:create`. Tests: the home page link signed in and out, owners and non-owners on every dashboard route, the redirects.
 4. **Cross-invitation isolation suite and docs** (P1-9, P1-10). One test file that tries every way of reaching invitation B's data from invitation A: as a guest with A's session, through B's wish ids on A's host, as A's owner in B's dashboard routes, and through share cards and attachments. `AGENTS.md`, README and backlog updated.
 
+Delivered instead as one pull request with these four as its commits. Between the first and the third, the guest pages and the couple's pages would both have needed temporary code to keep working against invitation 1, written only to be removed again.
+
 ## Acceptance criteria
 
 - `owies-israa.<platform domain>` and the live domain both show the live invitation with every existing wish and attachment.

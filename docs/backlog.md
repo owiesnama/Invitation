@@ -10,7 +10,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | Phase | Items | Done |
 | --- | --- | --- |
-| 0. Repository stabilization | 8 | 0 |
+| 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 1 |
 | 2. Customer accounts | 7 | 0 |
 | 3. Invitation builder | 7 | 0 |
@@ -27,14 +27,14 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Status | Pull request |
 | --- | --- | --- | --- |
-| P0-1 | Guests keep their message or attachment private | In review | #5 |
-| P0-2 | The invitation's design is a swappable theme | In review | #6 |
-| P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | In review | #7 |
-| P0-4 | Roadmap, product requirements and this backlog | In review | #8 |
-| P0-5 | Require Rust 1.99: already enforced by `rust-version` in `Cargo.toml`, which stops older compilers with a clear error; no toolchain file, so newer compilers keep working | In review | #9 |
-| P0-6 | List the single-event assumptions Phase 1 removes (see below) | In review | #8 |
-| P0-7 | Back up and restore the live database and attachments (`deploy/backup.sh`, README), tested by restoring a wish written while the app ran | In review | #9 |
-| P0-8 | Check the Gold theme matches the live design: same page apart from the wish form's new privacy choice (#5); the preview description drops "، الرياض" and the preview picture becomes the drawn card | In review | #9 |
+| P0-1 | Guests keep their message or attachment private | Done | #5 |
+| P0-2 | The invitation's design is a swappable theme | Done | #6 |
+| P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | Done | #7 |
+| P0-4 | Roadmap, product requirements and this backlog | Done | #8 |
+| P0-5 | Require Rust 1.99: already enforced by `rust-version` in `Cargo.toml`, which stops older compilers with a clear error; no toolchain file, so newer compilers keep working | Done | #9 |
+| P0-6 | List the single-event assumptions Phase 1 removes (see below) | Done | #8 |
+| P0-7 | Back up and restore the live database and attachments (`deploy/backup.sh`, README), tested by restoring a wish written while the app ran | Done | #9 |
+| P0-8 | Check the Gold theme matches the live design: same page apart from the wish form's new privacy choice (#5); the preview description drops "، الرياض" and the preview picture becomes the drawn card | Done | #9 |
 
 ### Single-event assumptions to remove in Phase 1
 
@@ -53,15 +53,15 @@ Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
-| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | To do |
-| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | To do |
-| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | To do |
-| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | To do |
-| P1-6 | Guest sessions kept per invitation | GST-6 | To do |
-| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | To do |
-| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | To do |
-| P1-9 | Cross-invitation isolation tests | NFR-1 | To do |
-| P1-10 | Update `AGENTS.md` and the README for many invitations | | To do |
+| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | In review (#PR) |
+| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | In review (#PR) |
+| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | In review (#PR) |
+| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | In review (#PR) |
+| P1-6 | Guest sessions kept per invitation | GST-6 | In review (#PR) |
+| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | In review (#PR) |
+| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | In review (#PR) |
+| P1-9 | Cross-invitation isolation tests | NFR-1 | In review (#PR) |
+| P1-10 | Update `AGENTS.md` and the README for many invitations | | In review (#PR) |
 
 ## Phase 2: Customer accounts
 
