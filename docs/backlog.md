@@ -11,10 +11,10 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | Phase | Items | Done |
 | --- | --- | --- |
 | 0. Repository stabilization | 8 | 0 |
-| 1. Invitation domain and multi-tenancy | 10 | 0 |
+| 1. Invitation domain and multi-tenancy | 10 | 1 |
 | 2. Customer accounts | 7 | 0 |
 | 3. Invitation builder | 7 | 0 |
-| 4. Publishing and lifecycle | 7 | 0 |
+| 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
 | 7. Guests and event management | 6 | 0 |
@@ -50,14 +50,14 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P1-1 | Decide the platform domain and where the live invitation lives (URL scheme decided: one subdomain per invitation) | open decisions | To do |
+| P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
 | P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | To do |
 | P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | To do |
 | P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | To do |
 | P1-5 | Ownership policy on every admin action | INV-2 | To do |
 | P1-6 | Guest sessions kept per invitation | GST-6 | To do |
 | P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | To do |
-| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation | INV-10 | To do |
+| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | To do |
 | P1-9 | Cross-invitation isolation tests | NFR-1 | To do |
 | P1-10 | Update `AGENTS.md` and the README for many invitations | | To do |
 
@@ -89,6 +89,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
+| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
 | P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
 | P4-2 | Invitation states and transitions | PUB-2 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |

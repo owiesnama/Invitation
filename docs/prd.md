@@ -173,12 +173,17 @@ What follows from it:
 - Changing a slug changes the link guests already have, so the old subdomain redirects to the new one for a period.
 - In development, `{slug}.localhost` reaches the local server in current browsers with no hosts-file change.
 
+### The platform gets a new domain; Owies & Israa's invitation keeps its own (decided 2026-12-11)
+
+The platform will run on a new domain, not yet registered. Nothing in the code names it: it comes from `APP_URL`, and development uses `localhost`, so Phase 1 to 3 don't wait for it.
+
+Owies & Israa's invitation stays at its current address. After the Phase 1 migration it is an ordinary invitation in the platform, and the app also answers its current domain by mapping that host to it. This one mapping is the only exception to "no custom domains" in the MVP; the current domain is added to the trusted hosts.
+
 ## Open decisions
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| Platform domain | Phase 1 | The domain the subdomains hang off, and whether it is the one the live invitation uses today. |
-| Where Owies & Israa's invitation lives after migration | Phase 1 | Keep it on its current domain until the event, or move it to its own subdomain with a redirect from the current address. |
+| Platform domain name | Before the first public deploy (Phase 4) | Which name to register. It needs a DNS provider whose API the certificate tool supports, for the wildcard certificate. |
 | Database for production | Phase 1, reviewed in 11 | Stay on SQLite, or move to PostgreSQL or MySQL before customers arrive. |
 | Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
 | Packages and prices | Phase 5 | Number of tiers, what each includes, currencies. |
