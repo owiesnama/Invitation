@@ -1,0 +1,258 @@
+//! Runs the migration that moves the single-wedding site into its invitation on a database as the site left it:
+//! `tests/fixtures/before-invitations.sql` is that schema, dumped from the app before invitations existed.
+
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use laravel::db;
+use laravel::testing::prelude::*;
+
+const OWNER: &str = "israa@example.com";
+
+static DATABASES: AtomicU32 = AtomicU32::new(0);
+
+#[derive(Debug, PartialEq, db::FromRow)]
+struct LegacyWish {
+    id: i64,
+    name: String,
+    message: String,
+    status: String,
+    media_kind: Option<String>,
+    media_path: Option<String>,
+    media_status: String,
+    message_is_public: bool,
+    media_is_public: bool,
+}
+
+fn before_invitations() -> Application {
+    on_a_database_of_its_own(None)
+}
+
+fn naming_the_owner() -> Application {
+    on_a_database_of_its_own(Some("Israa@Example.com"))
+}
+
+fn naming_nobody_who_exists() -> Application {
+    on_a_database_of_its_own(Some("someone@example.com"))
+}
+
+fn on_a_database_of_its_own(owner: Option<&str>) -> Application {
+    let path = std::env::temp_dir().join(format!(
+        "invitation-before-{}-{}.sqlite",
+        std::process::id(),
+        DATABASES.fetch_add(1, Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_file(&path);
+
+    let mut app = app::testing::on_database(&format!("sqlite://{}?mode=rwc", path.display()));
+    if let Some(owner) = owner {
+        app = app.with_env("LEGACY_INVITATION_OWNER", owner);
+    }
+
+    app.create()
+}
+
+/// Build the schema as it was, then the site's data on it.
+async fn the_site_as_it_was(users: &[&str], wishes: bool) -> laravel::Result<Vec<LegacyWish>> {
+    let connection = db::default_connection()?;
+
+    for statement in include_str!("fixtures/before-invitations.sql").split(";\n") {
+        let statement = statement.trim();
+        if statement.is_empty()
+            || statement.starts_with("PRAGMA")
+            || statement == "BEGIN TRANSACTION"
+            || statement == "COMMIT"
+        {
+            continue;
+        }
+        connection.query(statement).statement().await?;
+    }
+
+    for &email in users {
+        db::query!("INSERT INTO users (name, email, password) VALUES ('Account', {email}, 'secret')")
+            .statement()
+            .await?;
+    }
+
+    if wishes {
+        db::query!(
+            "INSERT INTO wishes (name, message, status, media_kind, media_path, media_status, message_is_public, media_is_public) VALUES
+                ('Khalid', 'Mabrouk!', 'approved', 'photo', 'wishes/khalid.jpg', 'approved', 1, 1),
+                ('Huda', 'For the couple alone', 'pending', NULL, NULL, 'pending', 0, 1),
+                ('Sara', 'A voice note', 'rejected', 'audio', 'wishes/sara.webm', 'approved', 1, 0)"
+        )
+        .statement()
+        .await?;
+    }
+
+    wishes_now().await
+}
+
+async fn wishes_now() -> laravel::Result<Vec<LegacyWish>> {
+    db::query!(
+        "SELECT id, name, message, status, media_kind, media_path, media_status, message_is_public, media_is_public
+         FROM wishes ORDER BY id"
+    )
+    .select_as()
+    .await
+}
+
+async fn invitations_table_exists() -> laravel::Result<bool> {
+    Ok(
+        db::query!("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'invitations'")
+            .scalar::<String>()
+            .await?
+            .is_some(),
+    )
+}
+
+#[laravel::test(app = before_invitations)]
+async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&[OWNER], true).await?;
+    db::query!("INSERT INTO settings (key, value) VALUES ('theme', 'emerald')")
+        .statement()
+        .await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let (owner, slug, theme, details) = db::query!("SELECT user_id, slug, theme, details FROM invitations")
+        .select_one_as::<(i64, String, String, String)>()
+        .await?
+        .expect("the invitation was created");
+    assert_eq!(owner, 1);
+    assert_eq!(slug, "owies-israa");
+    assert_eq!(theme, "emerald");
+
+    // The site never saved details, so it keeps the ones it has always shown.
+    let details: serde_json::Value = serde_json::from_str(&details)?;
+    assert_eq!(details["groom"]["en"], "Owies");
+    assert_eq!(details["agenda"][0]["place"]["ar"], "قصر الأميري");
+
+    assert_eq!(wishes_now().await?, before);
+    let unowned = db::query!("SELECT COUNT(*) FROM wishes WHERE invitation_id IS NOT 1")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(unowned, Some(0));
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn details_the_couple_saved_move_with_them(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&[OWNER], false).await?;
+    let saved = r#"{"groom":{"en":"Saved","ar":"محفوظ"}}"#;
+    db::query!("INSERT INTO settings (key, value) VALUES ('wedding', {saved})")
+        .statement()
+        .await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let details = db::query!("SELECT details FROM invitations").scalar::<String>().await?;
+    assert_eq!(details.as_deref(), Some(saved));
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn with_several_accounts_the_owner_must_be_named(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&["owies@example.com", OWNER], true).await?;
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("LEGACY_INVITATION_OWNER");
+
+    assert!(!invitations_table_exists().await?);
+    assert_eq!(wishes_now().await?, before);
+
+    Ok(())
+}
+
+#[laravel::test(app = naming_the_owner)]
+async fn the_named_account_owns_the_invitation(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&["owies@example.com", OWNER, "guest@example.com"], true).await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let owner = db::query!("SELECT user_id FROM invitations").scalar::<i64>().await?;
+    assert_eq!(owner, Some(2));
+
+    Ok(())
+}
+
+#[laravel::test(app = naming_nobody_who_exists)]
+async fn naming_an_account_that_does_not_exist_changes_nothing(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&[OWNER], true).await?;
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("someone@example.com");
+
+    assert!(!invitations_table_exists().await?);
+    assert_eq!(wishes_now().await?, before);
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn wishes_with_no_account_to_own_them_change_nothing(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&[], true).await?;
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("admin:create");
+
+    assert!(!invitations_table_exists().await?);
+    assert_eq!(wishes_now().await?, before);
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn an_empty_site_gets_no_invitation(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&[], false).await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let invitations = db::query!("SELECT COUNT(*) FROM invitations").scalar::<i64>().await?;
+    assert_eq!(invitations, Some(0));
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn every_wish_must_belong_to_an_invitation_that_exists(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&[OWNER], true).await?;
+    app.command("migrate").await.assert_successful();
+
+    let without_one = db::query!("INSERT INTO wishes (name, message) VALUES ('Nobody', 'Hello')")
+        .statement()
+        .await;
+    assert!(without_one.is_err(), "a wish without an invitation was stored");
+
+    let with_a_missing_one =
+        db::query!("INSERT INTO wishes (invitation_id, name, message) VALUES (99, 'Nobody', 'Hello')")
+            .statement()
+            .await;
+    assert!(
+        with_a_missing_one.is_err(),
+        "a wish of an invitation that doesn't exist was stored"
+    );
+
+    let deleting = db::query!("DELETE FROM invitations").statement().await;
+    assert!(deleting.is_err(), "an invitation with wishes was deleted");
+
+    let index =
+        db::query!("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'wishes_invitation_id_index'")
+            .scalar::<String>()
+            .await?;
+    assert!(index.is_some(), "the wishes lost their invitation index");
+    let status_index =
+        db::query!("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'wishes_status_index'")
+            .scalar::<String>()
+            .await?;
+    assert!(status_index.is_some(), "the wishes lost their status index");
+
+    Ok(())
+}

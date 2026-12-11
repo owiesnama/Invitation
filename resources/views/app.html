@@ -11,7 +11,6 @@
 
         {# Link previews are read by crawlers that never run JavaScript, so the card lives here, not in a Vue page. #}
         {% if page.component == "Invitation" %}
-            <title inertia>{{ link_preview.title }}</title>
             <meta name="description" content="{{ link_preview.description }}">
             <meta property="og:type" content="website">
             <meta property="og:site_name" content="{{ link_preview.site_name }}">

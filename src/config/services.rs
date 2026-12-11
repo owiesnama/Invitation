@@ -11,4 +11,8 @@ pub struct Invitations {
     /// Hosts that each serve one invitation outside the platform's subdomains, as `host=slug`, comma-separated.
     #[env("INVITATION_DOMAINS", separator = ",")]
     pub domains: Vec<String>,
+    /// The email address of the account that owns the invitation the single-wedding site becomes, when it moves
+    /// onto the platform. Needed only when that database has more than one account.
+    #[env("LEGACY_INVITATION_OWNER")]
+    pub legacy_owner: Option<String>,
 }

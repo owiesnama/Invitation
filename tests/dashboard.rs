@@ -74,7 +74,8 @@ async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Applicati
         .has_count("invitations", 2)
         .equals("invitations.0.slug", &second.slug)
         .equals("invitations.0.url", at(&second, ""))
-        .equals("invitations.0.groom", "أويس");
+        .equals("invitations.0.groom", "اسم العريس")
+        .equals("invitations.1.slug", &first.slug);
 
     Ok(())
 }

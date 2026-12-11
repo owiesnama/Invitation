@@ -43,7 +43,7 @@ pub async fn create_invitation(
     let invitation = create!(owner.invitations() {
         slug: &slug,
         theme: themes::DEFAULT_THEME,
-        details: None,
+        details: Some(Invitation::placeholder_details()),
     })
     .await?;
 

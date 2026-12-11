@@ -7,6 +7,11 @@ pub fn create() -> Application {
 }
 
 pub fn configure() -> ApplicationBuilder {
+    on_database("sqlite://storage/app/testing.sqlite?mode=rwc").refresh_database()
+}
+
+/// An application for tests on a database of their own, such as one built as an older version of the app left it.
+pub fn on_database(url: &str) -> ApplicationBuilder {
     crate::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([
@@ -17,7 +22,6 @@ pub fn configure() -> ApplicationBuilder {
             ("APP_URL", "http://localhost:8000"),
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "sqlite"),
-            ("DATABASE_URL", "sqlite://storage/app/testing.sqlite?mode=rwc"),
             ("FEATURE_STORE", "memory"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
@@ -28,7 +32,7 @@ pub fn configure() -> ApplicationBuilder {
             ("SMS_SENDER", "log"),
             ("WORKFLOW_STORE", "memory"),
         ])
-        .refresh_database()
+        .with_env("DATABASE_URL", url)
 }
 
 /// The address of a page of an invitation, at its own subdomain.

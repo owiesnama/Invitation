@@ -1,4 +1,5 @@
 use laravel::time::civil::Date;
+use laravel::time::{Dates, ToSpan};
 use serde::Serialize;
 
 use crate::models::InvitationPolicy;
@@ -226,38 +227,30 @@ fn arabic_digits(text: &str) -> String {
         .collect()
 }
 
-/// What a new invitation says until its couple write their own.
-pub fn first_draft() -> Wedding {
+/// What a new invitation says until its couple write their own: wording that fits any wedding, with places for the
+/// couple's own details, and a day a few months ahead so the countdown has somewhere to run.
+pub fn placeholder() -> Wedding {
     Wedding {
-        groom: name("Owies", "أويس"),
-        bride: name("Israa", "إسراء"),
-        groom_family: wording("The family of Sheikh Mohamed Abdellatif", "آل الشيخ محمد عبداللطيف"),
-        bride_family: wording("The family of Abdelkarim Nour Eldin Hussein", "آل عبدالكريم نور الدين حسين"),
-        title: Wording {
-            en: Some("Wedding Celebration".to_string()),
-            ar: None,
-        },
+        groom: name("Groom's name", "اسم العريس"),
+        bride: name("Bride's name", "اسم العروس"),
+        groom_family: Wording::default(),
+        bride_family: Wording::default(),
+        title: wording("Wedding Celebration", "حفل زفاف"),
         invite: wording(
-            "By the grace and generosity of Allah, and with hearts full of joy and gratitude, we are delighted to invite you to share the joy of the wedding of",
-            "بفضل الله وكرمه، وبقلوب يملؤها الفرح والامتنان، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
+            "With hearts full of joy, we are delighted to invite you to share the wedding of",
+            "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
         ),
-        blessing: wording(
-            "Asking Allah to bless them, to bestow His blessings upon them, and to unite them in goodness, and to fill their days with affection, mercy and happiness.",
-            "سائلين الله أن يبارك لهما ويبارك عليهما ويجمع بينهما في خير، وأن يجعل أيامهما مودة ورحمة وسعادة.",
-        ),
+        blessing: Wording::default(),
         closing: wording("Your presence completes our joy", "حضوركم يكتمل به الفرح"),
-        day: laravel::time::civil::date(2026, 12, 17),
+        day: laravel::time::today().plus(6.months()),
         time_zone: "Asia/Riyadh".to_string(),
         agenda: vec![AgendaItem {
             title: name("Wedding Celebration", "حفل الزفاف"),
             start: "20:00".to_string(),
-            end: Some("23:30".to_string()),
-            place: wording("Al-Amiri Palace", "قصر الأميري"),
-            address: wording("Imam Muslim Road, Alshifa, Riyadh", "طريق الإمام مسلم، حي الشفا، الرياض"),
-            map: Some(
-                "https://www.google.com/maps/search/?api=1&query=%D9%82%D8%B5%D8%B1+%D8%A7%D9%84%D8%A3%D9%85%D9%8A%D8%B1%D9%8A+%D8%B7%D8%B1%D9%8A%D9%82+%D8%A7%D9%84%D8%A5%D9%85%D8%A7%D9%85+%D9%85%D8%B3%D9%84%D9%85+%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6"
-                    .to_string(),
-            ),
+            end: None,
+            place: Wording::default(),
+            address: Wording::default(),
+            map: None,
         }],
         dress_code: Wording::default(),
         rsvp_by: Wording::default(),

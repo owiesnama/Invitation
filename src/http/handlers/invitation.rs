@@ -1,3 +1,4 @@
+use laravel::head::{self, Head};
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -82,6 +83,8 @@ pub async fn render(
         "/wishes".to_string()
     };
     let link_preview = wedding.link_preview();
+    // The page is titled with this invitation's own words, never the platform's name.
+    head::merge(Head::new().exact_title(&link_preview.title));
     let share_card = ShareCard::of(invitation.id, &theme, &wedding)?.version;
 
     let approved_wishes = invitation

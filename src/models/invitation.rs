@@ -14,7 +14,7 @@ pub struct Invitation {
     /// The invitation's subdomain.
     pub slug: String,
     pub theme: String,
-    /// The details as JSON, or none while the invitation still shows its first draft.
+    /// The details as JSON. An invitation is created with the placeholder's.
     #[serde(skip)]
     pub details: Option<String>,
     pub created_at: Timestamp,
@@ -31,20 +31,26 @@ impl Invitation {
         Self::query().filter(Self::slug.eq(slug)).first().await
     }
 
-    /// The details guests see: the couple's own, or the first draft until they have saved any.
+    /// The details guests see. Ones that are missing or no longer read show the placeholder, never another
+    /// invitation's.
     pub fn wedding(&self) -> Wedding {
         let Some(saved) = &self.details else {
-            return wedding::first_draft();
+            return wedding::placeholder();
         };
 
         serde_json::from_str(saved).unwrap_or_else(|error| {
             tracing::warn!(
-                "The details of `{}` no longer read ({error}); showing the first draft.",
+                "The details of `{}` no longer read ({error}); showing the placeholder.",
                 self.slug
             );
 
-            wedding::first_draft()
+            wedding::placeholder()
         })
+    }
+
+    /// The placeholder's details as JSON, for a new invitation.
+    pub fn placeholder_details() -> String {
+        serde_json::to_string(&wedding::placeholder()).expect("the placeholder serializes")
     }
 
     pub async fn save_wedding(&mut self, wedding: &Wedding) -> laravel::Result<()> {
@@ -89,7 +95,7 @@ impl InvitationFactory {
             user: User::factory(),
             slug: fake.unique().slug(),
             theme: themes::DEFAULT_THEME,
-            details: None,
+            details: Some(Invitation::placeholder_details()),
         })
     }
 }

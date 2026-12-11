@@ -8,6 +8,38 @@ use laravel::testing::prelude::*;
 
 const JPEG_START: [u8; 2] = [0xFF, 0xD8];
 
+fn full_details() -> Wedding {
+    serde_json::from_value(json!({
+        "groom": { "en": "Abdelrahman", "ar": "عبدالرحمن" },
+        "bride": { "en": "Maryam", "ar": "مريم" },
+        "groom_family": { "en": "The family of Sheikh Ahmed Abdelrahim Alamin", "ar": "آل الشيخ أحمد عبدالرحيم الأمين" },
+        "bride_family": { "en": "The family of Osman Mohamed Nour Eldin Ali", "ar": "آل عثمان محمد نور الدين علي" },
+        "title": { "en": "Wedding Celebration", "ar": "حفل زفاف" },
+        "invite": {
+            "en": "By the grace and generosity of Allah, and with hearts full of joy and gratitude, we are delighted to invite you to share the joy of the wedding of",
+            "ar": "بفضل الله وكرمه، وبقلوب يملؤها الفرح والامتنان، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
+        },
+        "blessing": {
+            "en": "Asking Allah to bless them, and to fill their days with affection, mercy and happiness.",
+            "ar": "سائلين الله أن يبارك لهما ويبارك عليهما ويجمع بينهما في خير.",
+        },
+        "closing": { "en": "Your presence completes our joy", "ar": "حضوركم يكتمل به الفرح" },
+        "day": "2027-05-20",
+        "time_zone": "Asia/Riyadh",
+        "agenda": [{
+            "title": { "en": "Wedding Celebration", "ar": "حفل الزفاف" },
+            "start": "20:00",
+            "end": "23:30",
+            "place": { "en": "The Grand Garden Hall", "ar": "قاعة الحديقة الكبرى" },
+            "address": { "en": "King Abdulaziz Road, Al Olaya, Riyadh", "ar": "طريق الملك عبدالعزيز، حي العليا، الرياض" },
+            "map": "https://maps.example.com/?q=grand+garden+hall",
+        }],
+        "dress_code": { "en": "Formal", "ar": "رسمي" },
+        "rsvp_by": { "en": "Please reply by 1 May", "ar": "نرجو الرد قبل ١ مايو" },
+    }))
+    .expect("the full details are a valid wedding")
+}
+
 fn sparse_details() -> Wedding {
     serde_json::from_value(json!({
         "groom": { "en": "Muhammad Abdelrahman Alhassan", "ar": "محمد عبدالرحمن الحسن" },
@@ -36,8 +68,9 @@ fn sparse_details() -> Wedding {
 
 #[laravel::test]
 async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> laravel::Result<()> {
-    let full = wedding::first_draft();
+    let full = full_details();
     let sparse = sparse_details();
+    let placeholder = wedding::placeholder();
 
     for theme in themes::library() {
         assert!(
@@ -49,7 +82,7 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
             theme.slug
         );
 
-        for details in [&full, &sparse] {
+        for details in [&full, &sparse, &placeholder] {
             let card = ShareCard::of(1, &theme.slug, details)?
                 .draw(details)
                 .unwrap_or_else(|error| panic!("the `{}` share card did not draw: {error}", theme.slug));

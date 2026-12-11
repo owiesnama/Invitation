@@ -13,8 +13,8 @@ async fn the_invitation_renders_with_the_wedding_details(app: Application) -> la
         .assert_ok()
         .assert_inertia()
         .component("Invitation")
-        .equals("wedding.groom.en", "Owies")
-        .equals("wedding.bride.en", "Israa")
+        .equals("wedding.groom.en", "Groom's name")
+        .equals("wedding.bride.en", "Bride's name")
         .has("wedding.agenda.0.place")
         .has_count("approved_wishes", 0)
         .equals("own_wish", json!(null));
@@ -339,7 +339,8 @@ async fn the_invitation_carries_its_link_preview_card(app: Application) -> larav
     app.get(at(&invitation, "/"))
         .await
         .assert_ok()
-        .assert_see(r#"<meta property="og:title" content="دعوة زفاف أويس وإسراء">"#)
+        .assert_see(r#"<title data-inertia="title">دعوة زفاف اسم العريس واسم العروس</title>"#)
+        .assert_see(r#"<meta property="og:title" content="دعوة زفاف اسم العريس واسم العروس">"#)
         .assert_see(&format!(
             r#"<meta property="og:image" content="{}?v="#,
             at(&invitation, "/og-card.jpg")

@@ -46,8 +46,7 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("wedding.groom.en", "Owies")
-        .equals("wedding.day", "2026-12-17")
+        .equals("wedding.groom.en", "Groom's name")
         .has("wedding.agenda.0.title.ar");
 
     app.patch(dashboard(&invitation, "/details"))
@@ -84,9 +83,9 @@ async fn the_link_preview_follows_the_couples_details(app: Application) -> larav
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get(at(&invitation, "/")).await.assert_see(
-        r#"<meta property="og:description" content="الخميس ١٧ ديسمبر ٢٠٢٦ · قصر الأميري. حضوركم يكتمل به الفرح">"#,
-    );
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_see(r#"<meta property="og:title" content="دعوة زفاف اسم العريس واسم العروس">"#);
 
     app.patch(dashboard(&invitation, "/details"))
         .from(&dashboard(&invitation, "/theme"))
@@ -99,7 +98,7 @@ async fn the_link_preview_follows_the_couples_details(app: Application) -> larav
         .await
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف عمر وهدى">"#)
         .assert_see(r#"<meta property="og:description" content="الخميس ٤ مارس ٢٠٢٧ · مسجد النيلين. بانتظاركم">"#)
-        .assert_dont_see("أويس");
+        .assert_dont_see("اسم العريس");
 
     Ok(())
 }
@@ -134,7 +133,7 @@ async fn details_the_invitation_cannot_do_without_are_refused(app: Application) 
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
-        .equals("wedding.groom.en", "Owies");
+        .equals("wedding.groom.en", "Groom's name");
 
     Ok(())
 }
@@ -150,7 +149,7 @@ async fn guests_cannot_change_the_details(app: Application) -> laravel::Result<(
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
-        .equals("wedding.groom.en", "Owies");
+        .equals("wedding.groom.en", "Groom's name");
 
     Ok(())
 }
@@ -175,6 +174,55 @@ async fn only_the_couples_preview_takes_unsaved_details(app: Application) -> lar
         .await
         .assert_inertia()
         .equals("previewing", false);
+
+    Ok(())
+}
+
+/// Words only the wedding this app was built for uses. No other invitation may ever show them.
+const THE_FIRST_WEDDING: [&str; 6] = ["Owies", "أويس", "Israa", "إسراء", "قصر الأميري", "Abdellatif"];
+
+fn assert_shows_nothing_of_the_first_wedding(page: &str) {
+    for word in THE_FIRST_WEDDING {
+        assert!(!page.contains(word), "the page shows `{word}`, from another wedding");
+    }
+}
+
+#[laravel::test]
+async fn a_new_invitation_shows_a_placeholder_for_its_couple_to_fill_in(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    app.command(&format!("invitation:create fresh-start --owner={}", owner.email))
+        .await
+        .assert_successful();
+    let invitation = Invitation::find_by_slug("fresh-start")
+        .await?
+        .expect("the invitation was created");
+
+    let page = app.get(at(&invitation, "/")).await;
+    page.assert_inertia()
+        .equals("wedding.groom.en", "Groom's name")
+        .equals("wedding.bride.ar", "اسم العروس")
+        .equals("wedding.agenda.0.place.en", json!(null))
+        .equals("wedding.agenda.0.map", json!(null));
+    assert_shows_nothing_of_the_first_wedding(&page.text());
+    assert!(
+        invitation.details.is_some(),
+        "the placeholder is saved with the invitation"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn details_that_no_longer_read_show_the_placeholder(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let unreadable = r#"{"groom": 42}"#;
+    laravel::db::query!("UPDATE invitations SET details = {unreadable}")
+        .statement()
+        .await?;
+
+    let page = app.get(at(&invitation, "/")).await;
+    page.assert_inertia().equals("wedding.groom.en", "Groom's name");
+    assert_shows_nothing_of_the_first_wedding(&page.text());
 
     Ok(())
 }
