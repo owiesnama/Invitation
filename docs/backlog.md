@@ -53,15 +53,15 @@ Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
-| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | In review (#PR) |
-| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | In review (#PR) |
-| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | In review (#PR) |
-| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | In review (#PR) |
-| P1-6 | Guest sessions kept per invitation | GST-6 | In review (#PR) |
-| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | In review (#PR) |
-| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | In review (#PR) |
-| P1-9 | Cross-invitation isolation tests | NFR-1 | In review (#PR) |
-| P1-10 | Update `AGENTS.md` and the README for many invitations | | In review (#PR) |
+| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | In review (#11) |
+| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | In review (#11) |
+| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | In review (#11) |
+| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | In review (#11) |
+| P1-6 | Guest sessions kept per invitation | GST-6 | In review (#11) |
+| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | In review (#11) |
+| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | In review (#11) |
+| P1-9 | Cross-invitation isolation tests | NFR-1 | In review (#11) |
+| P1-10 | Update `AGENTS.md` and the README for many invitations | | In review (#11) |
 
 ## Phase 2: Customer accounts
 
