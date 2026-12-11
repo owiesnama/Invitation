@@ -119,9 +119,9 @@ The invitation's owner is never guessed. With one account, that account owns it.
 
 Guests who sent a wish before the move can still edit it from the same browser: their session is found under its old key, only for the invitation that wish belongs to, and moved to the new one. That needs the session cookie to keep its old name, `owies_israa_session`, which came from the old `APP_NAME`; `deploy/production.env.example` sets it with `SESSION_COOKIE`.
 
-Before deploying it:
+Before deploying it, and in this order:
 
-1. Run `deploy/backup.sh`.
+1. Stop the app's daemon, so no guest writes while the backup is taken, and run `deploy/backup.sh`. This is required: a backup taken while guests write can hold a database and attachments from slightly different moments (see [Backups](#backups)), and the move must be undoable exactly. Check that the backup folder holds `database.sqlite` and `private.tar.gz` before going on.
 2. Set `APP_URL` to the platform's domain, `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`, `SESSION_COOKIE=owies_israa_session`, and `LEGACY_INVITATION_OWNER` if there is more than one account (`sqlite3 storage/app/database.sqlite 'SELECT id, name, email FROM users'` lists them).
 3. Point the platform's domain and its wildcard subdomains at the server, with a certificate for both.
 

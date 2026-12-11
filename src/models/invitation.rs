@@ -27,6 +27,9 @@ pub struct Invitation {
 }
 
 impl Invitation {
+    /// The invitation the single-wedding site became when it moved onto the platform.
+    pub const MOVED_IN: &str = "owies-israa";
+
     pub async fn find_by_slug(slug: &str) -> laravel::Result<Option<Self>> {
         Self::query().filter(Self::slug.eq(slug)).first().await
     }

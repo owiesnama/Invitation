@@ -97,9 +97,16 @@ async fn guests_see_only_the_wishes_sent_to_the_invitation_they_open(app: Applic
 
 #[laravel::test]
 async fn a_guests_session_on_one_invitation_gives_nothing_on_another(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
     let ours = Invitation::factory().create().await?;
     let theirs = Invitation::factory().create().await?;
-    let their_wish = Wish::factory().for_(Wish::invitation, &theirs).create().await?;
+    let their_wish = Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_photo("wishes/photo.png")
+        .create()
+        .await?;
 
     // A session that remembers a wish of theirs, whether under their key or forged under ours...
     for session in [
@@ -125,6 +132,8 @@ async fn a_guests_session_on_one_invitation_gives_nothing_on_another(app: Applic
     let untouched = Wish::find_or_fail(their_wish.id).await?;
     assert_eq!(untouched.message, their_wish.message);
     assert_eq!(untouched.status, WishStatus::Pending);
+    assert_eq!(untouched.media_path.as_deref(), Some("wishes/photo.png"));
+    disk.assert_exists("wishes/photo.png").await;
 
     Ok(())
 }
@@ -307,7 +316,7 @@ async fn a_guest_who_wrote_before_the_move_keeps_their_wish(app: Application) ->
     storage::fake("local")?;
     storage::put("wishes/photo.png", "a photo").await?;
 
-    let invitation = Invitation::factory().create().await?;
+    let invitation = named(Invitation::MOVED_IN).await?;
     let wish = Wish::factory()
         .for_(Wish::invitation, &invitation)
         .with_photo("wishes/photo.png")
@@ -343,10 +352,10 @@ async fn a_guest_who_wrote_before_the_move_keeps_their_wish(app: Application) ->
 
 #[laravel::test]
 async fn an_old_session_gives_nothing_on_another_invitation(app: Application) -> laravel::Result<()> {
-    storage::fake("local")?;
+    let disk = storage::fake("local")?;
     storage::put("wishes/photo.png", "a photo").await?;
 
-    let ours = Invitation::factory().create().await?;
+    let ours = named(Invitation::MOVED_IN).await?;
     let theirs = Invitation::factory().create().await?;
     let their_wish = Wish::factory()
         .for_(Wish::invitation, &theirs)
@@ -382,6 +391,7 @@ async fn an_old_session_gives_nothing_on_another_invitation(app: Application) ->
     let untouched = Wish::find_or_fail(their_wish.id).await?;
     assert_eq!(untouched.message, their_wish.message);
     assert_eq!(untouched.media_path.as_deref(), Some("wishes/photo.png"));
+    disk.assert_exists("wishes/photo.png").await;
 
     Ok(())
 }
@@ -395,6 +405,21 @@ async fn guests_cannot_send_wishes_through_the_platform(app: Application) -> lar
     app.get("/og-card.jpg").await.assert_not_found();
 
     assert_eq!(Wish::query().count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_moved_in_invitation_reads_old_sessions(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+
+    app.get(at(&invitation, "/"))
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .await
+        .assert_session_missing(&own_wish_key(&invitation))
+        .assert_inertia()
+        .equals("own_wish", json!(null));
 
     Ok(())
 }

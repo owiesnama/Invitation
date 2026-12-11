@@ -158,8 +158,11 @@ pub async fn own_wish(session: &Session, invitation: &Invitation) -> laravel::Re
         return invitation.wishes().filter(Wish::id.eq(id)).first().await;
     }
 
-    // Guests who wrote before the site held more than one invitation keep their wish under the old key. Wish ids are
-    // unique across invitations, so it only ever finds a wish of the invitation it was sent to.
+    // Guests who wrote before the site held more than one invitation keep their wish under the old key. Only the
+    // invitation that site became can have such guests, and only its own wishes are found.
+    if invitation.slug != Invitation::MOVED_IN {
+        return Ok(None);
+    }
     let Some(id) = session.get::<u64>(LEGACY_WISH_KEY) else {
         return Ok(None);
     };

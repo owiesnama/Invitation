@@ -58,7 +58,7 @@ On a fresh database (tests, new installs) steps 2 and 3 do nothing. The old `set
 
 SQLite can't add a non-null column without a default to a table that has rows, so the column is added nullable, filled in, and then changed: the framework rebuilds the table for that, keeping its rows and indexes.
 
-Before deploying, run `deploy/backup.sh`.
+Before deploying, stop the app and run `deploy/backup.sh`, so the database and attachments in the backup match. This is required, not advised: see the README.
 
 ### Finding the invitation from the host
 
@@ -169,11 +169,22 @@ Run against the app in production mode with an `https` `APP_URL`, `SESSION_COOKI
 - A request with a host outside the trusted list gets 400. Nginx passes `Host` and `X-Forwarded-Host` as `$host`, and the app trusts the proxy only on 127.0.0.1.
 - The single-wedding site's cookie, with the old `APP_NAME`, is `owies_israa_session`.
 
-Found, not fixed: a form on any other site that posts to the platform signs the couple out. The browser leaves the `Lax` cookie off the cross-site post, the request is refused with 419, and its response replaces the session cookie with a new one. It reveals and changes nothing else, is not specific to subdomains and is the same on `main`; it is the framework's session handling, recorded for Phase 11.
+Found, not fixed: a form on any other site that posts to the platform signs the couple out. The browser leaves the `Lax` cookie off the cross-site post, the request is refused with 419, and its response replaces the session cookie with a new one. It reveals and changes nothing else, is not specific to subdomains and is the same on `main`; it is the framework's session handling. It belongs with authentication security and is backlog item P2-8.
 
 ### Deferred
 
-- A command that finds and removes attachments no wish points to (Phase 8).
-- Upgrading `laravel-rust` to 0.3.0, for the intermittent "database is locked" when tests start.
+- A command that finds and removes attachments no wish points to (Phase 8, TD-2).
+- Upgrading `laravel-rust` to 0.3.0, for the intermittent "database is locked" when tests start (TD-3).
 - Accounts sharing an invitation (Phase 2).
-- The forced sign-out above (Phase 11).
+- The forced sign-out above (Phase 2, P2-8).
+- Concurrent edits to one wish are last-write-wins (TD-1).
+
+### Final review
+
+The second review, at `9acb9be`, accepted the phase and asked for these before closing it, all done in #11:
+
+- Old session keys are read only on the invitation the single-wedding site became (`Invitation::MOVED_IN`).
+- The cross-invitation tests check that the attachment's file itself is still in storage.
+- Concurrent wish edits are recorded as technical debt (TD-1).
+- A consistent backup is a required step of the production migration: the app is stopped while the backup is taken (README, "Moving a live single invitation onto the platform").
+- The forced sign-out moved to Phase 2 (P2-8).
