@@ -1,11 +1,14 @@
-use app::models::{Wish, WishStatus};
+use app::http::handlers::wishes::own_wish_key;
+use app::models::{Invitation, Wish, WishStatus};
+use app::testing::{at, guest_session};
 use laravel::testing::prelude::*;
 
 const KHALIDS_WISH: [(&str, &str); 2] = [("name", "Khalid"), ("message", "Mabrouk!")];
 
 #[laravel::test]
-async fn the_invitation_renders_with_the_wedding_details(app: Application) {
-    app.get("/")
+async fn the_invitation_renders_with_the_wedding_details(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    app.get(at(&invitation, "/"))
         .await
         .assert_ok()
         .assert_inertia()
@@ -15,14 +18,21 @@ async fn the_invitation_renders_with_the_wedding_details(app: Application) {
         .has("wedding.agenda.0.place")
         .has_count("approved_wishes", 0)
         .equals("own_wish", json!(null));
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn only_approved_wishes_appear_on_the_invitation(app: Application) -> laravel::Result<()> {
-    let approved = Wish::factory().approved().create().await?;
-    Wish::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let approved = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
+    Wish::factory().for_(Wish::invitation, &invitation).create().await?;
 
-    app.get("/")
+    app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
         .has_count("approved_wishes", 1)
@@ -35,7 +45,12 @@ async fn only_approved_wishes_appear_on_the_invitation(app: Application) -> lara
 
 #[laravel::test]
 async fn an_anonymous_guest_can_send_a_wish(app: Application) -> laravel::Result<()> {
-    let sent = app.post("/wishes").from("/").form(KHALIDS_WISH).await;
+    let invitation = Invitation::factory().create().await?;
+    let sent = app
+        .post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
+        .form(KHALIDS_WISH)
+        .await;
 
     sent.assert_redirect_back_without_errors().assert_guest();
 
@@ -43,17 +58,18 @@ async fn an_anonymous_guest_can_send_a_wish(app: Application) -> laravel::Result
 
     assert_eq!(wish.name, "Khalid");
     assert_eq!(wish.status, WishStatus::Pending);
-    sent.assert_session_has("guest_wish_id", wish.id);
+    sent.assert_session_has(&own_wish_key(&invitation), wish.id);
 
     Ok(())
 }
 
 #[laravel::test]
 async fn a_guest_sees_the_status_of_their_own_wish(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
 
-    app.get("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.get(at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .await
         .assert_inertia()
         .equals("own_wish.name", &wish.name)
@@ -65,11 +81,16 @@ async fn a_guest_sees_the_status_of_their_own_wish(app: Application) -> laravel:
 
 #[laravel::test]
 async fn a_session_keeps_a_single_wish(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().approved().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
 
-    app.post("/wishes")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form([("name", "Khalid"), ("message", "A second wish")])
         .await
         .assert_redirect_back_with_errors(&["wish"]);
@@ -85,11 +106,16 @@ async fn a_session_keeps_a_single_wish(app: Application) -> laravel::Result<()> 
 
 #[laravel::test]
 async fn editing_a_wish_from_the_same_session_sends_it_back_for_review(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().approved().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form([("name", "Khalid"), ("message", "Edited")])
         .await
         .assert_redirect_back_without_errors();
@@ -105,11 +131,16 @@ async fn editing_a_wish_from_the_same_session_sends_it_back_for_review(app: Appl
 
 #[laravel::test]
 async fn another_or_expired_session_cannot_edit_a_wish(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().approved().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
     let id = wish.id.to_string();
 
-    app.patch("/wishes/mine")
-        .from("/")
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
         .form([("id", id.as_str()), ("name", "Khalid"), ("message", "Edited")])
         .await
         .assert_redirect_back_with_errors(&["wish"]);
@@ -125,13 +156,18 @@ async fn another_or_expired_session_cannot_edit_a_wish(app: Application) -> lara
 
 #[laravel::test]
 async fn the_wish_to_edit_comes_from_the_session_not_the_request(app: Application) -> laravel::Result<()> {
-    let own = Wish::factory().create().await?;
-    let someone_elses = Wish::factory().approved().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let own = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+    let someone_elses = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
     let id = someone_elses.id.to_string();
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": own.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, own.id))
         .form([("id", id.as_str()), ("name", "Khalid"), ("message", "Edited")])
         .await
         .assert_redirect_back_without_errors();
@@ -148,18 +184,19 @@ async fn the_wish_to_edit_comes_from_the_session_not_the_request(app: Applicatio
 
 #[laravel::test]
 async fn a_wish_needs_a_name_and_a_short_message(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
     let long_message = "x".repeat(601);
-    let wish = Wish::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
 
-    app.post("/wishes")
-        .from("/")
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
         .form([("name", ""), ("message", long_message.as_str())])
         .await
         .assert_redirect_back_with_errors(&["name", "message"]);
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form([("name", ""), ("message", long_message.as_str())])
         .await
         .assert_redirect_back_with_errors(&["name", "message"]);
@@ -172,26 +209,27 @@ async fn a_wish_needs_a_name_and_a_short_message(app: Application) -> laravel::R
 
 #[laravel::test]
 async fn a_guest_cannot_flood_the_invitation_with_attempts(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
 
     for _ in 0..6 {
-        app.patch("/wishes/mine")
-            .from("/")
-            .with_session(json!({ "guest_wish_id": wish.id }))
+        app.patch(at(&invitation, "/wishes/mine"))
+            .from(&at(&invitation, "/"))
+            .with_session(guest_session(&invitation, wish.id))
             .form(KHALIDS_WISH)
             .await
             .assert_redirect_back_without_errors();
     }
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form([("name", "Khalid"), ("message", "One too many")])
         .await
         .assert_redirect_back_with_errors(&["wish"]);
 
-    app.post("/wishes")
-        .from("/")
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
         .form(KHALIDS_WISH)
         .await
         .assert_redirect_back_with_errors(&["wish"]);
@@ -203,9 +241,10 @@ async fn a_guest_cannot_flood_the_invitation_with_attempts(app: Application) -> 
 }
 
 #[laravel::test]
-async fn a_sent_wish_is_confirmed_to_the_guest(app: Application) {
-    app.post("/wishes")
-        .from("/")
+async fn a_sent_wish_is_confirmed_to_the_guest(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
         .form(KHALIDS_WISH)
         .follow_redirects()
         .await
@@ -213,15 +252,22 @@ async fn a_sent_wish_is_confirmed_to_the_guest(app: Application) {
         .flash("wish", "sent")
         .equals("status", json!(null))
         .equals("own_wish.status", "pending");
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn saved_changes_are_confirmed_to_the_guest(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().approved().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .create()
+        .await?;
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form(KHALIDS_WISH)
         .follow_redirects()
         .await
@@ -235,11 +281,12 @@ async fn saved_changes_are_confirmed_to_the_guest(app: Application) -> laravel::
 
 #[laravel::test]
 async fn a_refused_wish_is_never_confirmed(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
 
-    app.post("/wishes")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .form(KHALIDS_WISH)
         .follow_redirects()
         .await
@@ -247,8 +294,8 @@ async fn a_refused_wish_is_never_confirmed(app: Application) -> laravel::Result<
         .missing_flash("wish")
         .equals("errors.wish", "already_sent");
 
-    app.patch("/wishes/mine")
-        .from("/")
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
         .form(KHALIDS_WISH)
         .follow_redirects()
         .await
@@ -262,9 +309,10 @@ async fn a_refused_wish_is_never_confirmed(app: Application) -> laravel::Result<
 
 #[laravel::test]
 async fn an_expired_form_is_not_saved_and_says_so(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
     let expired = app
         .post("/wishes")
-        .from("/")
+        .from(&at(&invitation, "/"))
         .header("x-inertia", "true")
         .header("sec-fetch-site", "cross-site")
         .form(KHALIDS_WISH)
@@ -274,7 +322,7 @@ async fn an_expired_form_is_not_saved_and_says_so(app: Application) -> laravel::
 
     assert_eq!(Wish::query().count().await?, 0);
 
-    app.get("/")
+    app.get(at(&invitation, "/"))
         .with_cookies_from(&expired)
         .await
         .assert_inertia()
@@ -286,29 +334,39 @@ async fn an_expired_form_is_not_saved_and_says_so(app: Application) -> laravel::
 }
 
 #[laravel::test]
-async fn the_invitation_carries_its_link_preview_card(app: Application) {
-    app.get("/")
+async fn the_invitation_carries_its_link_preview_card(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    app.get(at(&invitation, "/"))
         .await
         .assert_ok()
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف أويس وإسراء">"#)
-        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg?v="#)
+        .assert_see(&format!(
+            r#"<meta property="og:image" content="{}?v="#,
+            at(&invitation, "/og-card.jpg")
+        ))
         .assert_see(r#"<meta name="twitter:card" content="summary_large_image">"#)
         .assert_see(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#)
         .assert_dont_see("noindex");
+
+    Ok(())
 }
 
 #[laravel::test]
 async fn a_wish_is_public_unless_its_guest_keeps_it_private(app: Application) -> laravel::Result<()> {
-    app.post("/wishes").from("/").form(KHALIDS_WISH).await;
+    let invitation = Invitation::factory().create().await?;
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
+        .form(KHALIDS_WISH)
+        .await;
 
     let public = Wish::query().first().await?.expect("the wish was stored");
 
     assert!(public.message_is_public);
     assert!(public.media_is_public);
 
-    app.patch("/wishes/mine")
-        .from("/")
-        .with_session(json!({ "guest_wish_id": public.id }))
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, public.id))
         .form([
             ("name", "Khalid"),
             ("message", "Just for you two"),
@@ -328,12 +386,21 @@ async fn a_wish_is_public_unless_its_guest_keeps_it_private(app: Application) ->
 
 #[laravel::test]
 async fn a_private_message_never_appears_on_the_invitation(app: Application) -> laravel::Result<()> {
-    let wish = Wish::factory().approved().with_private_message().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .with_private_message()
+        .create()
+        .await?;
 
-    app.get("/").await.assert_inertia().has_count("approved_wishes", 0);
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .has_count("approved_wishes", 0);
 
-    app.get("/")
-        .with_session(json!({ "guest_wish_id": wish.id }))
+    app.get(at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
         .await
         .assert_inertia()
         .has_count("approved_wishes", 0)

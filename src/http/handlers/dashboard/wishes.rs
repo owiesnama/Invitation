@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use laravel::storage;
 use serde::Serialize;
 
-use crate::models::{Wish, WishStatus};
+use crate::http::handlers::dashboard::{self, InvitationSummary};
+use crate::models::{Invitation, InvitationPolicy, User, Wish, WishStatus};
 
 #[laravel::query]
 pub struct Filters {
@@ -15,7 +16,7 @@ pub struct Filters {
 }
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct Moderation {
     pub status: WishStatus,
 }
@@ -29,9 +30,14 @@ struct Counts {
     private: u64,
 }
 
-#[laravel::auth::page(home)]
-pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
-    let mut query = Wish::query();
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    Query(filters): Query<Filters>,
+) -> laravel::Result<Page> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    let mut query = invitation.wishes();
 
     if filters.private {
         query = query.filter(Wish::message_is_public.eq(false));
@@ -46,16 +52,26 @@ pub async fn index(Query(filters): Query<Filters>) -> laravel::Result<Page> {
         .await?;
 
     let counts = Counts {
-        all: Wish::query().count().await?,
-        pending: count(WishStatus::Pending).await?,
-        approved: count(WishStatus::Approved).await?,
-        rejected: count(WishStatus::Rejected).await?,
-        private: Wish::query().filter(Wish::message_is_public.eq(false)).count().await?,
+        all: invitation.wishes().count().await?,
+        pending: count(&invitation, WishStatus::Pending).await?,
+        approved: count(&invitation, WishStatus::Approved).await?,
+        rejected: count(&invitation, WishStatus::Rejected).await?,
+        private: invitation
+            .wishes()
+            .filter(Wish::message_is_public.eq(false))
+            .count()
+            .await?,
     };
 
     Ok(inertia::render(
-        "Admin/Wishes",
-        props! { wishes, counts, status => filters.status, private => filters.private },
+        "Dashboard/Wishes",
+        props! {
+            invitation => InvitationSummary::of(&invitation),
+            wishes,
+            counts,
+            status => filters.status,
+            private => filters.private,
+        },
     ))
 }
 
@@ -65,7 +81,13 @@ pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel:
     Ok(Redirect::back())
 }
 
-pub async fn destroy(wish: Wish) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    wish: Wish,
+) -> laravel::Result<Redirect> {
+    dashboard::authorize(&user, &invitation).await?;
+
     if let Some(path) = &wish.media_path {
         storage::delete(path).await?;
     }
@@ -75,8 +97,9 @@ pub async fn destroy(wish: Wish) -> laravel::Result<Redirect> {
     Ok(Redirect::back())
 }
 
-async fn count(status: WishStatus) -> laravel::Result<u64> {
-    Wish::query()
+async fn count(invitation: &Invitation, status: WishStatus) -> laravel::Result<u64> {
+    invitation
+        .wishes()
         .filter(Wish::message_is_public.eq(true) & Wish::status.eq(status))
         .count()
         .await

@@ -5,6 +5,15 @@ export type Bilingual = Record<Lang, string>;
 /** Wording the couple may leave blank (null) in either language. */
 export type Wording = Record<Lang, string | null>;
 
+/** The invitation a dashboard page is about. */
+export interface InvitationSummary {
+    slug: string;
+    /** Where guests open it. */
+    url: string;
+    groom: string;
+    bride: string;
+}
+
 export type WishStatus = 'pending' | 'approved' | 'rejected';
 
 /** One moment of the day, such as the ceremony, dinner or zaffa. */

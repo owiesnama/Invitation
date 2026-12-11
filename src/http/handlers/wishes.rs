@@ -6,9 +6,8 @@ use laravel::rate_limit::{self, Limit};
 use laravel::storage;
 use laravel::validation::{ValidRequest, invalid};
 
-use crate::models::{MediaKind, Wish, WishStatus};
-
-pub const GUEST_WISH_ID_SESSION_KEY: &str = "guest_wish_id";
+use crate::http::CurrentInvitation;
+use crate::models::{Invitation, MediaKind, Wish, WishStatus};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -54,18 +53,22 @@ pub struct StoredMedia {
     path: String,
 }
 
-pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -> laravel::Result<Redirect> {
+pub async fn store(
+    CurrentInvitation(invitation): CurrentInvitation,
+    session: Session,
+    submission: ValidRequest<WishSubmission>,
+) -> laravel::Result<Redirect> {
     let (submission, request) = submission.into_parts();
 
-    allow_another_attempt(&request).await?;
+    allow_another_attempt(&invitation, &request).await?;
 
-    if own_wish(&session).await?.is_some() {
+    if own_wish(&session, &invitation).await?.is_some() {
         invalid!(wish => "already_sent");
     }
 
-    let media = store_media(submission.media_kind, submission.media, &request).await?;
+    let media = store_media(&invitation, submission.media_kind, submission.media, &request).await?;
 
-    let wish = create!(Wish {
+    let wish = create!(invitation.wishes() {
         name: submission.name,
         message: submission.message,
         status: WishStatus::Pending,
@@ -76,22 +79,26 @@ pub async fn store(session: Session, submission: ValidRequest<WishSubmission>) -
     })
     .await?;
 
-    session.put(GUEST_WISH_ID_SESSION_KEY, wish.id);
+    session.put(&own_wish_key(&invitation), wish.id);
     inertia::flash("wish", "sent")?;
 
     Ok(Redirect::back())
 }
 
-pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::Result<Redirect> {
+pub async fn update(
+    CurrentInvitation(invitation): CurrentInvitation,
+    session: Session,
+    edit: ValidRequest<WishEdit>,
+) -> laravel::Result<Redirect> {
     let (edit, request) = edit.into_parts();
 
-    allow_another_attempt(&request).await?;
+    allow_another_attempt(&invitation, &request).await?;
 
-    let Some(mut wish) = own_wish(&session).await? else {
+    let Some(mut wish) = own_wish(&session, &invitation).await? else {
         invalid!(wish => "not_editable");
     };
 
-    let new_media = store_media(edit.media_kind, edit.media, &request).await?;
+    let new_media = store_media(&invitation, edit.media_kind, edit.media, &request).await?;
     let media_goes_public = edit.media_is_public && !wish.media_is_public;
 
     update!(wish {
@@ -120,12 +127,18 @@ pub async fn update(session: Session, edit: ValidRequest<WishEdit>) -> laravel::
     Ok(Redirect::back())
 }
 
-/// The wish this browser session sent, if it still exists.
-pub async fn own_wish(session: &Session) -> laravel::Result<Option<Wish>> {
-    match session.get::<u64>(GUEST_WISH_ID_SESSION_KEY) {
-        Some(id) => Wish::find(id).await,
+/// The wish this browser session sent to the invitation, if it still exists.
+pub async fn own_wish(session: &Session, invitation: &Invitation) -> laravel::Result<Option<Wish>> {
+    match session.get::<u64>(&own_wish_key(invitation)) {
+        Some(id) => invitation.wishes().filter(Wish::id.eq(id)).first().await,
         None => Ok(None),
     }
+}
+
+/// Where the session keeps the guest's own wish. Each invitation's host has its own session already; the key keeps
+/// them apart even if a session ever reached another invitation.
+pub fn own_wish_key(invitation: &Invitation) -> String {
+    format!("guest_wish.{}", invitation.id)
 }
 
 /// Delete a wish's media file and forget it, leaving the wish itself as it is.
@@ -145,6 +158,7 @@ pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
 }
 
 async fn store_media(
+    invitation: &Invitation,
     kind: Option<MediaKind>,
     file: Option<UploadedFile>,
     request: &Request,
@@ -164,13 +178,13 @@ async fn store_media(
         invalid!(media => "too_large");
     }
 
-    let uploads = format!("wish-media:{}", request.ip());
+    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
 
     if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
         invalid!(wish => "throttled");
     }
 
-    let path = file.store("wishes").await?;
+    let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
 
     Ok(Some(StoredMedia { kind, path }))
 }
@@ -190,8 +204,8 @@ async fn replace_media(mut wish: Wish, media: StoredMedia) -> laravel::Result<()
     Ok(())
 }
 
-async fn allow_another_attempt(request: &Request) -> laravel::Result<()> {
-    let attempts = format!("wishes:{}", request.ip());
+async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
+    let attempts = format!("wishes:{}:{}", invitation.id, request.ip());
 
     if rate_limit::attempt(&attempts, Limit::per_minute(6)).await?.is_err() {
         invalid!(wish => "throttled");

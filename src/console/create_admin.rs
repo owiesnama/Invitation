@@ -3,7 +3,7 @@ use laravel::model::create;
 
 use crate::models::User;
 
-/// Create an account that can sign in to the admin panel.
+/// Create an account that can sign in to the dashboard.
 #[command("admin:create")]
 pub async fn create_admin(
     /// The admin's display name (asked for when omitted).
@@ -44,7 +44,7 @@ pub async fn create_admin(
     })
     .await?;
 
-    console.info(format!("Admin `{email}` created. Sign in at /admin."));
+    console.info(format!("Account `{email}` created. Sign in at /login."));
 
     Ok(())
 }

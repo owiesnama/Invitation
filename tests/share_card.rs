@@ -1,7 +1,8 @@
-use app::models::User;
+use app::models::{Invitation, User};
 use app::support::share_card::ShareCard;
 use app::support::themes;
 use app::support::wedding::{self, Wedding};
+use app::testing::{at, dashboard};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -35,7 +36,7 @@ fn sparse_details() -> Wedding {
 
 #[laravel::test]
 async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> laravel::Result<()> {
-    let full = wedding::current().await?;
+    let full = wedding::first_draft();
     let sparse = sparse_details();
 
     for theme in themes::library() {
@@ -49,7 +50,7 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
         );
 
         for details in [&full, &sparse] {
-            let card = ShareCard::of(&theme.slug, details)?
+            let card = ShareCard::of(1, &theme.slug, details)?
                 .draw(details)
                 .unwrap_or_else(|error| panic!("the `{}` share card did not draw: {error}", theme.slug));
 
@@ -68,16 +69,19 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
 #[laravel::test]
 async fn the_invitation_links_its_share_card(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
 
-    app.get("/og-card.jpg")
+    app.get(at(&invitation, "/og-card.jpg"))
         .await
         .assert_ok()
         .assert_header("content-type", "image/jpeg");
 
-    let card = ShareCard::of("gold", &wedding::current().await?)?;
+    let card = ShareCard::of(invitation.id, "gold", &invitation.wedding())?;
+    assert!(card.path().starts_with(&format!("share-cards/{}/", invitation.id)));
     disk.assert_exists(&card.path()).await;
-    app.get("/").await.assert_see(&format!(
-        r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg?v={}">"#,
+    app.get(at(&invitation, "/")).await.assert_see(&format!(
+        r#"<meta property="og:image" content="{}?v={}">"#,
+        at(&invitation, "/og-card.jpg"),
         card.version
     ));
 
@@ -87,33 +91,38 @@ async fn the_invitation_links_its_share_card(app: Application) -> laravel::Resul
 #[laravel::test]
 async fn the_share_card_follows_the_couples_theme_and_details(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
-    let admin = User::factory().create().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let neighbour = Invitation::factory().create().await?;
+    let neighbours_card = ShareCard::of(neighbour.id, "gold", &neighbour.wedding())?;
+    neighbours_card.store(&neighbour.wedding()).await?;
 
-    app.patch("/admin/theme")
-        .from("/admin/theme")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
         .form([("theme", "emerald")])
         .await
         .assert_redirect_back_without_errors();
 
-    let emerald = ShareCard::of("emerald", &wedding::current().await?)?;
+    let emerald = ShareCard::of(invitation.id, "emerald", &invitation.wedding())?;
     disk.assert_exists(&emerald.path()).await;
-    app.get("/")
+    app.get(at(&invitation, "/"))
         .await
         .assert_see(&format!("og-card.jpg?v={}", emerald.version));
 
     let sparse = sparse_details();
-    app.patch("/admin/wedding")
-        .acting_as(&admin)
+    app.patch(dashboard(&invitation, "/details"))
+        .acting_as(&owner)
         .json(serde_json::to_value(&sparse)?)
         .await
         .assert_redirect();
 
-    let updated = ShareCard::of("emerald", &sparse)?;
+    let updated = ShareCard::of(invitation.id, "emerald", &sparse)?;
     assert_ne!(updated.version, emerald.version);
     disk.assert_exists(&updated.path()).await;
     disk.assert_missing(&emerald.path()).await;
-    app.get("/")
+    disk.assert_exists(&neighbours_card.path()).await;
+    app.get(at(&invitation, "/"))
         .await
         .assert_see(&format!("og-card.jpg?v={}", updated.version));
 
@@ -123,17 +132,27 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
 #[laravel::test]
 async fn only_the_couple_can_see_the_card_of_a_theme_they_have_not_chosen(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
-    let admin = User::factory().create().await?;
-    let details = wedding::current().await?;
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let stranger = User::factory().create().await?;
+    let burgundy = ShareCard::of(invitation.id, "burgundy", &invitation.wedding())?;
 
-    app.get("/og-card.jpg?theme=burgundy").await.assert_ok();
-    disk.assert_missing(&ShareCard::of("burgundy", &details)?.path()).await;
-
-    app.get("/og-card.jpg?theme=burgundy")
-        .acting_as(&admin)
+    app.get(at(&invitation, "/og-card.jpg?theme=burgundy"))
         .await
         .assert_ok();
-    disk.assert_exists(&ShareCard::of("burgundy", &details)?.path()).await;
+    disk.assert_missing(&burgundy.path()).await;
+
+    app.get(dashboard(&invitation, "/share-card?theme=burgundy"))
+        .acting_as(&stranger)
+        .await
+        .assert_forbidden();
+    disk.assert_missing(&burgundy.path()).await;
+
+    app.get(dashboard(&invitation, "/share-card?theme=burgundy"))
+        .acting_as(&owner)
+        .await
+        .assert_ok();
+    disk.assert_exists(&burgundy.path()).await;
 
     Ok(())
 }

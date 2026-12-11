@@ -1,7 +1,9 @@
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::Invitation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -41,6 +43,8 @@ impl MediaKind {
 #[model]
 pub struct Wish {
     pub id: u64,
+    #[serde(skip)]
+    pub invitation_id: u64,
     pub name: String,
     pub message: String,
     pub status: WishStatus,
@@ -54,6 +58,9 @@ pub struct Wish {
     pub media_is_public: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub invitation: BelongsTo<Invitation>,
 }
 
 impl Wish {
@@ -74,6 +81,7 @@ pub struct WishFactory;
 impl WishFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Wish> {
         create!(Wish {
+            invitation: Invitation::factory(),
             name: fake.name(),
             message: fake.sentence(),
             status: WishStatus::Pending,

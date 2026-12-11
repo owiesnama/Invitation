@@ -1,14 +1,12 @@
 use laravel::time::civil::Date;
 use serde::Serialize;
 
-use crate::models::Setting;
+use crate::models::InvitationPolicy;
 
-const DETAILS_SETTING: &str = "wedding";
-
-/// Everything the invitation says, as the couple wrote it in the admin panel. Themes decide only how it looks.
+/// Everything the invitation says, as the couple wrote it in the dashboard. Themes decide only how it looks.
 #[laravel::input]
 #[derive(Clone, Debug, Serialize)]
-#[validate(authenticated)]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct Wedding {
     pub groom: Name,
     pub bride: Name,
@@ -80,28 +78,6 @@ pub struct LinkPreview {
     pub site_name: String,
     pub description: String,
     pub summary: String,
-}
-
-/// The details guests see: the couple's own, or the invitation's first draft until they have saved any.
-pub async fn current() -> laravel::Result<Wedding> {
-    let Some(saved) = Setting::value_of(DETAILS_SETTING).await? else {
-        return Ok(first_draft());
-    };
-
-    match serde_json::from_str(&saved) {
-        Ok(wedding) => Ok(wedding),
-        Err(error) => {
-            tracing::warn!("The saved wedding details no longer read ({error}); showing the first draft.");
-
-            Ok(first_draft())
-        }
-    }
-}
-
-pub async fn save(wedding: &Wedding) -> laravel::Result<()> {
-    let details = serde_json::to_string(wedding)?;
-
-    Setting::remember(DETAILS_SETTING, &details).await
 }
 
 /// The wedding day spelled out in one language, for text drawn outside the browser such as the share card.
@@ -250,7 +226,8 @@ fn arabic_digits(text: &str) -> String {
         .collect()
 }
 
-fn first_draft() -> Wedding {
+/// What a new invitation says until its couple write their own.
+pub fn first_draft() -> Wedding {
     Wedding {
         groom: name("Owies", "أويس"),
         bride: name("Israa", "إسراء"),

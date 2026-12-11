@@ -1,7 +1,7 @@
-mod setting;
+mod invitation;
 mod user;
 mod wish;
 
-pub use setting::Setting;
+pub use invitation::{Invitation, InvitationFactory, InvitationPolicy};
 pub use user::{User, UserFactory};
 pub use wish::{MediaKind, Wish, WishFactory, WishStatus};

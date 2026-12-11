@@ -3,11 +3,8 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::models::Setting;
-
 /// Where themes live. Each folder holding a `theme.json` is a theme, named by its folder.
 pub const LIBRARY: &str = "resources/js/themes";
-const ACTIVE_THEME_SETTING: &str = "theme";
 
 pub const DEFAULT_THEME: &str = "gold";
 
@@ -60,17 +57,4 @@ pub fn library() -> &'static [Theme] {
 
 pub fn exists(slug: &str) -> bool {
     library().iter().any(|theme| theme.slug == slug)
-}
-
-/// The theme guests see: the couple's choice, or the default when they have made none or it has since been removed.
-pub async fn active() -> laravel::Result<String> {
-    let chosen = Setting::value_of(ACTIVE_THEME_SETTING).await?;
-
-    Ok(chosen
-        .filter(|slug| exists(slug))
-        .unwrap_or_else(|| DEFAULT_THEME.to_string()))
-}
-
-pub async fn activate(slug: &str) -> laravel::Result<()> {
-    Setting::remember(ACTIVE_THEME_SETTING, slug).await
 }

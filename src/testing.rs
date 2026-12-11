@@ -30,3 +30,18 @@ pub fn configure() -> ApplicationBuilder {
         ])
         .refresh_database()
 }
+
+/// The address of a page of an invitation, at its own subdomain.
+pub fn at(invitation: &crate::models::Invitation, path: &str) -> String {
+    format!("http://{}.localhost:8000{path}", invitation.slug)
+}
+
+/// The address of a page of an invitation in its owner's dashboard.
+pub fn dashboard(invitation: &crate::models::Invitation, path: &str) -> String {
+    format!("/dashboard/invitations/{}{path}", invitation.slug)
+}
+
+/// A guest's session that remembers sending `wish_id` to the invitation.
+pub fn guest_session(invitation: &crate::models::Invitation, wish_id: u64) -> serde_json::Value {
+    serde_json::json!({ crate::http::handlers::wishes::own_wish_key(invitation): wish_id })
+}

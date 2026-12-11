@@ -1,27 +1,32 @@
-use laravel::auth::Auth;
 use laravel::prelude::*;
 use laravel::storage::{self, FileResponse};
 
-use crate::http::handlers::wishes::{self, GUEST_WISH_ID_SESSION_KEY};
-use crate::models::{User, Wish};
+use crate::http::CurrentInvitation;
+use crate::http::handlers::wishes;
+use crate::models::Wish;
 
-/// Media is served to everyone once approved; before that, only to the guest who sent it and to the couple.
-pub async fn show(wish: Wish, session: Session, auth: Auth<User>) -> laravel::Result<FileResponse> {
-    let Some(path) = &wish.media_path else {
+/// Media is served to everyone once approved; before that, only to the guest who sent it. The couple see every
+/// attachment from their dashboard.
+pub async fn show(
+    CurrentInvitation(invitation): CurrentInvitation,
+    wish: Wish,
+    session: Session,
+) -> laravel::Result<FileResponse> {
+    let Some(path) = wish.media_path.as_ref().filter(|_| wish.invitation_id == invitation.id) else {
         return Err(laravel::abort(404));
     };
 
-    let is_own_wish = session.get::<u64>(GUEST_WISH_ID_SESSION_KEY) == Some(wish.id);
+    let is_own_wish = session.get::<u64>(&wishes::own_wish_key(&invitation)) == Some(wish.id);
 
-    if !wish.has_public_media() && !is_own_wish && !auth.check().await? {
+    if !wish.has_public_media() && !is_own_wish {
         return Err(laravel::abort(404));
     }
 
     storage::response(path)
 }
 
-pub async fn destroy(session: Session) -> laravel::Result<Redirect> {
-    if let Some(wish) = wishes::own_wish(&session).await? {
+pub async fn destroy(CurrentInvitation(invitation): CurrentInvitation, session: Session) -> laravel::Result<Redirect> {
+    if let Some(wish) = wishes::own_wish(&session, &invitation).await? {
         wishes::discard_media(wish).await?;
     }
 

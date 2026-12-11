@@ -7,6 +7,7 @@ use minijinja::{Environment, Value, context};
 use resvg::{tiny_skia, usvg};
 use sha2::{Digest, Sha256};
 
+use crate::models::Invitation;
 use crate::support::themes::{self, DEFAULT_THEME};
 use crate::support::wedding::Wedding;
 
@@ -35,16 +36,17 @@ static FONT_LIBRARY: LazyLock<usvg::FontdbResolver> = LazyLock::new(|| {
     })
 });
 
-/// A card for one theme and one set of details. Its version changes whenever either does, so messaging apps that
+/// A card for one invitation's theme and details. Its version changes whenever either does, so messaging apps that
 /// cache a link's picture fetch the new one.
 pub struct ShareCard {
+    invitation_id: u64,
     theme: String,
     template: String,
     pub version: String,
 }
 
 impl ShareCard {
-    pub fn of(theme: &str, wedding: &Wedding) -> laravel::Result<Self> {
+    pub fn of(invitation_id: u64, theme: &str, wedding: &Wedding) -> laravel::Result<Self> {
         let theme = if themes::exists(theme) { theme } else { DEFAULT_THEME };
         let template =
             fs::read_to_string(template_path(theme)).or_else(|_| fs::read_to_string(template_path(DEFAULT_THEME)))?;
@@ -56,6 +58,7 @@ impl ShareCard {
         let version = hex::encode(&fingerprint.finalize()[..8]);
 
         Ok(Self {
+            invitation_id,
             theme: theme.to_string(),
             template,
             version,
@@ -63,7 +66,7 @@ impl ShareCard {
     }
 
     pub fn path(&self) -> String {
-        format!("{FOLDER}/{}-{}.jpg", self.theme, self.version)
+        format!("{}/{}-{}.jpg", folder(self.invitation_id), self.theme, self.version)
     }
 
     /// Draws the card unless it is already stored, and returns where it is.
@@ -106,17 +109,22 @@ impl ShareCard {
     }
 }
 
-/// Draws the card guests' links will show and clears away the cards it replaces.
-pub async fn refresh(theme: &str, wedding: &Wedding) -> laravel::Result<()> {
-    let current = ShareCard::of(theme, wedding)?;
-    let kept = current.store(wedding).await?;
+/// Draws the card an invitation's links will show and clears away the cards it replaces.
+pub async fn refresh(invitation: &Invitation) -> laravel::Result<()> {
+    let wedding = invitation.wedding();
+    let current = ShareCard::of(invitation.id, &invitation.active_theme(), &wedding)?;
+    let kept = current.store(&wedding).await?;
 
-    let stored: Vec<String> = storage::files(FOLDER)?.try_collect().await?;
+    let stored: Vec<String> = storage::files(&folder(invitation.id))?.try_collect().await?;
     for card in stored.iter().filter(|card| **card != kept) {
         storage::delete(card).await?;
     }
 
     Ok(())
+}
+
+fn folder(invitation_id: u64) -> String {
+    format!("{FOLDER}/{invitation_id}")
 }
 
 fn template_path(theme: &str) -> String {
