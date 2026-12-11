@@ -1,3 +1,4 @@
+use app::http::handlers::wishes::own_wish_key;
 use app::models::{Invitation, User, Wish, WishStatus};
 use app::testing::{at, dashboard, guest_session};
 use laravel::storage;
@@ -187,6 +188,9 @@ async fn a_busy_invitation_does_not_use_up_a_guests_attempts_on_another(app: App
 
 #[laravel::test]
 async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
     let ours = Invitation::factory().create().await?;
     let owner = User::find_or_fail(ours.user_id).await?;
     let theirs = Invitation::factory().create().await?;
@@ -244,11 +248,153 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_not_found();
+    app.patch(dashboard(&ours, &media))
+        .acting_as(&owner)
+        .form([("status", "approved")])
+        .await
+        .assert_not_found();
 
     let untouched = Wish::find_or_fail(their_wish.id).await?;
     assert_eq!(untouched.status, WishStatus::Pending);
     assert_eq!(untouched.media_status, WishStatus::Pending);
-    assert_eq!(Invitation::find_or_fail(theirs.id).await?.theme, "gold");
+    assert_eq!(untouched.media_path.as_deref(), Some("wishes/photo.png"));
+    disk.assert_exists("wishes/photo.png").await;
+    let theirs_now = Invitation::find_or_fail(theirs.id).await?;
+    assert_eq!(theirs_now.theme, "gold");
+    assert_eq!(theirs_now.details, theirs.details);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_owner_of_two_invitations_changes_only_the_one_they_open(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let changed = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let other = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let mut details = serde_json::to_value(changed.wedding())?;
+    details["groom"]["en"] = json!("Omar");
+
+    app.patch(dashboard(&changed, "/theme"))
+        .from(&dashboard(&changed, "/theme"))
+        .acting_as(&owner)
+        .form([("theme", "emerald")])
+        .await
+        .assert_redirect_back_without_errors();
+    app.patch(dashboard(&changed, "/details"))
+        .from(&dashboard(&changed, "/theme"))
+        .acting_as(&owner)
+        .json(details)
+        .await
+        .assert_redirect_back_without_errors();
+
+    app.get(at(&changed, "/"))
+        .await
+        .assert_inertia()
+        .equals("theme", "emerald")
+        .equals("wedding.groom.en", "Omar");
+    app.get(at(&other, "/"))
+        .await
+        .assert_inertia()
+        .equals("theme", "gold")
+        .equals("wedding.groom.en", "Groom's name");
+    assert_eq!(Invitation::find_or_fail(other.id).await?.details, other.details);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_who_wrote_before_the_move_keeps_their_wish(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/photo.png")
+        .with_private_media()
+        .create()
+        .await?;
+    let old_session = json!({ "guest_wish_id": wish.id });
+
+    app.get(at(&invitation, "/"))
+        .with_session(old_session.clone())
+        .await
+        .assert_session_has(&own_wish_key(&invitation), wish.id)
+        .assert_session_missing("guest_wish_id")
+        .assert_inertia()
+        .equals("own_wish.name", &wish.name);
+
+    app.get(at(&invitation, &format!("/wishes/{}/media", wish.id)))
+        .with_session(old_session.clone())
+        .await
+        .assert_ok();
+
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(old_session)
+        .form([("name", "Khalid"), ("message", "Edited after the move")])
+        .await
+        .assert_redirect_back_without_errors();
+
+    assert_eq!(Wish::find_or_fail(wish.id).await?.message, "Edited after the move");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_old_session_gives_nothing_on_another_invitation(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
+    let ours = Invitation::factory().create().await?;
+    let theirs = Invitation::factory().create().await?;
+    let their_wish = Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_photo("wishes/photo.png")
+        .with_private_media()
+        .create()
+        .await?;
+    let old_session = json!({ "guest_wish_id": their_wish.id });
+
+    app.get(at(&ours, "/"))
+        .with_session(old_session.clone())
+        .await
+        .assert_session_missing(&own_wish_key(&ours))
+        .assert_inertia()
+        .equals("own_wish", json!(null));
+
+    app.get(at(&ours, &format!("/wishes/{}/media", their_wish.id)))
+        .with_session(old_session.clone())
+        .await
+        .assert_not_found();
+
+    app.patch(at(&ours, "/wishes/mine"))
+        .from(&at(&ours, "/"))
+        .with_session(old_session.clone())
+        .form([("name", "Mallory"), ("message", "Edited")])
+        .await
+        .assert_redirect_back_with_errors(&["wish"]);
+
+    app.delete(at(&ours, "/wishes/mine/media"))
+        .with_session(old_session)
+        .await;
+
+    let untouched = Wish::find_or_fail(their_wish.id).await?;
+    assert_eq!(untouched.message, their_wish.message);
+    assert_eq!(untouched.media_path.as_deref(), Some("wishes/photo.png"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guests_cannot_send_wishes_through_the_platform(app: Application) -> laravel::Result<()> {
+    Invitation::factory().create().await?;
+
+    app.post("/wishes").form(A_WISH).await.assert_not_found();
+    app.patch("/wishes/mine").form(A_WISH).await.assert_not_found();
+    app.get("/og-card.jpg").await.assert_not_found();
+
+    assert_eq!(Wish::query().count().await?, 0);
 
     Ok(())
 }

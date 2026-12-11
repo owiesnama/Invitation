@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, inject, ref } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import WishMediaPicker from '@/components/WishMediaPicker.vue';
+import { PREVIEWING } from '@/invitation/preview';
 import type { Translation } from '@/invitation/translations';
 import type { ChosenMedia, OwnWish } from '@/types';
 
@@ -15,6 +16,9 @@ const props = defineProps<{
 }>();
 
 defineEmits<{ recording: [] }>();
+
+// The couple's preview shows the form as guests see it, but there is nowhere for it to send to.
+const previewing = inject(PREVIEWING, false);
 
 const form = useForm({
     name: props.ownWish?.name ?? '',
@@ -68,10 +72,12 @@ const ownMediaStatus = computed(() => {
 });
 
 function removeOwnMedia() {
+    if (previewing) return;
     router.delete('/wishes/mine/media', { preserveScroll: true, preserveState: true });
 }
 
 function submitWish() {
+    if (previewing) return;
     form.clearErrors();
     if (!form.name.trim() || !form.message.trim()) {
         feedback.value = 'incomplete';
@@ -123,6 +129,10 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
 
 <template>
     <form class="grid gap-3" novalidate @submit.prevent="submitWish">
+        <p v-if="previewing" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="preview-only">
+            {{ t.previewOnly }}
+        </p>
+        <fieldset class="contents" :disabled="previewing">
         <label class="grid gap-1 text-[13px] text-muted" for="w-name">
             {{ t.yourName }}
             <input id="w-name" v-model="form.name" :class="field" name="name" maxlength="60" autocomplete="name" required />
@@ -177,6 +187,7 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 {{ ownWish ? t.saveChanges : t.send }}
             </button>
         </div>
+        </fieldset>
         <p class="min-h-[1.4em] text-sm text-rose" role="status" data-testid="wish-feedback">{{ formFeedback }}</p>
         <p
             v-if="ownWish"

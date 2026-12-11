@@ -16,7 +16,9 @@ pub async fn show(
         return Err(laravel::abort(404));
     };
 
-    let is_own_wish = session.get::<u64>(&wishes::own_wish_key(&invitation)) == Some(wish.id);
+    let is_own_wish = wishes::own_wish(&session, &invitation)
+        .await?
+        .is_some_and(|own| own.id == wish.id);
 
     if !wish.has_public_media() && !is_own_wish {
         return Err(laravel::abort(404));

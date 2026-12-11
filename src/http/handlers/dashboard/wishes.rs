@@ -1,10 +1,10 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
-use laravel::storage;
 use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, InvitationSummary};
+use crate::http::handlers::wishes;
 use crate::models::{Invitation, InvitationPolicy, User, Wish, WishStatus};
 
 #[laravel::query]
@@ -88,11 +88,12 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     dashboard::authorize(&user, &invitation).await?;
 
-    if let Some(path) = &wish.media_path {
-        storage::delete(path).await?;
-    }
-
+    let media_path = wish.media_path.clone();
     wish.delete().await?;
+
+    if let Some(path) = media_path {
+        wishes::delete_unused(&path).await;
+    }
 
     Ok(Redirect::back())
 }

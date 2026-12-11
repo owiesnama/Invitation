@@ -418,3 +418,101 @@ async fn making_private_media_public_sends_it_for_approval(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_refused_upload_changes_neither_the_attachment_nor_who_may_see_it(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let disk = storage::fake("local")?;
+    storage::put(A_PHOTO_ON_DISK, "a photo").await?;
+
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo(A_PHOTO_ON_DISK)
+        .with_approved_media()
+        .with_private_media()
+        .create()
+        .await?;
+
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
+        .form([
+            ("name", "Khalid"),
+            ("message", "Edited"),
+            ("media_kind", "photo"),
+            ("media_is_public", "true"),
+        ])
+        .attach("media", Attachment::from_data("<script>alert(1)</script>", "photo.png"))
+        .await
+        .assert_redirect_back_with_errors(&["media"]);
+
+    let unchanged = Wish::find_or_fail(wish.id).await?;
+    assert!(!unchanged.media_is_public);
+    assert_eq!(unchanged.media_status, WishStatus::Approved);
+    assert_eq!(unchanged.message, wish.message);
+    assert_eq!(unchanged.media_path.as_deref(), Some(A_PHOTO_ON_DISK));
+    disk.assert_exists(A_PHOTO_ON_DISK).await;
+    assert_eq!(stored_media().await?, vec![A_PHOTO_ON_DISK.to_string()]);
+
+    Ok(())
+}
+
+/// Make the database refuse every change to a wish, as a full disk or a lost connection would.
+async fn refuse_changes_to_wishes() -> laravel::Result<()> {
+    laravel::db::query!(
+        "CREATE TEMP TRIGGER refuse_wish_changes BEFORE UPDATE ON wishes BEGIN SELECT RAISE(ABORT, 'refused'); END"
+    )
+    .statement()
+    .await?;
+    laravel::db::query!(
+        "CREATE TEMP TRIGGER refuse_wish_deletes BEFORE DELETE ON wishes BEGIN SELECT RAISE(ABORT, 'refused'); END"
+    )
+    .statement()
+    .await?;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_attachment_survives_a_replacement_the_database_refused(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let disk = storage::fake("local")?;
+    let wish = a_wish_with_a_photo(&invitation, true, true).await?;
+    refuse_changes_to_wishes().await?;
+
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
+        .form([("name", "Khalid"), ("message", "Edited"), ("media_kind", "photo")])
+        .attach("media", a_photo())
+        .await
+        .assert_server_error();
+
+    // The original stays, and the upload the wish never pointed to is gone.
+    disk.assert_exists(A_PHOTO_ON_DISK).await;
+    assert_eq!(stored_media().await?, vec![A_PHOTO_ON_DISK.to_string()]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_attachment_survives_a_removal_the_database_refused(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let disk = storage::fake("local")?;
+    let wish = a_wish_with_a_photo(&invitation, true, true).await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    refuse_changes_to_wishes().await?;
+
+    app.delete(at(&invitation, "/wishes/mine/media"))
+        .with_session(guest_session(&invitation, wish.id))
+        .await
+        .assert_server_error();
+    app.delete(dashboard(&invitation, &format!("/wishes/{}", wish.id)))
+        .acting_as(&owner)
+        .await
+        .assert_server_error();
+
+    disk.assert_exists(A_PHOTO_ON_DISK).await;
+
+    Ok(())
+}
