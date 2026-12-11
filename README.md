@@ -69,7 +69,7 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below. Attachments are not transcoded or resized, so watch the server's free disk space.
 
 ### On Laravel Forge
 
@@ -82,3 +82,26 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
 Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the admin account over SSH with `./target/release/wedding-invitation admin:create`.
+
+### Backups
+
+`deploy/backup.sh` copies the database and every attachment into a dated folder under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
+
+On Forge, add a daily scheduled job that runs, as the `forge` user:
+
+```sh
+cd /home/forge/<site> && deploy/backup.sh
+```
+
+Backups on the same server are lost with the server, so copy `~/backups/invitation` somewhere else too, for example with `rclone` to object storage.
+
+To restore a backup, stop the app's daemon, then from the site directory:
+
+```sh
+backup=~/backups/invitation/<folder>
+cp "$backup/database.sqlite" storage/app/database.sqlite
+rm -f storage/app/database.sqlite-wal storage/app/database.sqlite-shm
+rm -rf storage/app/private && tar -xzf "$backup/private.tar.gz" -C storage/app
+```
+
+and start the daemon again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
