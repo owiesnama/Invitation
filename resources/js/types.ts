@@ -42,7 +42,8 @@ export interface ChosenMedia {
 
 export interface ApprovedWish {
     name: string;
-    message: string;
+    /** Absent when the guest shared only an attachment publicly. */
+    message: string | null;
     created_at: string;
     media: Media | null;
 }
@@ -51,6 +52,8 @@ export interface OwnWish {
     name: string;
     message: string;
     status: WishStatus;
+    message_is_public: boolean;
+    media_is_public: boolean;
     media: Media | null;
 }
 
@@ -62,6 +65,8 @@ export interface Wish {
     status: WishStatus;
     media_kind: MediaKind | null;
     media_status: WishStatus;
+    message_is_public: boolean;
+    media_is_public: boolean;
     created_at: string;
     updated_at: string;
 }

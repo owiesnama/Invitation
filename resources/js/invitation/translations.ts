@@ -43,6 +43,12 @@ export const translations = {
     ownMediaApproved: "Your attachment is approved.",
     ownMediaRejected: "The couple chose not to display your attachment.",
     mediaFrom: (name: string) => `Shared by ${name}`,
+    savedPrivately: "Thank you! Your message has reached the couple, and only they will see it.",
+    showMessage: "Show my message on the wishes wall",
+    showMedia: "Show my attachment on the wishes wall",
+    privateHint: "Untick to keep it private: only the couple will see it.",
+    ownWishPrivate: "Your message is private. Only the couple will see it.",
+    ownMediaPrivate: "Your attachment is private. Only the couple will see it.",
     empty: "No wishes yet. Be the first to write one.",
     calTitle: (g: string, b: string) => `Wedding of ${g} & ${b}`
   },
@@ -87,6 +93,12 @@ export const translations = {
     ownMediaApproved: "تمت الموافقة على مرفقك.",
     ownMediaRejected: "اختار العروسان عدم عرض مرفقك.",
     mediaFrom: (name: string) => `مشاركة من ${name}`,
+    savedPrivately: "شكراً لك! وصلت رسالتك إلى العروسين، ولن يراها سواهما.",
+    showMessage: "اعرض رسالتي على جدار التهاني",
+    showMedia: "اعرض مرفقي على جدار التهاني",
+    privateHint: "ألغِ التحديد لتبقى خاصة: يراها العروسان فقط.",
+    ownWishPrivate: "رسالتك خاصة. يراها العروسان فقط.",
+    ownMediaPrivate: "مرفقك خاص. يراه العروسان فقط.",
     empty: "لا توجد تهانٍ بعد. كن أول من يكتب.",
     calTitle: (g: string, b: string) => `زفاف ${g} و${b}`
   }

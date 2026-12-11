@@ -8,16 +8,23 @@ import type { Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
     wishes: Wish[];
-    counts: Record<'all' | WishStatus, number>;
+    counts: Record<'all' | 'private' | WishStatus, number>;
     status: WishStatus | null;
+    private: boolean;
 }>();
 
 const tabs = computed(() => [
     { label: 'الكل', value: null, total: props.counts.all, href: '/admin' },
+    { label: 'الخاصة', value: 'private', total: props.counts.private, href: '/admin?private=true' },
     { label: 'بانتظار الموافقة', value: 'pending', total: props.counts.pending, href: '/admin?status=pending' },
     { label: 'المعروضة', value: 'approved', total: props.counts.approved, href: '/admin?status=approved' },
     { label: 'المرفوضة', value: 'rejected', total: props.counts.rejected, href: '/admin?status=rejected' },
 ]);
+
+const activeTab = computed(() => (props.private ? 'private' : props.status));
+
+const PRIVATE_LABEL = 'خاصة · للعروسين فقط';
+const PRIVATE_BADGE = 'bg-paper text-muted border border-line';
 
 const labels: Record<WishStatus, string> = {
     pending: 'بانتظار الموافقة',
@@ -106,12 +113,12 @@ const button =
                     v-for="tab in tabs"
                     :key="tab.label"
                     :href="tab.href"
-                    :aria-current="status === tab.value ? 'page' : undefined"
+                    :aria-current="activeTab === tab.value ? 'page' : undefined"
                     class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    :class="status === tab.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
+                    :class="activeTab === tab.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
                 >
                     {{ tab.label }}
-                    <b class="font-bold tabular-nums" :class="status === tab.value ? 'text-card' : 'text-ink'">{{ tab.total }}</b>
+                    <b class="font-bold tabular-nums" :class="activeTab === tab.value ? 'text-card' : 'text-ink'">{{ tab.total }}</b>
                 </Link>
             </nav>
 
@@ -124,7 +131,7 @@ const button =
                     v-for="wish in wishes"
                     :key="wish.id"
                     class="grid min-w-0 gap-3 rounded-lg border border-s-[3px] border-line bg-card px-4.5 py-4"
-                    :class="edges[wish.status]"
+                    :class="wish.message_is_public ? edges[wish.status] : 'border-s-line'"
                 >
                     <p class="text-[17px] wrap-anywhere whitespace-pre-wrap" dir="auto">{{ wish.message }}</p>
                     <section
@@ -136,13 +143,16 @@ const button =
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
                                 <span>{{ mediaNames[wish.media_kind] }}</span>
-                                <span class="rounded-full px-2.5 py-px text-xs" :class="badges[wish.media_status]">
-                                    {{ labels[wish.media_status] }}
+                                <span
+                                    class="rounded-full px-2.5 py-px text-xs"
+                                    :class="wish.media_is_public ? badges[wish.media_status] : PRIVATE_BADGE"
+                                >
+                                    {{ wish.media_is_public ? labels[wish.media_status] : PRIVATE_LABEL }}
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
                                 <button
-                                    v-if="wish.media_status !== 'approved'"
+                                    v-if="wish.media_is_public && wish.media_status !== 'approved'"
                                     type="button"
                                     :class="[button, 'bg-gold text-card']"
                                     @click="approveMedia(wish)"
@@ -150,7 +160,7 @@ const button =
                                     موافقة على المرفق
                                 </button>
                                 <button
-                                    v-if="wish.media_status !== 'rejected'"
+                                    v-if="wish.media_is_public && wish.media_status !== 'rejected'"
                                     type="button"
                                     :class="[button, 'text-gold']"
                                     @click="rejectMedia(wish)"
@@ -166,13 +176,16 @@ const button =
                             <time :datetime="wish.created_at" class="tabular-nums">
                                 {{ sentAt.format(new Date(wish.created_at)) }}
                             </time>
-                            <span class="rounded-full px-2.5 py-px text-xs" :class="badges[wish.status]">
-                                {{ labels[wish.status] }}
+                            <span
+                                class="rounded-full px-2.5 py-px text-xs"
+                                :class="wish.message_is_public ? badges[wish.status] : PRIVATE_BADGE"
+                            >
+                                {{ wish.message_is_public ? labels[wish.status] : PRIVATE_LABEL }}
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
                             <button
-                                v-if="wish.status !== 'approved'"
+                                v-if="wish.message_is_public && wish.status !== 'approved'"
                                 type="button"
                                 :class="[button, 'bg-gold text-card']"
                                 @click="approveWish(wish)"
@@ -180,7 +193,7 @@ const button =
                                 موافقة
                             </button>
                             <button
-                                v-if="wish.status !== 'rejected'"
+                                v-if="wish.message_is_public && wish.status !== 'rejected'"
                                 type="button"
                                 :class="[button, 'text-gold']"
                                 @click="rejectWish(wish)"
