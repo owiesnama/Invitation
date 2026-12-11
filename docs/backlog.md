@@ -65,6 +65,8 @@ Plan: [phases/phase-1.md](phases/phase-1.md) (approved). The review of #11 and i
 
 ## Phase 2: Customer accounts
 
+Plan: [phases/phase-2.md](phases/phase-2.md) (proposed, awaiting review).
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | To do |
