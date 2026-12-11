@@ -1,6 +1,6 @@
 # Phase 1 plan: invitation domain and multi-tenancy
 
-Status: proposed, waiting for approval. Covers backlog items P1-2 to P1-10 and requirements INV-1, INV-2, INV-10, GST-6, MED-1 and NFR-1.
+Status: approved on 2026-12-11. Covers backlog items P1-2 to P1-10 and requirements INV-1, INV-2, INV-10, GST-6, MED-1 and NFR-1.
 
 The goal is several invitations in one app, each owned by an account and reached at its own subdomain, with Owies & Israa's invitation and all its wishes moved in and still served at its current domain. Nothing a customer sees changes: there is still no sign-up (Phase 2) and no way to create a second invitation from the interface (Phase 3). New invitations come from factories in tests and from a console command for the owner.
 
