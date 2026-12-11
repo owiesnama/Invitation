@@ -1,14 +1,17 @@
+use laravel::auth::Auth;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::http::handlers::wishes;
-use crate::models::{MediaKind, Wish, WishStatus};
+use crate::models::{MediaKind, User, Wish, WishStatus};
+use crate::support::themes;
 use crate::support::wedding::{self, Wedding};
 
 #[derive(Serialize)]
 struct Invitation {
+    theme: String,
     wedding: Wedding,
     approved_wishes: Vec<ApprovedWish>,
     own_wish: Option<OwnWish>,
@@ -53,7 +56,18 @@ impl Media {
     }
 }
 
-pub async fn show(session: Session) -> laravel::Result<Page> {
+#[laravel::query]
+pub struct Preview {
+    /// A theme the couple want to look at before choosing it for their guests.
+    pub theme: Option<String>,
+}
+
+pub async fn show(session: Session, auth: Auth<User>, Query(preview): Query<Preview>) -> laravel::Result<Page> {
+    let theme = match preview.theme.filter(|slug| themes::exists(slug)) {
+        Some(previewed) if auth.check().await? => previewed,
+        _ => themes::active().await?,
+    };
+
     let approved_wishes = Wish::query()
         .filter(
             (Wish::message_is_public.eq(true) & Wish::status.eq(WishStatus::Approved))
@@ -86,6 +100,7 @@ pub async fn show(session: Session) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Invitation",
         Invitation {
+            theme,
             wedding: wedding::details(),
             approved_wishes,
             own_wish,

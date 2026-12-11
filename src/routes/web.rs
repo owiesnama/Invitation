@@ -23,6 +23,8 @@ pub fn routes(route: &mut Router) {
 
         route.middleware(Authenticate).group(|route| {
             route.get("/", admin::wishes::index);
+            route.get("/theme", admin::theme::edit);
+            route.patch("/theme", admin::theme::update);
             route.patch("/wishes/{wish}", admin::wishes::update);
             route.patch("/wishes/{wish}/media", admin::wish_media::update);
             route.delete("/wishes/{wish}", admin::wishes::destroy);
