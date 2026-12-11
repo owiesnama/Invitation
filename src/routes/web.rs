@@ -1,8 +1,8 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::http::middleware::LimitUploads;
+use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, home, invitation, sessions, share_card, wish_media, wishes};
+use crate::http::handlers::{admin, dashboard, home, invitation, sessions, share_card, wish_media, wishes};
 use crate::support::hosts::Hosts;
 
 pub fn routes(route: &mut Router, hosts: &Hosts) {
@@ -44,11 +44,15 @@ fn platform(route: &mut Router) {
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
-        route.post("/login", sessions::store);
+        // Beside the sign-in's own limit per email, one address can't try account after account.
+        route
+            .post("/login", sessions::store)
+            .middleware(Throttle::per_minute(20).bucket("login"));
     });
 
     route.middleware(Authenticate).group(|route| {
         route.delete("/session", sessions::destroy);
+        route.get("/admin", admin::show);
         route.get("/dashboard", dashboard::invitations::index);
 
         route
@@ -68,7 +72,6 @@ fn platform(route: &mut Router) {
             });
     });
 
-    // The couple's bookmarks from before the dashboard...
-    route.redirect("/admin", "/dashboard");
+    // The couple's bookmark from before the dashboard.
     route.redirect("/admin/login", "/login");
 }

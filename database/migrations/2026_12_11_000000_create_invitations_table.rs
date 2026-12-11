@@ -47,7 +47,7 @@ async fn move_the_wedding_in(tx: &mut AnyTransaction<'_>) -> laravel::Result<()>
     if users == 0 {
         if wishes > 0 {
             return Err(refuse(
-                "there are wishes but no account to own their invitation; create the couple's account with `admin:create` first",
+                "there are wishes but no account to own their invitation; create the couple's account with `account:create` first",
             ));
         }
 

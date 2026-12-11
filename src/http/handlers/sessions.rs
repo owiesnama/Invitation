@@ -1,6 +1,6 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
@@ -47,8 +47,9 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     Ok(Redirect::intended(invitations::index, ()))
 }
 
-pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
+pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {
     auth.logout().await?;
+    inertia.clear_history();
 
     Ok(redirect!(home::show))
 }

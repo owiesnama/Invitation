@@ -314,7 +314,7 @@ async fn an_expired_form_is_not_saved_and_says_so(app: Application) -> laravel::
         .post("/wishes")
         .from(&at(&invitation, "/"))
         .header("x-inertia", "true")
-        .header("sec-fetch-site", "cross-site")
+        .header("sec-fetch-site", "same-site")
         .form(KHALIDS_WISH)
         .await;
 

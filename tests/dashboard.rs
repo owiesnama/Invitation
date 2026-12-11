@@ -29,8 +29,7 @@ async fn guests_are_sent_to_the_login_page(app: Application) {
 }
 
 #[laravel::test]
-async fn the_old_admin_addresses_lead_to_the_dashboard(app: Application) {
-    app.get("/admin").await.assert_redirect_to("/dashboard");
+async fn the_old_admin_login_address_leads_to_the_login_page(app: Application) {
     app.get("/admin/login").await.assert_redirect_to("/login");
 }
 

@@ -34,7 +34,7 @@ pub async fn create_invitation(
         .await?
     else {
         console.error(format!(
-            "There's no account with the email `{owner}`; create it with `admin:create`."
+            "There's no account with the email `{owner}`; create it with `account:create`."
         ));
 
         return Ok(());

@@ -2,7 +2,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
-use crate::http::middleware::HandleInertiaRequests;
+use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
 use crate::support::hosts::Hosts;
@@ -33,6 +33,7 @@ pub fn configure() -> ApplicationBuilder {
             let mut trusted = vec![hosts.platform.clone(), format!("*.{}", hosts.platform)];
             trusted.extend(hosts.own_domains.into_iter().map(|(domain, _)| domain));
             middleware.trust_hosts(trusted);
+            middleware.append(reject_cross_site_writes);
 
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));

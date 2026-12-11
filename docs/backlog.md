@@ -74,9 +74,9 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P2-3 | Account settings and account deletion | ACC-3, ACC-8 | Ready |
 | P2-4 | Customer dashboard | ACC-5 | Ready |
 | P2-5 | Onboarding | ACC-4 | Ready |
-| P2-6 | Separate customer and administrator roles | ACC-6 | Ready |
-| P2-7 | Rate limits on authentication forms | ACC-7 | Ready |
-| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Ready |
+| P2-6 | Separate customer and administrator roles | ACC-6 | In review (#13) |
+| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in (#13); sign-up, reset and verification with their forms |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | In review (#13) |
 
 ## Phase 3: Invitation builder
 

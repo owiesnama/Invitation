@@ -201,7 +201,7 @@ async fn wishes_with_no_account_to_own_them_change_nothing(app: Application) -> 
     app.command("migrate")
         .await
         .assert_failed()
-        .assert_error_output_contains("admin:create");
+        .assert_error_output_contains("account:create");
 
     assert!(!invitations_table_exists().await?);
     assert_eq!(wishes_now().await?, before);
@@ -253,6 +253,23 @@ async fn every_wish_must_belong_to_an_invitation_that_exists(app: Application) -
             .scalar::<String>()
             .await?;
     assert!(status_index.is_some(), "the wishes lost their status index");
+
+    Ok(())
+}
+
+#[laravel::test(app = naming_the_owner)]
+async fn the_accounts_that_existed_become_verified_customers(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&["someone@example.com", OWNER], true).await?;
+
+    app.command("migrate").await.assert_successful();
+
+    let accounts = db::query!("SELECT role, email_verified_at IS NOT NULL FROM users ORDER BY id")
+        .select_as::<(String, bool)>()
+        .await?;
+    assert_eq!(
+        accounts,
+        [("customer".to_string(), true), ("customer".to_string(), true)]
+    );
 
     Ok(())
 }

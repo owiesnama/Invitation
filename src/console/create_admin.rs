@@ -1,21 +1,33 @@
 use laravel::console::{Console, command};
 use laravel::model::create;
 
-use crate::models::User;
+use crate::models::{Role, User};
 
-/// Create an account that can sign in to the dashboard.
+/// Create a platform administrator. Administrators run the platform and own no invitations; customers sign up
+/// themselves, or are made with `account:create`.
 #[command("admin:create")]
 pub async fn create_admin(
-    /// The admin's display name (asked for when omitted).
+    /// The administrator's display name (asked for when omitted).
     #[arg(long)]
     name: Option<String>,
-    /// The email address the admin signs in with (asked for when omitted).
+    /// The email address they sign in with (asked for when omitted).
     #[arg(long)]
     email: Option<String>,
-    /// The admin's password (asked for when omitted, which keeps it out of your shell history).
+    /// Their password (asked for when omitted, which keeps it out of your shell history).
     #[arg(long)]
     password: Option<String>,
     console: &mut Console,
+) -> laravel::Result<()> {
+    create_account(console, Role::Admin, name, email, password).await
+}
+
+/// Ask for whatever the command line left out, then create a verified account with the role.
+pub(super) async fn create_account(
+    console: &mut Console,
+    role: Role,
+    name: Option<String>,
+    email: Option<String>,
+    password: Option<String>,
 ) -> laravel::Result<()> {
     let name = match name {
         Some(name) => name,
@@ -32,19 +44,26 @@ pub async fn create_admin(
     };
 
     if User::query().filter(User::email.eq(&email)).exists().await? {
-        console.error(format!("An admin with the email `{email}` already exists."));
+        console.error(format!("An account with the email `{email}` already exists."));
 
         return Ok(());
     }
 
+    // Made by the server's operator, so there is no address to confirm.
     create!(User {
         name: &name,
         email: &email,
         password: &password,
+        role: role,
+        email_verified_at: laravel::now(),
     })
     .await?;
 
-    console.info(format!("Account `{email}` created. Sign in at /login."));
+    let kind = match role {
+        Role::Admin => "Administrator",
+        Role::Customer => "Account",
+    };
+    console.info(format!("{kind} `{email}` created. Sign in at /login."));
 
     Ok(())
 }
