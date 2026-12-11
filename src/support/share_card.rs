@@ -1,0 +1,193 @@
+use std::fs;
+use std::sync::LazyLock;
+
+use laravel::storage;
+use laravel::stream::TryStreamExt;
+use minijinja::{Environment, Value, context};
+use resvg::{tiny_skia, usvg};
+use sha2::{Digest, Sha256};
+
+use crate::support::themes::{self, DEFAULT_THEME};
+use crate::support::wedding::Wedding;
+
+/// The picture messaging apps show beside the invitation's link. Each theme draws its own in `og.svg`, a template
+/// filled with the couple's details and drawn here, because crawlers never run the invitation's JavaScript.
+pub const WIDTH: u32 = 1200;
+pub const HEIGHT: u32 = 630;
+
+const FONTS: &str = "resources/fonts";
+const FOLDER: &str = "share-cards";
+const JPEG_QUALITY: u8 = 86;
+
+static FONT_LIBRARY: LazyLock<usvg::FontdbResolver> = LazyLock::new(|| {
+    usvg::FontdbResolver::new(|| {
+        let mut fonts = usvg::fontdb::Database::new();
+        for file in fs::read_dir(FONTS).into_iter().flatten().flatten() {
+            let path = file.path();
+            if path.extension().is_none_or(|extension| extension != "ttf") {
+                continue;
+            }
+            if let Ok(data) = fs::read(path) {
+                fonts.load_font_data(data);
+            }
+        }
+        fonts
+    })
+});
+
+/// A card for one theme and one set of details. Its version changes whenever either does, so messaging apps that
+/// cache a link's picture fetch the new one.
+pub struct ShareCard {
+    theme: String,
+    template: String,
+    pub version: String,
+}
+
+impl ShareCard {
+    pub fn of(theme: &str, wedding: &Wedding) -> laravel::Result<Self> {
+        let theme = if themes::exists(theme) { theme } else { DEFAULT_THEME };
+        let template =
+            fs::read_to_string(template_path(theme)).or_else(|_| fs::read_to_string(template_path(DEFAULT_THEME)))?;
+
+        let mut fingerprint = Sha256::new();
+        fingerprint.update(theme);
+        fingerprint.update(&template);
+        fingerprint.update(serde_json::to_vec(wedding)?);
+        let version = hex::encode(&fingerprint.finalize()[..8]);
+
+        Ok(Self {
+            theme: theme.to_string(),
+            template,
+            version,
+        })
+    }
+
+    pub fn path(&self) -> String {
+        format!("{FOLDER}/{}-{}.jpg", self.theme, self.version)
+    }
+
+    /// Draws the card unless it is already stored, and returns where it is.
+    pub async fn store(&self, wedding: &Wedding) -> laravel::Result<String> {
+        let path = self.path();
+
+        if storage::missing(&path).await? {
+            storage::put(&path, self.draw(wedding)?).await?;
+        }
+
+        Ok(path)
+    }
+
+    /// Draws the card as a JPEG.
+    pub fn draw(&self, wedding: &Wedding) -> laravel::Result<Vec<u8>> {
+        let svg = fill(&self.template, wedding)?;
+        let tree = parse(&svg)?;
+
+        let mut pixels = tiny_skia::Pixmap::new(WIDTH, HEIGHT).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
+        pixels.fill(tiny_skia::Color::WHITE);
+        resvg::render(&tree, tiny_skia::Transform::default(), &mut pixels.as_mut());
+
+        let rgb: Vec<u8> = pixels
+            .pixels()
+            .iter()
+            .flat_map(|pixel| {
+                let colour = pixel.demultiply();
+                [colour.red(), colour.green(), colour.blue()]
+            })
+            .collect();
+        let mut jpeg = Vec::new();
+        jpeg_encoder::Encoder::new(&mut jpeg, JPEG_QUALITY).encode(
+            &rgb,
+            WIDTH as u16,
+            HEIGHT as u16,
+            jpeg_encoder::ColorType::Rgb,
+        )?;
+
+        Ok(jpeg)
+    }
+}
+
+/// Draws the card guests' links will show and clears away the cards it replaces.
+pub async fn refresh(theme: &str, wedding: &Wedding) -> laravel::Result<()> {
+    let current = ShareCard::of(theme, wedding)?;
+    let kept = current.store(wedding).await?;
+
+    let stored: Vec<String> = storage::files(FOLDER)?.try_collect().await?;
+    for card in stored.iter().filter(|card| **card != kept) {
+        storage::delete(card).await?;
+    }
+
+    Ok(())
+}
+
+fn template_path(theme: &str) -> String {
+    format!("{}/{theme}/og.svg", themes::LIBRARY)
+}
+
+fn fill(template: &str, wedding: &Wedding) -> laravel::Result<String> {
+    let mut templates = Environment::new();
+    templates.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
+    // A blank piece of wording is `none`, which should print as nothing rather than the word "none"...
+    templates.set_formatter(|out, state, value| {
+        if value.is_none() || value.is_undefined() {
+            return Ok(());
+        }
+        minijinja::escape_formatter(out, state, value)
+    });
+    templates.add_function("fit", fit);
+    templates
+        .add_template("og.svg", template)
+        .map_err(laravel::Error::from)?;
+
+    templates
+        .get_template("og.svg")
+        .and_then(|card| {
+            card.render(context! {
+                wedding => Value::from_serialize(wedding),
+                date => context! {
+                    ar => Value::from_serialize(wedding.date_in_arabic()),
+                    en => Value::from_serialize(wedding.date_in_english()),
+                },
+                venue => Value::from_serialize(wedding.agenda.iter().find(|item| item.place.ar.is_some() || item.place.en.is_some()).map(|item| &item.place)),
+                address => Value::from_serialize(wedding.agenda.iter().find(|item| item.address.ar.is_some() || item.address.en.is_some()).map(|item| &item.address)),
+            })
+        })
+        .map_err(laravel::Error::from)
+}
+
+/// The largest font size, up to `size`, at which `text` set in `family` fits in `width`. Measured with the same
+/// fonts the card is drawn with, so long names shrink instead of running off the card.
+fn fit(text: Option<String>, family: String, size: f32, width: f32, weight: Option<u16>) -> f32 {
+    let Some(text) = text.filter(|text| !text.is_empty()) else {
+        return size;
+    };
+    let svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="20000" height="2000"><text x="10" y="1000" font-family="{}" font-weight="{}" font-size="{size}">{}</text></svg>"#,
+        escape(&family),
+        weight.unwrap_or(400),
+        escape(&text),
+    );
+    let measured = parse(&svg)
+        .ok()
+        .and_then(|tree| tree.root().abs_bounding_box().map(|bounds| bounds.width()));
+
+    match measured {
+        Some(measured) if measured > width => (size * width / measured).floor(),
+        _ => size,
+    }
+}
+
+fn parse(svg: &str) -> laravel::Result<usvg::Tree> {
+    let resolvers = usvg::Resolvers {
+        image_href: Default::default(),
+        font: &*FONT_LIBRARY,
+    };
+
+    usvg::Tree::from_str(svg, &usvg::Options::default(), &resolvers).map_err(laravel::Error::from)
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}

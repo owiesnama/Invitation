@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Art deco", "ar": "آرت ديكو" },
+    "description": {
+        "en": "Metallic gold on black with a sunburst crown, stepped double-ruled frames and ivory capitals.",
+        "ar": "ذهب لامع على الأسود يعلوه شعاع شمسي، بإطارات مدرّجة مزدوجة الخطوط وحروف عاجية."
+    },
+    "author": "Owies",
+    "swatches": ["#111111", "#d4af5a", "#f4ecd8", "#191714"]
+}

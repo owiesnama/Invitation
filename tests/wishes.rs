@@ -12,7 +12,7 @@ async fn the_invitation_renders_with_the_wedding_details(app: Application) {
         .component("Invitation")
         .equals("wedding.groom.en", "Owies")
         .equals("wedding.bride.en", "Israa")
-        .has("wedding.events.0.place")
+        .has("wedding.agenda.0.place")
         .has_count("approved_wishes", 0)
         .equals("own_wish", json!(null));
 }
@@ -291,8 +291,54 @@ async fn the_invitation_carries_its_link_preview_card(app: Application) {
         .await
         .assert_ok()
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف أويس وإسراء">"#)
-        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg">"#)
+        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg?v="#)
         .assert_see(r#"<meta name="twitter:card" content="summary_large_image">"#)
         .assert_see(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#)
         .assert_dont_see("noindex");
+}
+
+#[laravel::test]
+async fn a_wish_is_public_unless_its_guest_keeps_it_private(app: Application) -> laravel::Result<()> {
+    app.post("/wishes").from("/").form(KHALIDS_WISH).await;
+
+    let public = Wish::query().first().await?.expect("the wish was stored");
+
+    assert!(public.message_is_public);
+    assert!(public.media_is_public);
+
+    app.patch("/wishes/mine")
+        .from("/")
+        .with_session(json!({ "guest_wish_id": public.id }))
+        .form([
+            ("name", "Khalid"),
+            ("message", "Just for you two"),
+            ("message_is_public", "false"),
+            ("media_is_public", "false"),
+        ])
+        .await
+        .assert_redirect_back_without_errors();
+
+    let private = Wish::find_or_fail(public.id).await?;
+
+    assert!(!private.message_is_public);
+    assert!(!private.media_is_public);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_private_message_never_appears_on_the_invitation(app: Application) -> laravel::Result<()> {
+    let wish = Wish::factory().approved().with_private_message().create().await?;
+
+    app.get("/").await.assert_inertia().has_count("approved_wishes", 0);
+
+    app.get("/")
+        .with_session(json!({ "guest_wish_id": wish.id }))
+        .await
+        .assert_inertia()
+        .has_count("approved_wishes", 0)
+        .equals("own_wish.message", &wish.message)
+        .equals("own_wish.message_is_public", false);
+
+    Ok(())
 }

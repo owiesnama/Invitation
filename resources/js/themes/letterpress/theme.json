@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Letterpress", "ar": "الطباعة البارزة" },
+    "description": {
+        "en": "Thick cotton cards on a grey-blue desk, with deep ink-blue type pressed into the paper, printer's fleurons and a perforated reply stub.",
+        "ar": "بطاقات قطنية سميكة على مكتب أزرق رمادي، بحروف زرقاء داكنة مضغوطة في الورق وزخارف طباعية وقسيمة ردّ مثقّبة."
+    },
+    "author": "Owies",
+    "swatches": ["#5f7489", "#fbf9f4", "#1c3355", "#9c3b2a"]
+}

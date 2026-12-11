@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Minimal white: large light black type set to the right edge, on white, with hairlines and nothing else. -#}
+    {%- set second = "و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    {%- set size = [fit(wedding.groom.ar, 'Tajawal Light', 112, 900), fit(second, 'Tajawal Light', 112, 900)] | min %}
+
+    <rect width="1200" height="630" fill="#ffffff" />
+
+    {%- if wedding.title.ar %}
+    <text x="1060" y="104" text-anchor="end" font-family="Tajawal" fill="#6b6b6b"
+        font-size="{{ fit(wedding.title.ar, 'Tajawal', 28, 900) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="1060" y="226" text-anchor="end" font-family="Tajawal Light" fill="#111111" font-size="{{ size }}">{{ wedding.groom.ar }}</text>
+    <text x="1060" y="346" text-anchor="end" font-family="Tajawal Light" fill="#111111" font-size="{{ size }}"><tspan fill="#6b6b6b">و</tspan> {{ wedding.bride.ar }}</text>
+    <text x="1060" y="408" text-anchor="end" font-family="Jost" font-weight="300" fill="#6b6b6b" letter-spacing="2"
+        font-size="{{ fit(names_en, 'Jost', 34, 900 - 2 * names_en|length, 300) }}">{{ names_en }}</text>
+
+    <line x1="140" y1="444" x2="1060" y2="444" stroke="#111111" stroke-opacity=".14" stroke-width="1.5" />
+
+    <text x="1060" y="500" text-anchor="end" font-family="Tajawal" fill="#111111"
+        font-size="{{ fit(date.ar.full, 'Tajawal', 38, 900) }}">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="1060" y="550" text-anchor="end" font-family="Tajawal Light" fill="#6b6b6b"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal Light', 30, 900) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="1060" y="550" text-anchor="end" font-family="Tajawal Light" font-size="30" fill="#6b6b6b">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

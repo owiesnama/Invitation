@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Emerald night: gold on a deep green evening sky, under a crescent and a scatter of stars. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <radialGradient id="sky" cx="50%" cy="0%" r="80%">
+            <stop offset="0" stop-color="#2a4a35" />
+            <stop offset="0.6" stop-color="#0d2a22" />
+            <stop offset="1" stop-color="#0d2a22" />
+        </radialGradient>
+        <radialGradient id="deep" cx="15%" cy="90%" r="55%">
+            <stop offset="0" stop-color="#1e5a46" stop-opacity=".55" />
+            <stop offset="1" stop-color="#1e5a46" stop-opacity="0" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#sky)" />
+    <rect width="1200" height="630" fill="url(#deep)" />
+
+    <g fill="#d9b96a">
+        <circle cx="140" cy="90" r="2.6" opacity=".8" />
+        <circle cx="250" cy="170" r="1.6" opacity=".5" />
+        <circle cx="330" cy="70" r="2" opacity=".7" />
+        <circle cx="200" cy="300" r="1.5" opacity=".4" />
+        <circle cx="110" cy="440" r="2.2" opacity=".6" />
+        <circle cx="260" cy="520" r="1.6" opacity=".45" />
+        <circle cx="440" cy="120" r="1.4" opacity=".5" />
+        <circle cx="770" cy="110" r="1.6" opacity=".55" />
+        <circle cx="880" cy="60" r="2.2" opacity=".75" />
+        <circle cx="980" cy="160" r="1.5" opacity=".5" />
+        <circle cx="1070" cy="90" r="2.6" opacity=".8" />
+        <circle cx="1010" cy="310" r="1.6" opacity=".45" />
+        <circle cx="1100" cy="430" r="2.2" opacity=".6" />
+        <circle cx="940" cy="530" r="1.5" opacity=".45" />
+        <path d="M160 230l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" opacity=".7" />
+        <path d="M1040 240l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" opacity=".7" />
+    </g>
+
+    <rect x="40" y="40" width="1120" height="550" rx="22" fill="none" stroke="#d9b96a" stroke-opacity=".45" stroke-width="1.5" />
+
+    <g transform="translate(600 92)" fill="#d9b96a">
+        <path d="M-6 -38a40 40 0 1 0 0 72 33 33 0 1 1 0-72Z" />
+        <path d="m14 -14 3 8.200 8.700.3-6.800 5.400 2.400 8.400-7.300-4.900-7.300 4.900 2.400-8.400-6.800-5.400 8.700-.3Z" />
+    </g>
+
+    <text x="600" y="178" text-anchor="middle" font-family="Amiri" font-size="26" fill="#d9b96a">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="218" text-anchor="middle" font-family="Amiri" fill="#e8a996"
+        font-size="{{ fit(wedding.title.ar, 'Amiri', 26, 640) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="318" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#d9b96a"
+        font-size="{{ fit(names, 'Aref Ruqaa', 104, 760, 700) }}">{{ names }}</text>
+    <text x="600" y="382" text-anchor="middle" font-family="Marcellus" fill="#f3ecd9" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Marcellus', 38, 640 - 3 * names_en|length) }}">{{ names_en }}</text>
+
+    <line x1="330" y1="418" x2="870" y2="418" stroke="#d9b96a" stroke-opacity=".4" stroke-width="1.2" />
+    <text x="600" y="472" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#f3ecd9"
+        font-size="{{ fit(date.ar.full, 'Amiri', 36, 540, 700) }}">{{ date.ar.full }}</text>
+    <line x1="330" y1="500" x2="870" y2="500" stroke="#d9b96a" stroke-opacity=".4" stroke-width="1.2" />
+
+    {%- if venue and venue.ar %}
+    <text x="600" y="550" text-anchor="middle" font-family="Amiri" fill="#a9b8ae"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Amiri', 28, 680) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="550" text-anchor="middle" font-family="Amiri" font-size="28" fill="#a9b8ae">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

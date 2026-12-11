@@ -2,27 +2,38 @@ export type Lang = 'ar' | 'en';
 
 export type Bilingual = Record<Lang, string>;
 
+/** Wording the couple may leave blank (null) in either language. */
+export type Wording = Record<Lang, string | null>;
+
 export type WishStatus = 'pending' | 'approved' | 'rejected';
 
-export interface WeddingEvent {
-    kind: 'ceremony' | 'celebration';
+/** One moment of the day, such as the ceremony, dinner or zaffa. */
+export interface AgendaItem {
+    title: Bilingual;
+    /** "HH:MM", in the wedding's time zone. */
     start: string;
-    end: string;
-    place: Bilingual;
-    address: Bilingual;
-    map: string;
+    end: string | null;
+    place: Wording;
+    address: Wording;
+    map: string | null;
 }
 
+/** Everything the invitation says, as the couple wrote it. Any wording may be blank in either language. */
 export interface Wedding {
     groom: Bilingual;
     bride: Bilingual;
-    groom_family: Bilingual;
-    bride_family: Bilingual;
-    date: string;
+    groom_family: Wording;
+    bride_family: Wording;
+    title: Wording;
+    invite: Wording;
+    blessing: Wording;
+    closing: Wording;
+    /** "YYYY-MM-DD" */
+    day: string;
     time_zone: string;
-    events: WeddingEvent[];
-    dress_code: Bilingual | null;
-    rsvp_by: Bilingual | null;
+    agenda: AgendaItem[];
+    dress_code: Wording;
+    rsvp_by: Wording;
 }
 
 export type MediaKind = 'photo' | 'audio' | 'video';
@@ -42,7 +53,8 @@ export interface ChosenMedia {
 
 export interface ApprovedWish {
     name: string;
-    message: string;
+    /** Absent when the guest shared only an attachment publicly. */
+    message: string | null;
     created_at: string;
     media: Media | null;
 }
@@ -51,6 +63,8 @@ export interface OwnWish {
     name: string;
     message: string;
     status: WishStatus;
+    message_is_public: boolean;
+    media_is_public: boolean;
     media: Media | null;
 }
 
@@ -62,6 +76,25 @@ export interface Wish {
     status: WishStatus;
     media_kind: MediaKind | null;
     media_status: WishStatus;
+    message_is_public: boolean;
+    media_is_public: boolean;
     created_at: string;
     updated_at: string;
+}
+
+/** What every theme receives. A theme decides how this looks, never what it contains. */
+export interface ThemeProps {
+    wedding: Wedding;
+    approved_wishes: ApprovedWish[];
+    own_wish: OwnWish | null;
+}
+
+/** A theme's own description, from its theme.json. */
+export interface ThemeManifest {
+    slug: string;
+    name: Bilingual;
+    description: Bilingual;
+    author: string;
+    /** A few colours that give a feel for the theme in the admin panel. */
+    swatches: string[];
 }

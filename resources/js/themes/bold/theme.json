@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Bold modern", "ar": "الحديث الجريء" },
+    "description": {
+        "en": "Huge black names on off-white, one vermilion accent, numbered sections, thick rules and sharp corners.",
+        "ar": "أسماء ضخمة بالأسود على خلفية فاتحة، ولون قرمزي واحد، وأقسام مرقّمة وخطوط عريضة وزوايا حادة."
+    },
+    "author": "Owies",
+    "swatches": ["#f4f1ea", "#111111", "#ff4a1c"]
+}

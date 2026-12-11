@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Burgundy velvet", "ar": "المخمل العنابي" },
+    "description": {
+        "en": "Deep wine velvet with champagne gold, a double-ruled frame with flourished corners and a classic serif.",
+        "ar": "مخمل عنابي داكن بلمسات ذهب شمباني، وإطار مزدوج الخطوط بزخارف في الأركان وخط كلاسيكي أنيق."
+    },
+    "author": "Owies",
+    "swatches": ["#4a0e1c", "#dcc08a", "#f6ead6", "#6b2235"]
+}

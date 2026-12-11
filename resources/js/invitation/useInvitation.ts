@@ -1,0 +1,233 @@
+import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import type { Ref } from 'vue';
+
+import { createMusic } from '@/invitation/music';
+import { translations } from '@/invitation/translations';
+import type { Lang, Wedding } from '@/types';
+
+/* Everything a theme needs to present the invitation: language, dates, the countdown and the music.
+   Themes differ in how they look, never in what they know. */
+export function useInvitation(wedding: Ref<Wedding>) {
+    /* ---------------- Language ---------------- */
+    const lang = ref<Lang>('ar');
+    const t = computed(() => translations[lang.value]);
+    const locale = computed(() => (lang.value === 'ar' ? 'ar-SD-u-ca-gregory' : 'en-GB'));
+
+    function setLang(next: Lang) {
+        lang.value = next;
+        try {
+            localStorage.setItem('wedding-lang', next);
+        } catch {
+            // The choice just won't be remembered.
+        }
+    }
+
+    watchEffect(() => {
+        document.documentElement.lang = lang.value;
+        document.documentElement.dir = lang.value === 'ar' ? 'rtl' : 'ltr';
+    });
+
+    /* ---------------- Dates ---------------- */
+    const target = computed(() => {
+        const { day, time_zone, agenda } = wedding.value;
+
+        return zonedInstant(day, agenda[0]?.start || '00:00', time_zone);
+    });
+
+    function formatDate(options: Intl.DateTimeFormatOptions) {
+        if (Number.isNaN(target.value.getTime())) return '';
+
+        return new Intl.DateTimeFormat(locale.value, { timeZone: wedding.value.time_zone, ...options }).format(target.value);
+    }
+
+    function formatTime(clock: string | null) {
+        const parsed = parseClock(clock);
+        if (!parsed) return '';
+
+        const [hours, minutes] = parsed;
+
+        return new Intl.DateTimeFormat(locale.value, {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+            timeZone: 'UTC',
+        }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
+    }
+
+    const couple = computed(() => ({
+        groom: wedding.value.groom[lang.value],
+        bride: wedding.value.bride[lang.value],
+    }));
+
+    /** The couple's own wording in the current language. Any of it may be blank, so show each only when it is set. */
+    const copy = computed(() => ({
+        title: wedding.value.title[lang.value],
+        invite: wedding.value.invite[lang.value],
+        blessing: wedding.value.blessing[lang.value],
+        closing: wedding.value.closing[lang.value],
+        groomFamily: wedding.value.groom_family[lang.value],
+        brideFamily: wedding.value.bride_family[lang.value],
+    }));
+
+    const agenda = computed(() =>
+        wedding.value.agenda.map((item, index) => ({
+            key: index,
+            title: item.title[lang.value],
+            when: [formatTime(item.start), formatTime(item.end)].filter(Boolean).join(' – '),
+            place: item.place[lang.value],
+            address: item.address[lang.value],
+            map: item.map || undefined,
+        })),
+    );
+
+    const notes = computed(() =>
+        [
+            { label: t.value.dress, text: wedding.value.dress_code[lang.value] },
+            { label: t.value.rsvp, text: wedding.value.rsvp_by[lang.value] },
+        ].filter((note) => note.text),
+    );
+
+    const mapUrl = computed(() => wedding.value.agenda.find((item) => item.map)?.map ?? undefined);
+
+    const calendarUrl = computed(() => {
+        const { day, time_zone, agenda } = wedding.value;
+        const first = agenda[0];
+        const last = agenda[agenda.length - 1];
+        if (!first || !last) return undefined;
+
+        const starts = zonedInstant(day, first.start, time_zone);
+        let ends = zonedInstant(day, last.end || last.start, time_zone);
+        if (ends <= starts) ends = new Date(ends.getTime() + (last.end ? 24 : 1) * 3600_000);
+        if (Number.isNaN(starts.getTime()) || Number.isNaN(ends.getTime())) return undefined;
+
+        const stamp = (at: Date) => at.toISOString().replace(/[-:]|\.\d{3}/g, '');
+        const place = agenda.find((item) => item.place[lang.value]);
+        const params = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: t.value.calTitle(couple.value.groom, couple.value.bride),
+            dates: `${stamp(starts)}/${stamp(ends)}`,
+            location: place ? [place.place[lang.value], place.address[lang.value]].filter(Boolean).join(', ') : '',
+            details: `${copy.value.invite ?? ''} ${couple.value.groom} ${t.value.and} ${couple.value.bride}`.trim(),
+        });
+
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    });
+
+    /* ---------------- Countdown ---------------- */
+    const now = ref(Date.now());
+    const remaining = computed(() => Math.floor((target.value.getTime() - now.value) / 1000));
+    const countdown = computed(() => {
+        const seconds = Math.max(0, remaining.value);
+        const format = new Intl.NumberFormat(lang.value === 'ar' ? 'ar-SD' : 'en-GB', {
+            minimumIntegerDigits: 2,
+            useGrouping: false,
+        });
+
+        return {
+            days: format.format(Math.floor(seconds / 86400)),
+            hours: format.format(Math.floor(seconds / 3600) % 24),
+            minutes: format.format(Math.floor(seconds / 60) % 60),
+            seconds: format.format(seconds % 60),
+        };
+    });
+
+    /* ---------------- Music ---------------- */
+    const music = createMusic();
+    const playing = ref(false);
+
+    async function toggleMusic() {
+        if (playing.value) {
+            music.pause();
+            playing.value = false;
+        } else {
+            playing.value = await music.play();
+        }
+    }
+
+    function quietMusic() {
+        if (playing.value) {
+            music.pause();
+            playing.value = false;
+        }
+    }
+
+    function quietWhenHidden() {
+        if (document.hidden) quietMusic();
+    }
+
+    let clock: ReturnType<typeof setInterval> | undefined;
+
+    onMounted(() => {
+        try {
+            const saved = localStorage.getItem('wedding-lang');
+            if (saved === 'ar' || saved === 'en') lang.value = saved;
+        } catch {
+            // Arabic stays the default.
+        }
+
+        clock = setInterval(() => (now.value = Date.now()), 1000);
+        document.addEventListener('visibilitychange', quietWhenHidden);
+    });
+
+    onBeforeUnmount(() => {
+        clearInterval(clock);
+        document.removeEventListener('visibilitychange', quietWhenHidden);
+        music.dispose();
+    });
+
+    return {
+        lang,
+        setLang,
+        t,
+        locale,
+        formatDate,
+        couple,
+        copy,
+        agenda,
+        notes,
+        mapUrl,
+        calendarUrl,
+        remaining,
+        countdown,
+        playing,
+        toggleMusic,
+        quietMusic,
+    };
+}
+
+export type Invitation = ReturnType<typeof useInvitation>;
+
+/** The moment a wall clock in `timeZone` shows `clock` on `day`. */
+function zonedInstant(day: string, clock: string, timeZone: string): Date {
+    const [year, month, date] = day.split('-').map(Number);
+    const [hours, minutes] = parseClock(clock) ?? [0, 0];
+    const wallClock = Date.UTC(year, month - 1, date, hours, minutes);
+    if (Number.isNaN(wallClock)) return new Date(NaN);
+
+    const offsetAt = (instant: number) => {
+        const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone,
+            hourCycle: 'h23',
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: 'numeric',
+        }).formatToParts(instant);
+        const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value);
+
+        return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute')) - instant;
+    };
+
+    // Asking twice settles the offset on days the clocks change...
+    const guess = wallClock - offsetAt(wallClock);
+
+    return new Date(wallClock - offsetAt(guess));
+}
+
+/** Hours and minutes from "HH:MM", or nothing while the couple are still typing it. */
+function parseClock(clock: string | null): [number, number] | undefined {
+    const match = /^(\d{1,2}):(\d{2})/.exec(clock ?? '');
+
+    return match ? [Number(match[1]), Number(match[2])] : undefined;
+}

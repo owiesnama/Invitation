@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Celestial", "ar": "السماوي" },
+    "description": {
+        "en": "Silver on a midnight indigo sky, with the phases of the moon, a constellation joining the names and the countdown drawn as orbits.",
+        "ar": "فضّي على سماء نيلية في منتصف الليل، بأطوار القمر وكوكبة نجوم تصل الاسمين وعدّ تنازلي مرسوم كمدارات."
+    },
+    "author": "Owies",
+    "swatches": ["#0f1433", "#cdd5ea", "#b9b4f0", "#171d45"]
+}
