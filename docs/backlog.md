@@ -48,13 +48,15 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 ## Phase 1: Invitation domain and multi-tenancy
 
+Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
 | P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | To do |
 | P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | To do |
 | P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | To do |
-| P1-5 | Ownership policy on every admin action | INV-2 | To do |
+| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | To do |
 | P1-6 | Guest sessions kept per invitation | GST-6 | To do |
 | P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | To do |
 | P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | To do |
