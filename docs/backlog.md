@@ -48,7 +48,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 
 ## Phase 1: Invitation domain and multi-tenancy
 
-Plan: [phases/phase-1.md](phases/phase-1.md) (approved).
+Plan: [phases/phase-1.md](phases/phase-1.md) (approved). The review of #11 and its fixes are in the plan's [review findings](phases/phase-1.md#review-findings); Phase 1 is done once they are reviewed again.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |

@@ -14,7 +14,7 @@ This is a Laravel for Rust application serving wedding invitations, each with a 
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `src/support/wedding.rs` — The wedding details: the couple edit them on the dashboard's theme page with a live preview, they are validated as one input, stored as JSON on the invitation's row, and passed to every theme as typed props.
+- `src/support/wedding.rs` — The wedding details: the couple edit them on the dashboard's theme page with a live preview, they are validated as one input, stored as JSON on the invitation's row, and passed to every theme as typed props. New invitations get `wedding::placeholder()`; never put a real couple's details in code.
 - `src/support/hosts.rs` — The platform's host, invitation subdomains and domains of their own; routes are grouped by host in `src/routes/web.rs`.
 - `src/support/share_card.rs` — Draws each invitation's link preview picture from its theme's `og.svg` and the saved details with the fonts in `resources/fonts/`; redrawn whenever the theme or details change.
 - `resources/js/components/` — Components every theme shares (`WishForm.vue`, `ApprovedWishes.vue`, `WishMedia.vue`, `WishMediaPicker.vue`), coloured by the theme's tokens.

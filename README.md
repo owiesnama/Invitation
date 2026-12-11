@@ -34,7 +34,7 @@ With `APP_URL=http://localhost:8000`, the platform is at `http://localhost:8000`
 
 To run without the Vite dev server, build the assets once with `npm run build` and start the app with `cargo run`.
 
-`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with the first draft of the details and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
+`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with placeholder details ("اسم العريس", "Groom's name" and the like, for the couple to replace) and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
 
 ## Themes
 
@@ -48,7 +48,7 @@ Everything the invitation says is edited on the same page, next to the theme: th
 
 A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
 
-The details are stored as JSON on the invitation's row in the `invitations` table, with its theme. Until the couple save any, the invitation shows the first draft in `src/support/wedding.rs`.
+The details are stored as JSON on the invitation's row in the `invitations` table, with its theme. A new invitation starts with the placeholder in `src/support/wedding.rs`, which is also shown if saved details ever stop reading, so an invitation never shows another's.
 
 The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
 
@@ -97,6 +97,8 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 
 Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below, and always before a deploy that runs new migrations. Attachments are not transcoded or resized, so watch the server's free disk space.
 
+An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in `storage/app/private/` with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
+
 ### On Laravel Forge
 
 The `deploy/` folder has what Forge needs for a site that proxies Nginx to the app:
@@ -111,10 +113,16 @@ Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-loca
 
 ### Moving a live single invitation onto the platform
 
-The migration that adds invitations moves the existing site into an invitation named `owies-israa`, owned by the first account, with the theme, details and every wish it had; attachments stay where they are. It stops, changing nothing, if there are wishes but no account to own them, so create the account with `admin:create` first. Before deploying it:
+The migration that adds invitations moves the existing site into an invitation named `owies-israa`, with the theme and every wish it had, their privacy choices, statuses and attachment paths unchanged; attachments stay where they are on disk. Its details are the ones the couple saved, or, if they never saved any, the ones the site has always shown, kept in the migration as they were.
+
+The invitation's owner is never guessed. With one account, that account owns it. With more than one, set `LEGACY_INVITATION_OWNER` to the owner's email address, and the migration stops if no account has it. It also stops if there are wishes but no account to own them, so create the account with `admin:create` first. Whenever it stops, it says why and changes nothing. Only the owner can open the invitation in the dashboard afterwards; other accounts can't until accounts can share an invitation.
+
+Guests who sent a wish before the move can still edit it from the same browser: their session is found under its old key, only for the invitation that wish belongs to, and moved to the new one. That needs the session cookie to keep its old name, `owies_israa_session`, which came from the old `APP_NAME`; `deploy/production.env.example` sets it with `SESSION_COOKIE`.
+
+Before deploying it:
 
 1. Run `deploy/backup.sh`.
-2. Set `APP_URL` to the platform's domain and `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`.
+2. Set `APP_URL` to the platform's domain, `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`, `SESSION_COOKIE=owies_israa_session`, and `LEGACY_INVITATION_OWNER` if there is more than one account (`sqlite3 storage/app/database.sqlite 'SELECT id, name, email FROM users'` lists them).
 3. Point the platform's domain and its wildcard subdomains at the server, with a certificate for both.
 
 The couple then sign in at the platform's `/login`.
@@ -128,6 +136,8 @@ On Forge, add a daily scheduled job that runs, as the `forge` user:
 ```sh
 cd /home/forge/<site> && deploy/backup.sh
 ```
+
+The database is copied before the attachments, so a backup taken while guests are writing may hold an attachment uploaded between the two copies that no wish in the copied database points to. That file is harmless. The other order would be worse: a wish in the backup could point to an attachment the backup doesn't hold.
 
 Backups on the same server are lost with the server, so copy `~/backups/invitation` somewhere else too, for example with `rclone` to object storage.
 
