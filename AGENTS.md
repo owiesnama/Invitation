@@ -23,6 +23,10 @@ This is a Laravel for Rust application: Owies & Israa's wedding invitation, a gu
 - `resources/views/app.html` — The Inertia root view.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
+## Roadmap
+
+The app is becoming a multi-tenant invitation platform. `docs/roadmap.md` holds the phases and how each is run, `docs/prd.md` the product requirements, and `docs/backlog.md` the work items and their status. Platform pull requests target the `saas` branch, not `main`. Work only on the current phase, and update the backlog in the same pull request that changes an item's status.
+
 ## Commands
 
 - Run tests: `cargo test` (filter by name, e.g. `cargo test posts`)
