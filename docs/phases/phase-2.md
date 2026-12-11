@@ -1,6 +1,6 @@
 # Phase 2 plan: customer accounts
 
-Status: proposed on 2026-12-11, awaiting review. Covers backlog items P2-1 to P2-8 and requirements ACC-1 to ACC-8, NFR-1, NFR-2 and NFR-7.
+Status: approved on 2026-12-11, with the decisions as proposed. Covers backlog items P2-1 to P2-8 and requirements ACC-1 to ACC-8, NFR-1, NFR-2 and NFR-7.
 
 The goal is that a person can make an account on the platform's domain, verify their email, sign in and out, recover a forgotten password, change their details, and delete their account with everything it owns. Platform administrators are kept apart from customers. Customers still can't create an invitation themselves: that is Phase 3. Until then, `invitation:create` gives an account one.
 
