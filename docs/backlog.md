@@ -30,9 +30,9 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | P0-1 | Guests keep their message or attachment private | In review | #5 |
 | P0-2 | The invitation's design is a swappable theme | In review | #6 |
 | P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | In review | #7 |
-| P0-4 | Roadmap, product requirements and this backlog | In review | this pull request |
+| P0-4 | Roadmap, product requirements and this backlog | In review | #8 |
 | P0-5 | Pin Rust 1.99 for local builds, CI and deploys (`rust-toolchain.toml`) | To do | |
-| P0-6 | List the single-event assumptions Phase 1 removes (see below) | In review | this pull request |
+| P0-6 | List the single-event assumptions Phase 1 removes (see below) | In review | #8 |
 | P0-7 | Back up and restore the live database and attachments, tested on a copy, and documented | To do | |
 | P0-8 | Check the Gold theme matches the live design before `saas` reaches `main` | To do | |
 
