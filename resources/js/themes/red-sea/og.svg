@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Red Sea: a white rounded card floating between turquoise sky and sand, waves drifting below. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#cfeff0" />
+            <stop offset=".35" stop-color="#f3fbfb" />
+            <stop offset=".7" stop-color="#fbf6ea" />
+            <stop offset="1" stop-color="#f4e6cc" />
+        </linearGradient>
+        <pattern id="waves" width="80" height="20" patternUnits="userSpaceOnUse">
+            <path d="M0 7c10 0 10-5 20-5s10 5 20 5 10-5 20-5 10 5 20 5" fill="none" stroke="#0b7285" stroke-width="2.5" />
+            <path d="M0 15c10 0 10-5 20-5s10 5 20 5 10-5 20-5 10 5 20 5" fill="none" stroke="#e07a5f" stroke-width="2" />
+        </pattern>
+        <pattern id="water" width="80" height="40" patternUnits="userSpaceOnUse">
+            <path d="M0 9c10 0 10-6 20-6s10 6 20 6 10-6 20-6 10 6 20 6V40H0Z" fill="#d3eff0" />
+        </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#sea)" />
+    <rect y="570" width="1200" height="60" fill="url(#water)" />
+    <rect y="26" width="1200" height="20" fill="url(#waves)" />
+    <rect y="584" width="1200" height="20" fill="url(#waves)" />
+
+    <circle cx="92" cy="140" r="34" fill="none" stroke="#8fd3d6" stroke-width="2" />
+    <circle cx="92" cy="140" r="22" fill="#e0f4f3" />
+    <circle cx="1108" cy="490" r="40" fill="none" stroke="#8fd3d6" stroke-width="2" />
+    <circle cx="1108" cy="490" r="26" fill="#fbe3da" />
+
+    <rect x="160" y="70" width="880" height="490" rx="56" fill="#ffffff" opacity=".85" />
+    <rect x="174" y="84" width="852" height="462" rx="44" fill="none" stroke="#8fd3d6" stroke-width="1.5" />
+
+    <text x="600" y="140" text-anchor="middle" font-family="Amiri" font-size="28" fill="#0b7285">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <rect x="470" y="160" width="260" height="42" rx="21" fill="#e07a5f" opacity=".12" />
+    <text x="600" y="190" text-anchor="middle" fill="#c2492f"
+        font-family="Tajawal" font-weight="700" font-size="{{ fit(wedding.title.ar, 'Tajawal', 24, 240, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="300" text-anchor="middle" font-family="Lemonada" font-weight="500" fill="#0b7285"
+        font-size="{{ fit(names, 'Lemonada', 76, 760, 500) }}">{{ wedding.groom.ar }}<tspan fill="#e07a5f">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+    <text x="600" y="376" text-anchor="middle" font-family="Josefin Sans" font-weight="300" fill="#12343b" letter-spacing="2"
+        font-size="{{ fit(names_en, 'Josefin Sans', 40, 680, 300) }}">{{ names_en }}</text>
+
+    <rect x="530" y="396" width="140" height="14" fill="url(#waves)" opacity=".9" />
+
+    <text x="600" y="468" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="38" fill="#12343b">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="518" text-anchor="middle" font-family="Tajawal" fill="#c2492f"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 30, 720) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="518" text-anchor="middle" font-family="Tajawal" font-size="30" fill="#c2492f">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

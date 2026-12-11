@@ -12,7 +12,7 @@ async fn the_invitation_renders_with_the_wedding_details(app: Application) {
         .component("Invitation")
         .equals("wedding.groom.en", "Owies")
         .equals("wedding.bride.en", "Israa")
-        .has("wedding.events.0.place")
+        .has("wedding.agenda.0.place")
         .has_count("approved_wishes", 0)
         .equals("own_wish", json!(null));
 }
@@ -291,7 +291,7 @@ async fn the_invitation_carries_its_link_preview_card(app: Application) {
         .await
         .assert_ok()
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف أويس وإسراء">"#)
-        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg">"#)
+        .assert_see(r#"<meta property="og:image" content="http://localhost:8000/og-card.jpg?v="#)
         .assert_see(r#"<meta name="twitter:card" content="summary_large_image">"#)
         .assert_see(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#)
         .assert_dont_see("noindex");

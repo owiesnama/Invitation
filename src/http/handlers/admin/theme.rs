@@ -2,7 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::support::themes;
+use crate::support::{share_card, themes, wedding};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -17,6 +17,7 @@ pub async fn edit() -> laravel::Result<Page> {
         props! {
             themes => themes::library(),
             active_theme => themes::active().await?,
+            wedding => wedding::current().await?,
         },
     ))
 }
@@ -27,6 +28,7 @@ pub async fn update(Valid(choice): Valid<ThemeChoice>) -> laravel::Result<Redire
     }
 
     themes::activate(&choice.theme).await?;
+    share_card::refresh(&choice.theme, &wedding::current().await?).await?;
     inertia::flash("theme", "activated")?;
 
     Ok(Redirect::back())

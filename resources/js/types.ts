@@ -2,27 +2,38 @@ export type Lang = 'ar' | 'en';
 
 export type Bilingual = Record<Lang, string>;
 
+/** Wording the couple may leave blank (null) in either language. */
+export type Wording = Record<Lang, string | null>;
+
 export type WishStatus = 'pending' | 'approved' | 'rejected';
 
-export interface WeddingEvent {
-    kind: 'ceremony' | 'celebration';
+/** One moment of the day, such as the ceremony, dinner or zaffa. */
+export interface AgendaItem {
+    title: Bilingual;
+    /** "HH:MM", in the wedding's time zone. */
     start: string;
-    end: string;
-    place: Bilingual;
-    address: Bilingual;
-    map: string;
+    end: string | null;
+    place: Wording;
+    address: Wording;
+    map: string | null;
 }
 
+/** Everything the invitation says, as the couple wrote it. Any wording may be blank in either language. */
 export interface Wedding {
     groom: Bilingual;
     bride: Bilingual;
-    groom_family: Bilingual;
-    bride_family: Bilingual;
-    date: string;
+    groom_family: Wording;
+    bride_family: Wording;
+    title: Wording;
+    invite: Wording;
+    blessing: Wording;
+    closing: Wording;
+    /** "YYYY-MM-DD" */
+    day: string;
     time_zone: string;
-    events: WeddingEvent[];
-    dress_code: Bilingual | null;
-    rsvp_by: Bilingual | null;
+    agenda: AgendaItem[];
+    dress_code: Wording;
+    rsvp_by: Wording;
 }
 
 export type MediaKind = 'photo' | 'audio' | 'video';

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Sudanese heritage: sand between two woven bands, the names flanked by rayed basketry medallions. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <pattern id="weave" width="80" height="40" patternUnits="userSpaceOnUse">
+            <rect width="80" height="40" fill="#d9a066" />
+            <path d="M0 40 20 0l20 40Z" fill="#a4441f" />
+            <path d="M40 0h40L60 40Z" fill="#1f5c5a" />
+            <path d="M20 17l6 12h-12Z" fill="#f6ecd9" />
+            <path d="M60 23l-6-12h12Z" fill="#f6ecd9" />
+        </pattern>
+        <pattern id="weave-narrow" width="40" height="20" patternUnits="userSpaceOnUse" x="420">
+            <rect width="40" height="20" fill="#d9a066" />
+            <path d="M0 20 10 0l10 20Z" fill="#a4441f" />
+            <path d="M20 0h20L30 20Z" fill="#1f5c5a" />
+        </pattern>
+        <g id="medallion">
+            <circle r="98" fill="#3a2416" />
+            <circle r="92" fill="#d9a066" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(0)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(15)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(30)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(45)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(60)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(75)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(90)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(105)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(120)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(135)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(150)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(165)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(180)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(195)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(210)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(225)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(240)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(255)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(270)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(285)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(300)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(315)" />
+            <path d="M0-92 12-68H-12Z" fill="#a4441f" transform="rotate(330)" />
+            <path d="M0-92 12-68H-12Z" fill="#1f5c5a" transform="rotate(345)" />
+            <circle r="68" fill="#3a2416" />
+            <circle r="64" fill="#fbf4e6" />
+            <circle r="56" fill="none" stroke="#a4441f" stroke-width="2" stroke-dasharray="4 6" />
+            <path d="M0-32 32 0 0 32-32 0Z" fill="#a4441f" />
+            <path d="M0-16 16 0 0 16-16 0Z" fill="#1f5c5a" />
+            <path d="M0-6 6 0 0 6-6 0Z" fill="#fbf4e6" />
+        </g>
+    </defs>
+
+    <rect width="1200" height="630" fill="#f6ecd9" />
+    <rect y="0" width="1200" height="40" fill="url(#weave)" />
+    <rect y="40" width="1200" height="4" fill="#3a2416" />
+    <rect y="586" width="1200" height="4" fill="#3a2416" />
+    <rect y="590" width="1200" height="40" fill="url(#weave)" />
+
+    <use href="#medallion" transform="translate(140 315) scale(0.78)" />
+    <use href="#medallion" transform="translate(1060 315) scale(0.78)" />
+
+    <text x="600" y="112" text-anchor="middle" font-family="Amiri" font-size="26" fill="#a4441f">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="156" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#1f5c5a"
+        font-size="{{ fit(wedding.title.ar, 'Tajawal', 26, 640, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="282" text-anchor="middle" font-family="Reem Kufi" font-weight="700" fill="#a4441f"
+        font-size="{{ fit(names, 'Reem Kufi', 100, 700, 700) }}">{{ names }}</text>
+    <text x="600" y="346" text-anchor="middle" font-family="Marcellus" fill="#3a2416" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Marcellus', 38, 640 - 3 * names_en|length) }}">{{ names_en }}</text>
+
+    <rect x="420" y="376" width="360" height="20" fill="url(#weave-narrow)" />
+    <rect x="420" y="374" width="360" height="2" fill="#3a2416" />
+    <rect x="420" y="396" width="360" height="2" fill="#3a2416" />
+
+    <text x="600" y="456" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#3a2416"
+        font-size="{{ fit(date.ar.full, 'Tajawal', 36, 680, 700) }}">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="514" text-anchor="middle" font-family="Tajawal" fill="#7a5a44"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 28, 680) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="514" text-anchor="middle" font-family="Tajawal" font-size="28" fill="#7a5a44">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

@@ -18,7 +18,8 @@ const {
     locale,
     formatDate,
     couple,
-    events,
+    copy,
+    agenda,
     notes,
     calendarUrl,
     remaining,
@@ -50,8 +51,9 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </nav>
 
             <header class="grid gap-7">
-                <p :class="label">{{ wedding.groom_family[lang] }} {{ t.and }} {{ wedding.bride_family[lang] }}</p>
-                <p class="max-w-[38ch] text-lg text-muted">{{ t.invite }}</p>
+                <p v-if="copy.groomFamily || copy.brideFamily" :class="label">{{ copy.groomFamily }} {{ t.and }} {{ copy.brideFamily }}</p>
+                <p v-if="copy.title" class="text-lg">{{ copy.title }}</p>
+                <p v-if="copy.invite" class="max-w-[38ch] text-lg text-muted">{{ copy.invite }}</p>
                 <h1 class="text-6xl leading-[1.05] font-light sm:text-8xl rtl:leading-[1.35]">
                     {{ couple.groom }}<br />
                     <span class="text-muted">{{ t.and }}</span> {{ couple.bride }}
@@ -59,7 +61,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                 <p class="text-2xl tabular-nums sm:text-3xl">
                     {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
                 </p>
-                <p class="max-w-[42ch] text-muted">{{ t.dua }}</p>
+                <p v-if="copy.blessing" class="max-w-[42ch] text-muted">{{ copy.blessing }}</p>
             </header>
 
             <section class="grid gap-4 border-t border-ink pt-6" aria-labelledby="minimal-countdown">
@@ -75,16 +77,19 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
 
             <section class="grid gap-5 border-t border-ink pt-6" aria-labelledby="minimal-details">
                 <h2 id="minimal-details" :class="label">{{ t.detailsTitle }}</h2>
-                <div v-for="event in events" :key="event.key" class="grid gap-1">
-                    <p class="text-2xl">{{ event.place }}</p>
-                    <p class="tabular-nums">{{ event.when }}</p>
-                    <p class="text-muted">{{ event.address }}</p>
+                <div v-for="item in agenda" :key="item.key" class="grid gap-1">
+                    <p v-if="item.title" :class="label">{{ item.title }}</p>
+                    <p v-if="item.place" class="text-2xl">{{ item.place }}</p>
+                    <p class="tabular-nums">{{ item.when }}</p>
+                    <p v-if="item.address" class="text-muted">{{ item.address }}</p>
                 </div>
                 <p v-for="note in notes" :key="note.label" class="text-muted">{{ note.label }}: {{ note.text }}</p>
                 <div class="flex flex-wrap gap-x-8 gap-y-3">
-                    <a v-for="event in events" :key="event.key" :class="link" :href="event.map" target="_blank" rel="noopener">
-                        {{ t.directions }}
-                    </a>
+                    <template v-for="item in agenda" :key="item.key">
+                        <a v-if="item.map" :class="link" :href="item.map" target="_blank" rel="noopener">
+                            {{ t.directions }}<template v-if="agenda.length > 1"> · {{ item.title }}</template>
+                        </a>
+                    </template>
                     <a :class="link" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                 </div>
             </section>
@@ -97,7 +102,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </section>
 
             <footer class="border-t border-line pt-6 text-sm text-muted">
-                {{ couple.groom }} {{ t.and }} {{ couple.bride }} · {{ t.presence }}
+                {{ couple.groom }} {{ t.and }} {{ couple.bride }}<template v-if="copy.closing"> · {{ copy.closing }}</template>
             </footer>
         </div>
     </div>

@@ -1,0 +1,64 @@
+/* Art deco: metallic gold on black with ivory type, stepped corners and a slow shimmer through the sunburst. */
+@layer components {
+    .theme-art-deco {
+        --color-paper: #111111;
+        --color-card: #191714;
+        --color-gold: #d4af5a;
+        --color-gold-light: #8a7340;
+        --color-gold-wash: #2a2416;
+        --color-ink: #f4ecd8;
+        --color-muted: #b9ae95;
+        --color-rose: #eba98a;
+        --color-line: rgba(212, 175, 90, 0.35);
+        --color-field: #5a4c30;
+        --color-sage: #a6d49c;
+        --color-sage-wash: #1d2a1b;
+        --radius-field: 0px;
+        --radius-button: 0px;
+        --art-deco-step: 10px;
+
+        color-scheme: dark;
+        font-family: var(--font-body-en);
+        background-image:
+            repeating-linear-gradient(90deg, transparent 0 46px, rgba(212, 175, 90, 0.035) 46px 47px),
+            radial-gradient(ellipse 70% 30% at 50% 0%, rgba(212, 175, 90, 0.12), transparent 70%);
+    }
+
+    html[lang='ar'] .theme-art-deco { font-family: var(--font-body-ar); }
+    .theme-art-deco .display { font-family: var(--font-display-en); }
+    html[lang='ar'] .theme-art-deco .display { font-family: var(--font-display-ar); }
+    .theme-art-deco .verse { font-family: var(--font-verse); }
+    body:has(.theme-art-deco) { background-color: #111111; }
+
+    .theme-art-deco .art-deco-metal {
+        background-image: linear-gradient(180deg, #f7e7a1 0%, #d4af37 45%, #a6822e 70%, #f1d98a 100%);
+        background-clip: text;
+        color: transparent;
+    }
+
+    /* Corners cut in two steps; nested layers with a little padding draw parallel stepped rules. */
+    .theme-art-deco .art-deco-step {
+        --s: var(--art-deco-step);
+        --t: calc(var(--art-deco-step) * 2);
+        clip-path: polygon(
+            0 var(--t), var(--s) var(--t), var(--s) var(--s), var(--t) var(--s), var(--t) 0,
+            calc(100% - var(--t)) 0, calc(100% - var(--t)) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) var(--t), 100% var(--t),
+            100% calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--t)) calc(100% - var(--s)), calc(100% - var(--t)) 100%,
+            var(--t) 100%, var(--t) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--t)), 0 calc(100% - var(--t))
+        );
+    }
+
+    .theme-art-deco .art-deco-octagon {
+        clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%);
+    }
+
+    .theme-art-deco .art-deco-diamond { rotate: 45deg; }
+    .theme-art-deco .art-deco-undiamond { rotate: -45deg; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-art-deco .art-deco-ray { animation: art-deco-shimmer 6s ease-in-out infinite; }
+        .theme-art-deco .art-deco-ray:nth-child(3n) { animation-delay: 2s; }
+        .theme-art-deco .art-deco-ray:nth-child(3n + 1) { animation-delay: 4s; }
+        @keyframes art-deco-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    }
+}

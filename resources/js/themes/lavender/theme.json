@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Lavender field", "ar": "حقل الخزامى" },
+    "description": {
+        "en": "Pale lilac washes like watercolour, sprigs of lavender on sage stems and soft, very rounded cards.",
+        "ar": "ألوان ليلكية باهتة كألوان مائية، وأغصان خزامى على سيقان خضراء وبطاقات ناعمة شديدة الاستدارة."
+    },
+    "author": "Owies",
+    "swatches": ["#f6f2fa", "#7a5ea8", "#b7a1e0", "#7f9a78"]
+}

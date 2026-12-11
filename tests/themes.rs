@@ -14,7 +14,7 @@ async fn every_theme_in_the_library_has_a_layout_and_a_description(_app: Applica
     let library = themes::library();
 
     assert_eq!(library[0].slug, "gold");
-    assert!(library.len() >= 5);
+    assert!(library.len() >= 20);
 
     for theme in library {
         assert!(

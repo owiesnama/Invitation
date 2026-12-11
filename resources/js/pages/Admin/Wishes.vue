@@ -101,7 +101,7 @@ const button =
                     <p class="text-sm text-muted">رسائل وتهاني الضيوف</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <Link :class="[button, 'text-gold']" href="/admin/theme">مظهر الدعوة</Link>
+                    <Link :class="[button, 'text-gold']" href="/admin/theme">مظهر الدعوة ومحتواها</Link>
                     <a :class="[button, 'text-gold']" href="/" target="_blank" rel="noopener">عرض الدعوة</a>
                     <Link :class="[button, 'text-gold']" href="/admin/session" method="delete" as="button">خروج</Link>
                 </div>

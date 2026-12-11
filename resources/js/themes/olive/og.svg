@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Olive grove: the names inside a hand-drawn olive wreath on cream, tied with an antique gold ribbon. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <radialGradient id="light" cx="50%" cy="30%" r="65%">
+            <stop offset="0" stop-color="#fbf8ee" />
+            <stop offset="1" stop-color="#efe8d2" />
+        </radialGradient>
+        <g id="branch">
+            <path d="M365 541.9A470 262 0 0 1 335.8 98.3" fill="none" stroke="#4b5a2a" stroke-width="3" stroke-linecap="round" />
+            <g stroke="#4b5a2a" stroke-width=".5">
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(337.2 532.2) rotate(-199.4) scale(2.4)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(337.2 532.2) rotate(-119.4) scale(2.4)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(281.9 507.9) rotate(-192.9) scale(2.33)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(281.9 507.9) rotate(-112.9) scale(2.33)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(233.7 479.2) rotate(-185.3) scale(2.26)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(233.7 479.2) rotate(-105.3) scale(2.26)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(193.8 446.8) rotate(-176.2) scale(2.19)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(193.8 446.8) rotate(-96.2) scale(2.19)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(163 411.4) rotate(-165.4) scale(2.12)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(163 411.4) rotate(-85.4) scale(2.12)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(142 373.9) rotate(-152.5) scale(2.05)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(142 373.9) rotate(-72.5) scale(2.05)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(131.4 335.1) rotate(-137.9) scale(1.98)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(131.4 335.1) rotate(-57.9) scale(1.98)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(131.3 295.8) rotate(-122.5) scale(1.91)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(131.3 295.8) rotate(-42.5) scale(1.91)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(141.7 257) rotate(-107.8) scale(1.84)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(141.7 257) rotate(-27.8) scale(1.84)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(162.4 219.4) rotate(-94.9) scale(1.77)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(162.4 219.4) rotate(-14.9) scale(1.77)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(193 184) rotate(-84) scale(1.7)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(193 184) rotate(-4) scale(1.7)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(232.7 151.5) rotate(-74.9) scale(1.63)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(232.7 151.5) rotate(5.1) scale(1.63)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(280.7 122.8) rotate(-67.3) scale(1.56)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#b5bf93" transform="translate(280.7 122.8) rotate(12.7) scale(1.56)" />
+            <path d="M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z" fill="#8f9e5f" transform="translate(309.3 109.1) rotate(-23.7) scale(1.5)" />
+            </g>
+            <ellipse cx="173.9" cy="452.1" rx="9" ry="12" fill="#4b5a2a" transform="rotate(150 173.9 452.1)" />
+            <ellipse cx="151.1" cy="297.5" rx="9" ry="12" fill="#5c4458" transform="rotate(184 151.1 297.5)" />
+            <ellipse cx="212.3" cy="146.1" rx="9" ry="12" fill="#4b5a2a" transform="rotate(218 212.3 146.1)" />
+        </g>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#light)" />
+    <rect x="24" y="24" width="1152" height="582" rx="6" fill="none" stroke="#b5bf93" stroke-width="2" />
+
+    <use href="#branch" />
+    <use href="#branch" transform="matrix(-1 0 0 1 1200 0)" />
+    <path d="M365 542 Q480 590 600 586 Q720 590 835 542" fill="none" stroke="#4b5a2a" stroke-width="1.2" opacity=".5" />
+    <path d="M572 572 600 586 628 572M600 586c-16-14-30-2-16 7 7 5 12-2 16-7Zm0 0c16-14 30-2 16 7-7 5-12-2-16-7Zm0 0-10 20m10-20 10 20" fill="none" stroke="#b08d3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+
+    <text x="600" y="132" text-anchor="middle" font-family="Amiri" font-size="28" fill="#7d5f1a">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="184" text-anchor="middle" fill="#a3472f"
+        font-family="Amiri" font-size="{{ fit(wedding.title.ar, 'Amiri', 28, 520) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="300" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#4b5a2a"
+        font-size="{{ fit(names, 'Aref Ruqaa', 100, 580, 700) }}">{{ names }}</text>
+    <text x="600" y="366" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-weight="500" fill="#33361f"
+        font-size="{{ fit(names_en, 'EB Garamond', 44, 540, 500) }}">{{ names_en }}</text>
+
+    <path d="M500 400 H572 M628 400 H700" stroke="#b5bf93" stroke-width="1.5" />
+    <path d="M582 400C587 394 595 393 600 400C595 407 587 406 582 400Z M618 400C613 394 605 393 600 400C605 407 613 406 618 400Z" fill="#8f9e5f" />
+
+    <text x="600" y="460" text-anchor="middle" font-family="Amiri" font-weight="700" font-size="38" fill="#33361f">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="512" text-anchor="middle" font-family="Amiri" fill="#646850"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Amiri', 30, 520) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="512" text-anchor="middle" font-family="Amiri" font-size="30" fill="#646850">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

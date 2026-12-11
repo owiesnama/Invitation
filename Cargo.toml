@@ -10,10 +10,15 @@ publish = false
 name = "app"
 
 [dependencies]
+hex = "0.4"
+jpeg-encoder = "0.7"
 laravel-rust = { version = "0.2", features = ["database-sqlite"] }
 mimalloc = "0.1"
+minijinja = "2.24"
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["fs", "io-util", "macros"] }
 tracing = "0.1"
@@ -24,3 +29,25 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Drawing a share card takes seconds without optimisation, which slows the tests and the dev server.
+[profile.dev.package.resvg]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.usvg]
+opt-level = 3
+
+[profile.dev.package.harfrust]
+opt-level = 3
+
+[profile.dev.package.skrifa]
+opt-level = 3
+
+[profile.dev.package.read-fonts]
+opt-level = 3
+
+[profile.dev.package.jpeg-encoder]
+opt-level = 3

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Art deco: metallic gold on black, a sunburst crown inside a stepped double-ruled frame. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = (wedding.groom.en ~ " & " ~ wedding.bride.en) | upper %}
+    <defs>
+        <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="150">
+            <stop offset="0" stop-color="#f7e7a1" />
+            <stop offset="0.45" stop-color="#d4af37" />
+            <stop offset="0.75" stop-color="#9c7a2b" />
+            <stop offset="1" stop-color="#f1d98a" />
+        </linearGradient>
+        <linearGradient id="metal-names" gradientUnits="userSpaceOnUse" x1="0" y1="215" x2="0" y2="330">
+            <stop offset="0" stop-color="#f7e7a1" />
+            <stop offset="0.5" stop-color="#d4af37" />
+            <stop offset="0.8" stop-color="#b08a33" />
+            <stop offset="1" stop-color="#f1d98a" />
+        </linearGradient>
+        <radialGradient id="halo" cx="50%" cy="0%" r="60%">
+            <stop offset="0" stop-color="#2e2717" />
+            <stop offset="1" stop-color="#111111" />
+        </radialGradient>
+        <pattern id="pinstripe" width="47" height="630" patternUnits="userSpaceOnUse">
+            <rect x="46" width="1" height="630" fill="#d4af5a" fill-opacity=".05" />
+        </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#halo)" />
+    <rect width="1200" height="630" fill="url(#pinstripe)" />
+
+    <path d="M24 52H38V38H52V24H1148V38H1162V52H1176V578H1162V592H1148V606H52V592H38V578H24Z" fill="none" stroke="#d4af5a" stroke-width="2" />
+    <path d="M34 62H48V48H62V34H1138V48H1152V62H1166V568H1152V582H1138V596H62V582H48V568H34Z" fill="none" stroke="#8a7340" stroke-width="1" />
+
+    <g stroke="url(#metal)" stroke-linecap="square">
+            <line x1="550.0" y1="146.0" x2="496.0" y2="146.0" stroke-width="3" />
+            <line x1="550.4" y1="139.5" x2="526.6" y2="136.3" stroke-width="1.4" />
+            <line x1="551.7" y1="133.1" x2="499.5" y2="119.1" stroke-width="3" />
+            <line x1="553.8" y1="126.9" x2="531.6" y2="117.7" stroke-width="1.4" />
+            <line x1="556.7" y1="121.0" x2="509.9" y2="94.0" stroke-width="3" />
+            <line x1="560.3" y1="115.6" x2="541.3" y2="101.0" stroke-width="1.4" />
+            <line x1="564.6" y1="110.6" x2="526.5" y2="72.5" stroke-width="3" />
+            <line x1="569.6" y1="106.3" x2="555.0" y2="87.3" stroke-width="1.4" />
+            <line x1="575.0" y1="102.7" x2="548.0" y2="55.9" stroke-width="3" />
+            <line x1="580.9" y1="99.8" x2="571.7" y2="77.6" stroke-width="1.4" />
+            <line x1="587.1" y1="97.7" x2="573.1" y2="45.5" stroke-width="3" />
+            <line x1="593.5" y1="96.4" x2="590.3" y2="72.6" stroke-width="1.4" />
+            <line x1="600.0" y1="96.0" x2="600.0" y2="42.0" stroke-width="3" />
+            <line x1="606.5" y1="96.4" x2="609.7" y2="72.6" stroke-width="1.4" />
+            <line x1="612.9" y1="97.7" x2="626.9" y2="45.5" stroke-width="3" />
+            <line x1="619.1" y1="99.8" x2="628.3" y2="77.6" stroke-width="1.4" />
+            <line x1="625.0" y1="102.7" x2="652.0" y2="55.9" stroke-width="3" />
+            <line x1="630.4" y1="106.3" x2="645.0" y2="87.3" stroke-width="1.4" />
+            <line x1="635.4" y1="110.6" x2="673.5" y2="72.5" stroke-width="3" />
+            <line x1="639.7" y1="115.6" x2="658.7" y2="101.0" stroke-width="1.4" />
+            <line x1="643.3" y1="121.0" x2="690.1" y2="94.0" stroke-width="3" />
+            <line x1="646.2" y1="126.9" x2="668.4" y2="117.7" stroke-width="1.4" />
+            <line x1="648.3" y1="133.1" x2="700.5" y2="119.1" stroke-width="3" />
+            <line x1="649.6" y1="139.5" x2="673.4" y2="136.3" stroke-width="1.4" />
+            <line x1="650.0" y1="146.0" x2="704.0" y2="146.0" stroke-width="3" />
+    </g>
+    <path d="M560 146a40 40 0 0 1 80 0Z" fill="url(#metal)" />
+    <path d="M574 146a26 26 0 0 1 52 0" fill="none" stroke="#111111" stroke-width="2" />
+    <path d="M440 150H760M500 156H700" stroke="#d4af5a" stroke-width="1.5" />
+
+    <text x="600" y="200" text-anchor="middle" font-family="Amiri" font-size="24" fill="#d4af5a">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="238" text-anchor="middle" font-family="Amiri" fill="#b9ae95"
+        font-size="{{ fit(wedding.title.ar, 'Amiri', 24, 640) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="322" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="url(#metal-names)"
+        font-size="{{ fit(names, 'Aref Ruqaa', 100, 760, 700) }}">{{ names }}</text>
+    <text x="600" y="384" text-anchor="middle" font-family="Marcellus" fill="#f4ecd8" letter-spacing="4"
+        font-size="{{ fit(names_en, 'Marcellus', 34, 800 - 4 * names_en|length) }}">{{ names_en }}</text>
+
+    <path d="M400 420H572M628 420H800" stroke="#8a7340" stroke-width="1.2" />
+    <path d="M600 406 614 420 600 434 586 420Z" fill="none" stroke="#d4af5a" stroke-width="1.5" />
+    <path d="M600 413 607 420 600 427 593 420Z" fill="#d4af5a" />
+
+    <text x="600" y="484" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#f4ecd8"
+        font-size="{{ fit(date.ar.full, 'Amiri', 36, 640, 700) }}">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="536" text-anchor="middle" font-family="Amiri" fill="#b9ae95"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Amiri', 28, 700) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="536" text-anchor="middle" font-family="Amiri" font-size="28" fill="#b9ae95">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>
