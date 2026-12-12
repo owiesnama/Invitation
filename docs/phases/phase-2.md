@@ -80,7 +80,18 @@ Sign-in keeps its per-email-and-address limit and gains a per-address limit acro
 | Resend verification, open verification link | 6 a minute each (the framework's buckets) |
 | Account settings changes that ask for the current password | 5 failures a minute per account |
 
-The per-account limit answers guesses spread over many addresses. It is a token bucket, so after a burst it lets one guess through every three minutes, and a successful sign-in empties it. Whoever sends wrong passwords for someone else's email can hold that account at its limit, which would lock its owner out; a `known_device` cookie (encrypted, set at each sign-in to the account's email) exempts browsers that have signed in to the account before, so the most an attacker can do is delay sign-ins from new devices. Password reset (PR 3) is the way in from a new device while that lasts.
+The per-account limit answers guesses spread over many addresses. It is a token bucket, so after a burst it lets one guess through every three minutes, and a successful sign-in empties it. Whoever sends wrong passwords for someone else's email can hold that account at its limit, which would lock its owner out; a `known_device` cookie exempts browsers that have signed in to the account before, so the most an attacker can do is delay sign-ins from new devices. Password reset (PR 3) is the way in from a new device while that lasts.
+
+The cookie holds the account's email, encrypted and signed by the framework's `EncryptCookies` like every cookie of the `web` group, so it can't be read, edited or forged; it is `HttpOnly`, `Secure` wherever the session cookie is, `SameSite=Lax`, and host-only, so invitation subdomains never receive it. It lasts 90 days and is renewed at each sign-in.
+
+**Invalidation, required in the PRs that add these flows.** Today the cookie stays valid until it expires. Each of the following must stop existing cookies from exempting anyone, and give the browser that made the change a fresh one:
+
+- Password reset (PR 3) and password change (PR 4): whoever knew the old password may hold a cookie.
+- "Sign out other devices" (PR 4): it ends the other devices' sessions, so it must end their exemption too.
+- Email change (PR 4): the cookie names the old address, which another person could later sign up with.
+- Account deletion (PR 4): the address can be signed up again by someone else.
+
+The simplest way to meet all four is to bind the value to the account rather than the address: its id and a short fingerprint of its current password hash, plus a per-account counter bumped by email change and "sign out other devices". Each of these PRs carries a test that an older cookie no longer exempts.
 
 Limits count in the cache store. Behind Nginx the address is the guest's own, because the app trusts the proxy on 127.0.0.1 only.
 
@@ -108,7 +119,7 @@ There is no grace period or undo. If the review wants one, it fits as a `deleted
 
 **What happens.** Found in the Phase 1 review: a form on any other site that posts to the platform signs a signed-in user out. Chromium leaves the `SameSite=Lax` session cookie off a cross-site `POST`. The app sees a request with no session, so `StartSession` starts a new one; `PreventRequestForgery` refuses it with 419; and the 419 response carries a `Set-Cookie` for the new, empty session, which the browser stores over the user's real one. Nothing is read or changed, but anyone can sign any user out, repeatedly. It is the same on `main` and is not specific to invitation subdomains: on a real domain a subdomain's post is same-site, so the browser should send the cookie and the request get 419 without losing the session (`*.localhost` behaves as separate sites, so this needs a check on real domains before launch).
 
-**Fix.** A global middleware, `RejectCrossSiteWrites` in `src/http/middleware/`, runs before the `web` group starts the session. It refuses a request with a method other than `GET`, `HEAD` or `OPTIONS` whose `Sec-Fetch-Site` header is `cross-site`, with a plain 403 and no cookies. Browsers that don't send the header still send `Origin` on a form post, so when `Sec-Fetch-Site` is missing the guard compares `Origin` instead: a host outside the request's site (the platform with its invitation subdomains is one site, and each domain of an invitation's own is its own) or `Origin: null` gets the same 403. A write with neither header, which a browser never sends, goes on to the framework's token check as today, so the framework's CSRF protection is unchanged behind the guard.
+**Fix.** A global middleware, `RejectCrossSiteWrites` in `src/http/middleware/`, runs before the `web` group starts the session. It refuses a request with a method other than `GET`, `HEAD` or `OPTIONS` whose `Sec-Fetch-Site` header is `cross-site`, with a plain 403 and no cookies. Browsers that don't send the header still send `Origin` on a form post, so when `Sec-Fetch-Site` is missing the guard compares `Origin` instead: an origin of another site gets the same 403. The origin is parsed as a URL and counts as the same site only with the request's own scheme (`http://` and `https://` are different sites, as browsers count them since schemeful same-site) and a host on the request's site: the platform with its invitation subdomains is one site, and each domain of an invitation's own is its own. `Origin: null` and anything that doesn't parse are another site. A write with neither header, which a browser never sends, goes on to the framework's token check as today, so the framework's CSRF protection is unchanged behind the guard.
 
 Supported browsers: `Sec-Fetch-Site` is sent over HTTPS by Chrome and Edge since 2019 (76/79), Firefox since 90 (2021) and Safari since 16.4 (2023); `Origin` on cross-origin form posts by all of them for years before that. The exposure left is a browser that sends neither, which in practice means none in support, and plain HTTP without `Origin`, which production doesn't serve. Same-site and same-origin requests are unaffected, so guests' wish forms on invitation hosts and the couple's own dashboard keep working. A future payment webhook arrives without `Sec-Fetch-Site` at all, so it isn't affected either; Phase 6 will still list its paths as exceptions explicitly.
 
@@ -211,6 +222,17 @@ An independent review of #13 at `094378b` raised seven findings.
 | F05 | Nothing in the database limits `users.role` | Confirmed | A check constraint, through the schema builder's `table.check`, with a test. |
 | F06 | One 90-day session lifetime for every account | Confirmed, deferred as agreed | Separate administrator and customer session policies are mandatory before commercial launch (P11-10). |
 | F07 | Administrators land on the customers' dashboard | Confirmed | `/dashboard`, the sign-in's default destination, sends administrators to `/admin`, which now has a sign-out button. |
+
+### Final review of #13
+
+The final review of #13 at `0350380` asked for four more checks before merging.
+
+| Check | Result |
+| --- | --- |
+| The `known_device` cookie is encrypted, signed, `HttpOnly`, `Secure` in production and host-only; a test with a raw, altered cookie; a bounded lifetime | Confirmed by a test of the raw `Set-Cookie` header (no email in it, `HttpOnly`, `Secure` with `SESSION_SECURE_COOKIE`, `SameSite=Lax`, no `Domain`) and a test that sends raw cookies, bypassing the test client's encryption: the plain email and an altered sealed value are ignored, the sealed value works. The lifetime is now 90 days, renewed at each sign-in, instead of the browser maximum. |
+| Schemeful same-site for the `Origin` fallback, with URL parsing | `Origin` is parsed with the `url` crate and must have the request's scheme; the platform's own hosts over the other scheme are refused, with tests. The framework's token check still follows. |
+| The legacy migration can't make an administrator the owner | It considered every account. It now looks only at customers: with only an administrator it stops for want of a customer, and `LEGACY_INVITATION_OWNER` naming an administrator stops it too. Both tested on the pre-Phase-1 schema; both tests fail without the change. |
+| Known-device invalidation for the coming flows | Recorded above under [Rate limits](#rate-limits-p2-7), as a requirement of PRs 3 and 4 with a test each. |
 
 ## Decisions to confirm
 

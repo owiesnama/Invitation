@@ -320,3 +320,46 @@ async fn an_account_holds_no_role_but_the_two_there_are(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test(app = before_invitations)]
+async fn an_administrator_never_owns_the_wedding(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&[], true).await?;
+    app.command("migrate").await.assert_failed();
+
+    app.command("admin:create --name=Ops --email=ops@example.com --password=long-enough-secret")
+        .await
+        .assert_successful();
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("no customer account");
+    assert!(!invitations_table_exists().await?);
+    assert_eq!(wishes_now().await?, before);
+
+    Ok(())
+}
+
+#[laravel::test(app = naming_the_owner)]
+async fn naming_an_administrator_as_the_owner_changes_nothing(app: Application) -> laravel::Result<()> {
+    let before = the_site_as_it_was(&[], true).await?;
+    app.command("migrate").await.assert_failed();
+
+    app.command(&format!(
+        "admin:create --name=Ops --email={OWNER} --password=long-enough-secret"
+    ))
+    .await
+    .assert_successful();
+    app.command("account:create --name=Couple --email=couple@example.com --password=long-enough-secret")
+        .await
+        .assert_successful();
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("no customer account has that email address");
+    assert!(!invitations_table_exists().await?);
+    assert_eq!(wishes_now().await?, before);
+
+    Ok(())
+}

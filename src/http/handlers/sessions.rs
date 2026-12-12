@@ -10,8 +10,10 @@ use crate::http::handlers::dashboard::invitations;
 use crate::http::handlers::home;
 use crate::models::User;
 
-/// The account this browser last signed in to.
+/// The account this browser last signed in to. Encrypted and signed like every cookie of the `web` group, so it can't
+/// be read or forged, and renewed at each sign-in, so a browser unused for a season loses its exemption.
 const KNOWN_DEVICE: &str = "known_device";
+const KNOWN_DEVICE_DAYS: i64 = 90;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -60,10 +62,8 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     rate_limit::clear(&from_this_address.0).await?;
     rate_limit::clear(&from_anywhere.0).await?;
 
-    Ok(
-        Redirect::intended(invitations::index, ())
-            .with_cookie(Cookie::new(KNOWN_DEVICE, login.email.clone()).forever()),
-    )
+    Ok(Redirect::intended(invitations::index, ())
+        .with_cookie(Cookie::new(KNOWN_DEVICE, login.email.clone()).max_age(KNOWN_DEVICE_DAYS.days())))
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

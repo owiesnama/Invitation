@@ -1,5 +1,7 @@
 use laravel::http::{Next, Request, Response, middleware};
 
+use url::Url;
+
 use crate::support::hosts::Hosts;
 
 /// Refuse a write that another site started, before the session starts.
@@ -23,12 +25,24 @@ pub async fn reject_cross_site_writes(request: Request, next: Next) -> laravel::
 fn from_another_site(request: &Request) -> bool {
     match request.header("sec-fetch-site").filter(|site| !site.is_empty()) {
         Some(site) => site == "cross-site",
-        // `Origin: null`, from sandboxed frames and redirected posts, names no host and so is never ours.
-        None => request.header("origin").is_some_and(|origin| {
-            let host = origin.split_once("://").map_or("", |(_, rest)| rest);
-            let ours = request.header("host").unwrap_or_default();
+        None => request
+            .header("origin")
+            .is_some_and(|origin| !same_site(origin, &request.origin())),
+    }
+}
 
-            host.is_empty() || !Hosts::current().same_site(host, ours)
-        }),
+/// Whether a request from `origin` to `ours` is same-site as browsers count it, scheme included: `http://` and
+/// `https://` pages of one domain are different sites. `Origin: null`, from sandboxed frames and redirected posts, names
+/// no site and so is never ours.
+fn same_site(origin: &str, ours: &str) -> bool {
+    let (Ok(origin), Ok(ours)) = (Url::parse(origin), Url::parse(ours)) else {
+        return false;
+    };
+
+    match (origin.host_str(), ours.host_str()) {
+        (Some(theirs), Some(ours_host)) => {
+            origin.scheme() == ours.scheme() && Hosts::current().same_site(theirs, ours_host)
+        }
+        _ => false,
     }
 }

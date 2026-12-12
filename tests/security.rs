@@ -47,7 +47,15 @@ async fn another_sites_form_cannot_sign_the_user_out(app: Application) -> larave
 #[laravel::test]
 async fn browsers_without_fetch_metadata_are_judged_by_their_origin(app: Application) -> laravel::Result<()> {
     // An empty header stands for none: the test client always sends one.
-    for origin in ["https://elsewhere.example", "http://localhost.example:8000", "null"] {
+    // The last two are this platform's hosts over another scheme, which browsers count as another site.
+    for origin in [
+        "https://elsewhere.example",
+        "http://localhost.example:8000",
+        "null",
+        "not a url",
+        "https://localhost:8000",
+        "https://owies-israa.localhost:8000",
+    ] {
         forged_sign_out(&app)
             .header("sec-fetch-site", "")
             .header("origin", origin)
@@ -223,6 +231,87 @@ async fn a_device_known_for_another_account_is_not_exempt(app: Application) -> l
         .form([("email", owner.email.as_str()), ("password", "password")])
         .await
         .assert_too_many_requests();
+
+    Ok(())
+}
+
+fn on_https() -> Application {
+    app::testing::configure()
+        .with_env("SESSION_SECURE_COOKIE", "true")
+        .create()
+}
+
+/// The `Set-Cookie` header for the known-device cookie, exactly as the browser receives it.
+fn known_device_header(response: &TestResponse) -> String {
+    response
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find(|value| value.starts_with("known_device="))
+        .expect("the sign-in sets the known-device cookie")
+        .to_string()
+}
+
+#[laravel::test(app = on_https)]
+async fn the_known_device_cookie_is_sealed_and_stays_on_the_platform(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let header = known_device_header(&signed_in(&app, &owner).await);
+    let attributes = header.to_ascii_lowercase();
+
+    assert!(!header.contains(&owner.email), "the cookie shows the email: {header}");
+    assert!(attributes.contains("; httponly"), "scripts can read it: {header}");
+    assert!(attributes.contains("; secure"), "it travels over plain HTTP: {header}");
+    assert!(attributes.contains("; samesite=lax"), "{header}");
+    assert!(
+        !attributes.contains("; domain="),
+        "invitation subdomains receive it: {header}"
+    );
+    assert!(
+        attributes.contains(&format!("; max-age={}", 90 * 24 * 60 * 60)),
+        "{header}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_forged_or_altered_known_device_cookie_is_ignored(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let header = known_device_header(&signed_in(&app, &owner).await);
+    let sealed = header["known_device=".len()..].split(';').next().unwrap_or_default();
+    let mut altered = sealed.to_string();
+    let last = altered.pop().expect("the cookie has a value");
+    altered.push(if last == 'A' { 'B' } else { 'A' });
+
+    for address in 1..=20 {
+        app.post("/login")
+            .with_ip([203, 0, 113, address])
+            .form([("email", owner.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_redirect();
+    }
+
+    // Raw cookie headers, bypassing the test client's encryption, as a browser that someone edited would send.
+    for cookie in [
+        format!("known_device={}", owner.email),
+        format!("known_device={altered}"),
+    ] {
+        app.post("/login")
+            .with_ip([198, 51, 100, 4])
+            .header("cookie", cookie)
+            .form([("email", owner.email.as_str()), ("password", "password")])
+            .await
+            .assert_too_many_requests();
+    }
+
+    // The sealed value the platform set still works.
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .header("cookie", format!("known_device={sealed}"))
+        .form([("email", owner.email.as_str()), ("password", "password")])
+        .await
+        .assert_authenticated_as(&owner);
 
     Ok(())
 }
