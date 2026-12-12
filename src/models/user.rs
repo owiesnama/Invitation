@@ -1,5 +1,6 @@
-use laravel::auth::{Authenticatable, RememberToken, policy};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken, policy};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
@@ -17,7 +18,7 @@ pub enum Role {
 }
 
 #[model]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: u64,
     pub name: String,
@@ -40,6 +41,12 @@ pub struct User {
 impl User {
     pub fn is_admin(&self) -> bool {
         self.role == Role::Admin
+    }
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
     }
 }
 

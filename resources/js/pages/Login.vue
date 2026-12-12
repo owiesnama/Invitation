@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { useForm } from '@inertiajs/vue3';
+import { Link, useForm } from '@inertiajs/vue3';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+
+defineProps<{ registration_open: boolean }>();
 
 const form = useForm({
     email: '',
@@ -63,6 +65,11 @@ function signIn() {
                     دخول
                 </button>
             </form>
+
+            <p v-if="registration_open" class="mt-3 text-sm text-muted">
+                ليس لديك حساب؟
+                <Link href="/register" class="text-gold underline underline-offset-4">أنشئ حساباً</Link>
+            </p>
         </main>
     </AdminLayout>
 </template>
