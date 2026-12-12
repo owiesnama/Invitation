@@ -69,13 +69,13 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Ready |
-| P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | Ready |
+| P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | In review (#14) |
+| P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | In progress: verification (#14); password reset next |
 | P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | Ready |
 | P2-4 | Customer dashboard | ACC-5 | Ready |
 | P2-5 | Onboarding | ACC-4 | Ready |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in, per address and per account (#13); sign-up, reset and verification with their forms |
+| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in, per address and per account (#13); sign-up and verification (#14); password reset with its form |
 | P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder

@@ -1,7 +1,10 @@
 pub mod admin;
 pub mod dashboard;
+pub mod email_verification;
+pub mod email_verification_link;
 pub mod home;
 pub mod invitation;
+pub mod registrations;
 pub mod sessions;
 pub mod share_card;
 pub mod wish_media;
