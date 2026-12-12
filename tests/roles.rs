@@ -100,3 +100,43 @@ async fn an_email_is_never_used_twice(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn administrators_are_never_given_an_invitation(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.command(&format!("invitation:create their-own --owner={}", admin.email))
+        .await
+        .assert_error_output_contains("is an administrator");
+
+    assert!(Invitation::find_by_slug("their-own").await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn administrators_land_in_the_admin_area(app: Application) -> laravel::Result<()> {
+    let admin = User::factory().admin().create().await?;
+
+    app.post("/login")
+        .form([("email", admin.email.as_str()), ("password", "password")])
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&admin);
+    app.get("/dashboard")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/admin");
+    app.get("/login")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/dashboard");
+
+    app.delete("/session")
+        .acting_as(&admin)
+        .await
+        .assert_redirect_to("/")
+        .assert_guest();
+
+    Ok(())
+}

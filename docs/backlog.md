@@ -21,7 +21,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 8. Media and storage | 6 | 0 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
-| 11. Production readiness | 9 | 0 |
+| 11. Production readiness | 10 | 0 |
 
 ## Phase 0: Repository stabilization
 
@@ -75,7 +75,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P2-4 | Customer dashboard | ACC-5 | Ready |
 | P2-5 | Onboarding | ACC-4 | Ready |
 | P2-6 | Separate customer and administrator roles | ACC-6 | In review (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in (#13); sign-up, reset and verification with their forms |
+| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in, per address and per account (#13); sign-up, reset and verification with their forms |
 | P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | In review (#13) |
 
 ## Phase 3: Invitation builder
@@ -184,6 +184,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
+| P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
 
 ## Technical debt
 

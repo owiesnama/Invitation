@@ -1,23 +1,97 @@
 use app::models::User;
 use laravel::testing::prelude::*;
+use laravel::testing::{TestRequest, TestResponse};
+
+/// Signs in through the form, as a browser does, and returns the response that set the session cookie.
+async fn signed_in(app: &Application, owner: &User) -> TestResponse {
+    let response = app
+        .post("/login")
+        .form([("email", owner.email.as_str()), ("password", "password")])
+        .await;
+    response.assert_authenticated_as(owner);
+
+    response
+}
+
+/// The browser leaves the `Lax` session cookie off another site's post, so a forged sign-out carries no cookies.
+fn forged_sign_out(app: &Application) -> TestRequest {
+    app.post("/session").form([("_method", "DELETE")])
+}
 
 #[laravel::test]
-async fn writes_from_other_sites_are_refused_before_a_session_starts(app: Application) -> laravel::Result<()> {
+async fn another_sites_form_cannot_sign_the_user_out(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
+    let session = signed_in(&app, &owner).await;
 
-    for path in ["/logout", "/login", "/dashboard/invitations/anything/wishes/1"] {
-        app.post(path)
-            .header("sec-fetch-site", "cross-site")
+    forged_sign_out(&app)
+        .header("sec-fetch-site", "cross-site")
+        .header("origin", "https://elsewhere.example")
+        .await
+        .assert_forbidden()
+        .assert_header_missing("set-cookie");
+    app.delete("/session")
+        .header("sec-fetch-site", "cross-site")
+        .await
+        .assert_forbidden()
+        .assert_header_missing("set-cookie");
+
+    app.get("/dashboard")
+        .with_cookies_from(&session)
+        .await
+        .assert_inertia()
+        .component("Dashboard/Invitations");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn browsers_without_fetch_metadata_are_judged_by_their_origin(app: Application) -> laravel::Result<()> {
+    // An empty header stands for none: the test client always sends one.
+    for origin in ["https://elsewhere.example", "http://localhost.example:8000", "null"] {
+        forged_sign_out(&app)
+            .header("sec-fetch-site", "")
+            .header("origin", origin)
             .await
             .assert_forbidden()
             .assert_header_missing("set-cookie");
     }
-    app.delete("/dashboard/invitations/anything/wishes/1")
-        .header("sec-fetch-site", "cross-site")
-        .acting_as(&owner)
+
+    // The platform's own pages and its invitations' subdomains go on to the token check.
+    for origin in ["http://localhost:8000", "http://owies-israa.localhost:8000"] {
+        forged_sign_out(&app)
+            .header("sec-fetch-site", "")
+            .header("origin", origin)
+            .await
+            .assert_status(419);
+    }
+
+    // So does a write with neither header, which no browser sends.
+    forged_sign_out(&app)
+        .header("sec-fetch-site", "")
         .await
-        .assert_forbidden()
-        .assert_header_missing("set-cookie");
+        .assert_status(419);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn writes_from_an_invitations_subdomain_need_the_token(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let session = signed_in(&app, &owner).await;
+
+    // Same-site requests carry the session cookie, so the refusal keeps the user signed in.
+    app.delete("/session")
+        .header("sec-fetch-site", "same-site")
+        .header("origin", "http://owies-israa.localhost:8000")
+        .with_cookies_from(&session)
+        .await
+        .assert_status(419);
+
+    app.get("/dashboard")
+        .with_cookies_from(&session)
+        .await
+        .assert_inertia()
+        .component("Dashboard/Invitations");
 
     Ok(())
 }
@@ -29,15 +103,6 @@ async fn links_from_other_sites_still_open_pages(app: Application) {
         .await
         .assert_inertia()
         .component("Login");
-}
-
-#[laravel::test]
-async fn writes_from_an_invitations_subdomain_need_the_token(app: Application) {
-    app.post("/login")
-        .header("sec-fetch-site", "same-site")
-        .form([("email", "someone@example.com"), ("password", "password")])
-        .await
-        .assert_status(419);
 }
 
 #[laravel::test]
@@ -95,6 +160,69 @@ async fn pages_are_encrypted_in_the_browser_history(app: Application) -> laravel
         .acting_as(&owner)
         .await
         .assert_see(r#""encryptHistory":true"#);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn guesses_from_many_addresses_slow_down_together(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let wrong = [("email", owner.email.as_str()), ("password", "wrong")];
+    let right = [("email", owner.email.as_str()), ("password", "password")];
+
+    for address in 1..=20 {
+        app.post("/login")
+            .with_ip([203, 0, 113, address])
+            .form(wrong)
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .form(right)
+        .await
+        .assert_too_many_requests();
+
+    // A browser the owner signed in with before still gets in.
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .cookie("known_device", &owner.email)
+        .form(right)
+        .await
+        .assert_redirect_to("/dashboard")
+        .assert_authenticated_as(&owner)
+        .assert_cookie("known_device", &owner.email);
+
+    // Signing in clears the guesses for everyone.
+    app.post("/login")
+        .with_ip([198, 51, 100, 5])
+        .form(right)
+        .await
+        .assert_authenticated_as(&owner);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_device_known_for_another_account_is_not_exempt(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let wrong = [("email", owner.email.as_str()), ("password", "wrong")];
+
+    for address in 1..=20 {
+        app.post("/login")
+            .with_ip([203, 0, 113, address])
+            .form(wrong)
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .cookie("known_device", "someone-else@example.com")
+        .form([("email", owner.email.as_str()), ("password", "password")])
+        .await
+        .assert_too_many_requests();
 
     Ok(())
 }

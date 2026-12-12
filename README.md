@@ -57,9 +57,9 @@ The interface's own texts and translations are in `resources/js/invitation/trans
 
 ## Accounts
 
-Accounts are customers or administrators. Customers own invitations and are created with `account:create` on the server until sign-up opens; administrators run the platform, are created only with `admin:create`, and reach `/admin`. Neither command takes a role from anywhere but its own name, and accounts made with them need no email confirmation. Invitations are created with `invitation:create`. An account, administrators included, sees and changes only the invitations it owns.
+Accounts are customers or administrators. Customers own invitations and are created with `account:create` on the server until sign-up opens; administrators run the platform, are created only with `admin:create`, and reach `/admin`, where signing in takes them. Neither command takes a role from anywhere but its own name, and accounts made with them need no email confirmation. Invitations are created with `invitation:create`, for customers only. An account, administrators included, sees and changes only the invitations it owns.
 
-Forms on other sites can't post to the platform: a write whose browser marks it `Sec-Fetch-Site: cross-site` is refused with 403 before a session starts, so it can't sign anyone out. Sign-in allows 20 attempts a minute from one address and 5 wrong passwords a minute for one account. Pages are encrypted in the browser history, and signing out discards the key, so the back button can't show them again.
+Forms on other sites can't post to the platform: a write whose browser marks it `Sec-Fetch-Site: cross-site` is refused with 403 before a session starts, so it can't sign anyone out. Browsers that don't send `Sec-Fetch-Site` are judged by their `Origin` header instead. Sign-in allows 20 attempts a minute from one address, 5 wrong passwords a minute for one account from one address, and 20 an hour for one account from anywhere; a browser that signed in to the account before skips the last limit, so nobody can lock an owner out by guessing. Pages are encrypted in the browser history, and signing out discards the key, so the back button can't show them again.
 
 ## Domains
 

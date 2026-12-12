@@ -3,8 +3,8 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use laravel::db;
 use laravel::testing::prelude::*;
+use laravel::{db, storage};
 
 const OWNER: &str = "israa@example.com";
 
@@ -270,6 +270,53 @@ async fn the_accounts_that_existed_become_verified_customers(app: Application) -
         accounts,
         [("customer".to_string(), true), ("customer".to_string(), true)]
     );
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn the_documented_recovery_from_a_missing_account_works(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    storage::put("wishes/khalid.jpg", "a photo").await?;
+    storage::put("wishes/sara.webm", "a voice note").await?;
+    let before = the_site_as_it_was(&[], true).await?;
+
+    app.command("migrate")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("account:create");
+
+    app.command("account:create --name=Israa --email=israa@example.com --password=long-enough-secret")
+        .await
+        .assert_successful();
+
+    app.command("migrate").await.assert_successful();
+
+    let (owner, role) = db::query!(
+        "SELECT invitations.user_id, users.role FROM invitations JOIN users ON users.id = invitations.user_id"
+    )
+    .select_one_as::<(i64, String)>()
+    .await?
+    .expect("the invitation was created");
+    let account = db::query!("SELECT id FROM users WHERE email = 'israa@example.com'")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(Some(owner), account);
+    assert_eq!(role, "customer");
+    assert_eq!(wishes_now().await?, before);
+    disk.assert_exists("wishes/khalid.jpg").await;
+    disk.assert_exists("wishes/sara.webm").await;
+
+    Ok(())
+}
+
+#[laravel::test(app = before_invitations)]
+async fn an_account_holds_no_role_but_the_two_there_are(app: Application) -> laravel::Result<()> {
+    the_site_as_it_was(&[OWNER], false).await?;
+    app.command("migrate").await.assert_successful();
+
+    let refused = db::query!("UPDATE users SET role = 'owner'").statement().await;
+    assert!(refused.is_err(), "a role outside customer and admin was stored");
 
     Ok(())
 }

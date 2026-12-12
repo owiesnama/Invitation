@@ -40,6 +40,15 @@ pub async fn create_invitation(
         return Ok(());
     };
 
+    if owner.is_admin() {
+        console.error(format!(
+            "`{}` is an administrator; invitations belong to customers. Create one with `account:create`.",
+            owner.email
+        ));
+
+        return Ok(());
+    }
+
     let invitation = create!(owner.invitations() {
         slug: &slug,
         theme: themes::DEFAULT_THEME,
