@@ -14,7 +14,8 @@ On an invitation's host:
 On the platform's host:
 
 - **`/`** — the platform's home page, with a link to the dashboard when signed in.
-- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin` and `/admin/login` links redirect to the dashboard and sign-in page.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
+- **`/admin`** — the platform administrators' area, closed to customers; a placeholder until the administration tools arrive.
 
 ## Running it
 
@@ -25,7 +26,7 @@ cp .env.example .env
 npm install
 cargo run -- key:generate      # writes APP_KEY into .env
 cargo run -- migrate           # creates storage/app/database.sqlite
-cargo run -- admin:create      # asks for a name, email and password
+cargo run -- account:create    # asks for a name, email and password
 cargo run -- invitation:create owies-israa --owner=you@example.com
 npm run dev                    # app on http://localhost:8000 with Vite hot reload
 ```
@@ -34,7 +35,7 @@ With `APP_URL=http://localhost:8000`, the platform is at `http://localhost:8000`
 
 To run without the Vite dev server, build the assets once with `npm run build` and start the app with `cargo run`.
 
-`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with placeholder details ("اسم العريس", "Groom's name" and the like, for the couple to replace) and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
+`cargo run -- db:seed` adds a few sample wishes for local development. `account:create` and `admin:create` also accept `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with placeholder details ("اسم العريس", "Groom's name" and the like, for the couple to replace) and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
 
 ## Themes
 
@@ -56,7 +57,9 @@ The interface's own texts and translations are in `resources/js/invitation/trans
 
 ## Accounts
 
-Accounts can only be created with `admin:create` on the server, and invitations with `invitation:create`; there is no sign-up page yet. An account sees and changes only the invitations it owns.
+Accounts are customers or administrators. Customers own invitations and are created with `account:create` on the server until sign-up opens; administrators run the platform, are created only with `admin:create`, and reach `/admin`, where signing in takes them. Neither command takes a role from anywhere but its own name, and accounts made with them need no email confirmation. Invitations are created with `invitation:create`, for customers only. An account, administrators included, sees and changes only the invitations it owns.
+
+Forms on other sites can't post to the platform: a write whose browser marks it `Sec-Fetch-Site: cross-site` is refused with 403 before a session starts, so it can't sign anyone out. Browsers that don't send `Sec-Fetch-Site` are judged by their `Origin` header instead. Sign-in allows 20 attempts a minute from one address, 5 wrong passwords a minute for one account from one address, and 20 an hour for one account from anywhere; a browser that signed in to the account in the last 90 days skips the last limit, so nobody can lock an owner out by guessing. Pages are encrypted in the browser history, and signing out discards the key, so the back button can't show them again.
 
 ## Domains
 
@@ -85,7 +88,7 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 | `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
-| `src/console/` | The `admin:create` and `invitation:create` commands |
+| `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
 | `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
@@ -109,13 +112,13 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/forge-deploy.sh` | The site's deploy script |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
-Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the admin account over SSH with `./target/release/wedding-invitation admin:create`.
+Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
 
 ### Moving a live single invitation onto the platform
 
 The migration that adds invitations moves the existing site into an invitation named `owies-israa`, with the theme and every wish it had, their privacy choices, statuses and attachment paths unchanged; attachments stay where they are on disk. Its details are the ones the couple saved, or, if they never saved any, the ones the site has always shown, kept in the migration as they were.
 
-The invitation's owner is never guessed. With one account, that account owns it. With more than one, set `LEGACY_INVITATION_OWNER` to the owner's email address, and the migration stops if no account has it. It also stops if there are wishes but no account to own them, so create the account with `admin:create` first. Whenever it stops, it says why and changes nothing. Only the owner can open the invitation in the dashboard afterwards; other accounts can't until accounts can share an invitation.
+The invitation's owner is never guessed, and is always a customer: administrators are not considered. With one customer account, that account owns it. With more than one, set `LEGACY_INVITATION_OWNER` to the owner's email address, and the migration stops if no customer account has it. It also stops if there are wishes but no account to own them, so create the account with `account:create` first. Accounts that exist when the roles arrive become customers with a confirmed email address. Whenever it stops, it says why and changes nothing. Only the owner can open the invitation in the dashboard afterwards; other accounts can't until accounts can share an invitation.
 
 Guests who sent a wish before the move can still edit it from the same browser: their session is found under its old key, only for the invitation that wish belongs to, and moved to the new one. That needs the session cookie to keep its old name, `owies_israa_session`, which came from the old `APP_NAME`; `deploy/production.env.example` sets it with `SESSION_COOKIE`.
 

@@ -42,12 +42,13 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 /// The wedding this app was built for becomes the first invitation, with its theme, details and every wish.
 async fn move_the_wedding_in(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
     let wishes = db::query!(tx, "SELECT COUNT(*) FROM wishes").scalar::<i64>().await?.unwrap_or(0);
-    let users = db::query!(tx, "SELECT COUNT(*) FROM users").scalar::<i64>().await?.unwrap_or(0);
+    // Administrators run the platform and own no invitation, so only customers can be the owner.
+    let users = db::query!(tx, "SELECT COUNT(*) FROM users WHERE role = 'customer'").scalar::<i64>().await?.unwrap_or(0);
 
     if users == 0 {
         if wishes > 0 {
             return Err(refuse(
-                "there are wishes but no account to own their invitation; create the couple's account with `admin:create` first",
+                "there are wishes but no customer account to own their invitation; create the couple's account with `account:create` first",
             ));
         }
 
@@ -55,14 +56,14 @@ async fn move_the_wedding_in(tx: &mut AnyTransaction<'_>) -> laravel::Result<()>
     }
 
     let owner = match laravel::config().section::<Invitations>().legacy_owner.clone() {
-        Some(email) => db::query!(tx, "SELECT id FROM users WHERE lower(email) = lower({email})")
+        Some(email) => db::query!(tx, "SELECT id FROM users WHERE role = 'customer' AND lower(email) = lower({email})")
             .scalar::<i64>()
             .await?
-            .ok_or_else(|| refuse(&format!("LEGACY_INVITATION_OWNER is {email}, but no account has that email address")))?,
-        None if users == 1 => db::query!(tx, "SELECT id FROM users").scalar::<i64>().await?.unwrap_or_default(),
+            .ok_or_else(|| refuse(&format!("LEGACY_INVITATION_OWNER is {email}, but no customer account has that email address")))?,
+        None if users == 1 => db::query!(tx, "SELECT id FROM users WHERE role = 'customer'").scalar::<i64>().await?.unwrap_or_default(),
         None => {
             return Err(refuse(
-                "there is more than one account, so set LEGACY_INVITATION_OWNER to the email address of the one that owns the wedding's invitation",
+                "there is more than one customer account, so set LEGACY_INVITATION_OWNER to the email address of the one that owns the wedding's invitation",
             ));
         }
     };

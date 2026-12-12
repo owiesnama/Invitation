@@ -77,6 +77,24 @@ impl Hosts {
     }
 }
 
+impl Hosts {
+    /// Whether two hosts are the same site as a browser counts it: the platform and every invitation subdomain are
+    /// one site, and each domain of an invitation's own is a site by itself.
+    pub fn same_site(&self, one: &str, other: &str) -> bool {
+        self.site_of(one) == self.site_of(other)
+    }
+
+    fn site_of(&self, host: &str) -> String {
+        let host = without_port(host);
+
+        if host == self.platform || host.ends_with(&format!(".{}", self.platform)) {
+            self.platform.clone()
+        } else {
+            host
+        }
+    }
+}
+
 fn without_port(host: &str) -> String {
     host.split(':').next().unwrap_or(host).to_ascii_lowercase()
 }
