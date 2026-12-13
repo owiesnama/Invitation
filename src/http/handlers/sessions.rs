@@ -84,8 +84,9 @@ pub fn known_device_cookie(user: &User) -> Cookie {
     Cookie::new(KNOWN_DEVICE, known_device_mark(user)).max_age(KNOWN_DEVICE_DAYS.days())
 }
 
+/// Ties the mark to the account's id, password and email, so a new password or a new address ends older marks.
 fn known_device_mark(user: &User) -> String {
-    let fingerprint = Sha256::digest(user.password.as_str());
+    let fingerprint = Sha256::digest(format!("{}\n{}", user.password.as_str(), user.email));
 
     format!("{}:{}", user.id, hex::encode(&fingerprint[..8]))
 }

@@ -82,7 +82,7 @@ Sign-in keeps its per-email-and-address limit and gains a per-address limit acro
 | Forgot password | 5 an hour per address; the framework sends at most one link a minute per account |
 | Reset password | 10 an hour per address |
 | Resend verification, open verification link | 6 a minute each (the framework's buckets) |
-| Account settings changes that ask for the current password | 5 failures a minute per account |
+| Account settings changes that ask for the current password | 5 attempts a minute per account, shared by the email, password, other-devices and delete forms (`Throttle` counts per signed-in account) |
 
 The per-account limit answers guesses spread over many addresses. It is a token bucket, so after a burst it lets one guess through every three minutes, and a successful sign-in empties it. Whoever sends wrong passwords for someone else's email can hold that account at its limit, which would lock its owner out; a `known_device` cookie exempts browsers that have signed in to the account before, so the most an attacker can do is delay sign-ins from new devices. Password reset (PR 3) is the way in from a new device while that lasts.
 
@@ -97,7 +97,7 @@ The cookie is encrypted and signed by the framework's `EncryptCookies` like ever
 
 Since PR 3 the cookie holds the account's id and a fingerprint of its current password hash, not its email, and the browser that signs in gets a fresh one. Any new password, reset or changed, gives a new hash, so every older cookie stops matching; a reset doesn't sign the person in, and their next sign-in marks that browser again. "Sign out other devices" goes through the framework's `update_password`, which writes a new hash even for the same password, so it ends them too. After a deletion, an account later made with the old address has another id, so no cookie matches it; SQLite's `AUTOINCREMENT` never reuses an id. Tests cover a new password set directly (`tests/security.rs`) and a real reset through the emailed link (`tests/password_reset.rs`); PR 4 adds one for "sign out other devices".
 
-An email change keeps the id and the password hash, so this binding alone leaves every older cookie working for the account under its new address. PR 4 must end them: the fingerprint takes in the email, the browser that made the change gets a fresh cookie, and a test shows a cookie from before the change no longer exempts.
+An email change keeps the id and the password hash, so that binding alone would leave every older cookie working for the account under its new address. Since PR 4 the fingerprint takes in the email as well: a change ends every older cookie, and the browser that made it gets a fresh one (`a_new_address_ends_the_other_known_devices` in `tests/account.rs`, which fails without the email in the fingerprint).
 
 Limits count in the cache store. Behind Nginx the address is the guest's own, because the app trusts the proxy on 127.0.0.1 only.
 
