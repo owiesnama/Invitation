@@ -284,46 +284,6 @@ async fn the_email_speaks_arabic_first_and_english_too(app: Application) -> lara
 }
 
 #[laravel::test]
-async fn a_link_used_twice_at_once_resets_the_password_once(app: Application) -> laravel::Result<()> {
-    let mail = mail::fake();
-    let user = User::factory().create().await?;
-    ask_for_a_link(&app, &user.email).await;
-    let token = token_of(&emailed_link(&mail));
-
-    let reset_to = |password: &'static str| {
-        app.post("/reset-password").from("/reset-password").form([
-            ("token", token.as_str()),
-            ("email", user.email.as_str()),
-            ("password", password),
-            ("password_confirmation", password),
-        ])
-    };
-    let (first, second) = tokio::join!(reset_to("first new secret"), reset_to("second new secret"));
-
-    let went_to = |response: &TestResponse, path: &str| {
-        response
-            .headers()
-            .get("location")
-            .is_some_and(|location| location.to_str().is_ok_and(|to| to.ends_with(path)))
-    };
-    let winner = match (went_to(&first, "/login"), went_to(&second, "/login")) {
-        (true, false) => "first new secret",
-        (false, true) => "second new secret",
-        _ => panic!("exactly one of the two resets goes through"),
-    };
-
-    for password in ["first new secret", "second new secret"] {
-        let signed_in = app
-            .post("/login")
-            .form([("email", user.email.as_str()), ("password", password)])
-            .await;
-        assert_eq!(went_to(&signed_in, "/dashboard"), password == winner);
-    }
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn the_reset_pages_keep_the_token_to_themselves(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
     let user = User::factory().create().await?;

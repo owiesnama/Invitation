@@ -194,4 +194,4 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
