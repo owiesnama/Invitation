@@ -282,3 +282,116 @@ async fn the_email_speaks_arabic_first_and_english_too(app: Application) -> lara
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_link_used_twice_at_once_resets_the_password_once(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+    ask_for_a_link(&app, &user.email).await;
+    let token = token_of(&emailed_link(&mail));
+
+    let reset_to = |password: &'static str| {
+        app.post("/reset-password").from("/reset-password").form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", password),
+            ("password_confirmation", password),
+        ])
+    };
+    let (first, second) = tokio::join!(reset_to("first new secret"), reset_to("second new secret"));
+
+    let went_to = |response: &TestResponse, path: &str| {
+        response
+            .headers()
+            .get("location")
+            .is_some_and(|location| location.to_str().is_ok_and(|to| to.ends_with(path)))
+    };
+    let winner = match (went_to(&first, "/login"), went_to(&second, "/login")) {
+        (true, false) => "first new secret",
+        (false, true) => "second new secret",
+        _ => panic!("exactly one of the two resets goes through"),
+    };
+
+    for password in ["first new secret", "second new secret"] {
+        let signed_in = app
+            .post("/login")
+            .form([("email", user.email.as_str()), ("password", password)])
+            .await;
+        assert_eq!(went_to(&signed_in, "/dashboard"), password == winner);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_reset_pages_keep_the_token_to_themselves(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+    ask_for_a_link(&app, &user.email).await;
+    let link = emailed_link(&mail);
+
+    for page in [link.as_str(), "/reset-password/not-a-token?email=nobody%40example.com"] {
+        app.get(page)
+            .await
+            .assert_ok()
+            .assert_header("cache-control", "no-store")
+            .assert_header("referrer-policy", "no-referrer");
+    }
+
+    Ok(())
+}
+
+/// Resend without a key refuses every email before reaching the network.
+fn with_a_broken_mailer() -> Application {
+    app::testing::configure()
+        .with_envs([("MAIL_MAILER", "resend"), ("RESEND_API_KEY", "")])
+        .create()
+}
+
+#[laravel::test(app = with_a_broken_mailer)]
+async fn a_link_that_cannot_be_sent_gets_the_same_answer(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    for email in [user.email.as_str(), "nobody@example.com"] {
+        ask_for_a_link(&app, email)
+            .await
+            .assert_redirect_to("/forgot-password")
+            .assert_session_has("status", "reset-link-sent");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reset_ends_every_known_device(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+    let known_device = app
+        .post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+        .cookie("known_device")
+        .expect("signing in marks the browser");
+
+    ask_for_a_link(&app, &user.email).await;
+    app.post("/reset-password")
+        .form(new_password(&token_of(&emailed_link(&mail)), &user.email))
+        .await
+        .assert_redirect_to("/login");
+
+    for address in 1..=20 {
+        app.post("/login")
+            .with_ip([203, 0, 113, address])
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_redirect();
+    }
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .cookie("known_device", &known_device)
+        .form([("email", user.email.as_str()), ("password", "a whole new secret")])
+        .await
+        .assert_too_many_requests();
+
+    Ok(())
+}

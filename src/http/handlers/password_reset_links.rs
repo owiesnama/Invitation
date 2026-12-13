@@ -21,8 +21,11 @@ pub async fn create() -> Page {
 
 /// Emails a reset link if the address has an account. The answer is the same either way, so the form can't be used to
 /// find out who has one.
-pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> laravel::Result<Redirect> {
-    passwords
+///
+/// A link that can't be sent is logged rather than shown, since an error would only ever appear for addresses that
+/// have an account.
+pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword>) -> Redirect {
+    let sent = passwords
         .send_reset_link_with(&form.email, async |user, token| {
             let url = route!(password_resets::create, token = &token, email = &form.email)?;
 
@@ -33,7 +36,10 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword
                 })
                 .await
         })
-        .await?;
+        .await;
+    if let Err(error) = sent {
+        tracing::error!("A password reset link could not be sent ({error}).");
+    }
 
-    Ok(Redirect::back().with("status", "reset-link-sent"))
+    Redirect::back().with("status", "reset-link-sent")
 }

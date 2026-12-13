@@ -24,6 +24,9 @@ pub struct ResetLink {
     email: String,
 }
 
+/// The token is in this page's address, so neither a cache nor the sites the page loads fonts from may keep it.
+const KEEP_THE_TOKEN_IN: [(&str, &str); 2] = [("cache-control", "no-store"), ("referrer-policy", "no-referrer")];
+
 /// The emailed link's form. A link that expired or was used already says so, rather than offering a form that would
 /// fail.
 #[laravel::auth::page(reset_password)]
@@ -32,11 +35,12 @@ pub async fn create(
     Params(token): Params<String>,
     Query(ResetLink { email }): Query<ResetLink>,
 ) -> laravel::Result<Page> {
-    if passwords.validate(&email, &token).await?.is_none() {
-        return Ok(inertia::render("ResetLinkExpired", ()));
-    }
+    let page = match passwords.validate(&email, &token).await? {
+        Some(_) => inertia::render("ResetPassword", props! { token, email }),
+        None => inertia::render("ResetLinkExpired", ()),
+    };
 
-    Ok(inertia::render("ResetPassword", props! { token, email }))
+    Ok(page.with_headers(KEEP_THE_TOKEN_IN))
 }
 
 /// Sets the new password, which signs the account out everywhere, and sends the person to sign in with it.

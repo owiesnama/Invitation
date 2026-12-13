@@ -64,6 +64,10 @@ The verification and reset emails are bilingual (Arabic first), from copies of t
 - The reset page checks the token first with `passwords.validate` and shows an "expired link" page rather than a form that will fail.
 - Tokens are single-use, valid 60 minutes, kept in the cache store, which is `database` in production, so they survive a restart.
 - A reset signs the account out everywhere (the framework's password fingerprint), and doesn't sign the user in: they sign in with the new password.
+- A token is used up atomically: of two resets racing with one link, only the one whose delete of the token succeeds goes on (`Passwords::reset`), with a test.
+- The reset page is sent with `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, so no cache keeps the token and the font requests don't carry the page's address.
+- A link that can't be sent is logged and the answer stays the same, so a failing mailer doesn't reveal which addresses have accounts.
+- The token is in the link's path. The app's request log records paths, so it holds tokens, and Nginx's access log does too. A token works once, for 60 minutes, and only with its email, which isn't in the path; whoever reads the server's logs can already change the database. Logs shipped to an outside service must drop or mask `/reset-password/` paths (P11-4).
 
 ### Signing in and out (P2-1, P2-7)
 
@@ -82,7 +86,7 @@ Sign-in keeps its per-email-and-address limit and gains a per-address limit acro
 
 The per-account limit answers guesses spread over many addresses. It is a token bucket, so after a burst it lets one guess through every three minutes, and a successful sign-in empties it. Whoever sends wrong passwords for someone else's email can hold that account at its limit, which would lock its owner out; a `known_device` cookie exempts browsers that have signed in to the account before, so the most an attacker can do is delay sign-ins from new devices. Password reset (PR 3) is the way in from a new device while that lasts.
 
-The cookie holds the account's email, encrypted and signed by the framework's `EncryptCookies` like every cookie of the `web` group, so it can't be read, edited or forged; it is `HttpOnly`, `Secure` wherever the session cookie is, `SameSite=Lax`, and host-only, so invitation subdomains never receive it. It lasts 90 days and is renewed at each sign-in.
+The cookie is encrypted and signed by the framework's `EncryptCookies` like every cookie of the `web` group, so it can't be read, edited or forged; it is `HttpOnly`, `Secure` wherever the session cookie is, `SameSite=Lax`, and host-only, so invitation subdomains never receive it. It lasts 90 days and is renewed at each sign-in.
 
 **Invalidation.** Each of the following must stop existing cookies from exempting anyone:
 
@@ -91,7 +95,9 @@ The cookie holds the account's email, encrypted and signed by the framework's `E
 - Email change (PR 4): another person could later sign up with the old address.
 - Account deletion (PR 4): the address can be signed up again by someone else.
 
-Since PR 3 the cookie holds the account's id and a fingerprint of its current password hash, not its email, and the browser that signs in gets a fresh one. That meets all four. Any new password, reset or changed, gives a new hash, so every older cookie stops matching; a reset doesn't sign the person in, and their next sign-in marks that browser again. "Sign out other devices" goes through the framework's `update_password`, which writes a new hash even for the same password, so it ends them too. After an email change or a deletion, an account later made with the old address has another id, so no cookie matches it; SQLite's `AUTOINCREMENT` never reuses an id. A test covers the new password (`tests/security.rs`); PR 4 adds one for "sign out other devices".
+Since PR 3 the cookie holds the account's id and a fingerprint of its current password hash, not its email, and the browser that signs in gets a fresh one. Any new password, reset or changed, gives a new hash, so every older cookie stops matching; a reset doesn't sign the person in, and their next sign-in marks that browser again. "Sign out other devices" goes through the framework's `update_password`, which writes a new hash even for the same password, so it ends them too. After a deletion, an account later made with the old address has another id, so no cookie matches it; SQLite's `AUTOINCREMENT` never reuses an id. Tests cover a new password set directly (`tests/security.rs`) and a real reset through the emailed link (`tests/password_reset.rs`); PR 4 adds one for "sign out other devices".
+
+An email change keeps the id and the password hash, so this binding alone leaves every older cookie working for the account under its new address. PR 4 must end them: the fingerprint takes in the email, the browser that made the change gets a fresh cookie, and a test shows a cookie from before the change no longer exempts.
 
 Limits count in the cache store. Behind Nginx the address is the guest's own, because the app trusts the proxy on 127.0.0.1 only.
 
@@ -139,7 +145,7 @@ Raising this with the framework is worth doing too: not issuing a new session co
 
 ### Mail in production
 
-The production example uses the `log` mailer, which delivers nothing. Verification and reset need a real one. The framework supports Resend and Amazon SES (and failover between them). Until the platform launches nothing needs to send, so this is a decision, not a blocker; development and tests use `log` and `mail::fake`. `QUEUE_CONNECTION=sync` sends mail during the request, which is acceptable at this scale; a worker comes with Phase 11.
+The production example uses the `log` mailer, which delivers nothing. Verification and reset need a real one. The framework supports Resend and Amazon SES (and failover between them). Until the platform launches nothing needs to send, so this is a decision, not a blocker; development and tests use `log` and `mail::fake`. `QUEUE_CONNECTION=sync` sends mail during the request. With the `log` mailer that costs little, but a real mailer makes the forgot-password answer slower for addresses that have an account, which tells them apart. Before a real mailer is configured, mail must go through a queue worker (`QUEUE_CONNECTION=database` and `queue:work`), so the request only stores the encrypted email (P11-5). Delivery failures are then retried by the worker and never reach the response; until then they are logged and the answer stays the same. Sign-up itself says when an address is taken, so the platform doesn't hide who has an account; the reset form just shouldn't add a second way to find out.
 
 ## Database changes
 
@@ -233,6 +239,18 @@ The final review of #13 at `0350380` asked for four more checks before merging.
 | Schemeful same-site for the `Origin` fallback, with URL parsing | `Origin` is parsed with the `url` crate and must have the request's scheme; the platform's own hosts over the other scheme are refused, with tests. The framework's token check still follows. |
 | The legacy migration can't make an administrator the owner | It considered every account. It now looks only at customers: with only an administrator it stops for want of a customer, and `LEGACY_INVITATION_OWNER` naming an administrator stops it too. Both tested on the pre-Phase-1 schema; both tests fail without the change. |
 | Known-device invalidation for the coming flows | Recorded above under [Rate limits](#rate-limits-p2-7), as a requirement of PRs 3 and 4 with a test each. |
+
+## Review of #15
+
+An independent review of #15 at `8966f9f` raised five points.
+
+| Point | Verdict | Resolution |
+| --- | --- | --- |
+| Reset tokens consumed atomically, with a concurrent test | Confirmed sound | `Passwords::reset` goes on only if its delete of the token succeeds. A test sends two resets with one link at once: exactly one goes through, and only its password signs in. |
+| `Referrer-Policy` and `Cache-Control` on the reset pages; tokens in logs | Confirmed: neither header was set, and the token is in logged paths | Both pages send `no-store` and `no-referrer`, with a test. The logs are recorded under [Password reset](#password-reset-p2-2), with the rule for logs shipped elsewhere in P11-4. |
+| The known-device documentation claimed an email change was covered | Confirmed | Corrected under [Rate limits](#rate-limits-p2-7); PR 4 ends the cookies on an email change, with a test. |
+| Timing and mail failures with `QUEUE_CONNECTION=sync` | Confirmed | A failed send is logged and answered like a success, with a test using a mailer that refuses. A queue worker before any real mailer is a production requirement (P11-5), recorded under [Mail in production](#mail-in-production). |
+| An end-to-end test that a real reset ends known-device exemptions | Added | `a_reset_ends_every_known_device` signs in, resets through the emailed link and shows the old cookie no longer exempts. |
 
 ## Decisions to confirm
 

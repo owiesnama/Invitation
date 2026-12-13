@@ -178,8 +178,8 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P11-1 | Production database decision and configuration | open decisions | To do |
 | P11-2 | Security, authorization and tenant isolation review | NFR-1, NFR-2 | To do |
 | P11-3 | Payment and entitlement integrity review | PAY-4, PAY-7 | To do |
-| P11-4 | Rate limits, error monitoring and structured logs | NFR-2 | To do |
-| P11-5 | Background jobs and scheduled tasks in production | | To do |
+| P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
+| P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15) | | To do |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
