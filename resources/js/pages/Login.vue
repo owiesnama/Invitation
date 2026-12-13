@@ -3,7 +3,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
 
-defineProps<{ registration_open: boolean }>();
+defineProps<{ registration_open: boolean; status: string | null }>();
 
 const form = useForm({
     email: '',
@@ -21,6 +21,10 @@ function signIn() {
         <main class="mx-auto grid max-w-sm gap-1.5 px-4 pt-[12vh] pb-12 text-center">
             <h1 class="font-display-ar text-5xl leading-snug text-gold">تسجيل الدخول</h1>
             <p class="text-sm text-muted">لوحة التحكم بدعواتك ورسائل ضيوفك</p>
+
+            <p v-if="status === 'password-reset'" class="mt-4 rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">
+                تغيّرت كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.
+            </p>
 
             <form class="mt-5 grid gap-3.5 rounded-xl border border-line bg-card p-6 text-start" @submit.prevent="signIn">
                 <label class="grid gap-1 text-sm text-muted" for="email">
@@ -56,6 +60,8 @@ function signIn() {
                     <input v-model="form.remember" type="checkbox" class="size-4 accent-gold" />
                     تذكّرني على هذا الجهاز
                 </label>
+
+                <Link href="/forgot-password" class="-mt-1 text-sm text-gold underline underline-offset-4">نسيت كلمة المرور؟</Link>
 
                 <button
                     type="submit"

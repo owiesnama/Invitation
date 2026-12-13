@@ -84,14 +84,14 @@ The per-account limit answers guesses spread over many addresses. It is a token 
 
 The cookie holds the account's email, encrypted and signed by the framework's `EncryptCookies` like every cookie of the `web` group, so it can't be read, edited or forged; it is `HttpOnly`, `Secure` wherever the session cookie is, `SameSite=Lax`, and host-only, so invitation subdomains never receive it. It lasts 90 days and is renewed at each sign-in.
 
-**Invalidation, required in the PRs that add these flows.** Today the cookie stays valid until it expires. Each of the following must stop existing cookies from exempting anyone, and give the browser that made the change a fresh one:
+**Invalidation.** Each of the following must stop existing cookies from exempting anyone:
 
 - Password reset (PR 3) and password change (PR 4): whoever knew the old password may hold a cookie.
 - "Sign out other devices" (PR 4): it ends the other devices' sessions, so it must end their exemption too.
-- Email change (PR 4): the cookie names the old address, which another person could later sign up with.
+- Email change (PR 4): another person could later sign up with the old address.
 - Account deletion (PR 4): the address can be signed up again by someone else.
 
-The simplest way to meet all four is to bind the value to the account rather than the address: its id and a short fingerprint of its current password hash, plus a per-account counter bumped by email change and "sign out other devices". Each of these PRs carries a test that an older cookie no longer exempts.
+Since PR 3 the cookie holds the account's id and a fingerprint of its current password hash, not its email, and the browser that signs in gets a fresh one. That meets all four. Any new password, reset or changed, gives a new hash, so every older cookie stops matching; a reset doesn't sign the person in, and their next sign-in marks that browser again. "Sign out other devices" goes through the framework's `update_password`, which writes a new hash even for the same password, so it ends them too. After an email change or a deletion, an account later made with the old address has another id, so no cookie matches it; SQLite's `AUTOINCREMENT` never reuses an id. A test covers the new password (`tests/security.rs`); PR 4 adds one for "sign out other devices".
 
 Limits count in the cache store. Behind Nginx the address is the guest's own, because the app trusts the proxy on 127.0.0.1 only.
 

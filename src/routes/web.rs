@@ -3,8 +3,8 @@ use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, dashboard, email_verification, email_verification_link, home, invitation, registrations, sessions,
-    share_card, wish_media, wishes,
+    admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
+    password_resets, registrations, sessions, share_card, wish_media, wishes,
 };
 use crate::support::hosts::Hosts;
 
@@ -53,6 +53,15 @@ fn platform(route: &mut Router, registration_open: bool) {
         route
             .post("/login", sessions::store)
             .middleware(Throttle::per_minute(20).bucket("login"));
+
+        route.get("/forgot-password", password_reset_links::create);
+        route
+            .post("/forgot-password", password_reset_links::store)
+            .middleware(Throttle::per_hour(5).bucket("forgot-password"));
+        route.get("/reset-password/{token}", password_resets::create);
+        route
+            .post("/reset-password", password_resets::store)
+            .middleware(Throttle::per_hour(10).bucket("reset-password"));
 
         // Closed until the platform launches: until then there is nothing for a new account to do.
         if registration_open {
