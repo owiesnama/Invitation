@@ -12,7 +12,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | --- | --- | --- |
 | 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
-| 2. Customer accounts | 8 | 2 |
+| 2. Customer accounts | 8 | 3 |
 | 3. Invitation builder | 7 | 0 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
@@ -69,13 +69,13 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | In review (#14) |
-| P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | In progress: verification (#14); password reset next |
+| P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Done (#14) |
+| P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | In review: verification (#14, merged), password reset (#15) |
 | P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | Ready |
 | P2-4 | Customer dashboard | ACC-5 | Ready |
 | P2-5 | Onboarding | ACC-4 | Ready |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in, per address and per account (#13); sign-up and verification (#14); password reset with its form |
+| P2-7 | Rate limits on authentication forms | ACC-7 | In progress: sign-in, per address and per account (#13); sign-up and verification (#14); password reset (#15); account settings with their forms (PR 4) |
 | P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder
@@ -178,8 +178,8 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P11-1 | Production database decision and configuration | open decisions | To do |
 | P11-2 | Security, authorization and tenant isolation review | NFR-1, NFR-2 | To do |
 | P11-3 | Payment and entitlement integrity review | PAY-4, PAY-7 | To do |
-| P11-4 | Rate limits, error monitoring and structured logs | NFR-2 | To do |
-| P11-5 | Background jobs and scheduled tasks in production | | To do |
+| P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
+| P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15) | | To do |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
@@ -194,4 +194,4 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |

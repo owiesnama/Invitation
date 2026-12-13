@@ -1,4 +1,5 @@
 use app::models::User;
+use laravel::model::update;
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
 
@@ -177,6 +178,10 @@ async fn guesses_from_many_addresses_slow_down_together(app: Application) -> lar
     let owner = User::factory().create().await?;
     let wrong = [("email", owner.email.as_str()), ("password", "wrong")];
     let right = [("email", owner.email.as_str()), ("password", "password")];
+    let known_device = signed_in(&app, &owner)
+        .await
+        .cookie("known_device")
+        .expect("signing in marks the browser");
 
     for address in 1..=20 {
         app.post("/login")
@@ -195,12 +200,12 @@ async fn guesses_from_many_addresses_slow_down_together(app: Application) -> lar
     // A browser the owner signed in with before still gets in.
     app.post("/login")
         .with_ip([198, 51, 100, 4])
-        .cookie("known_device", &owner.email)
+        .cookie("known_device", &known_device)
         .form(right)
         .await
         .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&owner)
-        .assert_cookie("known_device", &owner.email);
+        .assert_cookie("known_device", &known_device);
 
     // Signing in clears the guesses for everyone.
     app.post("/login")
@@ -215,6 +220,11 @@ async fn guesses_from_many_addresses_slow_down_together(app: Application) -> lar
 #[laravel::test]
 async fn a_device_known_for_another_account_is_not_exempt(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
+    let someone_else = User::factory().create().await?;
+    let their_device = signed_in(&app, &someone_else)
+        .await
+        .cookie("known_device")
+        .expect("signing in marks the browser");
     let wrong = [("email", owner.email.as_str()), ("password", "wrong")];
 
     for address in 1..=20 {
@@ -227,7 +237,7 @@ async fn a_device_known_for_another_account_is_not_exempt(app: Application) -> l
 
     app.post("/login")
         .with_ip([198, 51, 100, 4])
-        .cookie("known_device", "someone-else@example.com")
+        .cookie("known_device", &their_device)
         .form([("email", owner.email.as_str()), ("password", "password")])
         .await
         .assert_too_many_requests();
@@ -312,6 +322,36 @@ async fn a_forged_or_altered_known_device_cookie_is_ignored(app: Application) ->
         .form([("email", owner.email.as_str()), ("password", "password")])
         .await
         .assert_authenticated_as(&owner);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_password_ends_every_known_device(app: Application) -> laravel::Result<()> {
+    let mut owner = User::factory().create().await?;
+    let known_device = signed_in(&app, &owner)
+        .await
+        .cookie("known_device")
+        .expect("signing in marks the browser");
+
+    update!(owner {
+        password: "a whole new secret"
+    })
+    .await?;
+    for address in 1..=20 {
+        app.post("/login")
+            .with_ip([203, 0, 113, address])
+            .form([("email", owner.email.as_str()), ("password", "wrong")])
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/login")
+        .with_ip([198, 51, 100, 4])
+        .cookie("known_device", &known_device)
+        .form([("email", owner.email.as_str()), ("password", "a whole new secret")])
+        .await
+        .assert_too_many_requests();
 
     Ok(())
 }
