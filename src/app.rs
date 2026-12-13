@@ -2,6 +2,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
+use crate::config::services::Registration;
 use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
@@ -18,9 +19,10 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, config| {
             let hosts = Hosts::of(config);
+            let registration_open = config.section::<Registration>().open;
 
             routing
-                .web(move |route| routes::web::routes(route, &hosts))
+                .web(move |route| routes::web::routes(route, &hosts, registration_open))
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");

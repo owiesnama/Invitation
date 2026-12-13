@@ -7,6 +7,13 @@ pub struct Sentry {
 }
 
 #[derive(Debug, Clone, Section)]
+pub struct Registration {
+    /// Whether anyone may make an account at `/register`. Off until the platform launches.
+    #[env("REGISTRATION_OPEN", default = false)]
+    pub open: bool,
+}
+
+#[derive(Debug, Clone, Section)]
 pub struct Invitations {
     /// Hosts that each serve one invitation outside the platform's subdomains, as `host=slug`, comma-separated.
     #[env("INVITATION_DOMAINS", separator = ",")]

@@ -1,11 +1,12 @@
 use laravel::auth::Auth;
 use laravel::cookie::Cookie;
 use laravel::hash::Password;
-use laravel::inertia::{self, Inertia, Page};
+use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
+use crate::config::services::Registration;
 use crate::http::handlers::dashboard::invitations;
 use crate::http::handlers::home;
 use crate::models::User;
@@ -29,7 +30,9 @@ pub struct Login {
 
 #[laravel::auth::page(login)]
 pub async fn create() -> Page {
-    inertia::render("Login", ())
+    let registration_open = laravel::config().section::<Registration>().open;
+
+    inertia::render("Login", props! { registration_open })
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {

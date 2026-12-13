@@ -1,0 +1,25 @@
+{#- Sent at sign-up and on request from the verification notice, with the signed link in `url`. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <div dir="rtl" lang="ar" style="text-align: right">
+        <h1>أهلاً {{ name }}</h1>
+        <p>اضغط الزر لتأكيد بريدك الإلكتروني وفتح لوحة التحكم بدعواتك.</p>
+        {{ mail.button("تأكيد البريد الإلكتروني", url, align="right") }}
+        <p>ينتهي الرابط بعد ساعة. إن لم تُنشئ حساباً، تجاهل هذه الرسالة.</p>
+    </div>
+
+    <hr>
+
+    <div dir="ltr" lang="en">
+        <h1>Hello {{ name }}</h1>
+        <p>Confirm your email address to open the dashboard for your invitations.</p>
+        {{ mail.button("Confirm email address", url) }}
+        <p>The link expires in an hour. If you didn't create an account, you can ignore this email.</p>
+    </div>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}إن لم يعمل الزر، انسخ هذا الرابط إلى متصفحك · If the button doesn't work, paste this link into your browser: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

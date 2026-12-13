@@ -57,7 +57,7 @@ The interface's own texts and translations are in `resources/js/invitation/trans
 
 ## Accounts
 
-Accounts are customers or administrators. Customers own invitations and are created with `account:create` on the server until sign-up opens; administrators run the platform, are created only with `admin:create`, and reach `/admin`, where signing in takes them. Neither command takes a role from anywhere but its own name, and accounts made with them need no email confirmation. Invitations are created with `invitation:create`, for customers only. An account, administrators included, sees and changes only the invitations it owns.
+Accounts are customers or administrators. Customers own invitations. They sign up at `/register` when `REGISTRATION_OPEN=true` (it is off in the production example until launch; closed, `/register` is a 404 and the sign-in page hides its link), or are created with `account:create` on the server; administrators run the platform, are created only with `admin:create`, and reach `/admin`, where signing in takes them. Neither command takes a role from anywhere but its own name, and no form takes one at all. A new account must confirm its email address before it reaches the dashboard or `/admin`: sign-up emails a link, in Arabic and English, valid for an hour, and `/verify-email` asks for another. Until then the account sees only that notice and can sign out. Accounts made on the server need no confirmation. One address may sign up five times an hour, and the platform takes a hundred sign-ups a day; new links are limited to six a minute. Mail is only logged (`MAIL_MAILER=log`) until a real mailer is configured, so keep sign-up closed in production until then. Invitations are created with `invitation:create`, for customers only. An account, administrators included, sees and changes only the invitations it owns.
 
 Forms on other sites can't post to the platform: a write whose browser marks it `Sec-Fetch-Site: cross-site` is refused with 403 before a session starts, so it can't sign anyone out. Browsers that don't send `Sec-Fetch-Site` are judged by their `Origin` header instead. Sign-in allows 20 attempts a minute from one address, 5 wrong passwords a minute for one account from one address, and 20 an hour for one account from anywhere; a browser that signed in to the account in the last 90 days skips the last limit, so nobody can lock an owner out by guessing. Pages are encrypted in the browser history, and signing out discards the key, so the back button can't show them again.
 
@@ -88,9 +88,10 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 | `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
+| `src/mail.rs`, `resources/views/mail/` | Emails the platform sends, such as the address confirmation |
 | `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
 | `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, and `Dashboard/` |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
 | `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
