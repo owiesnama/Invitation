@@ -36,7 +36,12 @@ const button =
                 </form>
             </div>
 
-            <Link href="/session" method="delete" as="button" class="mt-3 cursor-pointer text-sm text-muted underline underline-offset-4">
+            <p class="mt-3 text-sm text-muted">
+                كتبت البريد خطأً؟
+                <Link href="/account" class="text-gold underline underline-offset-4">صحّحه من حسابك</Link>
+            </p>
+
+            <Link href="/session" method="delete" as="button" class="mt-1 cursor-pointer text-sm text-muted underline underline-offset-4">
                 خروج
             </Link>
         </main>

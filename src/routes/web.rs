@@ -3,7 +3,7 @@ use laravel::http::middleware::{LimitUploads, Throttle};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
+    account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
     password_resets, registrations, sessions, share_card, wish_media, wishes,
 };
 use crate::support::hosts::Hosts;
@@ -75,6 +75,18 @@ fn platform(route: &mut Router, registration_open: bool) {
 
     route.middleware(Authenticate).group(|route| {
         route.delete("/session", sessions::destroy);
+
+        route.get("/account", account::show);
+        route.patch("/account/profile", account::profile::update);
+        // Each of these asks for the current password, so one account gets five tries a minute between them.
+        route
+            .middleware(Throttle::per_minute(5).bucket("account-password"))
+            .group(|route| {
+                route.patch("/account/email", account::email::update);
+                route.patch("/account/password", account::password::update);
+                route.delete("/account/sessions", account::other_sessions::destroy);
+                route.delete("/account", account::destroy);
+            });
 
         route.get("/verify-email", email_verification::show);
         route
