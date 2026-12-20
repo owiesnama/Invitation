@@ -423,3 +423,36 @@ async fn only_the_moved_in_invitation_reads_old_sessions(app: Application) -> la
 
     Ok(())
 }
+
+/// Production until the platform has a domain of its own: the platform's home sends visitors to the one wedding.
+fn sending_the_platform_home_to_an_invitation() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("INVITATION_DOMAINS", "owies-israa.test=owies-israa"),
+            ("PLATFORM_HOME_INVITATION", "owies-israa"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = sending_the_platform_home_to_an_invitation)]
+async fn the_platform_home_can_send_visitors_to_an_invitation(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let invitation = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+
+    app.get("/").await.assert_redirect_to("http://owies-israa.test");
+    app.get("http://owies-israa.test/")
+        .await
+        .assert_inertia()
+        .component("Invitation");
+    app.get("/login").await.assert_inertia().component("Login");
+    app.get("/dashboard")
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(dashboard(&invitation, ""));
+
+    Ok(())
+}

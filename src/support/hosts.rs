@@ -14,6 +14,8 @@ pub struct Hosts {
     pub platform: String,
     /// Domains of their own, each with the slug of the invitation it serves.
     pub own_domains: Vec<(String, String)>,
+    /// The slug of the invitation the platform's home page redirects to, if it redirects.
+    pub home_invitation: Option<String>,
 }
 
 impl Hosts {
@@ -27,8 +29,8 @@ impl Hosts {
             .map(|at| authority[at..].to_string())
             .unwrap_or_default();
 
-        let own_domains = config
-            .section::<Invitations>()
+        let invitations = config.section::<Invitations>();
+        let own_domains = invitations
             .domains
             .iter()
             .filter_map(|entry| {
@@ -43,6 +45,11 @@ impl Hosts {
             port,
             platform,
             own_domains,
+            home_invitation: invitations
+                .platform_home
+                .as_deref()
+                .map(|slug| slug.trim().to_ascii_lowercase())
+                .filter(|slug| !slug.is_empty()),
         }
     }
 
@@ -57,9 +64,14 @@ impl Hosts {
 
     /// Where guests open an invitation: a domain of its own if it has one, otherwise its subdomain.
     pub fn invitation_url(&self, invitation: &Invitation) -> String {
-        match self.own_domains.iter().find(|(_, slug)| *slug == invitation.slug) {
+        self.url_of(&invitation.slug)
+    }
+
+    /// Where guests open the invitation with this slug.
+    pub fn url_of(&self, slug: &str) -> String {
+        match self.own_domains.iter().find(|(_, own)| own == slug) {
             Some((domain, _)) => format!("{}{domain}", self.scheme),
-            None => format!("{}{}.{}{}", self.scheme, invitation.slug, self.platform, self.port),
+            None => format!("{}{slug}.{}{}", self.scheme, self.platform, self.port),
         }
     }
 
