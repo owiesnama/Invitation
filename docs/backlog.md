@@ -12,7 +12,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | --- | --- | --- |
 | 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
-| 2. Customer accounts | 8 | 4 |
+| 2. Customer accounts | 8 | 8 |
 | 3. Invitation builder | 7 | 0 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
@@ -71,11 +71,11 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Done (#14) |
 | P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | Done (#14, #15) |
-| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | In review (#16) |
-| P2-4 | Customer dashboard | ACC-5 | Ready |
-| P2-5 | Onboarding | ACC-4 | Ready |
+| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | Done (#16) |
+| P2-4 | Customer dashboard | ACC-5 | Done (#17) |
+| P2-5 | Onboarding: for now the empty dashboard's welcome; the guided first invitation comes with the builder (Phase 3) | ACC-4 | Done (#17) |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In review: sign-in (#13), sign-up and verification (#14), password reset (#15), account settings (#16) |
+| P2-7 | Rate limits on authentication forms | ACC-7 | Done (#13, #14, #15, #16) |
 | P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder

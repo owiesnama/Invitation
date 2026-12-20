@@ -80,6 +80,22 @@ async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Applicati
 }
 
 #[laravel::test]
+async fn a_new_customer_is_welcomed_to_an_empty_dashboard(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    Invitation::factory().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&customer)
+        .await
+        .assert_inertia()
+        .component("Dashboard/Invitations")
+        .has_count("invitations", 0)
+        .equals("customer", &customer.name);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_owner_sees_every_wish_and_can_filter_them(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
