@@ -22,4 +22,8 @@ pub struct Invitations {
     /// onto the platform. Needed only when that database has more than one account.
     #[env("LEGACY_INVITATION_OWNER")]
     pub legacy_owner: Option<String>,
+    /// The slug of the invitation the platform's home page sends visitors to, while the platform has no home page of
+    /// its own to show.
+    #[env("PLATFORM_HOME_INVITATION")]
+    pub platform_home: Option<String>,
 }

@@ -126,10 +126,15 @@ Guests who sent a wish before the move can still edit it from the same browser: 
 Before deploying it, and in this order:
 
 1. Stop the app's daemon, so no guest writes while the backup is taken, and run `deploy/backup.sh`. This is required: a backup taken while guests write can hold a database and attachments from slightly different moments (see [Backups](#backups)), and the move must be undoable exactly. Check that the backup folder holds `database.sqlite` and `private.tar.gz` before going on.
-2. Set `APP_URL` to the platform's domain, `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`, `SESSION_COOKIE=owies_israa_session`, and `LEGACY_INVITATION_OWNER` if there is more than one account (`sqlite3 storage/app/database.sqlite 'SELECT id, name, email FROM users'` lists them).
-3. Point the platform's domain and its wildcard subdomains at the server, with a certificate for both.
+2. Set `APP_URL` to the platform's domain, `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`, `SESSION_COOKIE=owies_israa_session`, and `LEGACY_INVITATION_OWNER` if there is more than one account (`sqlite3 storage/app/database.sqlite 'SELECT id, name, email FROM users'` lists them). Keep `APP_KEY` as it is: sessions and cookies are sealed with it.
+3. Point the platform's domain at the server and add it to the site in Forge, with a certificate covering it and the invitation's domain. Only when invitations live on subdomains does the platform's domain also need a wildcard record and certificate.
+4. Make sure the deploy script starts with `set -e`, as `deploy/forge-deploy.sh` does, then deploy.
 
-The couple then sign in at the platform's `/login`.
+The couple then sign in at the platform's `/login`, and the invitation's old `/admin` links take them there.
+
+Until the platform has a domain of its own, a subdomain of the wedding's serves it: `APP_URL=https://app.owiesandisraa.space`, as in `deploy/production.env.example`. `PLATFORM_HOME_INVITATION=owies-israa` makes its home page redirect to the wedding, since there is no platform to show yet; sign-up stays closed. When the platform's own domain arrives, point `APP_URL` at it, remove `PLATFORM_HOME_INVITATION`, and the wedding keeps its own domain.
+
+To undo the move, stop the daemon, check out and build the `main` commit from before the release, restore the backup's `database.sqlite` and `private/` into `storage/app/`, put back the old `.env`, and start the daemon.
 
 ### Backups
 

@@ -11,7 +11,7 @@ use crate::support::hosts::Hosts;
 pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
     route
         .domain(&hosts.platform)
-        .group(|route| platform(route, registration_open));
+        .group(|route| platform(route, hosts, registration_open));
 
     // An invitation with a domain of its own answers there too, and sends its couple's old admin links on...
     for (domain, _) in &hosts.own_domains {
@@ -44,8 +44,11 @@ fn invitation_routes(route: &mut Router) {
 }
 
 /// The platform's own pages, at `APP_URL`'s host.
-fn platform(route: &mut Router, registration_open: bool) {
-    route.get("/", home::show);
+fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
+    match &hosts.home_invitation {
+        Some(slug) => route.redirect("/", &hosts.url_of(slug)),
+        None => route.get("/", home::show),
+    };
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
