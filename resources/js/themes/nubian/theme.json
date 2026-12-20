@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Nubian colours", "ar": "الألوان النوبية" },
+    "description": {
+        "en": "A sand wall painted in sky blue, turquoise and sunflower yellow, with zigzag bands and the names inside an arched painted doorway.",
+        "ar": "جدار رملي مطلي بالأزرق السماوي والفيروزي والأصفر، بأشرطة متعرجة والأسماء داخل باب مقوّس ملوّن."
+    },
+    "author": "Owies",
+    "swatches": ["#f0d29a", "#1f6fb2", "#2bb3a8", "#f4c430"]
+}

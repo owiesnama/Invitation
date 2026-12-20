@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Peacock", "ar": "الطاووس" },
+    "description": {
+        "en": "Jewel teal and indigo with iridescent gradients, gold, and a fan of peacock feathers behind the names.",
+        "ar": "ألوان الفيروز والنيلي الكريمة بتدرجات متلألئة وذهب، ومروحة من ريش الطاووس خلف الاسمين."
+    },
+    "author": "Owies",
+    "swatches": ["#0a1a33", "#1fa89a", "#ddb85c", "#2a3fa0"]
+}

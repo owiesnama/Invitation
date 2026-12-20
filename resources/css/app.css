@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import './invitation.css' layer(components);
 
 @source '../js';
 
@@ -28,6 +27,10 @@
     --font-display-ar: 'Aref Ruqaa', 'Amiri', serif;
     --font-body-en: 'Jost', 'Helvetica Neue', Arial, sans-serif;
     --font-body-ar: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+
+    /* Shapes the shared wish form takes on; a theme may override them like any colour. */
+    --radius-field: 6px;
+    --radius-button: 999px;
 }
 
 @layer base {

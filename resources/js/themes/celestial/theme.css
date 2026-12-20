@@ -1,0 +1,56 @@
+/* Celestial: silver on midnight indigo, a dusting of stars over the page and dashed orbits that turn slowly. */
+@layer components {
+    .theme-celestial {
+        --color-paper: #0f1433;
+        --color-card: #171d45;
+        --color-gold: #cdd5ea;
+        --color-gold-light: #6c76a3;
+        --color-gold-wash: #222a5e;
+        --color-ink: #e6e9f5;
+        --color-muted: #a3abcf;
+        --color-rose: #f2a7c3;
+        --color-line: rgba(205, 213, 234, 0.22);
+        --color-field: #3b4580;
+        --color-sage: #9be3c9;
+        --color-sage-wash: #173f4a;
+        --radius-field: 4px;
+        --radius-button: 4px;
+        --celestial-lilac: #b9b4f0;
+
+        color-scheme: dark;
+        font-family: var(--font-body-en);
+        background-image:
+            radial-gradient(1px 1px at 12% 18%, rgba(230, 233, 245, 0.7), transparent),
+            radial-gradient(1px 1px at 78% 9%, rgba(230, 233, 245, 0.6), transparent),
+            radial-gradient(1.5px 1.5px at 55% 32%, rgba(230, 233, 245, 0.5), transparent),
+            radial-gradient(1px 1px at 88% 46%, rgba(230, 233, 245, 0.6), transparent),
+            radial-gradient(1px 1px at 6% 62%, rgba(230, 233, 245, 0.5), transparent),
+            radial-gradient(1.5px 1.5px at 34% 78%, rgba(230, 233, 245, 0.4), transparent),
+            radial-gradient(1px 1px at 92% 88%, rgba(230, 233, 245, 0.5), transparent),
+            radial-gradient(ellipse 90% 40% at 50% 0%, rgba(120, 128, 200, 0.18), transparent 70%),
+            linear-gradient(#0f1433, #0b0f28);
+        background-size: 420px 640px, 420px 640px, 420px 640px, 420px 640px, 420px 640px, 420px 640px, 420px 640px, 100% 100%, 100% 100%;
+    }
+
+    html[lang='ar'] .theme-celestial { font-family: var(--font-body-ar); }
+    .theme-celestial .display { font-family: 'Cinzel', var(--font-display-en); }
+    html[lang='ar'] .theme-celestial .display { font-family: 'El Messiri', var(--font-display-ar); }
+    .theme-celestial .verse { font-family: var(--font-verse); }
+    body:has(.theme-celestial) { background-color: #0b0f28; }
+
+    .theme-celestial .celestial-panel {
+        border-radius: 2px;
+        background-image: linear-gradient(90deg, transparent, rgba(205, 213, 234, 0.55), transparent);
+        background-size: 100% 1px;
+        background-repeat: no-repeat;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-celestial .celestial-star { animation: celestial-twinkle 5s ease-in-out infinite; }
+        .theme-celestial .celestial-star:nth-of-type(2n) { animation-delay: 1.7s; }
+        .theme-celestial .celestial-star:nth-of-type(3n) { animation-delay: 3.1s; }
+        .theme-celestial .celestial-orbit { transform-origin: 50px 50px; animation: celestial-turn 60s linear infinite; }
+        @keyframes celestial-twinkle { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+        @keyframes celestial-turn { to { transform: rotate(360deg); } }
+    }
+}

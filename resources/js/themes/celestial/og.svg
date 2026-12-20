@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Celestial: silver names on a midnight indigo sky, under the phases of the moon, with a constellation drawn beneath them. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    {%- set stars = [
+        [40, 580, 1.3, 0.47], [875, 336, 1.3, 0.6], [980, 152, 1.4, 0.74], [838, 34, 1.9, 0.61], [1107, 509, 1, 0.63],
+        [1108, 434, 1.8, 0.67], [1094, 572, 1.4, 0.53], [1005, 209, 1, 0.51], [875, 553, 0.9, 0.5], [1091, 35, 1.4, 0.54],
+        [797, 582, 1.6, 0.44], [1088, 288, 2.2, 0.7], [1127, 250, 1.9, 0.49], [954, 553, 1, 0.8], [93, 256, 1, 0.39],
+        [1160, 139, 1.8, 0.43], [1061, 561, 2.2, 0.85], [913, 174, 0.8, 0.49], [91, 30, 1.8, 0.48], [1059, 148, 1.4, 0.84],
+        [142, 308, 0.8, 0.85], [226, 590, 1.7, 0.72], [320, 140, 1.1, 0.66], [63, 485, 1.9, 0.74], [157, 433, 2.2, 0.37],
+        [918, 264, 1.2, 0.75], [1064, 352, 1.4, 0.69], [238, 196, 2.4, 0.9], [926, 596, 1.6, 0.45], [901, 26, 1.3, 0.65],
+        [243, 455, 1.3, 0.48], [987, 577, 2.3, 0.72], [1151, 30, 2, 0.68], [96, 68, 0.9, 0.36], [1170, 266, 1.9, 0.78],
+        [205, 49, 1.2, 0.71], [933, 481, 1.5, 0.82], [1155, 505, 1.9, 0.66], [180, 520, 1.5, 0.6], [300, 560, 1.1, 0.5],
+        [120, 380, 1.6, 0.7], [330, 40, 1.4, 0.6], [1000, 420, 1.2, 0.55], [60, 160, 1.5, 0.62], [1140, 380, 1.1, 0.5]
+    ] %}
+    <defs>
+        <linearGradient id="night" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#0f1433" />
+            <stop offset="1" stop-color="#0b0f28" />
+        </linearGradient>
+        <radialGradient id="moonlight" cx="50%" cy="0%" r="70%">
+            <stop offset="0" stop-color="#7880c8" stop-opacity=".3" />
+            <stop offset="1" stop-color="#7880c8" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="rule" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stop-color="#cdd5ea" stop-opacity="0" />
+            <stop offset=".5" stop-color="#cdd5ea" stop-opacity=".6" />
+            <stop offset="1" stop-color="#cdd5ea" stop-opacity="0" />
+        </linearGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#night)" />
+    <rect width="1200" height="630" fill="url(#moonlight)" />
+    {%- for star in stars %}
+    <circle cx="{{ star[0] }}" cy="{{ star[1] }}" r="{{ star[2] }}" fill="#e6e9f5" opacity="{{ star[3] }}" />
+    {%- endfor %}
+
+    <rect x="26" y="26" width="1148" height="578" fill="none" stroke="#cdd5ea" stroke-opacity=".25" stroke-width="1.5" />
+
+    {#- The moon from new to full and back, as in the row above the theme's names. -#}
+    <g transform="translate(330 38) scale(1.5)" fill="#cdd5ea">
+        <g fill="none" stroke="#cdd5ea" stroke-opacity=".35" stroke-width="0.8">
+            {%- for x in [20, 60, 100, 140, 180, 220, 260, 300, 340] %}
+            <circle cx="{{ x }}" cy="20" r="12" />
+            {%- endfor %}
+        </g>
+        <path d="M60 8 A12 12 0 0 1 60 32 A8.49 12 0 0 0 60 8Z" />
+        <path d="M100 8 A12 12 0 0 1 100 32 L100 8Z" />
+        <path d="M140 8 A12 12 0 0 1 140 32 A8.49 12 0 0 1 140 8Z" />
+        <circle cx="180" cy="20" r="12" />
+        <path d="M220 8 A12 12 0 0 0 220 32 A8.49 12 0 0 0 220 8Z" />
+        <path d="M260 8 A12 12 0 0 0 260 32 L260 8Z" />
+        <path d="M300 8 A12 12 0 0 0 300 32 A8.49 12 0 0 1 300 8Z" />
+    </g>
+
+    <text x="600" y="152" text-anchor="middle" font-family="Amiri" font-size="28" fill="#cdd5ea">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="196" text-anchor="middle" font-family="El Messiri" font-weight="500" fill="#f2a7c3"
+        font-size="{{ fit(wedding.title.ar, 'El Messiri', 26, 560, 500) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="310" text-anchor="middle" font-family="El Messiri" font-weight="700" fill="#e6e9f5"
+        font-size="{{ fit(names, 'El Messiri', 96, 860, 700) }}">{{ names }}</text>
+
+    {#- A constellation joining the names, its brightest star in the middle. -#}
+    <g transform="translate(360 330) scale(1.5 0.9)">
+        <polyline points="18,60 62,28 112,46 160,14 208,40 262,22 302,58" fill="none" stroke="#b9b4f0" stroke-opacity=".5" stroke-width="1.2" />
+    </g>
+    {%- for point in [[387, 384], [453, 355], [528, 371], [600, 343], [672, 366], [753, 350], [813, 382]] %}
+    <circle cx="{{ point[0] }}" cy="{{ point[1] }}" r="{{ 5 if loop.index0 == 3 else 3 }}" fill="#cdd5ea" />
+    {%- endfor %}
+
+    <text x="600" y="436" text-anchor="middle" font-family="Cinzel" font-weight="500" fill="#b9b4f0" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Cinzel', 36, 600, 500) }}">{{ names_en }}</text>
+
+    <rect x="400" y="458" width="400" height="1" fill="url(#rule)" />
+
+    <text x="600" y="506" text-anchor="middle" font-family="El Messiri" font-weight="700" font-size="36" fill="#e6e9f5">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="556" text-anchor="middle" font-family="El Messiri" font-weight="500" fill="#a3abcf"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'El Messiri', 28, 720, 500) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="556" text-anchor="middle" font-family="El Messiri" font-weight="500" font-size="28" fill="#a3abcf">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

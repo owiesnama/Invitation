@@ -1,0 +1,63 @@
+/* Pearl: ivory with a pale pink, blue and cream sheen, iridescent rims on the panels and a slow glint across the pearls. */
+@layer components {
+    .theme-pearl {
+        --color-paper: #fbf8f3;
+        --color-card: #fffefb;
+        --color-gold: #585c7a;
+        --color-gold-light: #c9c6d4;
+        --color-gold-wash: #f3eff4;
+        --color-ink: #3d414d;
+        --color-muted: #5a5e6a;
+        --color-rose: #a85f70;
+        --color-line: rgba(111, 115, 144, 0.22);
+        --color-field: #d9d5de;
+        --color-sage: #4f7f6c;
+        --color-sage-wash: #e8f1ec;
+        --radius-field: 14px;
+        --radius-button: 999px;
+
+        font-family: var(--font-body-en);
+        background-image:
+            radial-gradient(ellipse 70% 40% at 15% 5%, rgba(246, 222, 230, 0.7), transparent 70%),
+            radial-gradient(ellipse 60% 35% at 90% 25%, rgba(220, 232, 246, 0.7), transparent 70%),
+            radial-gradient(ellipse 70% 40% at 30% 70%, rgba(248, 238, 216, 0.6), transparent 70%),
+            radial-gradient(ellipse 60% 40% at 85% 95%, rgba(232, 226, 246, 0.6), transparent 70%);
+    }
+
+    html[lang='ar'] .theme-pearl { font-family: var(--font-body-ar); }
+    .theme-pearl .display { font-family: 'Cormorant Garamond', var(--font-display-en); }
+    html[lang='ar'] .theme-pearl .display { font-family: 'Tajawal', var(--font-body-ar); }
+    .theme-pearl .verse { font-family: var(--font-verse); }
+    body:has(.theme-pearl) { background-color: #fbf8f3; }
+
+    /* A panel with an iridescent rim: the card colour inside, a pearly gradient showing only in the border. */
+    .theme-pearl .pearl-sheen {
+        border: 1px solid transparent;
+        background:
+            linear-gradient(#fffefb, #fffefb) padding-box,
+            linear-gradient(120deg, #f3d6de, #d6e2f3, #f6ead0, #e3d9f2, #f3d6de) border-box;
+        background-size: 100% 100%, 300% 300%;
+        box-shadow: 0 30px 60px -45px rgba(111, 115, 144, 0.45);
+    }
+
+    .theme-pearl .pearl-bead {
+        background: radial-gradient(circle at 35% 30%, #ffffff 0 10%, #f6eef0 35%, #e4e6f1 65%, #d6cfc9);
+        box-shadow:
+            inset -4px -6px 12px rgba(160, 150, 170, 0.25),
+            0 6px 14px -8px rgba(111, 115, 144, 0.5);
+    }
+
+    .theme-pearl .pearl-dot { background: radial-gradient(circle at 35% 30%, #ffffff, #e4e6f1 60%, #c9c6d4); }
+    .theme-pearl .pearl-dot-on { box-shadow: 0 0 0 3px rgba(243, 214, 222, 0.9); }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-pearl .pearl-shine { animation: pearl-shimmer 6s ease-in-out infinite; }
+        .theme-pearl .pearl-sheen { animation: pearl-iridesce 14s ease-in-out infinite alternate; }
+        .theme-pearl .pearl-bead-glint { animation: pearl-glint 5s ease-in-out infinite; }
+        .theme-pearl .pearl-bead-glint:nth-of-type(3n) { animation-delay: 1.2s; }
+        .theme-pearl .pearl-bead-glint:nth-of-type(3n + 1) { animation-delay: 2.4s; }
+        @keyframes pearl-shimmer { 0%, 30% { transform: skewX(-20deg) translateX(-40px); } 70%, 100% { transform: skewX(-20deg) translateX(170px); } }
+        @keyframes pearl-iridesce { from { background-position: 0 0, 0% 50%; } to { background-position: 0 0, 100% 50%; } }
+        @keyframes pearl-glint { 0%, 100% { opacity: 1; } 50% { opacity: 0.75; } }
+    }
+}

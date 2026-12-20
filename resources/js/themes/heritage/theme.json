@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Sudanese heritage", "ar": "التراث السوداني" },
+    "description": {
+        "en": "Sand, henna and terracotta with woven geometric bands inspired by Sudanese basketry and textiles.",
+        "ar": "ألوان الرمل والحناء والفخار مع أشرطة هندسية منسوجة مستوحاة من السعف والأقمشة السودانية."
+    },
+    "author": "Owies",
+    "swatches": ["#f6ecd9", "#a4441f", "#1f5c5a", "#d9a066"]
+}

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Nubian colours: a sand wall with painted zigzag bands, the names inside an arched doorway ringed in blue, white and turquoise. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <pattern id="zigzag" width="40" height="30" patternUnits="userSpaceOnUse">
+            <rect width="40" height="30" fill="#f4c430" />
+            <path d="M0 23 10 7l10 16 10-16 10 16" fill="none" stroke="#1f6fb2" stroke-width="6" />
+        </pattern>
+        <pattern id="teeth" width="30" height="20" patternUnits="userSpaceOnUse">
+            <path d="M0 0h30L15 20Z" fill="#2bb3a8" />
+        </pattern>
+        <pattern id="chequer" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill="#fffaf0" />
+            <rect width="10" height="10" fill="#1b2f4b" />
+            <rect x="10" y="10" width="10" height="10" fill="#1b2f4b" />
+        </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="#f0d29a" />
+    <rect width="1200" height="30" fill="url(#zigzag)" />
+    <rect y="30" width="1200" height="20" fill="url(#teeth)" />
+    <rect y="600" width="1200" height="30" fill="url(#zigzag)" />
+
+    {#- Painted stripes down both sides of the wall, as on the theme's panels. -#}
+    <g stroke-width="14">
+        <path d="M110 90 V560" stroke="#1f6fb2" />
+        <path d="M134 90 V560" stroke="#2bb3a8" />
+        <path d="M158 90 V560" stroke="#f4c430" />
+        <path d="M182 90 V560" stroke="#b5432a" />
+        <path d="M1090 90 V560" stroke="#1f6fb2" />
+        <path d="M1066 90 V560" stroke="#2bb3a8" />
+        <path d="M1042 90 V560" stroke="#f4c430" />
+        <path d="M1018 90 V560" stroke="#b5432a" />
+    </g>
+
+    {#- The doorway: rings of turquoise, white and blue around a whitewashed inside. -#}
+    <path d="M236 600 V300 A364 236 0 0 1 964 300 V600 Z" fill="#2bb3a8" />
+    <path d="M244 600 V300 A356 228 0 0 1 956 300 V600 Z" fill="#fffaf0" />
+    <path d="M250 600 V300 A350 222 0 0 1 950 300 V600 Z" fill="#1f6fb2" />
+    <path d="M260 600 V300 A340 212 0 0 1 940 300 V600 Z" fill="#fffaf0" />
+    <rect x="236" y="584" width="728" height="16" fill="url(#chequer)" />
+
+    <g transform="translate(510 118)">
+        {%- for x in [0, 20, 40, 60, 80, 100, 120, 140, 160] %}
+        <path d="M{{ x }} 22 L{{ x + 10 }} 0 L{{ x + 20 }} 22Z" fill="{{ ['#1f6fb2', '#f4c430', '#2bb3a8'][loop.index0 % 3] }}" />
+        {%- endfor %}
+    </g>
+
+    <text x="600" y="178" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="26" fill="#1b2f4b">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="218" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#b5432a"
+        font-size="{{ fit(wedding.title.ar, 'Tajawal', 26, 560, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="328" text-anchor="middle" font-family="Lalezar" fill="#1f6fb2"
+        font-size="{{ fit(names, 'Lalezar', 108, 600) }}">{{ names }}</text>
+    <text x="600" y="396" text-anchor="middle" font-family="Jost" font-weight="500" fill="#1b2f4b" letter-spacing="1"
+        font-size="{{ fit(names_en, 'Jost', 36, 540, 500) }}">{{ names_en }}</text>
+
+    <rect x="330" y="420" width="540" height="62" rx="12" fill="#1f6fb2" />
+    <text x="600" y="464" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#ffffff"
+        font-size="{{ fit(date.ar.full, 'Tajawal', 36, 500, 700) }}">{{ date.ar.full }}</text>
+
+    {%- if venue and venue.ar %}
+    <text x="600" y="542" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#5c4626"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 30, 620, 700) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="542" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="30" fill="#5c4626">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

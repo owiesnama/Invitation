@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Ink & parchment", "ar": "الحبر والرق" },
+    "description": {
+        "en": "A manuscript page of black and red ink on parchment, with very large calligraphic names, brush-stroke dividers and ruled margins.",
+        "ar": "صفحة مخطوطة بالحبر الأسود والأحمر على الرق، بأسماء كبيرة بخط اليد وفواصل كضربات الفرشاة وهوامش مسطّرة."
+    },
+    "author": "Owies",
+    "swatches": ["#efe3c8", "#1d1712", "#9b1c1c", "#f6ecd6"]
+}

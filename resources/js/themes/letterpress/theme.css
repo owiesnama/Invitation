@@ -1,0 +1,86 @@
+/* Letterpress: cotton card on a grey-blue desk, ink-blue type pressed into the paper and a second ink for the fleurons. */
+@layer components {
+    .theme-letterpress {
+        --color-paper: #f1eee6;
+        --color-card: #fbf9f4;
+        --color-gold: #24477a;
+        --color-gold-light: #a9b6c8;
+        --color-gold-wash: #e9edf3;
+        --color-ink: #1c3355;
+        --color-muted: #4f5f74;
+        --color-rose: #9c3b2a;
+        --color-line: rgba(28, 51, 85, 0.22);
+        --color-field: #c3c8cf;
+        --color-sage: #2f6a4f;
+        --color-sage-wash: #e4efe8;
+        --radius-field: 3px;
+        --radius-button: 3px;
+        --letterpress-desk: #5f7489;
+
+        font-family: 'Libre Caslon Text', var(--font-body-en);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+            repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 5px);
+    }
+
+    html[lang='ar'] .theme-letterpress { font-family: var(--font-body-ar); }
+    .theme-letterpress .display { font-family: 'Libre Caslon Display', var(--font-display-en); }
+    html[lang='ar'] .theme-letterpress .display { font-family: var(--font-verse); }
+    .theme-letterpress .verse { font-family: var(--font-verse); }
+    body:has(.theme-letterpress) { background-color: #5f7489; }
+
+    /* A thick card: stacked edges below it, a soft shadow on the desk and a faint cotton tooth on the face. */
+    .theme-letterpress .letterpress-card {
+        border-radius: 2px;
+        background-image: radial-gradient(rgba(28, 51, 85, 0.035) 1px, transparent 1px);
+        background-size: 5px 5px;
+        box-shadow:
+            0 1px 0 #e4e0d6,
+            0 2px 0 #d9d4c8,
+            0 3px 0 #cec8ba,
+            0 24px 40px -18px rgba(15, 25, 40, 0.55);
+    }
+
+    .theme-letterpress .letterpress-frame {
+        border: 1px solid rgba(28, 51, 85, 0.55);
+        outline: 3px double rgba(28, 51, 85, 0.35);
+        outline-offset: 5px;
+    }
+
+    .theme-letterpress .letterpress-press {
+        text-shadow:
+            0 1px 0 rgba(255, 255, 255, 0.9),
+            0 -1px 0 rgba(28, 51, 85, 0.18);
+    }
+
+    /* Printer's corner rules, set a little inside each corner of the card. */
+    .theme-letterpress .letterpress-corners::before {
+        content: '';
+        position: absolute;
+        inset: 12px;
+        pointer-events: none;
+        --corner: rgba(156, 59, 42, 0.7);
+        background:
+            linear-gradient(var(--corner), var(--corner)) top left / 22px 2px,
+            linear-gradient(var(--corner), var(--corner)) top left / 2px 22px,
+            linear-gradient(var(--corner), var(--corner)) top right / 22px 2px,
+            linear-gradient(var(--corner), var(--corner)) top right / 2px 22px,
+            linear-gradient(var(--corner), var(--corner)) bottom left / 22px 2px,
+            linear-gradient(var(--corner), var(--corner)) bottom left / 2px 22px,
+            linear-gradient(var(--corner), var(--corner)) bottom right / 22px 2px,
+            linear-gradient(var(--corner), var(--corner)) bottom right / 2px 22px;
+        background-repeat: no-repeat;
+    }
+
+    /* The tear line of the reply stub: a row of punched holes showing the desk through the card. */
+    .theme-letterpress .letterpress-perforation {
+        height: 12px;
+        margin-inline: 10px;
+        background: radial-gradient(circle, #5f7489 0 3px, transparent 3.5px) 0 50% / 14px 12px repeat-x;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-letterpress .letterpress-card { animation: letterpress-set 0.7s ease-out both; }
+        @keyframes letterpress-set { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    }
+}

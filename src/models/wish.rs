@@ -1,7 +1,9 @@
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
+
+use crate::models::Invitation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -41,6 +43,8 @@ impl MediaKind {
 #[model]
 pub struct Wish {
     pub id: u64,
+    #[serde(skip)]
+    pub invitation_id: u64,
     pub name: String,
     pub message: String,
     pub status: WishStatus,
@@ -49,14 +53,25 @@ pub struct Wish {
     pub media_path: Option<String>,
     #[default]
     pub media_status: WishStatus,
+    /// The guest's own choice: a private message or attachment is only ever seen by the couple.
+    pub message_is_public: bool,
+    pub media_is_public: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
+
+    #[belongs_to]
+    pub invitation: BelongsTo<Invitation>,
 }
 
 impl Wish {
-    /// A wish's media is shown to everyone only once the wish and its media are both approved.
+    /// A message is shown to everyone once its guest made it public and the couple approved it.
+    pub fn has_public_message(&self) -> bool {
+        self.message_is_public && self.status == WishStatus::Approved
+    }
+
+    /// An attachment is shown to everyone once its guest made it public and the couple approved it.
     pub fn has_public_media(&self) -> bool {
-        self.media_path.is_some() && self.status == WishStatus::Approved && self.media_status == WishStatus::Approved
+        self.media_path.is_some() && self.media_is_public && self.media_status == WishStatus::Approved
     }
 }
 
@@ -66,11 +81,14 @@ pub struct WishFactory;
 impl WishFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Wish> {
         create!(Wish {
+            invitation: Invitation::factory(),
             name: fake.name(),
             message: fake.sentence(),
             status: WishStatus::Pending,
             media_kind: None,
             media_path: None,
+            message_is_public: true,
+            media_is_public: true,
         })
     }
 
@@ -83,6 +101,14 @@ impl WishFactory {
             wish.media_kind(Some(MediaKind::Photo))
                 .media_path(Some(path.to_string()))
         })
+    }
+
+    pub fn with_private_message(self) -> Self {
+        self.state(|wish, _| wish.message_is_public(false))
+    }
+
+    pub fn with_private_media(self) -> Self {
+        self.state(|wish, _| wish.media_is_public(false))
     }
 
     pub fn with_approved_media(self) -> Self {

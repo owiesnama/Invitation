@@ -1,0 +1,197 @@
+# Backlog
+
+The work items for the [roadmap](roadmap.md), with their status. Requirement IDs (ACC-1, INV-3, ...) refer to the [product requirements](prd.md).
+
+Update this file in the same pull request that changes an item's status. When a phase is planned, its items are split into pull-request-sized tasks here before any code is written.
+
+Status: `Done` (merged into `saas`), `In review` (pull request open), `In progress`, `Ready` (planned and approved), `To do` (not yet planned), `Blocked`.
+
+## Progress
+
+| Phase | Items | Done |
+| --- | --- | --- |
+| 0. Repository stabilization | 8 | 8 |
+| 1. Invitation domain and multi-tenancy | 10 | 10 |
+| 2. Customer accounts | 8 | 4 |
+| 3. Invitation builder | 7 | 0 |
+| 4. Publishing and lifecycle | 8 | 0 |
+| 5. Packages and entitlements | 6 | 0 |
+| 6. Payments and checkout | 8 | 0 |
+| 7. Guests and event management | 6 | 0 |
+| 8. Media and storage | 6 | 0 |
+| 9. Marketing site | 6 | 0 |
+| 10. Platform administration | 6 | 0 |
+| 11. Production readiness | 10 | 0 |
+
+## Phase 0: Repository stabilization
+
+| ID | Item | Status | Pull request |
+| --- | --- | --- | --- |
+| P0-1 | Guests keep their message or attachment private | Done | #5 |
+| P0-2 | The invitation's design is a swappable theme | Done | #6 |
+| P0-3 | Couple-editable content with live preview, 20 themes, share card per theme | Done | #7 |
+| P0-4 | Roadmap, product requirements and this backlog | Done | #8 |
+| P0-5 | Require Rust 1.99: already enforced by `rust-version` in `Cargo.toml`, which stops older compilers with a clear error; no toolchain file, so newer compilers keep working | Done | #9 |
+| P0-6 | List the single-event assumptions Phase 1 removes (see below) | Done | #8 |
+| P0-7 | Back up and restore the live database and attachments (`deploy/backup.sh`, README), tested by restoring a wish written while the app ran | Done | #9 |
+| P0-8 | Check the Gold theme matches the live design: same page apart from the wish form's new privacy choice (#5); the preview description drops "، الرياض" and the preview picture becomes the drawn card | Done | #9 |
+
+### Single-event assumptions to remove in Phase 1
+
+- The wedding details and the chosen theme are single site-wide rows in `settings` (`src/support/wedding.rs`, `src/support/themes.rs`).
+- `wishes` has no invitation column, and attachments share one `wishes/` folder.
+- Share cards share one `share-cards/` folder (`src/support/share_card.rs`).
+- A guest's session remembers one wish id for the whole site (`src/http/handlers/wishes.rs`).
+- The invitation is served at `/`, its share card at `/og-card.jpg` and the admin at `/admin` (`src/routes/web.rs`).
+- Every user account is an administrator; nothing records who owns what.
+- `AGENTS.md`, the README and the page title describe one couple's wedding.
+
+## Phase 1: Invitation domain and multi-tenancy
+
+Plan: [phases/phase-1.md](phases/phase-1.md) (approved). The review of #11 and its fixes are in the plan's [review findings](phases/phase-1.md#review-findings). Phase 1 passed its final review and is done.
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P1-1 | Decide the URL scheme and where the live invitation lives (one subdomain per invitation on a new domain; the live invitation keeps its current domain) | decisions | Done |
+| P1-2 | `invitations` table with owner, slug, details, theme and share card | INV-1 | Done (#11) |
+| P1-3 | Wishes and attachments belong to an invitation | INV-1, MED-1 | Done (#11) |
+| P1-4 | Routes resolve the invitation from the subdomain; queries scoped to it | INV-2 | Done (#11) |
+| P1-5 | Customer dashboard at `/dashboard` (today's `/admin`), linked from the platform home page when signed in; ownership policy on every action | INV-2 | Done (#11) |
+| P1-6 | Guest sessions kept per invitation | GST-6 | Done (#11) |
+| P1-7 | Attachments, share cards and cache keys stored per invitation | MED-1 | Done (#11) |
+| P1-8 | Migrate the live wedding, its wishes and attachments into the first invitation, still served at its current domain | INV-10 | Done (#11) |
+| P1-9 | Cross-invitation isolation tests | NFR-1 | Done (#11) |
+| P1-10 | Update `AGENTS.md` and the README for many invitations | | Done (#11) |
+
+## Phase 2: Customer accounts
+
+Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Done (#14) |
+| P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | Done (#14, #15) |
+| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | In review (#16) |
+| P2-4 | Customer dashboard | ACC-5 | Ready |
+| P2-5 | Onboarding | ACC-4 | Ready |
+| P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
+| P2-7 | Rate limits on authentication forms | ACC-7 | In review: sign-in (#13), sign-up and verification (#14), password reset (#15), account settings (#16) |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
+
+## Phase 3: Invitation builder
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P3-1 | Create, edit, duplicate and delete invitations | INV-3 | To do |
+| P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | To do |
+| P3-3 | Theme choice per invitation | INV-4 | To do |
+| P3-4 | Theme settings (colours, fonts) | INV-6 | To do |
+| P3-5 | Images and music | INV-7 | To do |
+| P3-6 | Desktop preview alongside the phone preview | INV-8 | To do |
+| P3-7 | Drafts and publish-time validation | INV-9 | To do |
+
+## Phase 4: Publishing and lifecycle
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
+| P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
+| P4-2 | Invitation states and transitions | PUB-2 | To do |
+| P4-3 | Private preview for the owner | PUB-3 | To do |
+| P4-4 | Publishing eligibility | PUB-4 | To do |
+| P4-5 | Open Graph tags and share card per invitation | PUB-6 | To do |
+| P4-6 | WhatsApp and copy-link sharing | PUB-7 | To do |
+| P4-7 | After-event and expiry behaviour | PUB-8 | To do |
+
+## Phase 5: Packages and entitlements
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P5-1 | Decide packages and prices | open decisions | To do |
+| P5-2 | Packages with price, currency and limits | PAY-1, PAY-2 | To do |
+| P5-3 | Purchase-time package snapshot | PAY-3 | To do |
+| P5-4 | One entitlement check used everywhere | PAY-4 | To do |
+| P5-5 | Activation and upgrades | PAY-5 | To do |
+| P5-6 | Refund, cancellation and expiry rules | PAY-11 | To do |
+
+## Phase 6: Payments and checkout
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P6-1 | Choose the payment provider | open decisions | To do |
+| P6-2 | Orders and payment records | PAY-6 | To do |
+| P6-3 | Checkout with the provider | PAY-6 | To do |
+| P6-4 | Verified webhooks, idempotent and order-safe | PAY-7 | To do |
+| P6-5 | Interrupted checkout recovery | PAY-8 | To do |
+| P6-6 | Purchase history and receipts | PAY-9 | To do |
+| P6-7 | Manual activation by an administrator | PAY-10 | To do |
+| P6-8 | Reconciliation and payment problem view | PAY-11 | To do |
+
+## Phase 7: Guests and event management
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | To do |
+| P7-2 | RSVP with attendance and guest count | GST-2 | To do |
+| P7-3 | Guest statistics | GST-3 | To do |
+| P7-4 | Filtering, search and pagination | GST-4 | To do |
+| P7-5 | CSV export | GST-5 | To do |
+| P7-6 | Guest experience review on phones | NFR-4 | To do |
+
+## Phase 8: Media and storage
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P8-1 | Decide local disk or object storage | open decisions | To do |
+| P8-2 | Upload and total storage limits from the package | MED-2 | To do |
+| P8-3 | Content-based media validation | MED-3 | To do |
+| P8-4 | Private media access checks | MED-4 | To do |
+| P8-5 | Cleanup of replaced, orphaned and expired files | MED-5 | To do |
+| P8-6 | Storage usage for the customer | MED-6 | To do |
+
+## Phase 9: Marketing site
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P9-1 | Landing page | MKT-1 | To do |
+| P9-2 | Template gallery and live demos | MKT-1 | To do |
+| P9-3 | Pricing page | MKT-2 | To do |
+| P9-4 | FAQ, contact and support | MKT-3 | To do |
+| P9-5 | Terms, privacy and refund policies | MKT-4 | To do |
+| P9-6 | SEO and conversion tracking | MKT-6 | To do |
+
+## Phase 10: Platform administration
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P10-1 | Administrator dashboard | ADM-5 | To do |
+| P10-2 | Customers and invitations | ADM-1 | To do |
+| P10-3 | Packages and prices | ADM-1 | To do |
+| P10-4 | Orders, payments, refunds and manual entitlements | ADM-2, ADM-3 | To do |
+| P10-5 | Abuse reports and suspension | ADM-4 | To do |
+| P10-6 | Audit log | ADM-6 | To do |
+
+## Phase 11: Production readiness
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P11-1 | Production database decision and configuration | open decisions | To do |
+| P11-2 | Security, authorization and tenant isolation review | NFR-1, NFR-2 | To do |
+| P11-3 | Payment and entitlement integrity review | PAY-4, PAY-7 | To do |
+| P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
+| P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15) | | To do |
+| P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
+| P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
+| P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
+| P11-9 | Capacity and cost check, then a limited beta | | To do |
+| P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
+
+## Technical debt
+
+Known shortcuts, each with where it was found. Pay one off in the phase that touches its code, or plan it as an item.
+
+| ID | Debt | Found in | Status |
+| --- | --- | --- | --- |
+| TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
+| TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |

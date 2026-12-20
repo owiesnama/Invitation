@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Andalusian courtyard: a whitewashed horseshoe arch, edged in terracotta and cobalt, set in a wall of zellige. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <pattern id="zellige" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(0 -5) scale(1.5)">
+            <rect width="40" height="40" fill="#f7f3ea" />
+            <path d="M10 10h20v20H10ZM20 5.860 34.140 20 20 34.140 5.860 20Z" fill="#1f4e9c" />
+            <path d="M20 13l7 7-7 7-7-7Z" fill="#e0a526" />
+            <path d="M0 6 6 0H0ZM34 0l6 6V0ZM0 34l6 6H0ZM40 34l-6 6h6Z" fill="#b5532f" />
+        </pattern>
+        <radialGradient id="plaster" cx="50%" cy="45%" r="60%">
+            <stop offset="0" stop-color="#fffdf8" />
+            <stop offset="1" stop-color="#f7f3ea" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#zellige)" />
+
+    <path d="M230 630V400A400 250 0 1 1 970 400V630Z" fill="url(#plaster)" />
+    <path d="M230 630V400A400 250 0 1 1 970 400V630" fill="none" stroke="#fffdf8" stroke-width="22" />
+    <path d="M230 630V400A400 250 0 1 1 970 400V630" fill="none" stroke="#b5532f" stroke-width="22" stroke-dasharray="14 10" />
+    <path d="M230 630V400A400 250 0 1 1 970 400V630" fill="none" stroke="#1f4e9c" stroke-width="2.5" />
+    <path d="M250 630V394A380 230 0 1 1 950 394V630" fill="none" stroke="#1f4e9c" stroke-width="1.2" />
+
+    <path transform="translate(586 84) scale(0.7)" d="M10 10h20v20H10ZM20 5.860 34.140 20 20 34.140 5.860 20Z" fill="#e0a526" />
+
+    <text x="600" y="160" text-anchor="middle" font-family="Amiri" font-size="26" fill="#1f4e9c">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="202" text-anchor="middle" font-family="Amiri" fill="#b5532f"
+        font-size="{{ fit(wedding.title.ar, 'Amiri', 26, 600) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="300" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#1f4e9c"
+        font-size="{{ fit(names, 'Amiri', 96, 680, 700) }}">{{ names }}</text>
+    <text x="600" y="380" text-anchor="middle" font-family="Cormorant Garamond" font-weight="600" fill="#2b2a33" letter-spacing="1"
+        font-size="{{ fit(names_en, 'Cormorant Garamond', 44, 600 - 1 * names_en|length, 600) }}">{{ names_en }}</text>
+
+    <path d="M470 416H578M622 416H730" stroke="#b5532f" stroke-width="1.2" />
+    <path transform="translate(589 405) scale(0.55)" d="M10 10h20v20H10ZM20 5.860 34.140 20 20 34.140 5.860 20Z" fill="#e0a526" />
+
+    <text x="600" y="476" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#2b2a33"
+        font-size="{{ fit(date.ar.full, 'Amiri', 36, 640, 700) }}">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="530" text-anchor="middle" font-family="Amiri" fill="#625e58"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Amiri', 28, 640) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="530" text-anchor="middle" font-family="Amiri" font-size="28" fill="#625e58">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

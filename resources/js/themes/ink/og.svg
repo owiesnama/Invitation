@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Ink & parchment: a manuscript page between red ruled margins, very large black calligraphic names and a brush-stroke divider. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <radialGradient id="aged" cx="50%" cy="45%" r="75%">
+            <stop offset=".55" stop-color="#78542a" stop-opacity="0" />
+            <stop offset="1" stop-color="#78542a" stop-opacity=".3" />
+        </radialGradient>
+        <radialGradient id="stain-top" cx="82%" cy="12%" r="30%">
+            <stop offset="0" stop-color="#b48c50" stop-opacity=".16" />
+            <stop offset="1" stop-color="#b48c50" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="stain-low" cx="15%" cy="75%" r="35%">
+            <stop offset="0" stop-color="#b48c50" stop-opacity=".13" />
+            <stop offset="1" stop-color="#b48c50" stop-opacity="0" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="#efe3c8" />
+    <rect width="1200" height="630" fill="url(#stain-top)" />
+    <rect width="1200" height="630" fill="url(#stain-low)" />
+    <rect width="1200" height="630" fill="url(#aged)" />
+
+    {#- Ruled margins: a double red line down each side of the page, as in an old book. -#}
+    <path d="M96 0 V630 M104 0 V630 M1096 0 V630 M1104 0 V630" stroke="#9b1c1c" stroke-opacity=".5" stroke-width="1.5" />
+
+    <text x="600" y="84" text-anchor="middle" font-family="Amiri" font-size="34" fill="#9b1c1c">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="132" text-anchor="middle" font-family="Amiri" fill="#8a1a12"
+        font-size="{{ fit(wedding.title.ar, 'Amiri', 28, 640) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="306" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#1d1712"
+        font-size="{{ fit(names, 'Aref Ruqaa', 150, 880, 700) }}">{{ wedding.groom.ar }} <tspan fill="#9b1c1c">و</tspan> {{ wedding.bride.ar }}</text>
+    <text x="600" y="380" text-anchor="middle" font-family="IM FELL English" font-style="italic" fill="#5a4c3c"
+        font-size="{{ fit(names_en, 'IM FELL English', 42, 640) }}">{{ names_en }}</text>
+
+    <g transform="translate(360 398) scale(1.5)">
+        <path d="M3 15C40 7 96 3 160 6c52 2 104 2 157-2-30 9-82 15-150 14C110 17 55 15 3 15Z" fill="#1d1712" />
+        <circle cx="160" cy="18" r="2.6" fill="#9b1c1c" />
+    </g>
+
+    <text x="600" y="482" text-anchor="middle" font-family="Amiri" font-weight="700" font-size="40" fill="#1d1712">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="538" text-anchor="middle" font-family="Amiri" fill="#5a4c3c"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Amiri', 32, 760) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="538" text-anchor="middle" font-family="Amiri" font-size="32" fill="#5a4c3c">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

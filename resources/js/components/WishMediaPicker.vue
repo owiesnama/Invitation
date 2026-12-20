@@ -142,15 +142,17 @@ onBeforeUnmount(() => {
 });
 
 const option =
-    'inline-flex cursor-pointer items-center gap-2 rounded-full border border-gold-light bg-card px-3.5 py-2 text-sm text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex cursor-pointer items-center gap-2 rounded-(--radius-button) border border-gold-light bg-card px-3.5 py-2 text-sm text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+const action =
+    'cursor-pointer rounded-(--radius-button) border border-gold px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 const icon = 'size-4.5 flex-none fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]';
 const quiet =
     'cursor-pointer text-sm text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>
-    <div class="grid gap-2.5 rounded-lg border border-dashed border-line p-3.5">
-        <p class="m-0 text-[13px] text-muted">{{ t.addMedia }}</p>
+    <div class="grid gap-2.5 rounded-(--radius-field) border border-dashed border-line p-3.5">
+        <p class="text-[13px] text-muted">{{ t.addMedia }}</p>
 
         <input ref="fileInput" type="file" class="hidden" :accept="ACCEPTS[choosing]" @change="fileChosen" />
 
@@ -169,8 +171,10 @@ const quiet =
                 {{ t.recording }} <span class="tabular-nums" dir="ltr">{{ timer }}</span>
             </p>
             <div class="flex flex-wrap justify-center gap-2">
-                <button type="button" class="btn solid" @click="finishRecording">{{ t.stopRecording }}</button>
-                <button type="button" class="btn" @click="cancelRecording">{{ t.cancel }}</button>
+                <button type="button" :class="[action, 'bg-gold text-card']" @click="finishRecording">
+                    {{ t.stopRecording }}
+                </button>
+                <button type="button" :class="[action, 'text-gold']" @click="cancelRecording">{{ t.cancel }}</button>
             </div>
         </div>
 

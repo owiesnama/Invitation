@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Pearl", "ar": "اللؤلؤ" },
+    "description": {
+        "en": "Ivory with a soft pink, blue and cream pearl sheen, thin silver-grey type, strings of pearls between sections and plenty of air.",
+        "ar": "عاجي بلمعة لؤلؤية هادئة من الوردي والأزرق والكريمي، بخط فضي رفيع وعقود لؤلؤ بين الأقسام ومساحات رحبة."
+    },
+    "author": "Owies",
+    "swatches": ["#fbf8f3", "#f3d6de", "#d6e2f3", "#6f7390"]
+}

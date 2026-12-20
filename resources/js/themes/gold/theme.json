@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Gold", "ar": "الذهبي" },
+    "description": {
+        "en": "Paper and gold with an arched card, a hanging lamp, candles and drifting gold dust.",
+        "ar": "ورق وذهب، ببطاقة مقوّسة وفانوس معلّق وشموع وغبار ذهبي."
+    },
+    "author": "Owies",
+    "swatches": ["#faf7f1", "#a9853a", "#b4766a", "#3b3128"]
+}

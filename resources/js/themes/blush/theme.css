@@ -1,0 +1,28 @@
+/* Blush floral: rose and cream, generous curves, flowers at the head of the page. */
+@layer components {
+    .theme-blush {
+        --color-paper: #fdf6f3;
+        --color-card: #fffaf8;
+        --color-gold: #b76e79;
+        --color-gold-light: #e8c4c4;
+        --color-gold-wash: #f9e7e4;
+        --color-ink: #4a3438;
+        --color-muted: #8a6f73;
+        --color-rose: #9c4a5a;
+        --color-line: rgba(183, 110, 121, 0.3);
+        --color-field: #ecd3d0;
+        --color-sage: #5f8466;
+        --color-sage-wash: #e8f0e6;
+        --radius-field: 14px;
+        --radius-button: 999px;
+
+        font-family: var(--font-body-en);
+        background-image: radial-gradient(ellipse 90% 40% at 50% 0%, #f9e2df, transparent 70%);
+    }
+
+    html[lang='ar'] .theme-blush { font-family: var(--font-body-ar); }
+    .theme-blush .display { font-family: 'Playfair Display', Georgia, serif; font-style: italic; }
+    html[lang='ar'] .theme-blush .display { font-family: var(--font-verse); font-style: normal; font-weight: 700; }
+    .theme-blush .verse { font-family: var(--font-verse); }
+    body:has(.theme-blush) { background-color: #fdf6f3; }
+}

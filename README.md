@@ -1,12 +1,21 @@
 # Owies & Israa — Wedding Invitation
 
-A small [Laravel for Rust](https://laravel.com/rust) application that serves the wedding invitation and collects guests' wishes in a SQLite database, with a password-protected panel for the couple to read and moderate them. Pages are Inertia + Vue 3 components styled with Tailwind CSS.
+A small [Laravel for Rust](https://laravel.com/rust) application that serves wedding invitations and collects guests' wishes in a SQLite database, with a password-protected dashboard for each couple to read and moderate them. Pages are Inertia + Vue 3 components styled with Tailwind CSS.
+
+It is becoming a platform for many invitations (see [`docs/roadmap.md`](docs/roadmap.md)). The platform lives at `APP_URL`'s host, and each invitation at a subdomain of it named by the invitation's slug: with `APP_URL=https://example.com`, the invitation `owies-israa` is at `https://owies-israa.example.com`. An invitation can also keep a domain of its own (see [Domains](#domains)). Everything below is per invitation: each has its own details, theme, share card, wishes and attachments, and a guest's session on one invitation means nothing on another.
+
+On an invitation's host:
 
 - **`/`** — the bilingual (Arabic / English) invitation: countdown, venue, calendar link, music, and the wishes wall.
 - **`POST /wishes`** — a guest sends a wish (name + message) without an account. It is stored as *pending* and its ID is kept in the guest's server-side session, so each browser session has one wish. A second POST from the same session is refused.
 - **`PATCH /wishes/mine`** — the guest edits that wish from the same browser while the session lasts. The wish is found from the session only and goes back to *pending*. A new browser or an expired session cannot edit it. Both routes share a limit of 6 attempts a minute per visitor.
-- **Media** — a wish may carry one photo (JPEG, PNG or WebP, up to 10 MB), one voice note (up to 10 MB) or one video (MP4, WebM or MOV, up to 50 MB). Guests record voice notes (2 minutes) and videos (30 seconds) in the page, or pick a file with their phone's chooser. Files are stored privately in `storage/app/private/wishes` and served through `GET /wishes/{wish}/media`. `DELETE /wishes/mine/media` removes a guest's own attachment.
-- **`/admin`** — sign in to see every message, filter by status, approve, decline, or delete. Only approved wishes appear on the invitation. A wish's media is approved separately from its text, and is public only when both are approved; until then only its sender and the couple can open it.
+- **Media** — a wish may carry one photo (JPEG, PNG or WebP, up to 10 MB), one voice note (up to 10 MB) or one video (MP4, WebM or MOV, up to 50 MB). Guests record voice notes (2 minutes) and videos (30 seconds) in the page, or pick a file with their phone's chooser. Files are stored privately in `storage/app/private/invitations/{id}/wishes` and served through `GET /wishes/{wish}/media`. `DELETE /wishes/mine/media` removes a guest's own attachment.
+- **Public or private** — the guest chooses, separately for the message and for the attachment, whether it may appear on the wishes wall. Both are public unless unticked. A private message or attachment is only ever seen by the couple.
+On the platform's host:
+
+- **`/`** — the platform's home page, with a link to the dashboard when signed in.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
+- **`/admin`** — the platform administrators' area, closed to customers; a placeholder until the administration tools arrive.
 
 ## Running it
 
@@ -17,23 +26,52 @@ cp .env.example .env
 npm install
 cargo run -- key:generate      # writes APP_KEY into .env
 cargo run -- migrate           # creates storage/app/database.sqlite
-cargo run -- admin:create      # asks for a name, email and password
-npm run dev                    # app on http://127.0.0.1:8000 with Vite hot reload
+cargo run -- account:create    # asks for a name, email and password
+cargo run -- invitation:create owies-israa --owner=you@example.com
+npm run dev                    # app on http://localhost:8000 with Vite hot reload
 ```
+
+With `APP_URL=http://localhost:8000`, the platform is at `http://localhost:8000` and that invitation at `http://owies-israa.localhost:8000`: browsers send every `*.localhost` name to your own machine, so no hosts file changes are needed.
 
 To run without the Vite dev server, build the assets once with `npm run build` and start the app with `cargo run`.
 
-`cargo run -- db:seed` adds a few sample wishes for local development. `admin:create` also accepts `--name`, `--email` and `--password` for scripted setups.
+`cargo run -- db:seed` adds a few sample wishes for local development. `account:create` and `admin:create` also accept `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with placeholder details ("اسم العريس", "Groom's name" and the like, for the couple to replace) and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login` and a few more) are refused.
+
+## Themes
+
+The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's **Theme** page in the dashboard to preview one and make it the theme guests see; the change takes effect at once.
+
+Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
 
 ## Changing the wedding details
 
-Names, families, date, times, venue and the map link live in `src/support/wedding.rs` and reach the page as typed props. The start and end times are still placeholders.
+Everything the invitation says is edited on the same page, next to the theme: the couple's names and families, the occasion's title, the invitation wording, the blessing and closing line, the day and time zone, the agenda (each item with its title, times, place, address and map link) and notes on dress code and RSVP. Each is written in Arabic and English; wording left blank in one language disappears from the invitation in that language.
 
-Texts and translations are in `resources/js/invitation/translations.ts`. The colour and font tokens are in `resources/css/app.css`; the invitation's ornamental styles are in `resources/css/invitation.css`.
+A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
 
-## Admin accounts
+The details are stored as JSON on the invitation's row in the `invitations` table, with its theme. A new invitation starts with the placeholder in `src/support/wedding.rs`, which is also shown if saved details ever stop reading, so an invitation never shows another's.
 
-Every account can moderate wishes, and accounts can only be created with `admin:create` on the server. There is no sign-up page.
+The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
+
+The interface's own texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
+
+## Accounts
+
+Accounts are customers or administrators. Customers own invitations. They sign up at `/register` when `REGISTRATION_OPEN=true` (it is off in the production example until launch; closed, `/register` is a 404 and the sign-in page hides its link), or are created with `account:create` on the server; administrators run the platform, are created only with `admin:create`, and reach `/admin`, where signing in takes them. Neither command takes a role from anywhere but its own name, and no form takes one at all. A new account must confirm its email address before it reaches the dashboard or `/admin`: sign-up emails a link, in Arabic and English, valid for an hour, and `/verify-email` asks for another. Until then the account sees only that notice and can sign out. Accounts made on the server need no confirmation. `/account`, reachable before the address is confirmed so a mistyped one can be fixed, changes the name, the email address (with the current password; the new address must be confirmed again, and links sent to the old one stop working), and the password (with the current one; every other device is signed out). It can also sign out every other device, and delete the account, with the current password and the account's email typed out: the account goes with every invitation it owns, their wishes, attachments and share cards, and its sessions. Nothing can be undone, and backups keep deleted data for as long as they are kept. Administrators are removed on the server instead. These forms share five password checks a minute per account. A forgotten password is reset from `/forgot-password`: the answer is the same whether or not the address has an account, and the emailed link, in Arabic and English, works once within an hour. A reset signs the account out everywhere and doesn't sign it in. One address may ask for five links an hour and try ten resets. One address may sign up five times an hour, and the platform takes a hundred sign-ups a day; new links are limited to six a minute. Mail is only logged (`MAIL_MAILER=log`) until a real mailer is configured, so keep sign-up closed in production until then. Invitations are created with `invitation:create`, for customers only. An account, administrators included, sees and changes only the invitations it owns.
+
+Forms on other sites can't post to the platform: a write whose browser marks it `Sec-Fetch-Site: cross-site` is refused with 403 before a session starts, so it can't sign anyone out. Browsers that don't send `Sec-Fetch-Site` are judged by their `Origin` header instead. Sign-in allows 20 attempts a minute from one address, 5 wrong passwords a minute for one account from one address, and 20 an hour for one account from anywhere; a browser that signed in to the account in the last 90 days skips the last limit, so nobody can lock an owner out by guessing. Pages are encrypted in the browser history, and signing out discards the key, so the back button can't show them again.
+
+## Domains
+
+The platform answers on `APP_URL`'s host, and an invitation on `{slug}.` that host, so production needs DNS (a wildcard `*` record), Nginx and a TLS certificate for both the domain and its subdomains. Any other host gets a 404.
+
+An invitation can also be served at a domain of its own, so a link already sent to guests keeps working. List each such domain with the invitation's slug in `INVITATION_DOMAINS`, separated by commas:
+
+```sh
+INVITATION_DOMAINS=owiesandisraa.space=owies-israa
+```
+
+That domain then serves the invitation like its subdomain does, and its `/admin` and `/admin/login` redirect to the platform's dashboard and sign-in page. A domain of its own must not be `APP_URL`'s host: there the platform's home page wins.
 
 ## Layout
 
@@ -41,18 +79,29 @@ Every account can moderate wishes, and accounts can only be created with `admin:
 | --- | --- |
 | `src/routes/web.rs` | All routes |
 | `src/http/handlers/invitation.rs`, `wishes.rs` | The public page and the guest wish form |
-| `src/http/handlers/admin/` | Admin sign-in and wish moderation |
+| `src/http/current_invitation.rs` | Finds the invitation a request's host names |
+| `src/http/handlers/sessions.rs`, `home.rs` | Sign-in and the platform's home page |
+| `src/http/handlers/dashboard/` | The couple's dashboard: their invitations, wish moderation, theme and details |
+| `src/models/invitation.rs` | The `Invitation` model, who may change it, and its details and theme |
 | `src/models/wish.rs` | The `Wish` model and its status |
-| `src/support/wedding.rs` | The wedding details |
-| `src/console/create_admin.rs` | The `admin:create` command |
-| `database/migrations/` | Schema, including the `wishes` table |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Admin/Login.vue`, `Admin/Wishes.vue` |
+| `src/support/hosts.rs` | The platform's host, invitation subdomains and domains of their own |
+| `src/support/wedding.rs` | The wedding details and their validation |
+| `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
+| `resources/fonts/` | Fonts the share cards are drawn with |
+| `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
+| `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
+| `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Admin/` and `Dashboard/` |
+| `resources/js/themes/` | The theme library, one folder per theme |
+| `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
 | `tests/` | Feature tests (`cargo test`) |
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. Keep `storage/app/database.sqlite` and `storage/app/private/wishes/` backed up — they hold every guest message and attachment. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below, and always before a deploy that runs new migrations. Attachments are not transcoded or resized, so watch the server's free disk space.
+
+An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in `storage/app/private/` with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
 
 ### On Laravel Forge
 
@@ -64,4 +113,50 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/forge-deploy.sh` | The site's deploy script |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
-Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the admin account over SSH with `./target/release/wedding-invitation admin:create`.
+Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
+
+### Moving a live single invitation onto the platform
+
+The migration that adds invitations moves the existing site into an invitation named `owies-israa`, with the theme and every wish it had, their privacy choices, statuses and attachment paths unchanged; attachments stay where they are on disk. Its details are the ones the couple saved, or, if they never saved any, the ones the site has always shown, kept in the migration as they were.
+
+The invitation's owner is never guessed, and is always a customer: administrators are not considered. With one customer account, that account owns it. With more than one, set `LEGACY_INVITATION_OWNER` to the owner's email address, and the migration stops if no customer account has it. It also stops if there are wishes but no account to own them, so create the account with `account:create` first. Accounts that exist when the roles arrive become customers with a confirmed email address. Whenever it stops, it says why and changes nothing. Only the owner can open the invitation in the dashboard afterwards; other accounts can't until accounts can share an invitation.
+
+Guests who sent a wish before the move can still edit it from the same browser: their session is found under its old key, only for the invitation that wish belongs to, and moved to the new one. That needs the session cookie to keep its old name, `owies_israa_session`, which came from the old `APP_NAME`; `deploy/production.env.example` sets it with `SESSION_COOKIE`.
+
+Before deploying it, and in this order:
+
+1. Stop the app's daemon, so no guest writes while the backup is taken, and run `deploy/backup.sh`. This is required: a backup taken while guests write can hold a database and attachments from slightly different moments (see [Backups](#backups)), and the move must be undoable exactly. Check that the backup folder holds `database.sqlite` and `private.tar.gz` before going on.
+2. Set `APP_URL` to the platform's domain, `INVITATION_DOMAINS` to the invitation's current domain, such as `owiesandisraa.space=owies-israa`, `SESSION_COOKIE=owies_israa_session`, and `LEGACY_INVITATION_OWNER` if there is more than one account (`sqlite3 storage/app/database.sqlite 'SELECT id, name, email FROM users'` lists them). Keep `APP_KEY` as it is: sessions and cookies are sealed with it.
+3. Point the platform's domain at the server and add it to the site in Forge, with a certificate covering it and the invitation's domain. Only when invitations live on subdomains does the platform's domain also need a wildcard record and certificate.
+4. Make sure the deploy script starts with `set -e`, as `deploy/forge-deploy.sh` does, then deploy.
+
+The couple then sign in at the platform's `/login`, and the invitation's old `/admin` links take them there.
+
+Until the platform has a domain of its own, a subdomain of the wedding's serves it: `APP_URL=https://app.owiesandisraa.space`, as in `deploy/production.env.example`. `PLATFORM_HOME_INVITATION=owies-israa` makes its home page redirect to the wedding, since there is no platform to show yet; sign-up stays closed. When the platform's own domain arrives, point `APP_URL` at it, remove `PLATFORM_HOME_INVITATION`, and the wedding keeps its own domain.
+
+To undo the move, stop the daemon, check out and build the `main` commit from before the release, restore the backup's `database.sqlite` and `private/` into `storage/app/`, put back the old `.env`, and start the daemon.
+
+### Backups
+
+`deploy/backup.sh` copies the database and every attachment into a dated folder under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
+
+On Forge, add a daily scheduled job that runs, as the `forge` user:
+
+```sh
+cd /home/forge/<site> && deploy/backup.sh
+```
+
+The database is copied before the attachments, so a backup taken while guests are writing may hold an attachment uploaded between the two copies that no wish in the copied database points to. That file is harmless. The other order would be worse: a wish in the backup could point to an attachment the backup doesn't hold.
+
+Backups on the same server are lost with the server, so copy `~/backups/invitation` somewhere else too, for example with `rclone` to object storage.
+
+To restore a backup, stop the app's daemon, then from the site directory:
+
+```sh
+backup=~/backups/invitation/<folder>
+cp "$backup/database.sqlite" storage/app/database.sqlite
+rm -f storage/app/database.sqlite-wal storage/app/database.sqlite-shm
+rm -rf storage/app/private && tar -xzf "$backup/private.tar.gz" -C storage/app
+```
+
+and start the daemon again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.

@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Red Sea", "ar": "البحر الأحمر" },
+    "description": {
+        "en": "Light and airy turquoise, white and coral fading from sea to sand, with drifting waves and rounded cards.",
+        "ar": "فيروزي وأبيض ومرجاني بخفّة ونسيم، يتدرّج من البحر إلى الرمل مع أمواج هادئة وبطاقات مستديرة."
+    },
+    "author": "Owies",
+    "swatches": ["#0b7285", "#ffffff", "#f4e6cc", "#e07a5f"]
+}

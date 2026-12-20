@@ -1,0 +1,80 @@
+/* Kraft & twine: layered kraft-paper browns, cream tags with punched holes, twine, stamp red and a typewriter face. */
+@layer components {
+    .theme-kraft {
+        --color-paper: #fcf7ea;
+        --color-card: #f5ead2;
+        --color-gold: #9a3324;
+        --color-gold-light: #c9a77a;
+        --color-gold-wash: #efdfbf;
+        --color-ink: #2e2116;
+        --color-muted: #65503d;
+        --color-rose: #9a3324;
+        --color-line: rgba(46, 33, 22, 0.28);
+        --color-field: #c7ad86;
+        --color-sage: #43602f;
+        --color-sage-wash: #e1e7cf;
+        --radius-field: 3px;
+        --radius-button: 3px;
+
+        font-family: 'Courier Prime', 'Courier New', monospace;
+        background-color: #b98c5a;
+        background-image:
+            repeating-linear-gradient(83deg, rgba(90, 55, 25, 0.07) 0 1px, transparent 1px 7px),
+            repeating-linear-gradient(-14deg, rgba(255, 238, 205, 0.06) 0 2px, transparent 2px 11px),
+            repeating-linear-gradient(41deg, rgba(70, 40, 15, 0.05) 0 1px, transparent 1px 5px),
+            radial-gradient(circle at 18% 12%, rgba(255, 230, 190, 0.28), transparent 45%),
+            radial-gradient(circle at 85% 65%, rgba(90, 55, 25, 0.22), transparent 50%),
+            radial-gradient(circle at 30% 95%, rgba(255, 230, 190, 0.18), transparent 40%);
+    }
+
+    html[lang='ar'] .theme-kraft { font-family: var(--font-body-ar); }
+    .theme-kraft .type { font-family: 'Courier Prime', 'Courier New', monospace; }
+    html[lang='ar'] .theme-kraft .type { font-family: var(--font-body-ar); }
+    .theme-kraft .display { font-family: 'Caveat', 'Segoe Print', cursive; font-weight: 700; }
+    html[lang='ar'] .theme-kraft .display { font-family: var(--font-display-ar); font-weight: 700; }
+    .theme-kraft .verse { font-family: var(--font-verse); }
+    body:has(.theme-kraft) { background-color: #b98c5a; }
+
+    .theme-kraft .kraft-tag { filter: drop-shadow(0 8px 10px rgba(60, 35, 15, 0.35)); }
+
+    .theme-kraft .kraft-tag-body {
+        clip-path: polygon(34px 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%, 0 34px);
+        background-image: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+            repeating-linear-gradient(90deg, rgba(120, 90, 50, 0.025) 0 1px, transparent 1px 4px);
+    }
+
+    .theme-kraft .kraft-hole {
+        background: #a67a4b;
+        box-shadow: 0 0 0 5px #e4d2ab, 0 0 0 6px rgba(46, 33, 22, 0.2), inset 0 2px 3px rgba(0, 0, 0, 0.45);
+    }
+
+    .theme-kraft .kraft-stamp {
+        outline: 1px solid currentColor;
+        outline-offset: -8px;
+        opacity: 0.85;
+        mix-blend-mode: multiply;
+        mask-image:
+            repeating-linear-gradient(23deg, #000 0 3px, rgba(0, 0, 0, 0.72) 3px 4px),
+            radial-gradient(circle at 80% 20%, rgba(0, 0, 0, 0.55), #000 45%);
+        mask-composite: intersect;
+    }
+
+    .theme-kraft .kraft-ticket {
+        filter: drop-shadow(0 6px 8px rgba(60, 35, 15, 0.3));
+        mask:
+            radial-gradient(circle 11px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+            radial-gradient(circle 11px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+    }
+
+    .theme-kraft .kraft-label { box-shadow: 0 8px 14px -6px rgba(60, 35, 15, 0.45); }
+
+    .theme-kraft .kraft-tape {
+        background: rgba(240, 228, 196, 0.75);
+        box-shadow: 0 1px 2px rgba(60, 35, 15, 0.25);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-kraft .kraft-swing { transform-origin: 50% 0; animation: kraft-swing 6s ease-in-out infinite; }
+        @keyframes kraft-swing { 0%, 100% { transform: rotate(-0.6deg); } 50% { transform: rotate(0.6deg); } }
+    }
+}

@@ -1,0 +1,39 @@
+/* Sudanese heritage: sand and terracotta, with woven bands of triangles and diamonds between sections. */
+@layer components {
+    .theme-heritage {
+        --color-paper: #f6ecd9;
+        --color-card: #fbf4e6;
+        --color-gold: #a4441f;
+        --color-gold-light: #d9a066;
+        --color-gold-wash: #f1dcc0;
+        --color-ink: #3a2416;
+        --color-muted: #7a5a44;
+        --color-rose: #8c2f1b;
+        --color-line: rgba(164, 68, 31, 0.35);
+        --color-field: #dcc4a0;
+        --color-sage: #1f5c5a;
+        --color-sage-wash: #dcebe6;
+        --radius-field: 4px;
+        --radius-button: 4px;
+        --heritage-teal: #1f5c5a;
+
+        font-family: var(--font-body-en);
+    }
+
+    html[lang='ar'] .theme-heritage { font-family: var(--font-body-ar); }
+    .theme-heritage .display { font-family: var(--font-display-en); }
+    html[lang='ar'] .theme-heritage .display { font-family: 'Reem Kufi', var(--font-body-ar); }
+    .theme-heritage .verse { font-family: var(--font-verse); }
+    body:has(.theme-heritage) { background-color: #f6ecd9; }
+
+    /* A woven band: terracotta and teal triangles over an ochre ground, repeating along the row. */
+    .theme-heritage .band {
+        height: 28px;
+        background-color: #d9a066;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cpath d='M0 28 14 0l14 28Z' fill='%23a4441f'/%3E%3Cpath d='M28 0h28L42 28Z' fill='%231f5c5a'/%3E%3Cpath d='M14 12l4 8h-8Z' fill='%23f6ecd9'/%3E%3Cpath d='M42 16l-4-8h8Z' fill='%23f6ecd9'/%3E%3C/svg%3E");
+        background-size: 56px 28px;
+        border-block: 3px solid #3a2416;
+    }
+
+    .theme-heritage .band.narrow { height: 14px; background-size: 28px 14px; border-block-width: 2px; }
+}

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Pearl: an ivory panel with an iridescent rim under one shining pearl, slate names and a string of pearls beneath them. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    {%- set beads = [[20, 6, 3], [40, 9.1, 3.6], [60, 12.1, 4.1], [80, 14.7, 4.6], [100, 16.9, 5], [120, 18.6, 5.3], [140, 19.6, 5.4],
+        [160, 20, 5.5], [180, 19.6, 5.4], [200, 18.6, 5.3], [220, 16.9, 5], [240, 14.7, 4.6], [260, 12.1, 4.1], [280, 9.1, 3.6], [300, 6, 3]] %}
+    <defs>
+        <radialGradient id="blush" cx="12%" cy="8%" r="60%">
+            <stop offset="0" stop-color="#f6dee6" />
+            <stop offset="1" stop-color="#f6dee6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="sky" cx="92%" cy="30%" r="55%">
+            <stop offset="0" stop-color="#dce8f6" />
+            <stop offset="1" stop-color="#dce8f6" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="cream" cx="25%" cy="95%" r="55%">
+            <stop offset="0" stop-color="#f8eed8" />
+            <stop offset="1" stop-color="#f8eed8" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="lilac" cx="88%" cy="100%" r="50%">
+            <stop offset="0" stop-color="#e8e2f6" />
+            <stop offset="1" stop-color="#e8e2f6" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#e9b9c7" />
+            <stop offset=".35" stop-color="#b7c9e6" />
+            <stop offset=".65" stop-color="#e8d3a6" />
+            <stop offset="1" stop-color="#c9b9e6" />
+        </linearGradient>
+        <radialGradient id="gloss" cx=".35" cy=".3" r=".75">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset=".35" stop-color="#f6eef0" />
+            <stop offset=".65" stop-color="#e4e6f1" />
+            <stop offset="1" stop-color="#c4bcb6" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="#fbf8f3" />
+    <rect width="1200" height="630" fill="url(#blush)" />
+    <rect width="1200" height="630" fill="url(#sky)" />
+    <rect width="1200" height="630" fill="url(#cream)" />
+    <rect width="1200" height="630" fill="url(#lilac)" />
+
+    <rect x="150" y="40" width="900" height="550" rx="64" fill="#fffefb" stroke="url(#rim)" stroke-width="4" />
+    <rect x="164" y="54" width="872" height="522" rx="52" fill="none" stroke="#c9c6d4" stroke-width="1" opacity=".6" />
+
+    <circle cx="600" cy="96" r="28" fill="#cfc8c2" opacity=".3" transform="translate(0 4)" />
+    <circle cx="600" cy="96" r="28" fill="url(#gloss)" />
+    <ellipse cx="591" cy="87" rx="7" ry="4.5" fill="#ffffff" opacity=".85" />
+
+    <text x="600" y="166" text-anchor="middle" font-family="Amiri" font-size="28" fill="#585c7a">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="206" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#a85f70"
+        font-size="{{ fit(wedding.title.ar, 'Tajawal', 24, 560, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="294" text-anchor="middle" font-family="Tajawal" font-weight="400" fill="#454963"
+        font-size="{{ fit(names, 'Tajawal', 100, 800, 400) }}">{{ names }}</text>
+    <text x="600" y="370" text-anchor="middle" font-family="Cormorant Garamond" font-weight="600" fill="#585c7a" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Cormorant Garamond', 40, 600, 600) }}">{{ names_en }}</text>
+
+    <g transform="translate(344 386) scale(1.6)">
+        <polyline points="0,4 {% for bead in beads %}{{ bead[0] }},{{ bead[1] }} {% endfor %}320,4" fill="none" stroke="#bdb6c4" stroke-width=".8" />
+        {%- for bead in beads %}
+        <circle cx="{{ bead[0] }}" cy="{{ bead[1] }}" r="{{ bead[2] }}" fill="url(#gloss)" stroke="#bdb6c4" stroke-width=".5" />
+        {%- endfor %}
+    </g>
+
+    <text x="600" y="488" text-anchor="middle" font-family="Tajawal" font-weight="700" font-size="36" fill="#3d414d">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="538" text-anchor="middle" font-family="Tajawal" fill="#555968"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 30, 720) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="538" text-anchor="middle" font-family="Tajawal" font-size="30" fill="#555968">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

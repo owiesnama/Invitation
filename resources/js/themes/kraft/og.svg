@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Kraft & twine: a cream luggage tag tied on twine over kraft paper, with a rubber-stamped date. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <radialGradient id="light-a" cx="18%" cy="12%" r="50%">
+            <stop offset="0" stop-color="#ffe6be" stop-opacity=".35" />
+            <stop offset="1" stop-color="#ffe6be" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="dark-a" cx="85%" cy="70%" r="55%">
+            <stop offset="0" stop-color="#5a3719" stop-opacity=".3" />
+            <stop offset="1" stop-color="#5a3719" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="light-b" cx="28%" cy="100%" r="40%">
+            <stop offset="0" stop-color="#ffe6be" stop-opacity=".22" />
+            <stop offset="1" stop-color="#ffe6be" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="tag-light" cx="50%" cy="0%" r="80%">
+            <stop offset="0" stop-color="#fcf7ea" />
+            <stop offset="1" stop-color="#f1e3c6" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="#b98c5a" />
+    <rect width="1200" height="630" fill="url(#light-a)" />
+    <rect width="1200" height="630" fill="url(#dark-a)" />
+    <rect width="1200" height="630" fill="url(#light-b)" />
+    <path d="M0 580l33 -9M639 207l56 13M821 401l59 -14M849 440l22 4M1107 509l26 0M826 406l46 17M447 211l61 -9M357 270l32 13M875 553l22 -5M611 266l28 10M439 217l50 19M199 256l34 -4M399 335l49 -12M549 544l51 6M606 434l67 -6M301 370l37 -6M954 553l25 7M488 97l22 10M759 91l43 3M1106 557l61 21M913 174l20 -4M2 389l31 7M825 150l62 -15" stroke="#5a3719" stroke-width="1.2" opacity=".16" stroke-linecap="round" />
+    <path d="M1073 75l40 -19M764 581l20 7M1162 356l53 -11M251 356l22 5M857 314l20 -7M157 433l59 -25M1034 625l66 16M298 458l64 -6M486 559l48 -6M882 211l56 -4M374 621l69 8M1102 126l50 -16M669 486l67 -1M536 105l53 1M608 477l37 8M359 341l30 6M283 416l39 -15M987 577l65 10M30 480l49 10M44 86l23 -8M11 381l65 -18M243 425l32 -1M507 424l58 -5" stroke="#ffeecd" stroke-width="1.6" opacity=".18" stroke-linecap="round" />
+
+    <g transform="rotate(-1.2 600 330)">
+        <path d="M248 72H952L1020 140V596H180V140Z" fill="#3c230f" opacity=".28" transform="translate(6 10)" />
+        <path d="M248 72H952L1020 140V596H180V140Z" fill="url(#tag-light)" />
+        <path d="M256 84H944L1006 146V582H194V146Z" fill="none" stroke="#c9a77a" stroke-width="1.5" stroke-dasharray="6 5" />
+        <circle cx="600" cy="112" r="19" fill="#e4d2ab" />
+        <circle cx="600" cy="112" r="12" fill="#a67a4b" />
+    </g>
+
+    <path d="M0 22C300 52 470 50 560 36S900 10 1200 30" fill="none" stroke="#6b4a2a" stroke-width="5" />
+    <path d="M0 22C300 52 470 50 560 36S900 10 1200 30" fill="none" stroke="#e5cf9f" stroke-width="3" stroke-dasharray="4 3.5" />
+    <g fill="none" stroke-linecap="round">
+        <path d="M520 42C560 60 590 86 598 108M680 38C640 60 610 86 602 108" stroke="#6b4a2a" stroke-width="5" />
+        <path d="M520 42C560 60 590 86 598 108M680 38C640 60 610 86 602 108" stroke="#e5cf9f" stroke-width="3" stroke-dasharray="4 3.5" />
+    </g>
+
+    <text x="600" y="176" text-anchor="middle" font-family="Amiri" font-size="28" fill="#9a3324">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="220" text-anchor="middle" fill="#9a3324"
+        font-family="Tajawal" font-weight="700" font-size="{{ fit(wedding.title.ar, 'Tajawal', 26, 560, 700) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="318" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#2e2116"
+        font-size="{{ fit(names, 'Aref Ruqaa', 100, 700, 700) }}">{{ wedding.groom.ar }}<tspan fill="#9a3324">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+    <text x="600" y="380" text-anchor="middle" font-family="Caveat" font-weight="600" fill="#65503d"
+        font-size="{{ fit(names_en, 'Caveat', 54, 640, 600) }}">{{ names_en }}</text>
+
+    <g transform="rotate(-3 600 450)" opacity=".88">
+        <rect x="330" y="404" width="540" height="88" rx="8" fill="none" stroke="#9a3324" stroke-width="4" />
+        <rect x="340" y="414" width="520" height="68" rx="4" fill="none" stroke="#9a3324" stroke-width="1.2" />
+        <text x="600" y="463" text-anchor="middle" font-family="Tajawal" font-weight="700" fill="#9a3324"
+            font-size="{{ fit(date.ar.full, 'Tajawal', 40, 480, 700) }}">{{ date.ar.full }}</text>
+    </g>
+
+    {%- if venue and venue.ar %}
+    <text x="600" y="548" text-anchor="middle" font-family="Tajawal" fill="#2e2116"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'Tajawal', 30, 700) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="548" text-anchor="middle" font-family="Tajawal" font-size="30" fill="#2e2116">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

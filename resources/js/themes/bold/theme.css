@@ -1,0 +1,35 @@
+/* Bold modern: black type on off-white, square corners, thick rules and a single vermilion accent. */
+@layer components {
+    .theme-bold {
+        --color-paper: #f4f1ea;
+        --color-card: #ffffff;
+        --color-gold: #111111;
+        --color-gold-light: #ff4a1c;
+        --color-gold-wash: #ffe2d8;
+        --color-ink: #111111;
+        --color-muted: #4f4b45;
+        --color-rose: #b8290a;
+        --color-line: rgba(17, 17, 17, 0.25);
+        --color-field: #111111;
+        --color-sage: #1d6b34;
+        --color-sage-wash: #def0e2;
+        --radius-field: 0px;
+        --radius-button: 0px;
+
+        font-family: var(--font-body-en);
+    }
+
+    html[lang='ar'] .theme-bold { font-family: var(--font-body-ar); }
+    .theme-bold .display { font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif; font-weight: 400; letter-spacing: 0.005em; }
+    html[lang='ar'] .theme-bold .display { font-family: 'Cairo', var(--font-body-ar); font-weight: 900; letter-spacing: normal; }
+    .theme-bold .verse { font-family: var(--font-verse); }
+    body:has(.theme-bold) { background-color: #f4f1ea; }
+
+    .theme-bold .bold-names {
+        font-size: clamp(3.5rem, 19vw, 10.5rem);
+        line-height: 0.88;
+        overflow-wrap: anywhere;
+    }
+
+    html[lang='ar'] .theme-bold .bold-names { font-size: clamp(3rem, 16vw, 8rem); line-height: 1.35; }
+}

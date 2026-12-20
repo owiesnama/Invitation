@@ -1,0 +1,52 @@
+/* Red Sea: turquoise, white, sand and coral, light and airy, with waves that drift slowly. */
+@layer components {
+    .theme-red-sea {
+        --color-paper: #f3fbfb;
+        --color-card: #ffffff;
+        --color-gold: #0b7285;
+        --color-gold-light: #8fd3d6;
+        --color-gold-wash: #e0f4f3;
+        --color-ink: #12343b;
+        --color-muted: #4b6a70;
+        --color-rose: #c2492f;
+        --color-line: rgba(11, 114, 133, 0.22);
+        --color-field: #b9dcdd;
+        --color-sage: #2c7a57;
+        --color-sage-wash: #e0f2ea;
+        --radius-field: 14px;
+        --radius-button: 16px;
+
+        font-family: var(--font-body-en);
+        background-color: #f3fbfb;
+        background-image: linear-gradient(180deg, #cfeff0 0%, #f3fbfb 30%, #fbf6ea 70%, #f4e6cc 100%);
+    }
+
+    html[lang='ar'] .theme-red-sea { font-family: var(--font-body-ar); }
+    .theme-red-sea .display { font-family: 'Josefin Sans', var(--font-body-en); font-weight: 300; }
+    html[lang='ar'] .theme-red-sea .display { font-family: 'Lemonada', var(--font-body-ar); font-weight: 400; }
+    .theme-red-sea .verse { font-family: var(--font-verse); }
+    body:has(.theme-red-sea) { background-color: #f3fbfb; }
+
+    .theme-red-sea .red-sea-wave {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20' viewBox='0 0 80 20'%3E%3Cpath d='M0 7c10 0 10-5 20-5s10 5 20 5 10-5 20-5 10 5 20 5' fill='none' stroke='%230b7285' stroke-width='2'/%3E%3Cpath d='M0 15c10 0 10-5 20-5s10 5 20 5 10-5 20-5 10 5 20 5' fill='none' stroke='%23e07a5f' stroke-width='1.5'/%3E%3C/svg%3E");
+        background-size: 80px 20px;
+        background-repeat: repeat-x;
+        background-position: center;
+    }
+
+    .theme-red-sea .red-sea-water {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='22' viewBox='0 0 80 22'%3E%3Cpath d='M0 7c10 0 10-5 20-5s10 5 20 5 10-5 20-5 10 5 20 5V22H0Z' fill='%23d3eff0'/%3E%3C/svg%3E");
+        background-size: 80px 22px;
+        background-repeat: repeat-x;
+        background-position: bottom;
+    }
+
+    .theme-red-sea .red-sea-porthole {
+        box-shadow: 0 0 0 6px #ffffff, 0 0 0 7px #8fd3d6, 0 20px 40px -20px rgba(11, 114, 133, 0.6);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-red-sea .red-sea-wave { animation: red-sea-drift 14s linear infinite; }
+        @keyframes red-sea-drift { from { background-position-x: 0; } to { background-position-x: 80px; } }
+    }
+}

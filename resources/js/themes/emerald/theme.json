@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Emerald night", "ar": "ليلة الزمرد" },
+    "description": {
+        "en": "A deep green evening sky with a gold crescent, soft stars and gold-ruled cards.",
+        "ar": "سماء مسائية خضراء داكنة بهلال ذهبي ونجوم هادئة وبطاقات بحواف ذهبية."
+    },
+    "author": "Owies",
+    "swatches": ["#0d2a22", "#d9b96a", "#f3ecd9", "#1b4437"]
+}

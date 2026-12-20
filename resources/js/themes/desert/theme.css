@@ -1,0 +1,44 @@
+/* Desert dusk: a peach-to-mauve sky over the dunes, warm browns on sand, and a sun that glows softly. */
+@layer components {
+    .theme-desert {
+        --color-paper: #f3e2c4;
+        --color-card: #fbf2e1;
+        --color-gold: #9a4523;
+        --color-gold-light: #d9a77a;
+        --color-gold-wash: #f4dfc2;
+        --color-ink: #4a2c1c;
+        --color-muted: #765440;
+        --color-rose: #8e4258;
+        --color-line: rgba(154, 69, 35, 0.3);
+        --color-field: #d9bf98;
+        --color-sage: #56723f;
+        --color-sage-wash: #e6ead3;
+        --radius-field: 12px;
+        --radius-button: 12px;
+
+        font-family: var(--font-body-en);
+    }
+
+    html[lang='ar'] .theme-desert { font-family: var(--font-body-ar); }
+    .theme-desert .display { font-family: 'Italiana', var(--font-display-en); }
+    html[lang='ar'] .theme-desert .display { font-family: 'El Messiri', var(--font-display-ar); font-weight: 600; }
+    .theme-desert .verse { font-family: var(--font-verse); }
+    body:has(.theme-desert) { background-color: #f3e2c4; }
+
+    .theme-desert .desert-sky {
+        background-image: linear-gradient(180deg, #fde7d0 0%, #fbd0a2 42%, #f3ab8a 72%, #c98d9c 100%);
+    }
+
+    .theme-desert .desert-sun {
+        background: radial-gradient(circle, #fff6dc 0 52%, #ffdca0 72%, #fbc58a 100%);
+        box-shadow: 0 0 60px 24px rgba(255, 214, 160, 0.55);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-desert .desert-sun { animation: desert-glow 7s ease-in-out infinite; }
+        @keyframes desert-glow {
+            0%, 100% { box-shadow: 0 0 60px 24px rgba(255, 214, 160, 0.55); }
+            50% { box-shadow: 0 0 80px 34px rgba(255, 214, 160, 0.7); }
+        }
+    }
+}

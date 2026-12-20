@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    {#- Desert dusk: warm brown type on a peach-to-mauve sky, with a low sun glowing over layered dunes. -#}
+    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
+    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
+    <defs>
+        <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="#fde7d0" />
+            <stop offset="0.45" stop-color="#fbd0a2" />
+            <stop offset="0.75" stop-color="#f3ab8a" />
+            <stop offset="1" stop-color="#c98d9c" />
+        </linearGradient>
+        <radialGradient id="glow" cx="600" cy="562" r="260" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#ffe9c0" stop-opacity=".9" />
+            <stop offset="1" stop-color="#ffd6a0" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="sun" cx="600" cy="562" r="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0.52" stop-color="#fff6dc" />
+            <stop offset="0.72" stop-color="#ffdca0" />
+            <stop offset="1" stop-color="#fbc58a" />
+        </radialGradient>
+    </defs>
+
+    <rect width="1200" height="630" fill="url(#sky)" />
+    <circle cx="600" cy="562" r="260" fill="url(#glow)" />
+    <circle cx="600" cy="562" r="92" fill="url(#sun)" />
+
+    <path d="M0 540C180 450 360 480 540 534S900 450 1200 510V630H0Z" fill="#c4878a" />
+    <path d="M0 576C240 498 450 540 660 588S1020 516 1200 558V630H0Z" fill="#dca279" />
+    <path d="M0 612C210 570 480 588 720 618S1080 582 1200 600V630H0Z" fill="#f3e2c4" />
+
+    <text x="600" y="80" text-anchor="middle" font-family="Amiri" font-size="26" fill="#4a2c1c">بسم الله الرحمن الرحيم</text>
+
+    {%- if wedding.title.ar %}
+    <text x="600" y="122" text-anchor="middle" font-family="El Messiri" font-weight="500" fill="#9a4523"
+        font-size="{{ fit(wedding.title.ar, 'El Messiri', 26, 640, 500) }}">{{ wedding.title.ar }}</text>
+    {%- endif %}
+
+    <text x="600" y="240" text-anchor="middle" font-family="El Messiri" font-weight="700" fill="#4a2c1c"
+        font-size="{{ fit(names, 'El Messiri', 100, 800, 700) }}">{{ names }}</text>
+    <text x="600" y="324" text-anchor="middle" font-family="Italiana" fill="#4a2c1c" letter-spacing="3"
+        font-size="{{ fit(names_en, 'Italiana', 46, 680 - 3 * names_en|length) }}">{{ names_en }}</text>
+
+    <path d="M480 354H720" stroke="#9a4523" stroke-opacity=".5" stroke-width="1.2" />
+
+    <text x="600" y="404" text-anchor="middle" font-family="El Messiri" font-weight="700" fill="#4a2c1c"
+        font-size="{{ fit(date.ar.full, 'El Messiri', 36, 680, 700) }}">{{ date.ar.full }}</text>
+    {%- if venue and venue.ar %}
+    <text x="600" y="452" text-anchor="middle" font-family="El Messiri" font-weight="500" fill="#5a3422"
+        font-size="{{ fit(venue.ar ~ '، الساعة ' ~ date.ar.time, 'El Messiri', 28, 680, 500) }}">{{ venue.ar }}، الساعة {{ date.ar.time }}</text>
+    {%- else %}
+    <text x="600" y="452" text-anchor="middle" font-family="El Messiri" font-weight="500" font-size="28" fill="#5a3422">الساعة {{ date.ar.time }}</text>
+    {%- endif %}
+</svg>

@@ -1,4 +1,14 @@
+pub mod account;
 pub mod admin;
+pub mod dashboard;
+pub mod email_verification;
+pub mod email_verification_link;
+pub mod home;
 pub mod invitation;
+pub mod password_reset_links;
+pub mod password_resets;
+pub mod registrations;
+pub mod sessions;
+pub mod share_card;
 pub mod wish_media;
 pub mod wishes;

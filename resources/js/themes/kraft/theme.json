@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Kraft & twine", "ar": "الورق والخيط" },
+    "description": {
+        "en": "Rustic kraft paper with cream luggage tags tied on twine, a rubber-stamped date and typewritten details.",
+        "ar": "ورق كرافت ريفي ببطاقات معلّقة بخيط القنّب، وتاريخ مختوم بالحبر وتفاصيل بخط الآلة الكاتبة."
+    },
+    "author": "Owies",
+    "swatches": ["#b98c5a", "#f5ead2", "#9a3324", "#2e2116"]
+}

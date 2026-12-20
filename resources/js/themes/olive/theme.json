@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Olive grove", "ar": "بستان الزيتون" },
+    "description": {
+        "en": "Cream and sage with deep olive green, the names inside a hand-drawn olive wreath and sprigs on every card.",
+        "ar": "كريمي ومريمي مع أخضر زيتوني داكن، والاسمان داخل إكليل زيتون مرسوم باليد وأغصان على كل بطاقة."
+    },
+    "author": "Owies",
+    "swatches": ["#f5f0e1", "#b5bf93", "#4b5a2a", "#b08d3a"]
+}

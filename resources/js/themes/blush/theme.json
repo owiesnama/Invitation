@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Blush floral", "ar": "الوردي المزهر" },
+    "description": {
+        "en": "Soft rose and cream with flower sprigs, rounded cards and an italic serif.",
+        "ar": "وردي ناعم وكريمي مع أغصان مزهرة وبطاقات مستديرة."
+    },
+    "author": "Owies",
+    "swatches": ["#fdf6f3", "#b76e79", "#e8c4c4", "#6b8f71"]
+}

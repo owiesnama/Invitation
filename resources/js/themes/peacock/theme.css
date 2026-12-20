@@ -1,0 +1,60 @@
+/* Peacock: deep teal and indigo jewel tones, iridescent green-blue gradients and gold. */
+@layer components {
+    .theme-peacock {
+        --color-paper: #0a1a33;
+        --color-card: #0e2942;
+        --color-gold: #ddb85c;
+        --color-gold-light: #7d6a38;
+        --color-gold-wash: #123a4c;
+        --color-ink: #e9f5f2;
+        --color-muted: #a3c2c4;
+        --color-rose: #f4a7b4;
+        --color-line: rgba(79, 209, 197, 0.3);
+        --color-field: #2b5a70;
+        --color-sage: #84e3bb;
+        --color-sage-wash: #0f3d3a;
+        --radius-field: 12px;
+        --radius-button: 999px;
+
+        color-scheme: dark;
+        font-family: var(--font-body-en);
+        background-image:
+            radial-gradient(ellipse 90% 50% at 50% 12%, rgba(31, 168, 154, 0.28), transparent 70%),
+            radial-gradient(circle at 0% 60%, rgba(52, 62, 170, 0.45), transparent 50%),
+            radial-gradient(circle at 100% 90%, rgba(20, 120, 110, 0.35), transparent 50%);
+    }
+
+    html[lang='ar'] .theme-peacock { font-family: var(--font-body-ar); }
+    .theme-peacock .display { font-family: 'Cinzel', var(--font-display-en); font-weight: 600; }
+    html[lang='ar'] .theme-peacock .display { font-family: var(--font-display-ar); font-weight: 400; }
+    .theme-peacock .verse { font-family: var(--font-verse); }
+    body:has(.theme-peacock) { background-color: #0a1a33; }
+
+    .theme-peacock .peacock-iris {
+        background-image: linear-gradient(100deg, #5fe0cf, #8cf0b0, #e7c66c, #7fb0ff, #5fe0cf);
+        background-size: 300% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+    .theme-peacock .peacock-halo { background: radial-gradient(ellipse 60% 60% at 50% 55%, rgba(10, 26, 51, 0.92), rgba(10, 26, 51, 0.6) 60%, transparent 80%); }
+
+    .theme-peacock .peacock-card {
+        background:
+            linear-gradient(160deg, rgba(31, 168, 154, 0.2), transparent 40%),
+            linear-gradient(340deg, rgba(52, 62, 170, 0.25), transparent 45%),
+            var(--color-card);
+    }
+
+    .theme-peacock .peacock-eye {
+        background: radial-gradient(ellipse 50% 50% at 50% 50%, #0a1235 0 52%, #2a3fa0 53% 62%, #1fa89a 63% 76%, #ddb85c 77% 84%, transparent 85%);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-peacock .peacock-iris { animation: peacock-shimmer 9s ease-in-out infinite alternate; }
+        .theme-peacock .peacock-fan { transform-origin: 0 0; animation: peacock-fan 8s ease-in-out infinite; }
+        @keyframes peacock-shimmer { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+        @keyframes peacock-fan { 0%, 100% { transform: scale(0.98); } 50% { transform: scale(1.02); } }
+    }
+}

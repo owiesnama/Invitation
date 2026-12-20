@@ -1,0 +1,38 @@
+/* Lavender field: lilac and violet over watercolour washes, sage stems, very round bubbles. */
+@layer components {
+    .theme-lavender {
+        --color-paper: #f6f2fa;
+        --color-card: #fdfbff;
+        --color-gold: #7a5ea8;
+        --color-gold-light: #c9b8e3;
+        --color-gold-wash: #efe8f7;
+        --color-ink: #3e3352;
+        --color-muted: #6c6383;
+        --color-rose: #a3426e;
+        --color-line: rgba(122, 94, 168, 0.25);
+        --color-field: #d8cbeb;
+        --color-sage: #4f7049;
+        --color-sage-wash: #e4efe0;
+        --radius-field: 18px;
+        --radius-button: 999px;
+
+        font-family: var(--font-body-en);
+    }
+
+    html[lang='ar'] .theme-lavender { font-family: var(--font-body-ar); }
+    .theme-lavender .display { font-family: 'Italiana', var(--font-display-en); letter-spacing: 0.02em; }
+    html[lang='ar'] .theme-lavender .display { font-family: var(--font-verse); letter-spacing: normal; }
+    .theme-lavender .verse { font-family: var(--font-verse); }
+    body:has(.theme-lavender) { background-color: #f6f2fa; }
+
+    .theme-lavender .lavender-blob { filter: blur(60px); opacity: 0.75; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .theme-lavender .lavender-blob { animation: lavender-drift 18s ease-in-out infinite alternate; }
+        .theme-lavender .lavender-blob-slow { animation-duration: 26s; animation-direction: alternate-reverse; }
+        .theme-lavender .lavender-sway { transform-origin: 50% 100%; animation: lavender-sway 7s ease-in-out infinite; }
+        .theme-lavender .lavender-sway-late { animation-delay: -3s; }
+        @keyframes lavender-drift { from { translate: 0 0; } to { translate: 30px 40px; } }
+        @keyframes lavender-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+    }
+}

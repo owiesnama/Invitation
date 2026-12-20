@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Desert dusk", "ar": "غروب الصحراء" },
+    "description": {
+        "en": "A peach and mauve sunset sky with a low sun over layered dunes, and warm brown type on sand.",
+        "ar": "سماء غروب بلون الخوخ والبنفسج وشمس منخفضة فوق كثبان متتالية، وكتابة بنية دافئة على الرمل."
+    },
+    "author": "Owies",
+    "swatches": ["#fbd0a2", "#c98d9c", "#f3e2c4", "#4a2c1c"]
+}

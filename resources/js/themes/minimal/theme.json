@@ -1,0 +1,9 @@
+{
+    "name": { "en": "Minimal white", "ar": "الأبيض البسيط" },
+    "description": {
+        "en": "A clean white page with black type and plenty of space. No ornament, no motion.",
+        "ar": "صفحة بيضاء نظيفة بخط أسود ومساحات واسعة، بلا زخارف ولا حركة."
+    },
+    "author": "Owies",
+    "swatches": ["#ffffff", "#111111", "#6b6b6b", "#d4d4d4"]
+}
