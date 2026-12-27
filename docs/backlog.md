@@ -76,7 +76,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P2-5 | Onboarding | ACC-4 | Ready |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
 | P2-7 | Rate limits on authentication forms | ACC-7 | In review: sign-in (#13), sign-up and verification (#14), password reset (#15), account settings (#16) |
-| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 (403 with `X-CSRF-Error` since `laravel-rust` 0.3) and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder
 

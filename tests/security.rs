@@ -29,12 +29,14 @@ async fn another_sites_form_cannot_sign_the_user_out(app: Application) -> larave
         .header("origin", "https://elsewhere.example")
         .await
         .assert_forbidden()
-        .assert_header_missing("set-cookie");
+        .assert_header_missing("set-cookie")
+        .assert_header_missing("x-csrf-error");
     app.delete("/session")
         .header("sec-fetch-site", "cross-site")
         .await
         .assert_forbidden()
-        .assert_header_missing("set-cookie");
+        .assert_header_missing("set-cookie")
+        .assert_header_missing("x-csrf-error");
 
     app.get("/dashboard")
         .with_cookies_from(&session)
@@ -62,7 +64,8 @@ async fn browsers_without_fetch_metadata_are_judged_by_their_origin(app: Applica
             .header("origin", origin)
             .await
             .assert_forbidden()
-            .assert_header_missing("set-cookie");
+            .assert_header_missing("set-cookie")
+            .assert_header_missing("x-csrf-error");
     }
 
     // The platform's own pages and its invitations' subdomains go on to the token check.
