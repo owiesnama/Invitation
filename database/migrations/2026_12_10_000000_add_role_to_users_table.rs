@@ -1,8 +1,8 @@
-use laravel::db::{AnyTransaction, col};
+use laravel::db::{Transaction, col};
 
 // Dated before the invitations migration on purpose: when that one stops for want of an account, the operator runs
 // `account:create`, which writes a role, so the column must already be there.
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .alter("users", |table| {
             table.string("role").length(20).default("customer").index();

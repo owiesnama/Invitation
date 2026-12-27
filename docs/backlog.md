@@ -76,7 +76,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | P2-5 | Onboarding: for now the empty dashboard's welcome; the guided first invitation comes with the builder (Phase 3) | ACC-4 | Done (#17) |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
 | P2-7 | Rate limits on authentication forms | ACC-7 | Done (#13, #14, #15, #16) |
-| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 (403 with `X-CSRF-Error` since `laravel-rust` 0.3) and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder
 
@@ -194,4 +194,4 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |

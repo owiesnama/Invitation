@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
@@ -42,13 +43,12 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_errors(|errors, _| {
-            errors.respond(|response, _error, request| {
-                // An expired form goes back to its page, which tells the guest to try again...
-                if response.status() == 419 && request.header("X-Inertia").is_some() {
-                    return Redirect::back().status(303).with("status", "expired").into_response();
-                }
-
-                response
+            // An expired form goes back to its page, which tells the guest to try again.
+            errors.render(|_: &TokenMismatch, request, _| {
+                request
+                    .header("X-Inertia")
+                    .is_some()
+                    .then(|| Redirect::back().status(303).with("status", "expired"))
             });
         })
 }
