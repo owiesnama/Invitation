@@ -14,7 +14,7 @@ On an invitation's host:
 On the platform's host:
 
 - **`/`** — the platform's home page, with a link to the dashboard when signed in.
-- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. A new customer with none yet is welcomed by name and told that creating an invitation comes next; the dashboard and `/account` link to each other. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
 - **`/admin`** — the platform administrators' area, closed to customers; a placeholder until the administration tools arrive.
 
 ## Running it
@@ -113,7 +113,9 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/forge-deploy.sh` | The site's deploy script |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
-Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
+The site uses Forge's zero-downtime deployments: each deploy builds in `releases/<id>` and switches `current` to it only when every step succeeds. The site's own `storage/app` holds the database and guests' attachments, and the deploy script links it into each release as `storage/app`, so the relative `DATABASE_URL` in the example reaches the same database from every release. Forge stops a deploy after ten minutes. Compiled crates are kept between releases (`build-dir` in `.cargo/config.toml`), so a deploy normally rebuilds only the app, but after a dependency or toolchain change everything is rebuilt and can take about that long; when a build will be that slow, run `cargo build --release --locked` once over SSH first. A deploy cut off after its migrations leaves the old release serving a newer database: deploy again. Forge's rollback only points `current` at the previous release, so restart the daemon afterwards; it doesn't undo migrations, so if the older code can't read the database, restore the backup taken before the deploy.
+
+Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site's `current` directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH, from the site's `current` directory, with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
 
 ### Moving a live single invitation onto the platform
 
@@ -143,14 +145,14 @@ To undo the move, stop the daemon, check out and build the `main` commit from be
 On Forge, add a daily scheduled job that runs, as the `forge` user:
 
 ```sh
-cd /home/forge/<site> && deploy/backup.sh
+cd /home/forge/<site>/current && deploy/backup.sh
 ```
 
 The database is copied before the attachments, so a backup taken while guests are writing may hold an attachment uploaded between the two copies that no wish in the copied database points to. That file is harmless. The other order would be worse: a wish in the backup could point to an attachment the backup doesn't hold.
 
 Backups on the same server are lost with the server, so copy `~/backups/invitation` somewhere else too, for example with `rclone` to object storage.
 
-To restore a backup, stop the app's daemon, then from the site directory:
+To restore a backup, stop the app's daemon, then from the site's `current` directory (its `storage/app` is the shared one):
 
 ```sh
 backup=~/backups/invitation/<folder>

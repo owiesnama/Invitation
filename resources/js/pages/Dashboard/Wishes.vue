@@ -107,6 +107,7 @@ const button =
                     <Link :class="[button, 'text-gold']" :href="`${base}/theme`">مظهر الدعوة ومحتواها</Link>
                     <a :class="[button, 'text-gold']" :href="invitation.url" target="_blank" rel="noopener">عرض الدعوة</a>
                     <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
+                    <Link :class="[button, 'text-gold']" href="/account">حسابي</Link>
                     <Link :class="[button, 'text-gold']" href="/session" method="delete" as="button">خروج</Link>
                 </div>
             </div>
