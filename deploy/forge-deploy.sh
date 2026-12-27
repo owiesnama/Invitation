@@ -1,18 +1,33 @@
-# Forge deploy script for owiesandisraa.space.
-# Paste this into the site's "Deploy Script" in Forge, and replace DAEMON_ID with the ID Forge shows for the daemon.
+# Forge deploy script for owiesandisraa.space, a zero-downtime site: each deploy builds in a new release folder and
+# switches to it only when every step succeeds. Paste this into the site's "Deploy Script" in Forge, with the
+# daemon's ID in the last line (daemon-1278614 is owiesandisraa.space's). The database and guests' files stay in the
+# site's own storage/app, shared by releases.
 
-# Stop at the first failure, so a migration that refuses to run leaves the running app as it was.
 set -e
 
-cd $FORGE_SITE_PATH
-git pull origin $FORGE_SITE_BRANCH
+$CREATE_RELEASE()
+cd "${FORGE_RELEASE_DIRECTORY:?}"
 
-source $HOME/.cargo/env
+if [ -f "$HOME/.cargo/env" ]; then
+    source "$HOME/.cargo/env"
+fi
 
-npm ci
+test -f .env || { echo 'Missing production .env'; exit 1; }
+
+# The database and guests' files live in the site's own storage/app, which every release shares.
+shared="${FORGE_SITE_ROOT:?}/storage/app"
+mkdir -p "$shared"
+test -w "$shared" || { echo "$shared is not writable by the site user"; exit 1; }
+if [ "$(realpath -m storage/app)" != "$(realpath "$shared")" ]; then
+    rm -rf storage/app
+    ln -s "$shared" storage/app
+fi
+
+npm ci --include=dev
 npm run build
-cargo build --release
+cargo build --release --locked
 
 ./target/release/wedding-invitation migrate --force
 
-sudo -S supervisorctl restart daemon-DAEMON_ID:*
+$ACTIVATE_RELEASE()
+sudo -n supervisorctl restart 'daemon-1278614:*'
