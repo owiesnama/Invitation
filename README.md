@@ -113,6 +113,8 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | `deploy/forge-deploy.sh` | The site's deploy script |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
 
+The site uses Forge's zero-downtime deployments: each deploy builds in `releases/<id>` and switches `current` to it only when every step succeeds. The database and guests' attachments live in the site's own `storage/app`, which the deploy script links into each release. Forge stops a deploy after ten minutes, and the first build after new dependencies can take about that long, since Cargo starts the release without compiled crates; a deploy cut off after its migrations have run leaves the old release serving a newer database, so when a build is that slow, build once over SSH before deploying.
+
 Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
 
 ### Moving a live single invitation onto the platform
