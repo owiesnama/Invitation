@@ -71,14 +71,16 @@ async fn browsers_without_fetch_metadata_are_judged_by_their_origin(app: Applica
             .header("sec-fetch-site", "")
             .header("origin", origin)
             .await
-            .assert_status(419);
+            .assert_forbidden()
+            .assert_header("x-csrf-error", "token-mismatch");
     }
 
     // So does a write with neither header, which no browser sends.
     forged_sign_out(&app)
         .header("sec-fetch-site", "")
         .await
-        .assert_status(419);
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
 
     Ok(())
 }
@@ -94,7 +96,8 @@ async fn writes_from_an_invitations_subdomain_need_the_token(app: Application) -
         .header("origin", "http://owies-israa.localhost:8000")
         .with_cookies_from(&session)
         .await
-        .assert_status(419);
+        .assert_forbidden()
+        .assert_header("x-csrf-error", "token-mismatch");
 
     app.get("/dashboard")
         .with_cookies_from(&session)
