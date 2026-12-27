@@ -12,7 +12,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | --- | --- | --- |
 | 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
-| 2. Customer accounts | 8 | 4 |
+| 2. Customer accounts | 8 | 8 |
 | 3. Invitation builder | 7 | 0 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
@@ -71,18 +71,18 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Done (#14) |
 | P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | Done (#14, #15) |
-| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | In review (#16) |
-| P2-4 | Customer dashboard | ACC-5 | Ready |
-| P2-5 | Onboarding | ACC-4 | Ready |
+| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | Done (#16) |
+| P2-4 | Customer dashboard; each invitation's state is shown once states exist (P4-2) | ACC-5 | Done (#17) |
+| P2-5 | Onboarding: for now the empty dashboard's welcome; the guided first invitation comes with the builder (Phase 3) | ACC-4 | Done (#17) |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In review: sign-in (#13), sign-up and verification (#14), password reset (#15), account settings (#16) |
+| P2-7 | Rate limits on authentication forms | ACC-7 | Done (#13, #14, #15, #16) |
 | P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P3-1 | Create, edit, duplicate and delete invitations | INV-3 | To do |
+| P3-1 | Create, edit, duplicate and delete invitations; the empty dashboard leads a new customer into creating the first | INV-3, ACC-4 | To do |
 | P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | To do |
 | P3-3 | Theme choice per invitation | INV-4 | To do |
 | P3-4 | Theme settings (colours, fonts) | INV-6 | To do |
@@ -96,7 +96,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
 | P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
-| P4-2 | Invitation states and transitions | PUB-2 | To do |
+| P4-2 | Invitation states and transitions, shown on the dashboard | PUB-2, ACC-5 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |
 | P4-4 | Publishing eligibility | PUB-4 | To do |
 | P4-5 | Open Graph tags and share card per invitation | PUB-6 | To do |

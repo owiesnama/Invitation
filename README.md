@@ -14,7 +14,7 @@ On an invitation's host:
 On the platform's host:
 
 - **`/`** — the platform's home page, with a link to the dashboard when signed in.
-- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. A new customer with none yet is welcomed by name and told that creating an invitation comes next; the dashboard and `/account` link to each other. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
 - **`/admin`** — the platform administrators' area, closed to customers; a placeholder until the administration tools arrive.
 
 ## Running it
