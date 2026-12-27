@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copies the guest wishes (the database and every attachment) into a dated
-# folder, and removes backups older than KEEP_DAYS. Run it from the site
-# directory; it is safe to run while the app is serving guests.
+# folder, and removes backups older than KEEP_DAYS. Run it from the site's
+# `current` directory; it is safe to run while the app is serving guests.
 set -euo pipefail
 
 destination="${1:-$HOME/backups/invitation}"
