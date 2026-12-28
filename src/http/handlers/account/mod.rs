@@ -8,11 +8,10 @@ use laravel::db;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
-use laravel::storage;
 use laravel::validation::invalid;
 
-use crate::http::handlers::{home, wishes};
-use crate::models::User;
+use crate::http::handlers::home;
+use crate::models::{Invitation, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -60,27 +59,11 @@ pub async fn destroy(
         .into_iter()
         .map(|(invitation,)| invitation)
         .collect();
-    let attachments: Vec<String> = db::query!(
-        "SELECT media_path FROM wishes
-         WHERE media_path IS NOT NULL AND invitation_id IN (SELECT id FROM invitations WHERE user_id = {id})"
-    )
-    .select_as::<(String,)>()
-    .await?
-    .into_iter()
-    .map(|(path,)| path)
-    .collect();
+    let attachments = Invitation::attachments_of(&invitations).await?;
 
-    // Wishes before invitations before the account, as the foreign keys require.
+    // The account's invitations go with it in one transaction, before the account, as the foreign keys require.
     db::transaction(async |tx| {
-        db::query!(
-            tx,
-            "DELETE FROM wishes WHERE invitation_id IN (SELECT id FROM invitations WHERE user_id = {id})"
-        )
-        .statement()
-        .await?;
-        db::query!(tx, "DELETE FROM invitations WHERE user_id = {id}")
-            .statement()
-            .await?;
+        Invitation::delete_rows(&invitations).await?;
         db::query!(tx, "DELETE FROM sessions WHERE user_id = {id}")
             .statement()
             .await?;
@@ -90,17 +73,7 @@ pub async fn destroy(
     })
     .await?;
 
-    // Files go once the rows are gone, so a failure leaves an unused file behind, never a wish without its file.
-    for path in &attachments {
-        wishes::delete_unused(path).await;
-    }
-    for invitation in invitations {
-        for folder in [format!("invitations/{invitation}"), format!("share-cards/{invitation}")] {
-            if let Err(error) = storage::delete_directory(&folder).await {
-                tracing::warn!("The folder `{folder}` of a deleted account could not be deleted ({error}).");
-            }
-        }
-    }
+    Invitation::delete_files(&invitations, &attachments).await;
 
     auth.logout().await?;
     inertia.clear_history();

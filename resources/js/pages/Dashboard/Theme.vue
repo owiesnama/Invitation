@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import BilingualInput from '@/components/BilingualInput.vue';
@@ -15,6 +15,7 @@ const props = defineProps<{
 }>();
 
 const base = `/dashboard/invitations/${props.invitation.slug}`;
+const justCreated = usePage().props.status === 'invitation-created';
 
 /* ---------------- Theme ---------------- */
 const previewedTheme = ref(props.active_theme);
@@ -177,6 +178,9 @@ const heading = 'font-display-ar text-2xl leading-snug text-gold';
 
         <main class="mx-auto grid max-w-6xl gap-6 px-4 pt-5 pb-32 lg:grid-cols-[minmax(0,1fr)_390px]">
             <form class="grid content-start gap-5" :class="{ 'max-lg:hidden': showing !== 'details' }" novalidate @submit.prevent="save">
+                <p v-if="justCreated" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
+                    أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظ ليراها ضيوفك.
+                </p>
                 <section :class="section" aria-labelledby="themes-heading">
                     <div>
                         <h2 id="themes-heading" :class="heading">المظهر</h2>

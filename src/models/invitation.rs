@@ -1,7 +1,10 @@
 use laravel::auth::policy;
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model, update};
+use laravel::storage;
 use laravel::time::Timestamp;
 
+use crate::config::services::Invitations;
 use crate::models::{User, Wish};
 use crate::support::themes;
 use crate::support::wedding::{self, Wedding};
@@ -51,6 +54,23 @@ impl Invitation {
         })
     }
 
+    /// A new invitation with the placeholder's details and the default theme, for its owner to make their own.
+    pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
+        create!(owner.invitations() {
+            slug,
+            theme: themes::DEFAULT_THEME,
+            details: Some(Self::placeholder_details()),
+        })
+        .await
+    }
+
+    /// Whether the account owns as many invitations as one account may, so it can't make another.
+    pub async fn limit_reached(owner: &User) -> laravel::Result<bool> {
+        let limit = laravel::config().section::<Invitations>().per_account;
+
+        Ok(owner.invitations().count().await? >= limit)
+    }
+
     /// The placeholder's details as JSON, for a new invitation.
     pub fn placeholder_details() -> String {
         serde_json::to_string(&wedding::placeholder()).expect("the placeholder serializes")
@@ -77,6 +97,61 @@ impl Invitation {
         update!(self { theme: slug }).await?;
 
         Ok(())
+    }
+
+    /// The stored files of these invitations' wishes, read before the rows go so [`Invitation::delete_files`] can
+    /// find them.
+    pub async fn attachments_of(ids: &[u64]) -> laravel::Result<Vec<String>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let paths =
+            db::query!("SELECT media_path FROM wishes WHERE media_path IS NOT NULL AND invitation_id IN ({...ids})")
+                .select_as::<(String,)>()
+                .await?;
+
+        Ok(paths.into_iter().map(|(path,)| path).collect())
+    }
+
+    /// Deletes these invitations and their wishes together. Called inside a transaction, it joins it, so the rows
+    /// go with the caller's other writes or not at all.
+    pub async fn delete_rows(ids: &[u64]) -> laravel::Result<()> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+
+        // Wishes before invitations, as the foreign key requires.
+        db::transaction(async |tx| {
+            db::query!(tx, "DELETE FROM wishes WHERE invitation_id IN ({...ids})")
+                .statement()
+                .await?;
+            db::query!(tx, "DELETE FROM invitations WHERE id IN ({...ids})")
+                .statement()
+                .await?;
+
+            Ok(())
+        })
+        .await
+    }
+
+    /// Deletes the files of invitations whose rows are gone. Run only after the rows are committed, so a failure
+    /// leaves an unused file behind, never a wish without its file; failures are logged, since the deletion has
+    /// already happened.
+    pub async fn delete_files(ids: &[u64], attachments: &[String]) {
+        for path in attachments {
+            if let Err(error) = storage::delete(path).await {
+                tracing::warn!("The attachment `{path}` of a deleted invitation could not be deleted ({error}).");
+            }
+        }
+
+        for id in ids {
+            for folder in [format!("invitations/{id}"), format!("share-cards/{id}")] {
+                if let Err(error) = storage::delete_directory(&folder).await {
+                    tracing::warn!("The folder `{folder}` of a deleted invitation could not be deleted ({error}).");
+                }
+            }
+        }
     }
 }
 

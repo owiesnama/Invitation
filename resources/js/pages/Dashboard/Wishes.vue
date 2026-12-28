@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
@@ -12,9 +12,15 @@ const props = defineProps<{
     counts: Record<'all' | 'private' | WishStatus, number>;
     status: WishStatus | null;
     private: boolean;
+    can_delete: boolean;
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
+
+const deletion = useForm({ slug: '' });
+const deletionError = computed(() =>
+    deletion.errors.slug === 'mismatch' ? 'اكتب عنوان الدعوة كما هو.' : (deletion.errors.slug ?? null),
+);
 
 const tabs = computed(() => [
     { label: 'الكل', value: null, total: props.counts.all, href: base.value },
@@ -107,6 +113,7 @@ const button =
                     <Link :class="[button, 'text-gold']" :href="`${base}/theme`">مظهر الدعوة ومحتواها</Link>
                     <a :class="[button, 'text-gold']" :href="invitation.url" target="_blank" rel="noopener">عرض الدعوة</a>
                     <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
+                    <Link :class="[button, 'text-gold']" href="/dashboard/invitations/create">دعوة جديدة</Link>
                     <Link :class="[button, 'text-gold']" href="/account">حسابي</Link>
                     <Link :class="[button, 'text-gold']" href="/session" method="delete" as="button">خروج</Link>
                 </div>
@@ -217,6 +224,39 @@ const button =
                     </footer>
                 </article>
             </div>
+
+            <form
+                v-if="can_delete"
+                class="mt-8 grid gap-3 rounded-xl border border-rose/40 bg-card p-5"
+                @submit.prevent="deletion.delete(base, { preserveScroll: true })"
+            >
+                <h2 class="font-display-ar text-2xl leading-snug text-rose">حذف الدعوة</h2>
+                <p class="text-sm text-ink">
+                    تُحذف الدعوة مع كل رسائل ضيوفها ومرفقاتهم، ويتوقف رابطها عن العمل، ولا يمكن التراجع. للتأكيد اكتب عنوانها:
+                    <span dir="ltr" class="font-medium">{{ invitation.slug }}</span>
+                </p>
+                <label class="grid gap-1 text-sm text-muted" for="delete_slug">
+                    عنوان الدعوة
+                    <input
+                        id="delete_slug"
+                        v-model.trim="deletion.slug"
+                        dir="ltr"
+                        autocomplete="off"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        required
+                        class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
+                    />
+                </label>
+                <p v-if="deletionError" class="-mt-1 text-sm text-rose" role="alert">{{ deletionError }}</p>
+                <button
+                    type="submit"
+                    :disabled="deletion.processing"
+                    class="cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    حذف الدعوة نهائياً
+                </button>
+            </form>
         </main>
     </AdminLayout>
 </template>

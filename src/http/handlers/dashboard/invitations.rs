@@ -1,8 +1,30 @@
-use crate::http::handlers::admin;
-use crate::http::handlers::dashboard::{InvitationSummary, wishes};
-use crate::models::{Invitation, User};
-use laravel::inertia::{self, props};
+use laravel::db;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::http::handlers::admin;
+use crate::http::handlers::dashboard::{InvitationSummary, theme, wishes};
+use crate::models::{Invitation, InvitationPolicy, User};
+use crate::support::hosts::Hosts;
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NewInvitation {
+    /// The invitation's subdomain.
+    #[transform(lowercase)]
+    #[validate(required)]
+    pub slug: String,
+}
+
+#[laravel::input]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+pub struct DeleteInvitation {
+    /// Typed out by hand, so the invitation isn't deleted by a slip.
+    #[transform(lowercase)]
+    #[validate(required)]
+    pub slug: String,
+}
 
 /// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens. A new customer
 /// owns none yet and is welcomed by name. Administrators own none, so their home is the administration instead.
@@ -26,4 +48,71 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
     let invitations: Vec<InvitationSummary> = invitations.iter().map(InvitationSummary::of).collect();
 
     Ok(inertia::render("Dashboard/Invitations", props! { invitations, customer => user.name }).into_response())
+}
+
+pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    refuse_administrators(&user)?;
+
+    Ok(inertia::render(
+        "Dashboard/CreateInvitation",
+        props! {
+            address => Hosts::current().url_of(SLUG_MARK),
+            limit_reached => Invitation::limit_reached(&user).await?,
+        },
+    ))
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<NewInvitation>,
+) -> laravel::Result<Redirect> {
+    refuse_administrators(&user)?;
+
+    if Invitation::limit_reached(&user).await? {
+        invalid!(slug => "limit");
+    }
+    if !Hosts::current().is_available_subdomain(&form.slug) {
+        invalid!(slug => "unavailable");
+    }
+    if Invitation::find_by_slug(&form.slug).await?.is_some() {
+        invalid!(slug => "taken");
+    }
+
+    // Another form may take the slug between the check and the insert; the unique index has the last word.
+    let invitation = match Invitation::create_for(&user, &form.slug).await {
+        Ok(invitation) => invitation,
+        Err(error) if db::is_unique_violation(&error) => invalid!(slug => "taken"),
+        Err(error) => return Err(error),
+    };
+
+    Ok(redirect!(theme::edit, &invitation).with("status", "invitation-created"))
+}
+
+pub async fn destroy(invitation: Invitation, Valid(form): Valid<DeleteInvitation>) -> laravel::Result<Redirect> {
+    if Hosts::current().is_kept(&invitation.slug) {
+        laravel::abort!(403);
+    }
+    if form.slug != invitation.slug {
+        invalid!(slug => "mismatch");
+    }
+
+    let ids = [invitation.id];
+    let attachments = Invitation::attachments_of(&ids).await?;
+
+    Invitation::delete_rows(&ids).await?;
+    Invitation::delete_files(&ids, &attachments).await;
+
+    Ok(redirect!(index).with("status", "invitation-deleted"))
+}
+
+/// Where the create page shows the slug being typed, in the address the invitation will have.
+const SLUG_MARK: &str = "{slug}";
+
+/// Invitations belong to customers; the platform's administrators own none.
+fn refuse_administrators(user: &User) -> laravel::Result<()> {
+    if user.is_admin() {
+        laravel::abort!(403);
+    }
+
+    Ok(())
 }
