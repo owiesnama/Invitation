@@ -26,4 +26,7 @@ pub struct Invitations {
     /// its own to show.
     #[env("PLATFORM_HOME_INVITATION")]
     pub platform_home: Option<String>,
+    /// How many invitations one account may own, until packages decide it.
+    #[env("INVITATIONS_PER_ACCOUNT", default = 5)]
+    pub per_account: u64,
 }

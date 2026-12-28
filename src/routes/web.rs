@@ -106,12 +106,15 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
         .group(|route| {
             route.get("/admin", admin::show);
             route.get("/dashboard", dashboard::invitations::index);
+            route.get("/dashboard/invitations/create", dashboard::invitations::create);
+            route.post("/dashboard/invitations", dashboard::invitations::store);
 
             route
                 .prefix("/dashboard/invitations/{invitation}")
                 .scope_bindings()
                 .group(|route| {
                     route.get("/", dashboard::wishes::index);
+                    route.delete("/", dashboard::invitations::destroy);
                     route.get("/preview", dashboard::preview::show);
                     route.get("/share-card", dashboard::share_card::show);
                     route.get("/theme", dashboard::theme::edit);
