@@ -197,7 +197,7 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
         .acting_as(&owner)
         .form([("slug", invitation.slug.to_uppercase().as_str())])
         .await
-        .assert_redirect_to(&dashboard(&kept, ""));
+        .assert_redirect_to(dashboard(&kept, ""));
 
     assert!(Invitation::find_by_slug(&invitation.slug).await?.is_none());
     let id = invitation.id;
