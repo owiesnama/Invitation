@@ -1,27 +1,136 @@
-/* An original, gently plucked piece generated live in the browser (D Nahawand, about 66 BPM). */
+/* Original pieces generated live in the browser, each a few chords with an arpeggio, a bass and a melody over them.
+   Nothing is recorded, so there is nothing to license and nothing to download. */
 type Note = [beat: number, midi: number];
 
-const BEAT = 60 / 66;
-const CHORDS = [
-    [50, 53, 57],
-    [46, 50, 53],
-    [43, 46, 50],
-    [45, 49, 52],
-];
-const MELODY: Note[][] = [
-    [[0, 74], [1.5, 76], [2, 77], [3, 76]],
-    [[0, 74], [2, 70], [3, 74]],
-    [[0, 70], [1, 74], [2, 79], [3, 77]],
-    [[0, 76], [1, 73], [2, 76], [3.5, 73]],
-    [[0, 69], [1, 74], [2, 77], [3, 81]],
-    [[0, 82], [1, 81], [2, 77], [3, 74]],
-    [[0, 79], [1, 77], [2, 76], [3, 74]],
-    [[0, 73], [2, 76], [3, 69]],
-];
+export interface Piece {
+    bpm: number;
+    /** One chord a bar, around the octave below middle C. */
+    chords: number[][];
+    melody: Note[][];
+    /** The bar the melody comes in on, after the accompaniment has set the mood. */
+    melodyFrom: number;
+    /** Which chord tones the arpeggio plucks, eight to a bar. */
+    arpeggio: number[];
+    /** How far above the chord the arpeggio plays. */
+    lift: number;
+    pad: boolean;
+}
+
+export const PIECES = {
+    /* Gently plucked, in D Nahawand at 66 BPM: the piece every invitation played first. */
+    nahawand: {
+        bpm: 66,
+        chords: [
+            [50, 53, 57],
+            [46, 50, 53],
+            [43, 46, 50],
+            [45, 49, 52],
+        ],
+        melody: [
+            [[0, 74], [1.5, 76], [2, 77], [3, 76]],
+            [[0, 74], [2, 70], [3, 74]],
+            [[0, 70], [1, 74], [2, 79], [3, 77]],
+            [[0, 76], [1, 73], [2, 76], [3.5, 73]],
+            [[0, 69], [1, 74], [2, 77], [3, 81]],
+            [[0, 82], [1, 81], [2, 77], [3, 74]],
+            [[0, 79], [1, 77], [2, 76], [3, 74]],
+            [[0, 73], [2, 76], [3, 69]],
+        ],
+        melodyFrom: 4,
+        arpeggio: [0, 1, 2, 1, 0, 1, 2, 1],
+        lift: 12,
+        pad: true,
+    },
+    /* Bright and quick, in D Ajam (major) at 92 BPM. */
+    ajam: {
+        bpm: 92,
+        chords: [
+            [50, 54, 57],
+            [45, 49, 52],
+            [47, 50, 54],
+            [43, 47, 50],
+        ],
+        melody: [
+            [[0, 78], [1, 76], [2, 74], [3, 76]],
+            [[0, 73], [1, 76], [2, 81], [3.5, 76]],
+            [[0, 78], [1, 81], [2, 83], [3, 81]],
+            [[0, 79], [1, 78], [2, 76], [3, 74]],
+            [[0, 78], [0.5, 79], [1, 81], [2, 78], [3, 74]],
+            [[0, 76], [1, 73], [2, 69], [3, 73]],
+            [[0, 74], [1, 78], [2, 83], [3, 81]],
+            [[0, 79], [1, 76], [2, 74], [3, 71]],
+        ],
+        melodyFrom: 2,
+        arpeggio: [0, 2, 1, 2, 0, 2, 1, 2],
+        lift: 12,
+        pad: false,
+    },
+    /* Slow and longing, in D Hijaz at 58 BPM. */
+    hijaz: {
+        bpm: 58,
+        chords: [
+            [50, 54, 57],
+            [43, 46, 50],
+            [48, 51, 55],
+            [50, 54, 57],
+        ],
+        melody: [
+            [[0, 74], [1, 75], [2, 78], [3, 79]],
+            [[0, 81], [1.5, 79], [2, 78], [3, 75]],
+            [[0, 82], [1, 81], [2, 79], [3, 82]],
+            [[0, 81], [1, 79], [2, 78], [3, 75]],
+            [[0, 74], [2, 78], [3, 81]],
+            [[0, 82], [1, 84], [2, 82], [3, 81]],
+            [[0, 84], [1, 82], [2, 79], [3, 75]],
+            [[0, 78], [1, 75], [2, 74]],
+        ],
+        melodyFrom: 4,
+        arpeggio: [0, 1, 2, 1, 0, 1, 2, 1],
+        lift: 12,
+        pad: true,
+    },
+    /* Light and high, like a music box, in F major at 72 BPM. */
+    'music-box': {
+        bpm: 72,
+        chords: [
+            [53, 57, 60],
+            [50, 53, 57],
+            [46, 50, 53],
+            [48, 52, 55],
+        ],
+        melody: [
+            [[0, 84], [1, 89], [2, 88], [3, 84]],
+            [[0, 86], [2, 81], [3, 84]],
+            [[0, 86], [1, 89], [2, 91], [3, 89]],
+            [[0, 88], [1, 86], [2, 84], [3, 88]],
+            [[0, 89], [1.5, 88], [2, 86], [3, 84]],
+            [[0, 81], [1, 84], [2, 86], [3, 89]],
+            [[0, 86], [1, 82], [2, 81], [3, 82]],
+            [[0, 84], [2, 88], [3, 84]],
+        ],
+        melodyFrom: 0,
+        arpeggio: [0, 1, 2, 1, 2, 1, 0, 1],
+        lift: 24,
+        pad: false,
+    },
+} satisfies Record<string, Piece>;
+
+export type PieceName = keyof typeof PIECES;
+
+/** What an invitation may play: a piece, or nothing. Nothing saved means the first piece. */
+export type MusicChoice = PieceName | 'none';
+
+export function pieceFor(choice: string | null): Piece | null {
+    if (choice === 'none') return null;
+
+    return PIECES[(choice ?? '') as PieceName] ?? PIECES.nahawand;
+}
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
-export function createMusic() {
+export function createMusic(piece: Piece) {
+    const BEAT = 60 / piece.bpm;
+
     let ctx: AudioContext | null = null;
     let master: GainNode;
     let bus: GainNode;
@@ -133,16 +242,15 @@ export function createMusic() {
     }
 
     function scheduleBar(audio: AudioContext, index: number, time: number) {
-        const chord = CHORDS[index % 4];
-        const arpeggio = [chord[0] + 12, chord[1] + 12, chord[2] + 12, chord[1] + 12];
+        const chord = piece.chords[index % piece.chords.length]!;
 
-        pad(audio, chord, time, BEAT * 4);
-        pluck(audio, chord[0] - 12, time, 0.28, BEAT * 4);
-        for (let step = 0; step < 8; step++) {
-            pluck(audio, arpeggio[step % 4], time + (step * BEAT) / 2, step % 2 ? 0.07 : 0.1, 1.5);
-        }
-        if (index >= 4) {
-            for (const [beat, midi] of MELODY[index % 8]) pluck(audio, midi, time + beat * BEAT, 0.2, 2.8);
+        if (piece.pad) pad(audio, chord, time, BEAT * 4);
+        pluck(audio, chord[0]! - 12, time, 0.28, BEAT * 4);
+        piece.arpeggio.forEach((tone, step) => {
+            pluck(audio, chord[tone]! + piece.lift, time + (step * BEAT) / 2, step % 2 ? 0.07 : 0.1, 1.5);
+        });
+        if (index >= piece.melodyFrom) {
+            for (const [beat, midi] of piece.melody[index % piece.melody.length]!) pluck(audio, midi, time + beat * BEAT, 0.2, 2.8);
         }
     }
 

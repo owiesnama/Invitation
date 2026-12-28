@@ -57,5 +57,5 @@ const title = computed(() => {
         <title>{{ title }}</title>
     </Head>
 
-    <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" />
+    <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />
 </template>

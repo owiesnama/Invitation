@@ -15,6 +15,7 @@
         --color-sage-wash: #dcebe6;
         --radius-field: 4px;
         --radius-button: 4px;
+        --radius-photo: 4px;
         --heritage-teal: var(--color-sage);
 
         font-family: var(--font-body-en);

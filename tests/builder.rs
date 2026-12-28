@@ -239,3 +239,49 @@ async fn only_the_owner_keeps_a_draft(app: Application) -> laravel::Result<()> {
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_owner_chooses_the_music_or_none(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+
+    // Every invitation made before the choice keeps playing the first piece.
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .equals("music", json!(null));
+
+    for (music, stored) in [
+        ("ajam", json!("ajam")),
+        ("hijaz", json!("hijaz")),
+        ("music-box", json!("music-box")),
+        ("none", json!("none")),
+        ("nahawand", json!(null)),
+    ] {
+        app.patch(dashboard(&invitation, "/music"))
+            .acting_as(&owner)
+            .from(&dashboard(&invitation, "/edit"))
+            .form([("music", music)])
+            .await
+            .assert_redirect_back_without_errors();
+
+        app.get(at(&invitation, "/"))
+            .await
+            .assert_inertia()
+            .equals("music", stored.clone());
+        app.get(dashboard(&invitation, "/edit"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("music", stored);
+    }
+
+    app.patch(dashboard(&invitation, "/music"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/edit"))
+        .form([("music", "a-song.mp3")])
+        .await
+        .assert_redirect_back_with_errors(&["music"]);
+
+    Ok(())
+}

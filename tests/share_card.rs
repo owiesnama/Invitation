@@ -1,8 +1,10 @@
 use app::models::{Invitation, User};
+use app::support::photos::Photo;
 use app::support::share_card::ShareCard;
 use app::support::themes::{self, Chosen, Look};
 use app::support::wedding::{self, Wedding};
 use app::testing::{at, dashboard};
+use laravel::model::update;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -68,6 +70,13 @@ fn sparse_details() -> Wedding {
 
 /// Each palette the theme offers with its default font pair, and each font pair with its default palette.
 fn every_look(theme: &themes::Theme) -> Vec<Look> {
+    every_choice(theme)
+        .into_iter()
+        .map(|chosen| theme.look(Some(&chosen)))
+        .collect()
+}
+
+fn every_choice(theme: &themes::Theme) -> Vec<Chosen> {
     let palettes = theme.settings.palettes.iter().map(|palette| Chosen {
         palette: Some(palette.key.clone()),
         font: None,
@@ -80,7 +89,6 @@ fn every_look(theme: &themes::Theme) -> Vec<Look> {
     std::iter::once(Chosen::default())
         .chain(palettes)
         .chain(fonts)
-        .map(|chosen| theme.look(Some(&chosen)))
         .collect()
 }
 
@@ -119,6 +127,61 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
     }
 
     Ok(())
+}
+
+/// The page itself is drawn by the browser; this checks every combination reaches it and the server takes each.
+#[laravel::test]
+async fn every_theme_shows_its_page_with_any_details_photo_and_look(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let mut invitation = Invitation::factory().create().await?;
+    let photo = Photo::prepare(&a_png()).expect("the photo is prepared");
+
+    for theme in themes::library() {
+        update!(invitation {
+            theme: theme.slug.clone()
+        })
+        .await?;
+
+        for chosen in every_choice(theme) {
+            let look = theme.look(Some(&chosen));
+            invitation.choose_look(&theme.slug, chosen).await?;
+
+            for details in [full_details(), sparse_details(), wedding::placeholder()] {
+                invitation.save_wedding(&details).await?;
+
+                for with_photo in [false, true] {
+                    if with_photo {
+                        invitation.replace_photo(&photo).await?;
+                    } else {
+                        invitation.remove_photo().await?;
+                    }
+
+                    let page = app.get(at(&invitation, "/")).await;
+                    let page = page.assert_ok().assert_inertia();
+                    page.component("Invitation")
+                        .equals("theme", theme.slug.as_str())
+                        .equals("look.palette", json!(look.palette))
+                        .equals("look.font", json!(look.font))
+                        .equals("wedding.groom.en", details.groom.en.as_str());
+                    if with_photo {
+                        page.equals("photo", format!("/photo.jpg?v={}", photo.version));
+                    } else {
+                        page.equals("photo", json!(null));
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn a_png() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    image::RgbImage::from_pixel(40, 50, [200, 160, 120].into())
+        .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .expect("a PNG is written");
+    bytes
 }
 
 #[laravel::test]

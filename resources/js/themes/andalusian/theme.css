@@ -15,6 +15,7 @@
         --color-sage-wash: #e4efe2;
         --radius-field: 3px;
         --radius-button: 1.25rem 1.25rem 3px 3px;
+        --radius-photo: 999px 999px 6px 6px;
         --andalusian-saffron: #e0a526;
 
         font-family: var(--font-body-en);

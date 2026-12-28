@@ -1,0 +1,51 @@
+use laravel::http::UploadedFile;
+use laravel::inertia;
+use laravel::prelude::*;
+use laravel::storage::{self, FileResponse};
+use laravel::validation::invalid;
+
+use crate::http::handlers::dashboard;
+use crate::models::{Invitation, InvitationPolicy, User};
+use crate::support::photos::Photo;
+
+/// The framework's `image` rule would let GIF and BMP through, which the photo is never stored as.
+#[laravel::input]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+pub struct PhotoUpload {
+    #[validate(required, mimes("jpg", "png", "webp"), max_kilobytes(10240))]
+    pub photo: UploadedFile,
+}
+
+/// The photo as the builder's preview shows it, from the dashboard's host.
+pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<FileResponse> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    let Some(path) = invitation.photo.as_deref() else {
+        return Err(laravel::abort(404));
+    };
+
+    storage::response(path)
+}
+
+pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>) -> laravel::Result<Redirect> {
+    let Ok(photo) = Photo::from_upload(upload.photo.bytes().await?.to_vec()).await? else {
+        invalid!(photo => "unreadable");
+    };
+
+    invitation.replace_photo(&photo).await?;
+    inertia::flash("photo", "saved")?;
+
+    Ok(Redirect::back())
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    mut invitation: Invitation,
+) -> laravel::Result<Redirect> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    invitation.remove_photo().await?;
+    inertia::flash("photo", "removed")?;
+
+    Ok(Redirect::back())
+}

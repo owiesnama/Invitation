@@ -5,6 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
+import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
 import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
@@ -16,6 +17,9 @@ const props = defineProps<{
     active_theme: string;
     /** The palette and font pair picked in the active theme. */
     look: Look;
+    /** Where the photo is served for the preview, if there is one. */
+    photo: string | null;
+    music: string | null;
     /** The details guests see. */
     wedding: Wedding;
     /** What the owner left unapplied, if anything. */
@@ -196,11 +200,12 @@ onBeforeUnmount(() => {
 });
 
 /* ---------------- Preview ---------------- */
-/* The frame reloads when the look changes, since the preview reads it from what is saved. */
+/* The frame reloads when the look, the photo or the music changes, since the preview reads them from what is saved. */
 const previewUrl = computed(() => {
     const look = previewedTheme.value === props.active_theme ? `&look=${props.look.palette ?? ''}.${props.look.font ?? ''}` : '';
+    const photo = props.photo ? `&photo=${encodeURIComponent(props.photo.split('v=')[1] ?? '')}` : '';
 
-    return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}${look}`;
+    return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}${look}${photo}&music=${props.music ?? ''}`;
 });
 const previewed = computed(() => previewable(form.data() as Wedding, props.placeholder));
 const device = ref<'phone' | 'desktop'>('phone');
@@ -287,6 +292,8 @@ const button =
                     :url="`${base}/theme-settings`"
                     @saved="cardDrawnAt = Date.now()"
                 />
+
+                <PhotoAndMusic :photo="photo" :music="music" :base="base" />
 
                 <DetailsForm :form="form" />
 

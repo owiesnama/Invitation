@@ -31,6 +31,8 @@
     /* Shapes the shared wish form takes on; a theme may override them like any colour. */
     --radius-field: 6px;
     --radius-button: 999px;
+    /* The frame of the couple's photo: round, arched or square. */
+    --radius-photo: 1rem;
 }
 
 @layer base {

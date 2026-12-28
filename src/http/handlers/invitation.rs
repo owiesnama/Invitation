@@ -19,6 +19,10 @@ struct InvitationPage {
     wedding: Wedding,
     /// The palette and font pair the owner picked in this theme.
     look: Look,
+    /// Where the couple's photo is served, if they added one.
+    photo: Option<String>,
+    /// The piece guests may play, `none` for no music, or empty for the first piece.
+    music: Option<String>,
     approved_wishes: Vec<ApprovedWish>,
     own_wish: Option<OwnWish>,
 }
@@ -80,11 +84,14 @@ pub async fn render(
     previewing: bool,
 ) -> laravel::Result<Page> {
     // The preview is served from the dashboard, whose host can't reach the invitation's private attachments...
-    let media_base = if previewing {
-        format!("/dashboard/invitations/{}/wishes", invitation.slug)
+    let (media_base, photo) = if previewing {
+        let dashboard = format!("/dashboard/invitations/{}", invitation.slug);
+        (format!("{dashboard}/wishes"), format!("{dashboard}/photo"))
     } else {
-        "/wishes".to_string()
+        ("/wishes".to_string(), "/photo.jpg".to_string())
     };
+    // The version keeps a replaced photo from being served out of the browser's cache.
+    let photo = invitation.photo_version().map(|version| format!("{photo}?v={version}"));
     let link_preview = wedding.link_preview();
     // The page is titled with this invitation's own words, never the platform's name.
     head::merge(Head::new().exact_title(&link_preview.title));
@@ -128,6 +135,8 @@ pub async fn render(
             previewing,
             wedding,
             look,
+            photo,
+            music: invitation.music.clone(),
             approved_wishes,
             own_wish,
         },

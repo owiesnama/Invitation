@@ -15,6 +15,7 @@
         --color-sage-wash: #e4efe0;
         --radius-field: 18px;
         --radius-button: 999px;
+        --radius-photo: 50%;
 
         font-family: var(--font-body-en);
     }
