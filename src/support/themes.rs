@@ -188,7 +188,7 @@ fn is_plain(value: &str) -> bool {
 
     !value.trim().is_empty()
         && depth == 0
-        && value.matches('\'').count() % 2 == 0
+        && value.matches('\'').count().is_multiple_of(2)
         && value
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || " #(),.%'-".contains(c))
