@@ -72,6 +72,94 @@ pub struct Wording {
     pub ar: Option<String>,
 }
 
+/// The details as the owner left them in the builder: like [`Wedding`] with nothing required, so unfinished work can
+/// be kept, but with every other rule, so a draft never holds what could never be applied.
+#[laravel::input]
+#[derive(Clone, Debug, Serialize)]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+pub struct WeddingDraft {
+    pub groom: NameDraft,
+    pub bride: NameDraft,
+    pub groom_family: Wording,
+    pub bride_family: Wording,
+    pub title: Wording,
+    pub invite: Wording,
+    pub blessing: Wording,
+    pub closing: Wording,
+    #[validate(invalid = "اختر يوم الزفاف من التقويم.")]
+    pub day: Option<Date>,
+    #[validate(timezone.message("اختر منطقة زمنية من القائمة."))]
+    pub time_zone: Option<String>,
+    #[validate(max_items(12).message("يتسع البرنامج لـ :max فقرة على الأكثر."))]
+    pub agenda: Vec<AgendaItemDraft>,
+    pub dress_code: Wording,
+    pub rsvp_by: Wording,
+}
+
+#[laravel::input]
+#[derive(Clone, Debug, Serialize)]
+pub struct AgendaItemDraft {
+    pub title: NameDraft,
+    #[validate(regex(r"\A([01][0-9]|2[0-3]):[0-5][0-9]\z").message("اكتب الوقت بصيغة ساعة:دقيقة."))]
+    pub start: Option<String>,
+    #[validate(regex(r"\A([01][0-9]|2[0-3]):[0-5][0-9]\z").message("اكتب الوقت بصيغة ساعة:دقيقة."))]
+    pub end: Option<String>,
+    pub place: Wording,
+    pub address: Wording,
+    #[validate(
+        url.message("أدخل رابطاً كاملاً يبدأ بـ https://"),
+        max_length(2000).message("الرابط طويل جداً.")
+    )]
+    pub map: Option<String>,
+}
+
+#[laravel::input]
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct NameDraft {
+    #[validate(max_length(120).message("اكتب :max حرفاً على الأكثر."))]
+    pub en: Option<String>,
+    #[validate(max_length(120).message("اكتب :max حرفاً على الأكثر."))]
+    pub ar: Option<String>,
+}
+
+impl WeddingDraft {
+    /// The required fields the draft still lacks, by the names the form gives them, so the builder can list what
+    /// is left before the details can be applied.
+    pub fn missing(&self) -> Vec<String> {
+        let mut missing = Vec::new();
+        let mut name = |path: &str, name: &NameDraft| {
+            for (language, value) in [("ar", &name.ar), ("en", &name.en)] {
+                if value.as_deref().is_none_or(str::is_empty) {
+                    missing.push(format!("{path}.{language}"));
+                }
+            }
+        };
+
+        name("groom", &self.groom);
+        name("bride", &self.bride);
+        for (index, item) in self.agenda.iter().enumerate() {
+            name(&format!("agenda.{index}.title"), &item.title);
+        }
+
+        if self.day.is_none() {
+            missing.push("day".to_string());
+        }
+        if self.time_zone.as_deref().is_none_or(str::is_empty) {
+            missing.push("time_zone".to_string());
+        }
+        if self.agenda.is_empty() {
+            missing.push("agenda".to_string());
+        }
+        for (index, item) in self.agenda.iter().enumerate() {
+            if item.start.as_deref().is_none_or(str::is_empty) {
+                missing.push(format!("agenda.{index}.start"));
+            }
+        }
+
+        missing
+    }
+}
+
 /// The card a messaging app shows when the invitation's link is shared. Crawlers never run JavaScript, so it is built here.
 #[derive(Clone, Debug, Serialize)]
 pub struct LinkPreview {

@@ -7,7 +7,7 @@ use laravel::time::Timestamp;
 use crate::config::services::Invitations;
 use crate::models::{User, Wish};
 use crate::support::themes;
-use crate::support::wedding::{self, Wedding};
+use crate::support::wedding::{self, Wedding, WeddingDraft};
 
 /// One event's invitation, served at its own subdomain and owned by the account that made it.
 #[model(route_key = "slug")]
@@ -20,6 +20,18 @@ pub struct Invitation {
     /// The details as JSON. An invitation is created with the placeholder's.
     #[serde(skip)]
     pub details: Option<String>,
+    /// Details as the owner left them in the builder, kept until they are applied. Guests never see them.
+    #[serde(skip)]
+    pub draft: Option<String>,
+    /// The palette and font chosen in each theme that offers them, as JSON.
+    #[serde(skip)]
+    pub theme_settings: Option<String>,
+    /// Where the invitation's photo is stored.
+    #[serde(skip)]
+    pub photo: Option<String>,
+    /// The music guests may play: empty for the original piece, or another piece's key, or `none`.
+    #[serde(skip)]
+    pub music: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -76,10 +88,38 @@ impl Invitation {
         serde_json::to_string(&wedding::placeholder()).expect("the placeholder serializes")
     }
 
+    /// Applies details that passed full validation, for guests to see, and lets the draft they came from go.
     pub async fn save_wedding(&mut self, wedding: &Wedding) -> laravel::Result<()> {
         let details = serde_json::to_string(wedding)?;
 
-        update!(self { details: Some(details) }).await?;
+        update!(self {
+            details: Some(details),
+            draft: None::<String>
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// The draft the owner left in the builder, if there is one that still reads.
+    pub fn wedding_draft(&self) -> Option<WeddingDraft> {
+        let saved = self.draft.as_deref()?;
+
+        serde_json::from_str(saved)
+            .inspect_err(|error| tracing::warn!("The draft of `{}` no longer reads ({error}).", self.slug))
+            .ok()
+    }
+
+    pub async fn save_draft(&mut self, draft: &WeddingDraft) -> laravel::Result<()> {
+        let draft = serde_json::to_string(draft)?;
+
+        update!(self { draft: Some(draft) }).await?;
+
+        Ok(())
+    }
+
+    pub async fn discard_draft(&mut self) -> laravel::Result<()> {
+        update!(self { draft: None::<String> }).await?;
 
         Ok(())
     }

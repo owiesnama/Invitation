@@ -117,7 +117,10 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.delete("/", dashboard::invitations::destroy);
                     route.get("/preview", dashboard::preview::show);
                     route.get("/share-card", dashboard::share_card::show);
+                    route.get("/edit", dashboard::invitations::edit);
                     route.get("/theme", dashboard::theme::edit);
+                    route.put("/draft", dashboard::drafts::update);
+                    route.delete("/draft", dashboard::drafts::destroy);
                     route.patch("/theme", dashboard::theme::update);
                     route.patch("/details", dashboard::details::update);
                     route.patch("/wishes/{wish}", dashboard::wishes::update);

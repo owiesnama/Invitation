@@ -39,7 +39,7 @@ To run without the Vite dev server, build the assets once with `npm run build` a
 
 ## Themes
 
-The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's **Theme** page in the dashboard to preview one and make it the theme guests see; the change takes effect at once.
+The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's builder (**تصميم الدعوة**, `/dashboard/invitations/{slug}/edit`; the old `/theme` link leads there) to preview one and make it the theme guests see; the change takes effect at once.
 
 Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
 
@@ -47,9 +47,9 @@ Each theme is a folder in `resources/js/themes/` that the app discovers by itsel
 
 Everything the invitation says is edited on the same page, next to the theme: the couple's names and families, the occasion's title, the invitation wording, the blessing and closing line, the day and time zone, the agenda (each item with its title, times, place, address and map link) and notes on dress code and RSVP. Each is written in Arabic and English; wording left blank in one language disappears from the invitation in that language.
 
-A phone-sized preview beside the form shows the chosen theme with the details as they are typed, before they are saved. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish). The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
+A preview beside the form shows the chosen theme with the details as they are typed, on a phone or, drawn at a desktop's width and scaled down, on a computer; on a phone the form and the preview take turns. What the couple type is saved as they go, as a draft guests never see, also when they leave the page. A draft may leave required fields empty: the builder lists what is still missing, and the preview shows the placeholder's wording in their place. The builder opens on the draft and offers to discard it. Guests see nothing until the couple press **احفظ وانشر للضيوف** (save and publish), which checks every required field, publishes the details and lets the draft go. The countdown runs to the first agenda item's start, and the link preview card that messaging apps show follows the saved details too.
 
-The details are stored as JSON on the invitation's row in the `invitations` table, with its theme. A new invitation starts with the placeholder in `src/support/wedding.rs`, which is also shown if saved details ever stop reading, so an invitation never shows another's.
+The details are stored as JSON on the invitation's row in the `invitations` table, with its theme and any draft. A new invitation starts with the placeholder in `src/support/wedding.rs`, which is also shown if saved details ever stop reading, so an invitation never shows another's.
 
 The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
 

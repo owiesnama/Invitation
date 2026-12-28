@@ -43,6 +43,7 @@ async fn an_unconfirmed_account_reaches_only_the_notice_and_sign_out(app: Applic
         "/dashboard".to_string(),
         dashboard(&invitation, "/"),
         dashboard(&invitation, "/theme"),
+        dashboard(&invitation, "/edit"),
     ] {
         app.get(&path)
             .acting_as(&user)

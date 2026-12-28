@@ -44,17 +44,17 @@ async fn the_couple_choose_the_theme_their_guests_see(app: Application) -> larav
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get(dashboard(&invitation, "/theme"))
+    app.get(dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .component("Dashboard/Theme")
+        .component("Dashboard/Builder")
         .equals("active_theme", "gold")
         .equals("themes.0.slug", "gold")
         .has("themes.1.name.ar");
 
     app.patch(dashboard(&invitation, "/theme"))
-        .from(&dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .form([("theme", "emerald")])
         .await
@@ -64,14 +64,14 @@ async fn the_couple_choose_the_theme_their_guests_see(app: Application) -> larav
         .await
         .assert_inertia()
         .equals("theme", "emerald");
-    app.get(dashboard(&invitation, "/theme"))
+    app.get(dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("active_theme", "emerald");
 
     app.patch(dashboard(&invitation, "/theme"))
-        .from(&dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .form([("theme", "minimal")])
         .await
@@ -91,7 +91,7 @@ async fn a_theme_that_is_not_in_the_library_is_refused(app: Application) -> lara
     let owner = User::find_or_fail(invitation.user_id).await?;
 
     app.patch(dashboard(&invitation, "/theme"))
-        .from(&dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .form([("theme", "../../etc")])
         .await
