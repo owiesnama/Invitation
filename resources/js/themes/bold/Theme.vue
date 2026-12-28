@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const button =
     'cursor-pointer border-2 border-ink text-sm font-bold uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light';
@@ -52,7 +53,7 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                     <button type="button" :class="[button, small, lang === 'ar' ? 'bg-ink text-paper' : '']" :aria-pressed="lang === 'ar'" @click="setLang('ar')">عربي</button>
                     <button type="button" :class="[button, small, '-ms-0.5', lang === 'en' ? 'bg-ink text-paper' : '']" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                 </div>
-                <button type="button" :class="[button, small, playing ? 'bg-gold-light text-ink' : '']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, small, playing ? 'bg-gold-light text-ink' : '']" :aria-pressed="playing" @click="toggleMusic">
                     <span class="me-2 inline-block size-2.5 align-middle" :class="playing ? 'bg-ink' : 'bg-gold-light'" aria-hidden="true"></span>{{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -93,6 +94,8 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                     </span>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section :class="section" aria-labelledby="bold-countdown">
                 <p :class="number" aria-hidden="true">01</p>

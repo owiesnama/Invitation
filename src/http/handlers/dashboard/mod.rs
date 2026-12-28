@@ -1,6 +1,8 @@
 pub mod details;
 pub mod drafts;
 pub mod invitations;
+pub mod music;
+pub mod photos;
 pub mod preview;
 pub mod share_card;
 pub mod theme;

@@ -15,6 +15,7 @@
         --color-sage-wash: #3c3a22;
         --radius-field: 2px;
         --radius-button: 2px;
+        --radius-photo: 2px;
 
         color-scheme: dark;
         font-family: var(--font-body-en);

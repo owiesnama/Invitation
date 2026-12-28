@@ -2,9 +2,10 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { onBeforeUnmount, onMounted, ref, toRef } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { startGoldDust } from '@/invitation/goldDust';
 import { revealOnScroll } from '@/invitation/revealOnScroll';
@@ -28,10 +29,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const dust = ref<HTMLCanvasElement | null>(null);
 const page = ref<HTMLElement | null>(null);
@@ -158,7 +160,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                     <span>{{ formatDate({ month: 'long', year: 'numeric' }) }}</span>
                 </div>
 
-                <button type="button" class="music-pill" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" class="music-pill" :aria-pressed="playing" @click="toggleMusic">
                     <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
                     <span>{{ playing ? t.pauseMusic : t.playMusic }}</span>
                 </button>
@@ -187,6 +189,8 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                     </g>
                 </svg>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="reveal mx-auto w-full max-w-xs" />
 
             <section class="reveal" aria-labelledby="cd-title">
                 <h2 id="cd-title" class="cd-title">{{ t.countdownTitle }}</h2>
@@ -267,7 +271,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 </svg>
                 <span>{{ t.navMap }}</span>
             </a>
-            <button type="button" class="center" :aria-pressed="playing" @click="toggleMusic">
+            <button v-if="hasMusic" type="button" class="center" :aria-pressed="playing" @click="toggleMusic">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M9 18V6l10-2v12" />
                     <circle cx="6.5" cy="18" r="2.5" />

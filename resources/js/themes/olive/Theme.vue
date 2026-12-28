@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const leaf = 'M0 0C5-6 15-7 24 0C15 7 5 6 0 0Z';
 const onCircle = (degrees: number, radius = 150) => {
@@ -94,7 +95,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -150,6 +151,8 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                 </p>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted italic rtl:not-italic">{{ copy.blessing }}</p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="olive-countdown" class="mx-auto grid w-full max-w-xl gap-4 rounded-lg bg-gold px-4 py-6 text-card">
                 <h2 id="olive-countdown" class="display text-center text-xl rtl:leading-relaxed">{{ t.countdownTitle }}</h2>

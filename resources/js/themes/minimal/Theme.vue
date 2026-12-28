@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import './theme.css';
 
-import { toRef } from 'vue';
-
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -24,10 +23,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const link = 'cursor-pointer underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tracking-normal';
@@ -45,7 +45,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                         English
                     </button>
                 </div>
-                <button type="button" :class="link" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="link" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -63,6 +63,8 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                 </p>
                 <p v-if="copy.blessing" class="max-w-[42ch] text-muted">{{ copy.blessing }}</p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section class="grid gap-4 border-t border-ink pt-6" aria-labelledby="minimal-countdown">
                 <h2 id="minimal-countdown" :class="label">{{ t.countdownTitle }}</h2>

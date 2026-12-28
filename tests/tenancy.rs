@@ -228,6 +228,15 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .form([("palette", "night")])
         .await
         .assert_forbidden();
+    app.patch(dashboard(&theirs, "/music"))
+        .acting_as(&owner)
+        .form([("music", "none")])
+        .await
+        .assert_forbidden();
+    app.delete(dashboard(&theirs, "/photo"))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
     app.patch(dashboard(&theirs, "/details"))
         .acting_as(&owner)
         .json(serde_json::to_value(theirs.wedding())?)

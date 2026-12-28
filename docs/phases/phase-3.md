@@ -44,7 +44,7 @@ So P3-2 and most of P3-3 already work for one invitation: this phase gives them 
 ### The builder (P3-2, P3-6)
 
 - `GET /dashboard/invitations/{invitation}/edit` (`dashboard::invitations::edit`) is the builder, and the invitation's dashboard links to it as "تصميم الدعوة". It has three sections, each saved by its own form: **Details**, **Theme** (choice and settings) and **Photo and music**. `/theme` redirects to `/edit` so old links keep working.
-- The preview stays the iframe the theme page has now, fed unsaved changes by `postMessage`; it now also receives the theme settings, the photo and the music choice, so every section previews as it is changed. Themes expect a whole `Wedding`, so the preview fills a draft's missing required fields from the placeholder before sending it (a blank name shows "اسم العريس", a missing day today's placeholder day).
+- The preview stays the iframe the theme page has now, fed unsaved details by `postMessage`. Theme settings, the photo and the music are saved as they are chosen, and the frame reloads to show them, so every section previews as it is changed. Themes expect a whole `Wedding`, so the preview fills a draft's missing required fields from the placeholder before sending it (a blank name shows "اسم العريس", a missing day today's placeholder day).
 - A switch above the preview shows it as a phone (390 px wide) or a desktop (1280 px wide, scaled down to fit). On a narrow screen the editor and the preview still take turns, and the switch picks how the preview is drawn.
 - `Theme.vue` is split into `Dashboard/Builder.vue` and components under `resources/js/pages/Dashboard/builder/` (`DetailsForm.vue`, `ThemePicker.vue`, `ThemeSettings.vue`, `PhotoAndMusic.vue`, `PreviewFrame.vue`), because one 400-line page would become four times that.
 
@@ -146,7 +146,7 @@ All on the platform's host, behind `Authenticate` and `RequireVerifiedEmail`, an
 | `resources/js/pages/Dashboard/Builder.vue`, `builder/*.vue`, `CreateInvitation.vue` | New; `Theme.vue` removed |
 | `resources/js/pages/Dashboard/Invitations.vue`, `Wishes.vue` | Create, duplicate, delete, builder links |
 | `resources/js/components/InvitationPhoto.vue` | New |
-| `resources/js/invitation/useInvitation.ts`, `music.ts`, `preview.ts` | The music choice; preview messages carry settings, photo and music |
+| `resources/js/invitation/useInvitation.ts`, `music.ts` | The music choice |
 | `resources/js/themes/*/Theme.vue`, `theme.json`, `theme.css` | The photo in every theme; settings in six |
 | `resources/js/types.ts` | `ThemeProps` gains `photo` and `music`; settings types |
 | `tests/builder.rs`, `tests/invitations.rs`, `tests/photos.rs` | New |
@@ -212,7 +212,7 @@ All target `saas`, in this order, each passing the full checks on its own:
 
 - A new invitation is public at its subdomain from the moment it is made, before Phase 4 adds private drafts. It shows only the placeholder until its owner applies details, and sign-up is closed, but an invitation applied by mistake is visible. Phase 4 must land before sign-up opens; the backlog says so on P4-2.
 - Deletion is irreversible and removes guests' messages. It asks for the slug, refuses the own-domain invitation, and the README says backups keep deleted data for their retention period. Deleting the whole account still removes every invitation it owns, the own-domain one included: that is deliberate, since an account's owner may leave the platform, and it already asks for the password and the typed email.
-- Uploaded photos are untrusted files. They are decoded and re-encoded rather than stored as sent, served with their own content type and `nosniff`, and only from their own invitation's host. Decoding a very large image can use a lot of memory; the decoder is given width, height and allocation limits (`image::Limits`) before it allocates.
+- Uploaded photos are untrusted files. They are decoded and re-encoded rather than stored as sent, served with their own content type and `nosniff`, and only from their own invitation's host. Decoding a very large image can use a lot of memory; the decoder is given width and height limits, a photo's pixel count is checked and its memory reserved against a budget (`image::Limits`) before it is decoded, and photos are decoded one at a time.
 - Twenty themes change in PR 4. The theme matrix test and the browser check guard them, and a theme that can't place the photo well may leave it out.
 - The builder page grows large. Splitting it into components from PR 2 keeps each one small, and the existing preview protocol is reused rather than replaced.
 

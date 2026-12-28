@@ -1,13 +1,14 @@
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
-import type { Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from 'vue';
 
-import { createMusic } from '@/invitation/music';
+import { createMusic, pieceFor } from '@/invitation/music';
 import { translations } from '@/invitation/translations';
-import type { Lang, Wedding } from '@/types';
+import type { Lang, ThemeProps } from '@/types';
 
 /* Everything a theme needs to present the invitation: language, dates, the countdown and the music.
    Themes differ in how they look, never in what they know. */
-export function useInvitation(wedding: Ref<Wedding>) {
+export function useInvitation(props: ThemeProps) {
+    const wedding = toRef(props, 'wedding');
+
     /* ---------------- Language ---------------- */
     const lang = ref<Lang>('ar');
     const t = computed(() => translations[lang.value]);
@@ -132,21 +133,24 @@ export function useInvitation(wedding: Ref<Wedding>) {
     });
 
     /* ---------------- Music ---------------- */
-    const music = createMusic();
+    /* Nothing plays until a guest asks, and an invitation without music shows no button for it. */
+    const piece = computed(() => pieceFor(props.music));
+    const hasMusic = computed(() => piece.value !== null);
+    const music = piece.value ? createMusic(piece.value) : null;
     const playing = ref(false);
 
     async function toggleMusic() {
         if (playing.value) {
-            music.pause();
+            music?.pause();
             playing.value = false;
-        } else {
+        } else if (music) {
             playing.value = await music.play();
         }
     }
 
     function quietMusic() {
         if (playing.value) {
-            music.pause();
+            music?.pause();
             playing.value = false;
         }
     }
@@ -172,7 +176,7 @@ export function useInvitation(wedding: Ref<Wedding>) {
     onBeforeUnmount(() => {
         clearInterval(clock);
         document.removeEventListener('visibilitychange', quietWhenHidden);
-        music.dispose();
+        music?.dispose();
     });
 
     return {
@@ -189,6 +193,7 @@ export function useInvitation(wedding: Ref<Wedding>) {
         calendarUrl,
         remaining,
         countdown,
+        hasMusic,
         playing,
         toggleMusic,
         quietMusic,

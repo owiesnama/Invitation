@@ -8,6 +8,7 @@ use laravel::time::Timestamp;
 
 use crate::config::services::Invitations;
 use crate::models::{User, Wish};
+use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
 use crate::support::wedding::{self, Wedding, WeddingDraft};
 
@@ -166,6 +167,49 @@ impl Invitation {
             theme_settings: Some(settings)
         })
         .await?;
+
+        Ok(())
+    }
+
+    /// The part of the photo's file name that changes with the picture, for links that outlive a cached copy.
+    pub fn photo_version(&self) -> Option<&str> {
+        self.photo.as_deref()?.rsplit_once("/photo-")?.1.strip_suffix(".jpg")
+    }
+
+    /// Stores a new photo in place of the old one, whose file is deleted once nothing points to it.
+    pub async fn replace_photo(&mut self, photo: &Photo) -> laravel::Result<()> {
+        let path = format!("invitations/{}/photo-{}.jpg", self.id, photo.version);
+        storage::put(&path, photo.jpeg.as_slice()).await?;
+        let before = self.photo.clone().filter(|before| *before != path);
+
+        update!(self { photo: Some(path) }).await?;
+        Self::delete_photo_file(before).await;
+
+        Ok(())
+    }
+
+    pub async fn remove_photo(&mut self) -> laravel::Result<()> {
+        let before = self.photo.clone();
+
+        update!(self { photo: None::<String> }).await?;
+        Self::delete_photo_file(before).await;
+
+        Ok(())
+    }
+
+    /// Logged rather than raised: the invitation has already let go of the file.
+    async fn delete_photo_file(path: Option<String>) {
+        let Some(path) = path else {
+            return;
+        };
+
+        if let Err(error) = storage::delete(&path).await {
+            tracing::warn!("The replaced photo `{path}` could not be deleted ({error}) and is left on disk.");
+        }
+    }
+
+    pub async fn choose_music(&mut self, music: Option<String>) -> laravel::Result<()> {
+        update!(self { music: music }).await?;
 
         Ok(())
     }

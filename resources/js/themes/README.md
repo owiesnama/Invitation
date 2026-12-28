@@ -40,6 +40,8 @@ themes/
 | `wedding` | Everything the couple wrote in the dashboard: names, families, title, wording, day, agenda and notes, in Arabic and English |
 | `approved_wishes` | The wishes the couple approved |
 | `own_wish` | The wish this guest sent, if any |
+| `photo` | Where the couple's photo is served, or `null` |
+| `music` | The piece guests may play: `useInvitation` reads it, so a theme never needs to |
 
 Never write a couple's names, a date, a venue or their invitation wording into a theme. A theme that does cannot be reused for another invitation, and ignores what the couple type in the dashboard.
 
@@ -47,7 +49,8 @@ Any wording may be blank (`null`) in either language, and so may an agenda item'
 
 ## What a theme may use
 
-- **`useInvitation(wedding)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, and the music with its toggle.
+- **`useInvitation(props)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, and the music with its toggle. Show the music button only when `hasMusic` is true: the couple may choose no music.
+- **`<InvitationPhoto :src="photo" :alt="…">`** from `@/components` draws the couple's photo in your frame shape (`--radius-photo`) and nothing when there is none. Every theme places it where it fits, usually under the names.
 - **`<WishForm>`** and **`<ApprovedWishes>`** from `@/components` are the guest's form and the list of wishes. Use them as they are: sending, editing, media, privacy and feedback are already handled, and they take their colours from your theme.
 - **Tailwind utilities** for layout and type.
 
@@ -72,6 +75,7 @@ The shared components read these tokens, so set them on your theme's root class 
         --color-sage-wash: #1d4a3a;
         --radius-field: 10px;
         --radius-button: 999px;
+        --radius-photo: 999px 999px 12px 12px; /* the photo's frame: arched here; 50% is an oval, 0 square */
     }
 }
 ```

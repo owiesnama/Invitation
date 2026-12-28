@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const button =
     'type cursor-pointer rounded-(--radius-button) border-2 px-4 py-1.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
@@ -63,7 +64,7 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                     <button type="button" :class="[button, 'border-ink', lang === 'ar' ? 'bg-ink text-card' : 'bg-card/80']" :aria-pressed="lang === 'ar'" @click="setLang('ar')">عربي</button>
                     <button type="button" :class="[button, 'border-ink', lang === 'en' ? 'bg-ink text-card' : 'bg-card/80']" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                 </div>
-                <button type="button" :class="[button, 'border-ink', playing ? 'bg-ink text-card' : 'bg-card/80']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, 'border-ink', playing ? 'bg-ink text-card' : 'bg-card/80']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -101,6 +102,8 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                     </div>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="kraft-countdown" class="grid gap-4">
                 <h2 id="kraft-countdown" :class="heading">{{ t.countdownTitle }}</h2>

@@ -15,6 +15,7 @@
         --color-sage-wash: #173f4a;
         --radius-field: 4px;
         --radius-button: 4px;
+        --radius-photo: 50%;
         --celestial-lilac: color-mix(in oklch, var(--color-gold), var(--color-rose) 35%);
 
         color-scheme: dark;

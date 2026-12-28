@@ -103,6 +103,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             themes => themes::library(),
             active_theme => invitation.active_theme(),
             look => invitation.look(&invitation.active_theme()),
+            photo => invitation.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
+            music => invitation.music.clone(),
             wedding => invitation.wedding(),
             missing => draft.as_ref().map(|draft| draft.missing()),
             draft,

@@ -2,9 +2,10 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { computed, toRef } from 'vue';
+import { computed } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +26,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 /* Each phase is the lit part of the moon: a half disc closed by an ellipse whose width follows the phase. */
 const phases = Array.from({ length: 9 }, (_, index) => {
@@ -85,7 +87,7 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                     <button type="button" :class="[ghost, lang === 'ar' ? 'border-gold text-gold' : 'text-muted']" :aria-pressed="lang === 'ar'" @click="setLang('ar')">عربي</button>
                     <button type="button" :class="[ghost, lang === 'en' ? 'border-gold text-gold' : 'text-muted']" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                 </div>
-                <button type="button" :class="[ghost, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[ghost, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -132,6 +134,8 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                     <p class="text-sm">{{ formatDate({ month: 'long', year: 'numeric' }) }}</p>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="celestial-countdown" class="grid gap-5">
                 <h2 id="celestial-countdown" :class="heading">{{ t.countdownTitle }}</h2>

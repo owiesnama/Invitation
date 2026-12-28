@@ -96,6 +96,10 @@ export interface ThemeProps {
     wedding: Wedding;
     approved_wishes: ApprovedWish[];
     own_wish: OwnWish | null;
+    /** Where the couple's photo is served, if they added one. */
+    photo: string | null;
+    /** A piece from `invitation/music.ts`, `none`, or empty for the first piece. */
+    music: string | null;
 }
 
 /** A theme's own description, from its theme.json. */

@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const rays = Array.from({ length: 24 }, (_, index) => index * 15);
 
@@ -56,7 +57,7 @@ const heading = 'display text-center text-3xl text-gold';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-ink text-paper' : '']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-ink text-paper' : '']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -96,6 +97,8 @@ const heading = 'display text-center text-3xl text-gold';
                     <p class="relative text-sm">{{ formatDate({ month: 'long', year: 'numeric' }) }}</p>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="heritage-countdown" :class="panel">
                 <div class="band narrow" aria-hidden="true"></div>

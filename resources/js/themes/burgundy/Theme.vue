@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const corners = ['top-1.5 left-1.5', 'top-1.5 right-1.5 -scale-x-100', 'bottom-1.5 left-1.5 -scale-y-100', 'bottom-1.5 right-1.5 -scale-100'];
 
@@ -74,7 +75,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -116,6 +117,8 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                     </div>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="burgundy-countdown" class="grid gap-5 border-y-[3px] border-double border-gold-light py-6">
                 <h2 id="burgundy-countdown" class="display-italic text-center text-2xl text-gold">{{ t.countdownTitle }}</h2>

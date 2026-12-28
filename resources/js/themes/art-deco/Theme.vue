@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import './theme.css';
 
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -24,10 +24,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const rays = Array.from({ length: 25 }, (_, index) => {
     const angle = Math.PI + (index * Math.PI) / 24;
@@ -63,7 +64,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -138,6 +139,8 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <p class="text-start text-sm tracking-[0.15em] uppercase rtl:text-base rtl:tracking-normal">{{ formatDate({ month: 'long', year: 'numeric' }) }}</p>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <svg viewBox="0 0 320 24" class="mx-auto w-full max-w-xs text-gold" aria-hidden="true">
                 <path d="M0 12h128M192 12h128M40 7h88M192 7h88M40 17h88M192 17h88" stroke="currentColor" stroke-width="1" />
