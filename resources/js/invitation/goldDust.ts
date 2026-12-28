@@ -1,4 +1,4 @@
-/* Slow gold motes drifting up the page. Returns a function that stops the animation. */
+/* Slow motes in the theme's accent drifting up the page. Returns a function that stops the animation. */
 export function startGoldDust(canvas: HTMLCanvasElement): () => void {
     const context = canvas.getContext('2d');
     if (!context) return () => {};
@@ -30,6 +30,7 @@ export function startGoldDust(canvas: HTMLCanvasElement): () => void {
 
     const draw = () => {
         context.clearRect(0, 0, width, height);
+        const colour = getComputedStyle(canvas).getPropertyValue('--color-gold').trim() || '#c9a048';
         for (const mote of motes) {
             mote.y -= mote.speed;
             mote.x += mote.drift + Math.sin(mote.phase) * 0.15;
@@ -40,7 +41,8 @@ export function startGoldDust(canvas: HTMLCanvasElement): () => void {
             }
             const alpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(mote.phase * 2));
             context.beginPath();
-            context.fillStyle = `rgba(201,160,72,${alpha})`;
+            context.globalAlpha = alpha;
+            context.fillStyle = colour;
             context.arc(mote.x, mote.y, mote.radius, 0, 6.283);
             context.fill();
         }

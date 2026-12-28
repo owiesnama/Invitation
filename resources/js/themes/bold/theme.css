@@ -23,7 +23,7 @@
     .theme-bold .display { font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif; font-weight: 400; letter-spacing: 0.005em; }
     html[lang='ar'] .theme-bold .display { font-family: 'Cairo', var(--font-body-ar); font-weight: 900; letter-spacing: normal; }
     .theme-bold .verse { font-family: var(--font-verse); }
-    body:has(.theme-bold) { background-color: #f4f1ea; }
+    body:has(.theme-bold) { --color-paper: #f4f1ea; background-color: var(--color-paper); }
 
     .theme-bold .bold-names {
         font-size: clamp(3.5rem, 19vw, 10.5rem);

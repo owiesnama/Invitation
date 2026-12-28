@@ -20,7 +20,9 @@ pub async fn show(
         .filter(|slug| themes::exists(slug))
         .unwrap_or_else(|| invitation.active_theme());
     let wedding = invitation.wedding();
-    let path = ShareCard::of(invitation.id, &theme, &wedding)?.store(&wedding).await?;
+    let path = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?
+        .store(&wedding)
+        .await?;
 
     storage::response(&path)
 }

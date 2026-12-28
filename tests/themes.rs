@@ -21,7 +21,13 @@ async fn every_theme_in_the_library_has_a_layout_and_a_description(_app: Applica
     let library = themes::library();
 
     assert_eq!(library[0].slug, "gold");
-    assert!(library.len() >= 20);
+    // A theme whose theme.json doesn't read, settings included, is skipped, so every folder must have made it in.
+    let folders = std::fs::read_dir("resources/js/themes")?
+        .flatten()
+        .filter(|folder| folder.path().join("theme.json").exists())
+        .count();
+    assert!(folders >= 20);
+    assert_eq!(library.len(), folders);
 
     for theme in library {
         assert!(

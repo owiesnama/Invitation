@@ -39,7 +39,7 @@ To run without the Vite dev server, build the assets once with `npm run build` a
 
 ## Themes
 
-The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's builder (**تصميم الدعوة**, `/dashboard/invitations/{slug}/edit`; the old `/theme` link leads there) to preview one and make it the theme guests see; the change takes effect at once.
+The invitation's whole design is a theme, and the library holds twenty: Gold, Minimal white, Emerald night, Blush floral, Sudanese heritage, Art deco, Andalusian courtyard, Desert dusk, Red Sea, Olive grove, Lavender field, Burgundy velvet, Bold modern, Kraft & twine, Peacock, Nubian colours, Celestial, Pearl, Ink & parchment and Letterpress. Sign in and open the invitation's builder (**تصميم الدعوة**, `/dashboard/invitations/{slug}/edit`; the old `/theme` link leads there) to preview one and make it the theme guests see; the change takes effect at once. Six of them (Gold, Emerald night, Minimal white, Sudanese heritage, Celestial and Bold modern) also offer two or three palettes, and Gold and Emerald night a second font pair, picked in the same place; each theme keeps its own choice, so switching themes and back restores it. The share card follows them.
 
 Each theme is a folder in `resources/js/themes/` that the app discovers by itself. See [`resources/js/themes/README.md`](resources/js/themes/README.md) to add one.
 
@@ -51,7 +51,7 @@ A preview beside the form shows the chosen theme with the details as they are ty
 
 The details are stored as JSON on the invitation's row in the `invitations` table, with its theme and any draft. A new invitation starts with the placeholder in `src/support/wedding.rs`, which is also shown if saved details ever stop reading, so an invitation never shows another's.
 
-The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
+The picture in the link preview (`/og-card.jpg` on the invitation's host) is drawn by the server from the active theme's `og.svg` and the saved details. It is redrawn when the couple choose a theme, a palette or a font pair, or save the details, and the page links it with a version in the URL, so messaging apps fetch the new card instead of a cached one. The dashboard shows the card under the previewed theme. Cards are kept in `storage/app/private/share-cards/{invitation id}/`, and the fonts they are drawn with are in `resources/fonts/`.
 
 The interface's own texts and translations are in `resources/js/invitation/translations.ts`. The default colour and font tokens are in `resources/css/app.css`; each theme sets its own in its `theme.css`.
 

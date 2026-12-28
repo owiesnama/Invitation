@@ -84,12 +84,12 @@ const heading = 'display text-center text-3xl text-gold';
 
                 <div class="relative mt-2 grid size-56 place-content-center text-center">
                     <svg viewBox="-100 -100 200 200" class="absolute inset-0 size-full" aria-hidden="true">
-                        <circle r="98" fill="#3a2416" />
-                        <circle r="92" fill="#d9a066" />
-                        <path v-for="turn in rays" :key="turn" d="M0-92 12-68H-12Z" :fill="turn % 30 ? '#1f5c5a' : '#a4441f'" :transform="`rotate(${turn})`" />
-                        <circle r="68" fill="#3a2416" />
-                        <circle r="64" fill="#fbf4e6" />
-                        <circle r="58" fill="none" stroke="#a4441f" stroke-width="1.5" stroke-dasharray="3 5" />
+                        <circle r="98" style="fill: var(--color-ink)" />
+                        <circle r="92" style="fill: var(--color-gold-light)" />
+                        <path v-for="turn in rays" :key="turn" d="M0-92 12-68H-12Z" :style="{ fill: turn % 30 ? 'var(--color-sage)' : 'var(--color-gold)' }" :transform="`rotate(${turn})`" />
+                        <circle r="68" style="fill: var(--color-ink)" />
+                        <circle r="64" style="fill: var(--color-card)" />
+                        <circle r="58" fill="none" style="stroke: var(--color-gold)" stroke-width="1.5" stroke-dasharray="3 5" />
                     </svg>
                     <p class="relative text-sm">{{ formatDate({ weekday: 'long' }) }}</p>
                     <p class="display relative text-5xl leading-none font-semibold text-gold tabular-nums">{{ formatDate({ day: 'numeric' }) }}</p>

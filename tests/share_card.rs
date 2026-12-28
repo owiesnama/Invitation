@@ -1,6 +1,6 @@
 use app::models::{Invitation, User};
 use app::support::share_card::ShareCard;
-use app::support::themes;
+use app::support::themes::{self, Chosen, Look};
 use app::support::wedding::{self, Wedding};
 use app::testing::{at, dashboard};
 use laravel::storage;
@@ -66,6 +66,24 @@ fn sparse_details() -> Wedding {
     .expect("the sparse details are a valid wedding")
 }
 
+/// Each palette the theme offers with its default font pair, and each font pair with its default palette.
+fn every_look(theme: &themes::Theme) -> Vec<Look> {
+    let palettes = theme.settings.palettes.iter().map(|palette| Chosen {
+        palette: Some(palette.key.clone()),
+        font: None,
+    });
+    let fonts = theme.settings.fonts.iter().map(|font| Chosen {
+        palette: None,
+        font: Some(font.key.clone()),
+    });
+
+    std::iter::once(Chosen::default())
+        .chain(palettes)
+        .chain(fonts)
+        .map(|chosen| theme.look(Some(&chosen)))
+        .collect()
+}
+
 #[laravel::test]
 async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> laravel::Result<()> {
     let full = full_details();
@@ -82,17 +100,21 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
             theme.slug
         );
 
-        for details in [&full, &sparse, &placeholder] {
-            let card = ShareCard::of(1, &theme.slug, details)?
-                .draw(details)
-                .unwrap_or_else(|error| panic!("the `{}` share card did not draw: {error}", theme.slug));
+        for look in every_look(theme) {
+            for details in [&full, &sparse, &placeholder] {
+                let card = ShareCard::of(1, &theme.slug, details, &look)?
+                    .draw(details)
+                    .unwrap_or_else(|error| {
+                        panic!("the `{}` share card did not draw in {look:?}: {error}", theme.slug)
+                    });
 
-            assert_eq!(card[..2], JPEG_START, "the `{}` share card is not a JPEG", theme.slug);
-            assert!(
-                card.len() < 300 * 1024,
-                "the `{}` share card is too large for WhatsApp",
-                theme.slug
-            );
+                assert_eq!(card[..2], JPEG_START, "the `{}` share card is not a JPEG", theme.slug);
+                assert!(
+                    card.len() < 300 * 1024,
+                    "the `{}` share card is too large for WhatsApp in {look:?}",
+                    theme.slug
+                );
+            }
         }
     }
 
@@ -109,7 +131,7 @@ async fn the_invitation_links_its_share_card(app: Application) -> laravel::Resul
         .assert_ok()
         .assert_header("content-type", "image/jpeg");
 
-    let card = ShareCard::of(invitation.id, "gold", &invitation.wedding())?;
+    let card = ShareCard::of(invitation.id, "gold", &invitation.wedding(), &invitation.look("gold"))?;
     assert!(card.path().starts_with(&format!("share-cards/{}/", invitation.id)));
     disk.assert_exists(&card.path()).await;
     app.get(at(&invitation, "/")).await.assert_see(&format!(
@@ -127,7 +149,7 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let neighbour = Invitation::factory().create().await?;
-    let neighbours_card = ShareCard::of(neighbour.id, "gold", &neighbour.wedding())?;
+    let neighbours_card = ShareCard::of(neighbour.id, "gold", &neighbour.wedding(), &neighbour.look("gold"))?;
     neighbours_card.store(&neighbour.wedding()).await?;
 
     app.patch(dashboard(&invitation, "/theme"))
@@ -137,7 +159,12 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         .await
         .assert_redirect_back_without_errors();
 
-    let emerald = ShareCard::of(invitation.id, "emerald", &invitation.wedding())?;
+    let emerald = ShareCard::of(
+        invitation.id,
+        "emerald",
+        &invitation.wedding(),
+        &invitation.look("emerald"),
+    )?;
     disk.assert_exists(&emerald.path()).await;
     app.get(at(&invitation, "/"))
         .await
@@ -150,7 +177,7 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         .await
         .assert_redirect();
 
-    let updated = ShareCard::of(invitation.id, "emerald", &sparse)?;
+    let updated = ShareCard::of(invitation.id, "emerald", &sparse, &invitation.look("emerald"))?;
     assert_ne!(updated.version, emerald.version);
     disk.assert_exists(&updated.path()).await;
     disk.assert_missing(&emerald.path()).await;
@@ -168,7 +195,12 @@ async fn only_the_couple_can_see_the_card_of_a_theme_they_have_not_chosen(app: A
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let stranger = User::factory().create().await?;
-    let burgundy = ShareCard::of(invitation.id, "burgundy", &invitation.wedding())?;
+    let burgundy = ShareCard::of(
+        invitation.id,
+        "burgundy",
+        &invitation.wedding(),
+        &invitation.look("burgundy"),
+    )?;
 
     app.get(at(&invitation, "/og-card.jpg?theme=burgundy"))
         .await

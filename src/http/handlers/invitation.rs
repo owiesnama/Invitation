@@ -8,6 +8,7 @@ use crate::http::CurrentInvitation;
 use crate::http::handlers::wishes;
 use crate::models::{Invitation, MediaKind, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
+use crate::support::themes::Look;
 use crate::support::wedding::Wedding;
 
 #[derive(Serialize)]
@@ -16,6 +17,8 @@ struct InvitationPage {
     /// The couple are looking at a theme from the dashboard, which may send unsaved details to show instead.
     previewing: bool,
     wedding: Wedding,
+    /// The palette and font pair the owner picked in this theme.
+    look: Look,
     approved_wishes: Vec<ApprovedWish>,
     own_wish: Option<OwnWish>,
 }
@@ -85,7 +88,8 @@ pub async fn render(
     let link_preview = wedding.link_preview();
     // The page is titled with this invitation's own words, never the platform's name.
     head::merge(Head::new().exact_title(&link_preview.title));
-    let share_card = ShareCard::of(invitation.id, &theme, &wedding)?.version;
+    let look = invitation.look(&theme);
+    let share_card = ShareCard::of(invitation.id, &theme, &wedding, &look)?.version;
 
     let approved_wishes = invitation
         .wishes()
@@ -123,6 +127,7 @@ pub async fn render(
             theme,
             previewing,
             wedding,
+            look,
             approved_wishes,
             own_wish,
         },

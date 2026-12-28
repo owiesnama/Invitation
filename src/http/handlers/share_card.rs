@@ -6,7 +6,8 @@ use crate::support::share_card::ShareCard;
 /// The card for the theme and details guests see.
 pub async fn show(CurrentInvitation(invitation): CurrentInvitation) -> laravel::Result<FileResponse> {
     let wedding = invitation.wedding();
-    let path = ShareCard::of(invitation.id, &invitation.active_theme(), &wedding)?
+    let theme = invitation.active_theme();
+    let path = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?
         .store(&wedding)
         .await?;
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import './theme.css';
 
+import { Head } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref, toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
@@ -48,6 +49,11 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
 </script>
 
 <template>
+    <Head>
+        <!-- For the Naskh font pair; the default pair is loaded for every page. -->
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" />
+    </Head>
+
     <div ref="page" class="invitation theme-gold">
         <canvas id="dust" ref="dust" aria-hidden="true"></canvas>
 
@@ -64,20 +70,20 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                     <svg viewBox="0 0 120 150" class="lamp-svg">
                         <defs>
                             <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
-                                <stop offset="0" stop-color="#e6cf98" />
-                                <stop offset="1" stop-color="#a9853a" />
+                                <stop offset="0" style="stop-color: color-mix(in srgb, var(--color-gold) 50%, white)" />
+                                <stop offset="1" style="stop-color: var(--color-gold)" />
                             </linearGradient>
                         </defs>
-                        <line x1="60" y1="0" x2="60" y2="58" stroke="#a9853a" stroke-width="1.2" />
-                        <circle cx="60" cy="60" r="3" fill="#a9853a" />
+                        <line x1="60" y1="0" x2="60" y2="58" style="stroke: var(--color-gold)" stroke-width="1.2" />
+                        <circle cx="60" cy="60" r="3" style="fill: var(--color-gold)" />
                         <path d="M60 63 C52 66 50 72 48 76 L72 76 C70 72 68 66 60 63 Z" fill="url(#shade)" />
                         <path
                             d="M30 104 C32 88 44 78 60 76 C76 78 88 88 90 104 Z"
                             fill="url(#shade)"
-                            stroke="#8f6f2c"
+                            style="stroke: color-mix(in srgb, var(--color-gold), black 15%)"
                             stroke-width=".8"
                         />
-                        <path d="M30 104 Q60 112 90 104" fill="none" stroke="#8f6f2c" stroke-width="1" />
+                        <path d="M30 104 Q60 112 90 104" fill="none" style="stroke: color-mix(in srgb, var(--color-gold), black 15%)" stroke-width="1" />
                         <g fill="#fffaf0" opacity=".85">
                             <path d="M60 82 l3 6 -3 6 -3 -6 z" />
                             <circle cx="45" cy="95" r="1.6" />
@@ -85,14 +91,14 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                             <circle cx="52" cy="88" r="1.2" />
                             <circle cx="68" cy="88" r="1.2" />
                         </g>
-                        <g stroke="#a9853a" stroke-width=".8">
+                        <g style="stroke: var(--color-gold)" stroke-width=".8">
                             <line x1="36" y1="106" x2="36" y2="114" />
                             <line x1="48" y1="108" x2="48" y2="117" />
                             <line x1="60" y1="109" x2="60" y2="119" />
                             <line x1="72" y1="108" x2="72" y2="117" />
                             <line x1="84" y1="106" x2="84" y2="114" />
                         </g>
-                        <g fill="#a9853a">
+                        <g style="fill: var(--color-gold)">
                             <circle cx="36" cy="115" r="1.6" />
                             <circle cx="48" cy="118" r="1.6" />
                             <circle cx="60" cy="120" r="2" />
