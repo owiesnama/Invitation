@@ -15,7 +15,7 @@ const props = defineProps<{
 }>();
 
 const base = `/dashboard/invitations/${props.invitation.slug}`;
-const justCreated = usePage().props.status === 'invitation-created';
+const justCreated = computed(() => usePage().props.status === 'invitation-created');
 
 /* ---------------- Theme ---------------- */
 const previewedTheme = ref(props.active_theme);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router, useForm } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
@@ -18,9 +18,8 @@ const props = defineProps<{
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
 
 const deletion = useForm({ slug: '' });
-const deletionError = computed(() =>
-    deletion.errors.slug === 'mismatch' ? 'اكتب عنوان الدعوة كما هو.' : (deletion.errors.slug ?? null),
-);
+const deletionError = computed(() => (deletion.errors.slug ? 'اكتب عنوان الدعوة كما هو.' : null));
+const anotherDeleted = computed(() => usePage().flash?.invitation === 'deleted');
 
 const tabs = computed(() => [
     { label: 'الكل', value: null, total: props.counts.all, href: base.value },
@@ -121,6 +120,9 @@ const button =
         </header>
 
         <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
+            <p v-if="anotherDeleted" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">
+                حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
+            </p>
             <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
                 <Link
                     v-for="tab in tabs"

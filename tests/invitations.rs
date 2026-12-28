@@ -192,12 +192,12 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
         .equals("errors.slug", "mismatch");
     assert!(Invitation::find_by_slug(&invitation.slug).await?.is_some());
 
+    // With one invitation left, the owner lands on it straight away, and is told the other went.
     app.delete(dashboard(&invitation, ""))
         .acting_as(&owner)
         .form([("slug", invitation.slug.to_uppercase().as_str())])
         .await
-        .assert_redirect_to("/dashboard")
-        .assert_session_has("status", "invitation-deleted");
+        .assert_redirect_to(&dashboard(&kept, ""));
 
     assert!(Invitation::find_by_slug(&invitation.slug).await?.is_none());
     let id = invitation.id;
@@ -211,6 +211,7 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
     app.get(at(&invitation, "/")).await.assert_not_found();
 
     assert!(Wish::find(kept_wish.id).await?.is_some());
+    assert!(Invitation::find_by_slug(&kept.slug).await?.is_some());
     disk.assert_exists(&format!("share-cards/{}/card.jpg", kept.id)).await;
     assert!(Wish::find(their_wish.id).await?.is_some());
     assert!(Invitation::find_by_slug(&theirs.slug).await?.is_some());
@@ -275,6 +276,66 @@ async fn invitations_are_created_only_on_the_platform(app: Application) -> larav
         .await
         .assert_not_found();
     assert!(Invitation::find_by_slug("from-a-guest-host").await?.is_none());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_owner_is_told_the_invitation_went(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let gone = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let left = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.delete(dashboard(&gone, ""))
+        .acting_as(&owner)
+        .form([("slug", gone.slug.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Wishes")
+        .equals("invitation.slug", left.slug.as_str())
+        .flash("invitation", "deleted");
+
+    let also = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    app.delete(dashboard(&left, ""))
+        .acting_as(&owner)
+        .form([("slug", left.slug.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Wishes")
+        .equals("invitation.slug", also.slug.as_str())
+        .flash("invitation", "deleted");
+
+    // With more than one left, the list says so instead.
+    Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .count(2)
+        .create()
+        .await?;
+    app.delete(dashboard(&also, ""))
+        .acting_as(&owner)
+        .form([("slug", also.slug.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Invitations")
+        .flash("invitation", "deleted");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn invitations_are_deleted_only_on_the_platform(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let invitation = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.delete(at(&invitation, &dashboard(&invitation, "")))
+        .acting_as(&owner)
+        .form([("slug", invitation.slug.as_str())])
+        .await
+        .assert_not_found();
+    assert!(Invitation::find_by_slug(&invitation.slug).await?.is_some());
 
     Ok(())
 }

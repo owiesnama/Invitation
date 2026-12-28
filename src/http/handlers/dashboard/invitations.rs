@@ -68,6 +68,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     refuse_administrators(&user)?;
 
+    // A soft limit until packages decide it: two forms sent at the same moment may both pass.
     if Invitation::limit_reached(&user).await? {
         invalid!(slug => "limit");
     }
@@ -88,7 +89,11 @@ pub async fn store(
     Ok(redirect!(theme::edit, &invitation).with("status", "invitation-created"))
 }
 
-pub async fn destroy(invitation: Invitation, Valid(form): Valid<DeleteInvitation>) -> laravel::Result<Redirect> {
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    Valid(form): Valid<DeleteInvitation>,
+) -> laravel::Result<Redirect> {
     if Hosts::current().is_kept(&invitation.slug) {
         laravel::abort!(403);
     }
@@ -101,8 +106,15 @@ pub async fn destroy(invitation: Invitation, Valid(form): Valid<DeleteInvitation
 
     Invitation::delete_rows(&ids).await?;
     Invitation::delete_files(&ids, &attachments).await;
+    inertia::flash("invitation", "deleted")?;
 
-    Ok(redirect!(index).with("status", "invitation-deleted"))
+    // Straight to where the dashboard would open, so the notice isn't spent on a redirect in between.
+    let left = user.invitations().get().await?;
+
+    Ok(match left.as_slice() {
+        [only] => redirect!(wishes::index, only),
+        _ => redirect!(index),
+    })
 }
 
 /// Where the create page shows the slug being typed, in the address the invitation will have.

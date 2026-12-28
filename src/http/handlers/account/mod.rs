@@ -53,23 +53,26 @@ pub async fn destroy(
     }
 
     let id = user.id;
-    let invitations: Vec<u64> = db::query!("SELECT id FROM invitations WHERE user_id = {id}")
-        .select_as::<(u64,)>()
-        .await?
-        .into_iter()
-        .map(|(invitation,)| invitation)
-        .collect();
-    let attachments = Invitation::attachments_of(&invitations).await?;
 
-    // The account's invitations go with it in one transaction, before the account, as the foreign keys require.
-    db::transaction(async |tx| {
+    // Everything is read and deleted in one transaction, so an invitation made meanwhile in another tab goes too,
+    // and the account goes all at once or not at all.
+    let (invitations, attachments) = db::transaction(async |tx| {
+        let invitations: Vec<u64> = db::query!(tx, "SELECT id FROM invitations WHERE user_id = {id}")
+            .select_as::<(u64,)>()
+            .await?
+            .into_iter()
+            .map(|(invitation,)| invitation)
+            .collect();
+        let attachments = Invitation::attachments_of(&invitations).await?;
+
+        // The invitations before the account, as the foreign keys require.
         Invitation::delete_rows(&invitations).await?;
         db::query!(tx, "DELETE FROM sessions WHERE user_id = {id}")
             .statement()
             .await?;
         db::query!(tx, "DELETE FROM users WHERE id = {id}").statement().await?;
 
-        Ok(())
+        Ok((invitations, attachments))
     })
     .await?;
 

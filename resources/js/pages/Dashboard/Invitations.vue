@@ -7,7 +7,7 @@ import type { InvitationSummary } from '@/types';
 
 defineProps<{ invitations: InvitationSummary[]; customer: string }>();
 
-const deleted = computed(() => usePage().props.status === 'invitation-deleted');
+const deleted = computed(() => usePage().flash?.invitation === 'deleted');
 
 const button =
     'rounded-full border border-line bg-card px-4 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';

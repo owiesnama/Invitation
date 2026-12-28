@@ -17,7 +17,12 @@ const errors: Record<string, string> = {
     taken: 'هذا العنوان مستخدم لدعوة أخرى. اختر عنواناً آخر.',
     limit: 'وصلت إلى أكبر عدد من الدعوات المتاح لحسابك.',
 };
-const slugError = computed(() => (form.errors.slug ? (errors[form.errors.slug] ?? form.errors.slug) : null));
+function onInput() {
+    form.slug = form.slug.toLowerCase();
+    form.clearErrors('slug');
+}
+
+const slugError = computed(() => (form.errors.slug ? (errors[form.errors.slug] ?? errors.unavailable) : null));
 
 const button =
     'rounded-full border border-line bg-card px-4 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
@@ -35,7 +40,7 @@ const field =
         </header>
 
         <main class="mx-auto grid max-w-3xl gap-4 px-4 pt-5 pb-16">
-            <section v-if="limit_reached" class="grid gap-2 rounded-xl border border-line bg-card p-6" role="status">
+            <section v-if="limit_reached" class="grid gap-2 rounded-xl border border-line bg-card p-6">
                 <h2 class="font-display-ar text-2xl text-gold">لا يمكن إنشاء دعوة أخرى الآن</h2>
                 <p class="text-muted">وصلت إلى أكبر عدد من الدعوات المتاح لحسابك. احذف دعوة لا تحتاجها لتنشئ غيرها.</p>
             </section>
@@ -59,7 +64,7 @@ const field =
                         :class="field"
                         :aria-invalid="slugError ? 'true' : undefined"
                         aria-describedby="slug_help"
-                        @input="form.slug = form.slug.toLowerCase()"
+                        @input="onInput"
                     />
                 </label>
                 <p id="slug_help" class="-mt-2 text-sm text-muted">
