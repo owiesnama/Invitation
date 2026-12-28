@@ -64,38 +64,47 @@ export function missingLabel(path: string): string {
     return path;
 }
 
-export type DraftSaved = { missing: string[] };
-export type DraftRefused = { errors: Record<string, string> };
+export type DraftAnswer =
+    | { kind: 'saved'; missing: string[] }
+    | { kind: 'refused'; errors: Record<string, string> }
+    /** The session ended or its token went stale: saving again works only after signing in. */
+    | { kind: 'signed-out' }
+    | { kind: 'offline' };
 
 /**
  * Saves the draft without a page visit, so typing goes on undisturbed. `keepalive` lets the last save finish while
  * the page is being left, which an Inertia visit can't.
  */
-export async function sendDraft(url: string, wedding: Wedding, keepalive = false): Promise<DraftSaved | DraftRefused | null> {
-    const response = await fetch(url, {
-        method: 'PUT',
-        keepalive,
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-XSRF-TOKEN': xsrfToken(),
-        },
-        body: JSON.stringify(wedding),
-    }).catch(() => null);
+export async function sendDraft(url: string, wedding: Wedding, keepalive = false): Promise<DraftAnswer> {
+    try {
+        const response = await fetch(url, {
+            method: 'PUT',
+            keepalive,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': xsrfToken(),
+            },
+            body: JSON.stringify(wedding),
+        });
 
-    if (response?.ok) return (await response.json()) as DraftSaved;
-    if (response?.status === 422) {
-        const body = (await response.json()) as { errors?: Record<string, string[] | string> };
-        const errors = Object.fromEntries(
-            Object.entries(body.errors ?? {}).map(([field, messages]) => [field, Array.isArray(messages) ? (messages[0] ?? '') : messages]),
-        );
+        if (response.ok) return { kind: 'saved', missing: ((await response.json()) as { missing: string[] }).missing };
+        if (response.status === 401 || response.headers.get('X-CSRF-Error') === 'token-mismatch') return { kind: 'signed-out' };
+        if (response.status === 422) {
+            const body = (await response.json()) as { errors?: Record<string, string[] | string> };
+            const errors = Object.fromEntries(
+                Object.entries(body.errors ?? {}).map(([field, messages]) => [field, Array.isArray(messages) ? (messages[0] ?? '') : messages]),
+            );
 
-        return { errors };
+            return { kind: 'refused', errors };
+        }
+    } catch {
+        // A dropped connection, or a page from something between us and the server instead of the app's answer.
     }
 
-    return null;
+    return { kind: 'offline' };
 }
 
 function xsrfToken(): string {

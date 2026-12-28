@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
@@ -43,115 +43,146 @@ const form = useForm<Wedding>(props.draft ? fromDraft(props.draft) : JSON.parse(
 /** Whether a draft is kept on the server, apart from the details guests see. */
 const hasDraft = ref(props.draft !== null);
 const missing = ref<string[]>(props.missing ?? []);
-const drafting = ref<'idle' | 'waiting' | 'saving' | 'saved' | 'refused' | 'failed'>(props.draft ? 'saved' : 'idle');
+const drafting = ref<'idle' | 'waiting' | 'saving' | 'saved' | 'refused' | 'failed' | 'signed-out'>(props.draft ? 'saved' : 'idle');
 const applied = ref(false);
 
 const DRAFT_PAUSE_MS = 1200;
 let pause: ReturnType<typeof setTimeout> | undefined;
-let saving: Promise<void> = Promise.resolve();
 let unsaved = false;
+let discarding = false;
 
-/* Every change saves the draft once typing pauses. Applying, discarding or leaving takes over any save still due. */
+/* Draft saves, applying and discarding run one after another, so a late save can't undo an apply or a discard. */
+let queue: Promise<void> = Promise.resolve();
+function enqueue(step: () => Promise<void>): Promise<void> {
+    queue = queue.then(step).catch(() => undefined);
+    return queue;
+}
+
+const plain = (): Wedding => JSON.parse(JSON.stringify(form.data()));
+
+/* Every change saves the draft once typing pauses. */
 watch(
     () => form.data(),
     () => {
-        if (!form.isDirty && !hasDraft.value) return;
+        clearTimeout(pause);
+        if (discarding) return;
+        if (!form.isDirty && !hasDraft.value) {
+            unsaved = false;
+            drafting.value = 'idle';
+            return;
+        }
 
         unsaved = true;
         applied.value = false;
         drafting.value = 'waiting';
-        clearTimeout(pause);
         pause = setTimeout(() => void saveDraft(), DRAFT_PAUSE_MS);
     },
     { deep: true },
 );
 
-function saveDraft(keepalive = false): Promise<void> {
+/** `keepErrors` leaves the errors of a refused apply on their fields; a draft may lack what applying needs. */
+function saveDraft(keepErrors = false): Promise<void> {
     clearTimeout(pause);
-    if (!unsaved) return saving;
+    if (!unsaved) return queue;
     unsaved = false;
-
-    const wedding = JSON.parse(JSON.stringify(form.data())) as Wedding;
     drafting.value = 'saving';
 
-    // The page is going away and won't wait for earlier saves, so this one starts now; it holds the newest details.
-    if (keepalive) {
-        void sendDraft(`${base}/draft`, wedding, true);
-        return saving;
-    }
+    return enqueue(async () => {
+        const answer = await sendDraft(`${base}/draft`, plain());
 
-    saving = saving.then(async () => {
-        const answer = await sendDraft(`${base}/draft`, wedding);
-
-        if (answer === null) {
+        if (answer.kind === 'offline' || answer.kind === 'signed-out') {
             unsaved = true;
-            drafting.value = 'failed';
-        } else if ('errors' in answer) {
+            drafting.value = answer.kind === 'offline' ? 'failed' : 'signed-out';
+        } else if (answer.kind === 'refused') {
             form.clearErrors();
             form.setError(answer.errors as Partial<Record<keyof Wedding, string>>);
             drafting.value = 'refused';
         } else {
-            form.clearErrors();
+            if (!keepErrors) form.clearErrors();
             hasDraft.value = true;
             missing.value = answer.missing;
             if (!unsaved) drafting.value = 'saved';
         }
     });
-
-    return saving;
 }
 
-async function apply() {
+function apply() {
     clearTimeout(pause);
     unsaved = false;
-    await saving;
 
-    form.patch(`${base}/details`, {
-        preserveScroll: true,
-        preserveState: true,
-        onSuccess: (page: { flash?: Record<string, unknown> }) => {
-            if (page.flash?.wedding !== 'saved') return;
+    void enqueue(
+        () =>
+            new Promise<void>((done) => {
+                const submitted = plain();
 
-            form.defaults();
-            hasDraft.value = false;
-            missing.value = [];
-            drafting.value = 'idle';
-            applied.value = true;
-            cardDrawnAt.value = Date.now();
-        },
-        // Whatever stopped it, the draft keeps what was typed.
-        onError: () => {
-            unsaved = true;
-            void saveDraft();
-        },
-    });
+                form.patch(`${base}/details`, {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: (page: { flash?: Record<string, unknown> }) => {
+                        if (page.flash?.wedding !== 'saved') return;
+
+                        form.defaults(submitted);
+                        hasDraft.value = false;
+                        missing.value = [];
+                        cardDrawnAt.value = Date.now();
+                        // What was typed while it was being applied is saved as a new draft, in the next turn.
+                        if (unsaved || form.isDirty) {
+                            unsaved = true;
+                            void saveDraft();
+                        } else {
+                            drafting.value = 'idle';
+                            applied.value = true;
+                        }
+                    },
+                    // Whatever stopped it, the draft keeps what was typed, and the fields keep their errors.
+                    onError: () => {
+                        unsaved = true;
+                        void saveDraft(true);
+                    },
+                    onFinish: () => done(),
+                });
+            }),
+    );
 }
 
-async function discard() {
+function discard() {
     clearTimeout(pause);
     unsaved = false;
-    await saving;
+    discarding = true;
 
-    router.delete(`${base}/draft`, {
-        preserveScroll: true,
-        // The page stays, so its form goes back to the published details itself.
-        onSuccess: () => {
-            form.defaults(JSON.parse(JSON.stringify(props.wedding)));
-            form.reset();
-            form.clearErrors();
-            hasDraft.value = false;
-            missing.value = [];
-            drafting.value = 'idle';
-        },
-    });
+    void enqueue(
+        () =>
+            new Promise<void>((done) => {
+                router.delete(`${base}/draft`, {
+                    preserveScroll: true,
+                    // The page stays, so its form goes back to the published details itself.
+                    onSuccess: () => {
+                        form.defaults(JSON.parse(JSON.stringify(props.wedding)));
+                        form.reset();
+                        form.clearErrors();
+                        hasDraft.value = false;
+                        missing.value = [];
+                        drafting.value = 'idle';
+                    },
+                    onFinish: () => {
+                        // Let the reset's own change pass the watcher first.
+                        void nextTick(() => (discarding = false));
+                        done();
+                    },
+                });
+            }),
+    );
 }
 
 const hasErrors = computed(() => Object.keys(form.errors).length > 0);
 const canApply = computed(() => !form.processing && (form.isDirty || hasDraft.value));
 
 /* ---------------- Leaving ---------------- */
+/* The page won't wait for the queue, so the last change is sent at once; it holds the newest details. */
 function leave() {
-    if (unsaved) void saveDraft(true);
+    if (!unsaved) return;
+    unsaved = false;
+    void sendDraft(`${base}/draft`, plain(), true);
 }
 
 onMounted(() => window.addEventListener('pagehide', leave));
@@ -252,6 +283,9 @@ const button =
                         <p class="text-sm" role="status">
                             <span v-if="drafting === 'refused' || (hasErrors && drafting !== 'waiting')" class="text-rose">
                                 راجع الحقول المعلّمة بالأحمر.
+                            </span>
+                            <span v-else-if="drafting === 'signed-out'" class="text-rose">
+                                لم تُحفظ المسودة لأن جلستك انتهت. سجّل الدخول من جديد في نافذة أخرى، ثم عدّل أي حقل ليُحفظ ما كتبته.
                             </span>
                             <span v-else-if="drafting === 'failed'" class="text-rose">تعذّر حفظ المسودة. تحقّق من اتصالك، وسنحاول مجدداً عند التعديل التالي.</span>
                             <span v-else-if="drafting === 'waiting' || drafting === 'saving'" class="text-muted">جارٍ حفظ المسودة…</span>

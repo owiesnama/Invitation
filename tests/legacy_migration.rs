@@ -127,6 +127,12 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
     assert_eq!(details["groom"]["en"], "Owies");
     assert_eq!(details["agenda"][0]["place"]["ar"], "قصر الأميري");
 
+    // The builder's columns arrive empty, so the wedding reads and plays as it did.
+    let builder = db::query!("SELECT draft, theme_settings, photo, music FROM invitations")
+        .select_one_as::<(Option<String>, Option<String>, Option<String>, Option<String>)>()
+        .await?;
+    assert_eq!(builder, Some((None, None, None, None)));
+
     assert_eq!(wishes_now().await?, before);
     let unowned = db::query!("SELECT COUNT(*) FROM wishes WHERE invitation_id IS NOT 1")
         .scalar::<i64>()

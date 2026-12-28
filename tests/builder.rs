@@ -1,5 +1,7 @@
 use app::models::{Invitation, User};
+use app::support::share_card::ShareCard;
 use app::testing::{at, dashboard};
+use laravel::storage;
 use laravel::testing::prelude::*;
 
 /// What an owner might have typed so far: a groom without a bride, no day, and an agenda item with no time.
@@ -127,6 +129,7 @@ async fn a_draft_still_keeps_to_every_rule_but_required(app: Application) -> lar
 
 #[laravel::test]
 async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
@@ -165,6 +168,8 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
     let applied = Invitation::find_or_fail(invitation.id).await?;
     assert!(applied.draft.is_none());
     assert_eq!(applied.wedding().bride.ar, "هدى");
+    let card = ShareCard::of(applied.id, &applied.active_theme(), &applied.wedding())?;
+    disk.assert_exists(&card.path()).await;
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
