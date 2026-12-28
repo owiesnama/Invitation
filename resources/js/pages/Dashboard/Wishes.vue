@@ -109,7 +109,7 @@ const button =
                     <p class="text-sm text-muted">رسائل وتهاني الضيوف</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <Link :class="[button, 'text-gold']" :href="`${base}/theme`">مظهر الدعوة ومحتواها</Link>
+                    <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
                     <a :class="[button, 'text-gold']" :href="invitation.url" target="_blank" rel="noopener">عرض الدعوة</a>
                     <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
                     <Link :class="[button, 'text-gold']" href="/dashboard/invitations/create">دعوة جديدة</Link>

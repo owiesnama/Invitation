@@ -1,0 +1,114 @@
+import type { AgendaItem, Bilingual, Wedding } from '@/types';
+
+/** The details as a draft keeps them: like a `Wedding`, but any required field may be missing. */
+export interface WeddingDraft extends Omit<Wedding, 'groom' | 'bride' | 'day' | 'time_zone' | 'agenda'> {
+    groom: Partial<Record<keyof Bilingual, string | null>>;
+    bride: Partial<Record<keyof Bilingual, string | null>>;
+    day: string | null;
+    time_zone: string | null;
+    agenda: (Omit<AgendaItem, 'title' | 'start'> & { title: Partial<Record<keyof Bilingual, string | null>>; start: string | null })[];
+}
+
+/** The form always holds strings where a draft may hold nothing, so every input has a value to show. */
+export function fromDraft(draft: WeddingDraft): Wedding {
+    const name = (value: WeddingDraft['groom']): Bilingual => ({ en: value.en ?? '', ar: value.ar ?? '' });
+
+    return {
+        ...draft,
+        groom: name(draft.groom),
+        bride: name(draft.bride),
+        day: draft.day ?? '',
+        time_zone: draft.time_zone ?? '',
+        agenda: draft.agenda.map((item) => ({ ...item, title: name(item.title), start: item.start ?? '' })),
+    };
+}
+
+/**
+ * Themes are written for complete details, so the preview fills what the draft still lacks from the placeholder: a
+ * blank name shows "اسم العريس", a missing day the placeholder's day, an empty programme the placeholder's.
+ */
+export function previewable(form: Wedding, placeholder: Wedding): Wedding {
+    const name = (value: Bilingual, fallback: Bilingual): Bilingual => ({
+        en: value.en.trim() || fallback.en,
+        ar: value.ar.trim() || fallback.ar,
+    });
+    const [first] = placeholder.agenda as [AgendaItem];
+    const agenda = form.agenda.length ? form.agenda : placeholder.agenda;
+
+    return {
+        ...form,
+        groom: name(form.groom, placeholder.groom),
+        bride: name(form.bride, placeholder.bride),
+        day: form.day || placeholder.day,
+        time_zone: form.time_zone || placeholder.time_zone,
+        agenda: agenda.map((item) => ({ ...item, title: name(item.title, first.title), start: item.start || first.start })),
+    };
+}
+
+/** What the builder calls each required field the draft lacks, as `WeddingDraft::missing` names them. */
+export function missingLabel(path: string): string {
+    const language = path.endsWith('.ar') ? 'بالعربية' : 'بالإنجليزية';
+    const item = /^agenda\.(\d+)\.(title|start)/.exec(path);
+
+    if (item) {
+        const number = Number(item[1]) + 1;
+
+        return item[2] === 'start' ? `وقت بداية الفقرة ${number}` : `اسم الفقرة ${number} ${language}`;
+    }
+    if (path.startsWith('groom.')) return `اسم العريس ${language}`;
+    if (path.startsWith('bride.')) return `اسم العروس ${language}`;
+    if (path === 'day') return 'يوم الزفاف';
+    if (path === 'time_zone') return 'المنطقة الزمنية';
+    if (path === 'agenda') return 'فقرة واحدة على الأقل في البرنامج';
+
+    return path;
+}
+
+export type DraftAnswer =
+    | { kind: 'saved'; missing: string[] }
+    | { kind: 'refused'; errors: Record<string, string> }
+    /** The session ended or its token went stale: saving again works only after signing in. */
+    | { kind: 'signed-out' }
+    | { kind: 'offline' };
+
+/**
+ * Saves the draft without a page visit, so typing goes on undisturbed. `keepalive` lets the last save finish while
+ * the page is being left, which an Inertia visit can't.
+ */
+export async function sendDraft(url: string, wedding: Wedding, keepalive = false): Promise<DraftAnswer> {
+    try {
+        const response = await fetch(url, {
+            method: 'PUT',
+            keepalive,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': xsrfToken(),
+            },
+            body: JSON.stringify(wedding),
+        });
+
+        if (response.ok) return { kind: 'saved', missing: ((await response.json()) as { missing: string[] }).missing };
+        if (response.status === 401 || response.headers.get('X-CSRF-Error') === 'token-mismatch') return { kind: 'signed-out' };
+        if (response.status === 422) {
+            const body = (await response.json()) as { errors?: Record<string, string[] | string> };
+            const errors = Object.fromEntries(
+                Object.entries(body.errors ?? {}).map(([field, messages]) => [field, Array.isArray(messages) ? (messages[0] ?? '') : messages]),
+            );
+
+            return { kind: 'refused', errors };
+        }
+    } catch {
+        // A dropped connection, or a page from something between us and the server instead of the app's answer.
+    }
+
+    return { kind: 'offline' };
+}
+
+function xsrfToken(): string {
+    const cookie = document.cookie.split('; ').find((entry) => entry.startsWith('XSRF-TOKEN='));
+
+    return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
+}

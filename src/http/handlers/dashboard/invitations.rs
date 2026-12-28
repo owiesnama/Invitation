@@ -4,9 +4,10 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::admin;
-use crate::http::handlers::dashboard::{InvitationSummary, theme, wishes};
+use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
 use crate::models::{Invitation, InvitationPolicy, User};
 use crate::support::hosts::Hosts;
+use crate::support::{themes, wedding};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -86,7 +87,28 @@ pub async fn store(
         Err(error) => return Err(error),
     };
 
-    Ok(redirect!(theme::edit, &invitation).with("status", "invitation-created"))
+    Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
+}
+
+/// The builder: the invitation's details, theme and look, with a preview that follows every change before it is saved.
+pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    let draft = invitation.wedding_draft();
+
+    Ok(inertia::render(
+        "Dashboard/Builder",
+        props! {
+            invitation => InvitationSummary::of(&invitation),
+            themes => themes::library(),
+            active_theme => invitation.active_theme(),
+            wedding => invitation.wedding(),
+            missing => draft.as_ref().map(|draft| draft.missing()),
+            draft,
+            // What the preview shows in place of a required field the draft leaves empty.
+            placeholder => wedding::placeholder(),
+        },
+    ))
 }
 
 pub async fn destroy(

@@ -42,7 +42,7 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
-    app.get(dashboard(&invitation, "/theme"))
+    app.get(dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -50,7 +50,7 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
         .has("wedding.agenda.0.title.ar");
 
     app.patch(dashboard(&invitation, "/details"))
-        .from(&dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .json(new_details())
         .await
@@ -69,7 +69,7 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
         .equals("wedding.agenda.1.end", "23:00")
         .equals("wedding.dress_code.ar", "رسمي");
 
-    app.get(dashboard(&invitation, "/theme"))
+    app.get(dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -88,7 +88,7 @@ async fn the_link_preview_follows_the_couples_details(app: Application) -> larav
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف اسم العريس واسم العروس">"#);
 
     app.patch(dashboard(&invitation, "/details"))
-        .from(&dashboard(&invitation, "/theme"))
+        .from(&dashboard(&invitation, "/edit"))
         .acting_as(&owner)
         .json(new_details())
         .await

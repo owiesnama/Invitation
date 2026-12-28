@@ -45,7 +45,7 @@ async fn a_new_customer_creates_their_first_invitation(app: Application) -> lara
         .from(CREATE)
         .form([("slug", "  Sara-And-Omar ")])
         .await
-        .assert_redirect_to("/dashboard/invitations/sara-and-omar/theme")
+        .assert_redirect_to("/dashboard/invitations/sara-and-omar/edit")
         .assert_session_has("status", "invitation-created");
 
     let invitation = Invitation::find_by_slug("sara-and-omar").await?.expect("created");
