@@ -235,7 +235,7 @@ const button =
                 </article>
             </div>
 
-            <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" @submit.prevent="copying.post(`${base}/copies`)">
+            <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" @submit.prevent="copying.post(`${base}/copies`, { preserveScroll: true })">
                 <h2 class="font-display-ar text-2xl leading-snug text-gold">نسخ الدعوة</h2>
                 <template v-if="can_copy">
                     <p class="text-sm text-ink">

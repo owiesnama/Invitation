@@ -428,6 +428,80 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
     Ok(())
 }
 
+#[laravel::test]
+async fn deleting_a_copy_leaves_the_original_whole(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let owner = User::factory().create().await?;
+    let mut original = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    original
+        .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
+        .await?;
+    let photo = original.photo.clone().expect("the original has a photo");
+    let copy = original.copy_for(&owner, "the-copy").await?;
+
+    app.delete(dashboard(&copy, ""))
+        .acting_as(&owner)
+        .form([("slug", "the-copy")])
+        .await
+        .assert_redirect();
+
+    assert!(Invitation::find_by_slug("the-copy").await?.is_none());
+    disk.assert_missing(&copy.photo.expect("the copy had a photo")).await;
+    disk.assert_exists(&photo).await;
+    app.get(at(&original, "/photo.jpg")).await.assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_photo_that_cannot_be_copied_leaves_the_copy_without_one(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let owner = User::factory().create().await?;
+    let mut original = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    original
+        .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
+        .await?;
+    storage::delete(original.photo.as_deref().expect("the original has a photo")).await?;
+
+    let copied = app
+        .post(dashboard(&original, "/copies"))
+        .acting_as(&owner)
+        .form([("slug", "without-the-photo")])
+        .await;
+    let copy = Invitation::find_by_slug("without-the-photo")
+        .await?
+        .expect("the copy is made");
+    copied.assert_redirect_to(dashboard(&copy, "/edit"));
+
+    assert!(copy.photo.is_none());
+    app.get(dashboard(&copy, "/edit"))
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("photo", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_the_moved_in_wedding)]
+async fn a_copy_never_takes_an_address_the_configuration_serves(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let original = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.post(dashboard(&original, "/copies"))
+        .acting_as(&owner)
+        .from(&dashboard(&original, ""))
+        .form([("slug", "owies-israa")])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.slug", "unavailable");
+    assert!(Invitation::find_by_slug("owies-israa").await?.is_none());
+
+    Ok(())
+}
+
 #[laravel::test(app = with_room_for_two)]
 async fn a_copy_needs_a_free_address_and_room_for_another_invitation(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
@@ -489,7 +563,10 @@ async fn only_the_owner_copies_an_invitation(app: Application) -> laravel::Resul
         .form([("slug", "not-theirs")])
         .await
         .assert_redirect_to("/login");
-    app.post(at(&original, "/dashboard/invitations/x/copies"))
+    // Even its owner can't copy it from the invitation's own host.
+    let owner = User::find_or_fail(original.user_id).await?;
+    app.post(at(&original, &dashboard(&original, "/copies")))
+        .acting_as(&owner)
         .form([("slug", "not-theirs")])
         .await
         .assert_not_found();
