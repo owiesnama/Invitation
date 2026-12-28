@@ -86,8 +86,8 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved). Six pull requests: crea
 | --- | --- | --- | --- |
 | P3-1 | Create, edit, duplicate and delete invitations; the empty dashboard leads a new customer into creating the first | INV-3, ACC-4 | In progress: create and delete (#23); duplicate comes in PR 5 |
 | P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | In progress: the builder (#24); photo and music come in PR 4 |
-| P3-3 | Theme choice per invitation | INV-4 | To do |
-| P3-4 | Theme settings (colours, fonts) | INV-6 | To do |
+| P3-3 | Theme choice per invitation | INV-4 | Done (#25); limiting themes to a package waits for Phase 5 |
+| P3-4 | Theme settings (colours, fonts) | INV-6 | Done (#25) |
 | P3-5 | Images and music | INV-7 | To do |
 | P3-6 | Desktop preview alongside the phone preview | INV-8 | Done (#24) |
 | P3-7 | Drafts and publish-time validation | INV-9 | Done (#24) |

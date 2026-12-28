@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use laravel::auth::policy;
 use laravel::db;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model, update};
@@ -6,7 +8,7 @@ use laravel::time::Timestamp;
 
 use crate::config::services::Invitations;
 use crate::models::{User, Wish};
-use crate::support::themes;
+use crate::support::themes::{self, Chosen, Look};
 use crate::support::wedding::{self, Wedding, WeddingDraft};
 
 /// One event's invitation, served at its own subdomain and owned by the account that made it.
@@ -135,6 +137,35 @@ impl Invitation {
 
     pub async fn activate_theme(&mut self, slug: &str) -> laravel::Result<()> {
         update!(self { theme: slug }).await?;
+
+        Ok(())
+    }
+
+    /// The palette and font in effect in a theme: what the owner picked there, or the theme's defaults.
+    pub fn look(&self, theme: &str) -> Look {
+        themes::find_or_default(theme).look(self.chosen_looks().get(theme))
+    }
+
+    /// What the owner picked in each theme, kept apart so a theme change never carries a palette across.
+    pub fn chosen_looks(&self) -> BTreeMap<String, Chosen> {
+        let Some(saved) = self.theme_settings.as_deref() else {
+            return BTreeMap::new();
+        };
+
+        serde_json::from_str(saved)
+            .inspect_err(|error| tracing::warn!("The theme settings of `{}` no longer read ({error}).", self.slug))
+            .unwrap_or_default()
+    }
+
+    pub async fn choose_look(&mut self, theme: &str, chosen: Chosen) -> laravel::Result<()> {
+        let mut settings = self.chosen_looks();
+        settings.insert(theme.to_string(), chosen);
+        let settings = serde_json::to_string(&settings)?;
+
+        update!(self {
+            theme_settings: Some(settings)
+        })
+        .await?;
 
         Ok(())
     }

@@ -7,12 +7,15 @@ import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
-import type { InvitationSummary, ThemeManifest, Wedding } from '@/types';
+import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
+import type { InvitationSummary, Look, ThemeManifest, Wedding } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
     themes: ThemeManifest[];
     active_theme: string;
+    /** The palette and font pair picked in the active theme. */
+    look: Look;
     /** The details guests see. */
     wedding: Wedding;
     /** What the owner left unapplied, if anything. */
@@ -27,6 +30,7 @@ const justCreated = computed(() => usePage().props.status === 'invitation-create
 
 /* ---------------- Theme ---------------- */
 const previewedTheme = ref(props.active_theme);
+const activeManifest = computed(() => props.themes.find((theme) => theme.slug === props.active_theme));
 const previewedName = computed(() => props.themes.find((theme) => theme.slug === previewedTheme.value)?.name.ar ?? '');
 
 /* The share card is drawn on the server from the applied details, so it changes only when they are applied. */
@@ -192,7 +196,12 @@ onBeforeUnmount(() => {
 });
 
 /* ---------------- Preview ---------------- */
-const previewUrl = computed(() => `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}`);
+/* The frame reloads when the look changes, since the preview reads it from what is saved. */
+const previewUrl = computed(() => {
+    const look = previewedTheme.value === props.active_theme ? `&look=${props.look.palette ?? ''}.${props.look.font ?? ''}` : '';
+
+    return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}${look}`;
+});
 const previewed = computed(() => previewable(form.data() as Wedding, props.placeholder));
 const device = ref<'phone' | 'desktop'>('phone');
 
@@ -268,6 +277,15 @@ const button =
                     :card-url="cardUrl"
                     :dirty="form.isDirty || hasDraft"
                     @activate="activate"
+                />
+
+                <ThemeSettings
+                    v-if="activeManifest && (activeManifest.settings.palettes.length > 1 || activeManifest.settings.fonts.length > 1)"
+                    v-show="previewedTheme === active_theme"
+                    :theme="activeManifest"
+                    :look="look"
+                    :url="`${base}/theme-settings`"
+                    @saved="cardDrawnAt = Date.now()"
                 />
 
                 <DetailsForm :form="form" />

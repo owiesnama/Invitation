@@ -1,0 +1,36 @@
+use laravel::inertia;
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::models::{Invitation, InvitationPolicy};
+use crate::support::share_card;
+use crate::support::themes::{self, Chosen};
+
+/// A palette and a font pair from those the active theme offers.
+#[laravel::input]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+pub struct LookChoice {
+    pub palette: Option<String>,
+    pub font: Option<String>,
+}
+
+pub async fn update(mut invitation: Invitation, Valid(choice): Valid<LookChoice>) -> laravel::Result<Redirect> {
+    let theme = themes::find_or_default(&invitation.active_theme());
+
+    if choice.palette.as_deref().is_some_and(|key| !theme.offers_palette(key)) {
+        invalid!(palette => "unknown");
+    }
+    if choice.font.as_deref().is_some_and(|key| !theme.offers_font(key)) {
+        invalid!(font => "unknown");
+    }
+
+    let chosen = Chosen {
+        palette: choice.palette,
+        font: choice.font,
+    };
+    invitation.choose_look(&theme.slug, chosen).await?;
+    share_card::refresh(&invitation).await?;
+    inertia::flash("look", "saved")?;
+
+    Ok(Redirect::back())
+}

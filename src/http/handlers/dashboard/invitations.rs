@@ -102,6 +102,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             invitation => InvitationSummary::of(&invitation),
             themes => themes::library(),
             active_theme => invitation.active_theme(),
+            look => invitation.look(&invitation.active_theme()),
             wedding => invitation.wedding(),
             missing => draft.as_ref().map(|draft| draft.missing()),
             draft,

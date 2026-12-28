@@ -4,6 +4,7 @@ pub mod invitations;
 pub mod preview;
 pub mod share_card;
 pub mod theme;
+pub mod theme_settings;
 pub mod wish_media;
 pub mod wishes;
 

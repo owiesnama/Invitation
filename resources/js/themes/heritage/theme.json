@@ -1,9 +1,56 @@
 {
-    "name": { "en": "Sudanese heritage", "ar": "التراث السوداني" },
+    "name": {
+        "en": "Sudanese heritage",
+        "ar": "التراث السوداني"
+    },
     "description": {
         "en": "Sand, henna and terracotta with woven geometric bands inspired by Sudanese basketry and textiles.",
         "ar": "ألوان الرمل والحناء والفخار مع أشرطة هندسية منسوجة مستوحاة من السعف والأقمشة السودانية."
     },
     "author": "Owies",
-    "swatches": ["#f6ecd9", "#a4441f", "#1f5c5a", "#d9a066"]
+    "swatches": [
+        "#f6ecd9",
+        "#a4441f",
+        "#1f5c5a",
+        "#d9a066"
+    ],
+    "settings": {
+        "palettes": [
+            {
+                "key": "earth",
+                "name": {
+                    "en": "Earth",
+                    "ar": "ترابي"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "nile",
+                "name": {
+                    "en": "Nile",
+                    "ar": "نيلي"
+                },
+                "swatches": [
+                    "#eef0e6",
+                    "#1f5c5a",
+                    "#c9a45c",
+                    "#8c2f1b"
+                ],
+                "tokens": {
+                    "--color-paper": "#eef0e6",
+                    "--color-card": "#f8f9f3",
+                    "--color-ink": "#1f2a26",
+                    "--color-muted": "#55625b",
+                    "--color-gold": "#1f5c5a",
+                    "--color-gold-light": "#c9a45c",
+                    "--color-gold-wash": "#dfe6da",
+                    "--color-rose": "#8c2f1b",
+                    "--color-line": "rgba(31, 92, 90, 0.32)",
+                    "--color-field": "#c5cfbf",
+                    "--color-sage": "#a4441f",
+                    "--color-sage-wash": "#f1dcc0"
+                }
+            }
+        ]
+    }
 }

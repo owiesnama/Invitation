@@ -1,9 +1,73 @@
 {
-    "name": { "en": "Bold modern", "ar": "الحديث الجريء" },
+    "name": {
+        "en": "Bold modern",
+        "ar": "الحديث الجريء"
+    },
     "description": {
         "en": "Huge black names on off-white, one vermilion accent, numbered sections, thick rules and sharp corners.",
         "ar": "أسماء ضخمة بالأسود على خلفية فاتحة، ولون قرمزي واحد، وأقسام مرقّمة وخطوط عريضة وزوايا حادة."
     },
     "author": "Owies",
-    "swatches": ["#f4f1ea", "#111111", "#ff4a1c"]
+    "swatches": [
+        "#f4f1ea",
+        "#111111",
+        "#ff4a1c"
+    ],
+    "settings": {
+        "palettes": [
+            {
+                "key": "vermilion",
+                "name": {
+                    "en": "Vermilion",
+                    "ar": "قرمزي"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "cobalt",
+                "name": {
+                    "en": "Cobalt",
+                    "ar": "كوبالتي"
+                },
+                "swatches": [
+                    "#f4f1ea",
+                    "#111111",
+                    "#1f4bff",
+                    "#dfe6ff"
+                ],
+                "tokens": {
+                    "--color-gold-light": "#1f4bff",
+                    "--color-gold-wash": "#dfe6ff",
+                    "--color-rose": "#1a35b8"
+                }
+            },
+            {
+                "key": "inverse",
+                "name": {
+                    "en": "Inverse",
+                    "ar": "معكوس"
+                },
+                "swatches": [
+                    "#111111",
+                    "#f4f1ea",
+                    "#ff5a2c",
+                    "#3a1d14"
+                ],
+                "tokens": {
+                    "--color-paper": "#111111",
+                    "--color-card": "#1c1c1c",
+                    "--color-ink": "#f4f1ea",
+                    "--color-muted": "#b8b2a7",
+                    "--color-gold": "#f4f1ea",
+                    "--color-gold-light": "#ff5a2c",
+                    "--color-gold-wash": "#3a1d14",
+                    "--color-rose": "#ff7a59",
+                    "--color-line": "rgba(244, 241, 234, 0.25)",
+                    "--color-field": "#f4f1ea",
+                    "--color-sage": "#6fd08a",
+                    "--color-sage-wash": "#1b3322"
+                }
+            }
+        ]
+    }
 }

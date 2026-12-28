@@ -1,9 +1,56 @@
 {
-    "name": { "en": "Celestial", "ar": "السماوي" },
+    "name": {
+        "en": "Celestial",
+        "ar": "السماوي"
+    },
     "description": {
         "en": "Silver on a midnight indigo sky, with the phases of the moon, a constellation joining the names and the countdown drawn as orbits.",
         "ar": "فضّي على سماء نيلية في منتصف الليل، بأطوار القمر وكوكبة نجوم تصل الاسمين وعدّ تنازلي مرسوم كمدارات."
     },
     "author": "Owies",
-    "swatches": ["#0f1433", "#cdd5ea", "#b9b4f0", "#171d45"]
+    "swatches": [
+        "#0f1433",
+        "#cdd5ea",
+        "#b9b4f0",
+        "#171d45"
+    ],
+    "settings": {
+        "palettes": [
+            {
+                "key": "midnight",
+                "name": {
+                    "en": "Midnight",
+                    "ar": "منتصف الليل"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "aurora",
+                "name": {
+                    "en": "Aurora",
+                    "ar": "الشفق"
+                },
+                "swatches": [
+                    "#0b2730",
+                    "#cfe8e2",
+                    "#5d8f8a",
+                    "#f5c27a"
+                ],
+                "tokens": {
+                    "--color-paper": "#0b2730",
+                    "--color-card": "#113340",
+                    "--color-ink": "#e7f3f1",
+                    "--color-muted": "#9fc0bb",
+                    "--color-gold": "#cfe8e2",
+                    "--color-gold-light": "#5d8f8a",
+                    "--color-gold-wash": "#183f4c",
+                    "--color-rose": "#f5c27a",
+                    "--color-line": "rgba(207, 232, 226, 0.22)",
+                    "--color-field": "#2f5e66",
+                    "--color-sage": "#a9e6c0",
+                    "--color-sage-wash": "#15404a"
+                }
+            }
+        ]
+    }
 }

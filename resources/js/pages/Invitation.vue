@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
 
 import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
-import type { ThemeProps, Wedding } from '@/types';
+import type { Look, ThemeProps, Wedding } from '@/types';
 
-const props = defineProps<ThemeProps & { theme: string; previewing: boolean }>();
+const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean }>();
 
 const Theme = computed(() => themeComponent(props.theme));
 
@@ -30,7 +30,20 @@ onMounted(() => {
     window.parent.postMessage({ type: PREVIEW_READY }, window.location.origin);
 });
 
-onBeforeUnmount(() => window.removeEventListener('message', receiveDraft));
+/* The palette and font the couple picked. A theme sets its own tokens on its root class in a layer, so a rule outside
+   any layer wins over them. It also sets them on the page and its body, whose background the themes colour too. */
+const look = document.createElement('style');
+watchEffect(() => {
+    const tokens = Object.entries(props.look.tokens).map(([token, value]) => `${token}: ${value};`);
+    look.textContent = tokens.length ? `:root, body, .theme-${props.theme} { ${tokens.join(' ')} }` : '';
+});
+
+onMounted(() => document.head.append(look));
+
+onBeforeUnmount(() => {
+    window.removeEventListener('message', receiveDraft);
+    look.remove();
+});
 
 const title = computed(() => {
     const { groom, bride } = wedding.value;

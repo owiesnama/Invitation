@@ -1,9 +1,104 @@
 {
-    "name": { "en": "Gold", "ar": "الذهبي" },
+    "name": {
+        "en": "Gold",
+        "ar": "الذهبي"
+    },
     "description": {
         "en": "Paper and gold with an arched card, a hanging lamp, candles and drifting gold dust.",
         "ar": "ورق وذهب، ببطاقة مقوّسة وفانوس معلّق وشموع وغبار ذهبي."
     },
     "author": "Owies",
-    "swatches": ["#faf7f1", "#a9853a", "#b4766a", "#3b3128"]
+    "swatches": [
+        "#faf7f1",
+        "#a9853a",
+        "#b4766a",
+        "#3b3128"
+    ],
+    "settings": {
+        "palettes": [
+            {
+                "key": "classic",
+                "name": {
+                    "en": "Classic gold",
+                    "ar": "الذهبي الأصيل"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "rose",
+                "name": {
+                    "en": "Rose gold",
+                    "ar": "الذهبي الوردي"
+                },
+                "swatches": [
+                    "#fbf4f1",
+                    "#a8665a",
+                    "#8e5a7a",
+                    "#43302f"
+                ],
+                "tokens": {
+                    "--color-paper": "#fbf4f1",
+                    "--color-card": "#fffbfa",
+                    "--color-ink": "#43302f",
+                    "--color-muted": "#7f6a67",
+                    "--color-gold": "#a3604f",
+                    "--color-gold-light": "#ddb2a6",
+                    "--color-gold-wash": "#f6e4de",
+                    "--color-rose": "#8e5a7a",
+                    "--color-rose-wash": "#f3e3ec",
+                    "--color-line": "rgba(163, 96, 79, 0.32)",
+                    "--color-field": "#ead1c9"
+                }
+            },
+            {
+                "key": "night",
+                "name": {
+                    "en": "Night",
+                    "ar": "ليلي"
+                },
+                "swatches": [
+                    "#17130e",
+                    "#d6b46a",
+                    "#e3a493",
+                    "#f1e6cf"
+                ],
+                "tokens": {
+                    "--color-paper": "#17130e",
+                    "--color-card": "#211a12",
+                    "--color-ink": "#f1e6cf",
+                    "--color-muted": "#bba98b",
+                    "--color-gold": "#d6b46a",
+                    "--color-gold-light": "#8c7442",
+                    "--color-gold-wash": "#2b2317",
+                    "--color-rose": "#e3a493",
+                    "--color-rose-wash": "#3a2521",
+                    "--color-line": "rgba(214, 180, 106, 0.3)",
+                    "--color-field": "#4a3d2a",
+                    "--color-sage": "#a6cf94",
+                    "--color-sage-wash": "#22301e"
+                }
+            }
+        ],
+        "fonts": [
+            {
+                "key": "ruqaa",
+                "name": {
+                    "en": "Marcellus and Ruqaa",
+                    "ar": "خط الرقعة"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "naskh",
+                "name": {
+                    "en": "Cormorant and Amiri",
+                    "ar": "خط النسخ"
+                },
+                "tokens": {
+                    "--font-display-en": "'Cormorant Garamond', Georgia, serif",
+                    "--font-display-ar": "'Amiri', serif"
+                }
+            }
+        ]
+    }
 }

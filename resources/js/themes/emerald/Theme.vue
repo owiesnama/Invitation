@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import './theme.css';
 
+import { Head } from '@inertiajs/vue3';
 import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
@@ -41,6 +42,11 @@ const heading = 'display text-center text-3xl text-gold';
 </script>
 
 <template>
+    <Head>
+        <!-- For the Naskh font pair; the default pair is loaded for every page. -->
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" />
+    </Head>
+
     <div class="theme-emerald min-h-screen bg-paper text-ink">
         <div class="mx-auto grid max-w-xl gap-8 px-4 pt-5 pb-20">
             <nav class="flex items-center justify-between" aria-label="Language and music">
