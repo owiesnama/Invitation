@@ -80,6 +80,8 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 ## Phase 3: Invitation builder
 
+Plan: [phases/phase-3.md](phases/phase-3.md) (proposed). Six pull requests: create and delete (P3-1), duplicate (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo and music (P3-5), and every theme with any data.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P3-1 | Create, edit, duplicate and delete invitations; the empty dashboard leads a new customer into creating the first | INV-3, ACC-4 | To do |
@@ -96,7 +98,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
 | P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
-| P4-2 | Invitation states and transitions, shown on the dashboard | PUB-2, ACC-5 | To do |
+| P4-2 | Invitation states and transitions, shown on the dashboard; must land before sign-up opens, since Phase 3's invitations are public from creation | PUB-2, ACC-5 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |
 | P4-4 | Publishing eligibility | PUB-4 | To do |
 | P4-5 | Open Graph tags and share card per invitation | PUB-6 | To do |
