@@ -116,6 +116,7 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                 .group(|route| {
                     route.get("/", dashboard::wishes::index);
                     route.delete("/", dashboard::invitations::destroy);
+                    route.post("/copies", dashboard::invitation_copies::store);
                     route.get("/preview", dashboard::preview::show);
                     route.get("/share-card", dashboard::share_card::show);
                     route.get("/edit", dashboard::invitations::edit);

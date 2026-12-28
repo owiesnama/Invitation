@@ -69,25 +69,35 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     refuse_administrators(&user)?;
 
+    let invitation = open_at(&user, &form.slug, Invitation::create_for(&user, &form.slug)).await?;
+
+    Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
+}
+
+/// Makes a new invitation of the account's at `slug`, a new one or a copy, once the account may have another and
+/// the subdomain is free.
+pub async fn open_at(
+    user: &User,
+    slug: &str,
+    make: impl Future<Output = laravel::Result<Invitation>>,
+) -> laravel::Result<Invitation> {
     // A soft limit until packages decide it: two forms sent at the same moment may both pass.
-    if Invitation::limit_reached(&user).await? {
+    if Invitation::limit_reached(user).await? {
         invalid!(slug => "limit");
     }
-    if !Hosts::current().is_available_subdomain(&form.slug) {
+    if !Hosts::current().is_available_subdomain(slug) {
         invalid!(slug => "unavailable");
     }
-    if Invitation::find_by_slug(&form.slug).await?.is_some() {
+    if Invitation::find_by_slug(slug).await?.is_some() {
         invalid!(slug => "taken");
     }
 
     // Another form may take the slug between the check and the insert; the unique index has the last word.
-    let invitation = match Invitation::create_for(&user, &form.slug).await {
-        Ok(invitation) => invitation,
+    match make.await {
+        Ok(invitation) => Ok(invitation),
         Err(error) if db::is_unique_violation(&error) => invalid!(slug => "taken"),
-        Err(error) => return Err(error),
-    };
-
-    Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
+        Err(error) => Err(error),
+    }
 }
 
 /// The builder: the invitation's details, theme and look, with a preview that follows every change before it is saved.
@@ -143,7 +153,7 @@ pub async fn destroy(
 }
 
 /// Where the create page shows the slug being typed, in the address the invitation will have.
-const SLUG_MARK: &str = "{slug}";
+pub const SLUG_MARK: &str = "{slug}";
 
 /// Invitations belong to customers; the platform's administrators own none.
 fn refuse_administrators(user: &User) -> laravel::Result<()> {

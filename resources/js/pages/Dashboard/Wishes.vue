@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import type { InvitationSummary, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
@@ -13,12 +14,19 @@ const props = defineProps<{
     status: WishStatus | null;
     private: boolean;
     can_delete: boolean;
+    /** Where a copy would be served, with `{slug}` for its address. */
+    address: string;
+    can_copy: boolean;
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
 
 const deletion = useForm({ slug: '' });
 const deletionError = computed(() => (deletion.errors.slug ? 'اكتب عنوان الدعوة كما هو.' : null));
+const copying = useForm({ slug: '' });
+const copyAddress = computed(() => props.address.replace('{slug}', copying.slug || 'your-names'));
+const copyError = computed(() => slugErrorMessage(copying.errors.slug));
+
 const anotherDeleted = computed(() => usePage().flash?.invitation === 'deleted');
 
 const tabs = computed(() => [
@@ -226,6 +234,47 @@ const button =
                     </footer>
                 </article>
             </div>
+
+            <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" @submit.prevent="copying.post(`${base}/copies`)">
+                <h2 class="font-display-ar text-2xl leading-snug text-gold">نسخ الدعوة</h2>
+                <template v-if="can_copy">
+                    <p class="text-sm text-ink">
+                        تبدأ النسخة بمظهر هذه الدعوة وألوانها وتفاصيلها ومسودتها وصورتها وموسيقاها، دون رسائل الضيوف. اختر لها عنواناً جديداً:
+                    </p>
+                    <label class="grid gap-1 text-sm text-muted" for="copy_slug">
+                        عنوان النسخة
+                        <input
+                            id="copy_slug"
+                            v-model.trim="copying.slug"
+                            dir="ltr"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            maxlength="63"
+                            required
+                            :aria-invalid="copyError ? 'true' : undefined"
+                            class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
+                            @input="(copying.slug = copying.slug.toLowerCase()), copying.clearErrors('slug')"
+                        />
+                    </label>
+                    <p class="text-sm text-muted">
+                        رابط النسخة:
+                        <span dir="ltr" class="text-ink">{{ copyAddress }}</span>
+                    </p>
+                    <p v-if="copying.slug && !wellFormedSlug(copying.slug)" class="-mt-1 text-sm text-rose" role="alert">
+                        استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط، من ٣ إلى ٦٣ حرفاً.
+                    </p>
+                    <p v-if="copyError" class="-mt-1 text-sm text-rose" role="alert">{{ copyError }}</p>
+                    <button
+                        type="submit"
+                        :disabled="copying.processing || !wellFormedSlug(copying.slug)"
+                        class="cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        انسخ الدعوة
+                    </button>
+                </template>
+                <p v-else class="text-sm text-muted">وصلت إلى أكبر عدد من الدعوات المتاح لحسابك. احذف دعوة لا تحتاجها لتنسخ هذه.</p>
+            </form>
 
             <form
                 v-if="can_delete"

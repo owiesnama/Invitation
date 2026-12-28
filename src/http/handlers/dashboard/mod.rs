@@ -1,5 +1,6 @@
 pub mod details;
 pub mod drafts;
+pub mod invitation_copies;
 pub mod invitations;
 pub mod music;
 pub mod photos;
