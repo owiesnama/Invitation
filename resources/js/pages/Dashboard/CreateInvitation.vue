@@ -3,26 +3,21 @@ import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 
 const props = defineProps<{ address: string; limit_reached: boolean }>();
 
 const form = useForm({ slug: '' });
 
-/* The same shape the server accepts, so a mistake shows while typing rather than after sending. */
-const wellFormed = computed(() => /^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$/.test(form.slug));
+const wellFormed = computed(() => wellFormedSlug(form.slug));
 const preview = computed(() => props.address.replace('{slug}', form.slug || 'your-names'));
 
-const errors: Record<string, string> = {
-    unavailable: 'هذا العنوان غير متاح. اختر عنواناً آخر.',
-    taken: 'هذا العنوان مستخدم لدعوة أخرى. اختر عنواناً آخر.',
-    limit: 'وصلت إلى أكبر عدد من الدعوات المتاح لحسابك.',
-};
 function onInput() {
     form.slug = form.slug.toLowerCase();
     form.clearErrors('slug');
 }
 
-const slugError = computed(() => (form.errors.slug ? (errors[form.errors.slug] ?? errors.unavailable) : null));
+const slugError = computed(() => slugErrorMessage(form.errors.slug));
 
 const button =
     'rounded-full border border-line bg-card px-4 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';

@@ -31,6 +31,7 @@ const props = defineProps<{
 
 const base = `/dashboard/invitations/${props.invitation.slug}`;
 const justCreated = computed(() => usePage().props.status === 'invitation-created');
+const justCopied = computed(() => usePage().props.status === 'invitation-copied');
 
 /* ---------------- Theme ---------------- */
 const previewedTheme = ref(props.active_theme);
@@ -255,6 +256,10 @@ const button =
             :class="device === 'desktop' ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]' : 'lg:grid-cols-[minmax(0,1fr)_390px]'"
         >
             <form class="grid content-start gap-5" :class="{ 'max-lg:hidden': showing !== 'details' }" novalidate @submit.prevent="apply">
+                <p v-if="justCopied" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
+                    نُسخت الدعوة إلى عنوانها الجديد، ولم تُنسخ رسائل الضيوف. غيّر ما تريد، ثم احفظ ليراه ضيوف هذه النسخة.
+                </p>
+
                 <p v-if="justCreated" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
                     أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظ ليراها ضيوفك.
                 </p>

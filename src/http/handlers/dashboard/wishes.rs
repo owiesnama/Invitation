@@ -3,7 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::http::handlers::dashboard::{self, InvitationSummary};
+use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
 use crate::models::{Invitation, InvitationPolicy, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
@@ -74,6 +74,9 @@ pub async fn index(
             private => filters.private,
             // An invitation the configuration serves elsewhere has guests depending on it; only the operator deletes it.
             can_delete => !Hosts::current().is_kept(&invitation.slug),
+            // Where a copy would be served, and whether the account may have another invitation.
+            address => Hosts::current().url_of(invitations::SLUG_MARK),
+            can_copy => !Invitation::limit_reached(&user).await?,
         },
     ))
 }

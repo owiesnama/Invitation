@@ -79,6 +79,33 @@ impl Invitation {
         .await
     }
 
+    /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo
+    /// and music. Wishes, guests' files and the share card belong to this one alone; the copy's card is drawn when
+    /// it is first asked for.
+    pub async fn copy_for(&self, owner: &User, slug: &str) -> laravel::Result<Self> {
+        let mut copy = create!(owner.invitations() {
+            slug,
+            theme: self.theme.clone(),
+            details: self.details.clone(),
+            draft: self.draft.clone(),
+            theme_settings: self.theme_settings.clone(),
+            music: self.music.clone(),
+        })
+        .await?;
+
+        // A file of its own, so deleting either invitation leaves the other's photo in place.
+        if let (Some(path), Some(version)) = (self.photo.as_deref(), self.photo_version()) {
+            let to = format!("invitations/{}/photo-{version}.jpg", copy.id);
+            // The copy is made by now, so it is kept without the photo, which the builder shows as missing.
+            match storage::copy(path, &to).await {
+                Ok(()) => update!(copy { photo: Some(to) }).await?,
+                Err(error) => tracing::warn!("The photo `{path}` could not be copied to `{}` ({error}).", copy.slug),
+            }
+        }
+
+        Ok(copy)
+    }
+
     /// Whether the account owns as many invitations as one account may, so it can't make another.
     pub async fn limit_reached(owner: &User) -> laravel::Result<bool> {
         let limit = laravel::config().section::<Invitations>().per_account;
