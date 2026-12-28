@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import './theme.css';
 
-
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';

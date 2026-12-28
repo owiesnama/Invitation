@@ -16,7 +16,7 @@ const MOST_MEGABYTES = 10;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const upload = useForm<{ photo: File | null }>({ photo: null });
-const problem = ref<'none' | 'type' | 'size' | 'refused' | 'failed'>('none');
+const problem = ref<'none' | 'type' | 'size' | 'pixels' | 'refused'>('none');
 const input = ref<HTMLInputElement>();
 
 function choosePhoto(event: Event) {
@@ -33,7 +33,12 @@ function choosePhoto(event: Event) {
         preserveScroll: true,
         preserveState: true,
         forceFormData: true,
-        onError: () => (problem.value = 'refused'),
+        onError: (errors) => {
+            if (errors.photo === 'too_many_pixels') problem.value = 'pixels';
+            else if (errors.photo === 'unreadable') problem.value = 'refused';
+            // The browser checked the type and size already, so the server found it is another format.
+            else problem.value = 'type';
+        },
         onFinish: () => {
             upload.reset();
             if (input.value) input.value.value = '';
@@ -48,7 +53,7 @@ function removePhoto() {
     router.delete(`${props.base}/photo`, {
         preserveScroll: true,
         preserveState: true,
-        onError: () => (problem.value = 'failed'),
+        onSuccess: () => (problem.value = 'none'),
         onFinish: () => (removing.value = false),
     });
 }
@@ -74,7 +79,7 @@ function chooseMusic(music: MusicChoice) {
         {
             preserveScroll: true,
             preserveState: true,
-                onError: () => (musicFailed.value = true),
+            onError: () => (musicFailed.value = true),
             onFinish: () => (savingMusic.value = false),
         },
     );
@@ -119,8 +124,8 @@ const option =
             <p v-if="problem !== 'none'" class="text-sm text-rose" role="alert">
                 <template v-if="problem === 'type'">اختر صورة بصيغة JPEG أو PNG أو WebP.</template>
                 <template v-else-if="problem === 'size'">الصورة أكبر من {{ MOST_MEGABYTES }} ميغابايت. اختر صورة أصغر.</template>
-                <template v-else-if="problem === 'refused'">تعذّرت قراءة الصورة. اختر صورة أخرى بصيغة JPEG أو PNG أو WebP.</template>
-                <template v-else>لم يُحفظ التغيير. أعد تحميل الصفحة وحاول مجدداً.</template>
+                <template v-else-if="problem === 'pixels'">أبعاد الصورة أكبر مما تلتقطه أي كاميرا. اختر صورة أصغر.</template>
+                <template v-else>تعذّرت قراءة الصورة. اختر صورة أخرى بصيغة JPEG أو PNG أو WebP.</template>
             </p>
         </div>
 

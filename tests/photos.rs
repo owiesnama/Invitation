@@ -28,6 +28,31 @@ fn png(width: u32, height: u32) -> Vec<u8> {
     bytes
 }
 
+/// A PNG whose header claims a size its few bytes never hold.
+fn claims_to_be(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = png(2, 2);
+    bytes[16..20].copy_from_slice(&width.to_be_bytes());
+    bytes[20..24].copy_from_slice(&height.to_be_bytes());
+    let crc = crc(&bytes[12..29]);
+    bytes[29..33].copy_from_slice(&crc.to_be_bytes());
+    bytes
+}
+
+fn crc(data: &[u8]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for byte in data {
+        crc ^= u32::from(*byte);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
 fn webp(width: u32, height: u32) -> Vec<u8> {
     let mut bytes = Vec::new();
     let image = picture(width, height);
@@ -208,6 +233,18 @@ async fn a_stored_photo_is_upright_small_enough_and_tells_nothing_about_where_it
     let scaled = stored(&invitation).await?;
     assert_eq!((scaled.width(), scaled.height()), (2000, 1000));
 
+    // JPEG has no transparency: a clear PNG turns white, not black.
+    let mut clear = Vec::new();
+    image::RgbaImage::from_pixel(8, 8, [0, 0, 0, 0].into())
+        .write_to(&mut Cursor::new(&mut clear), ImageFormat::Png)
+        .expect("a PNG is written");
+    app.post(dashboard(&invitation, "/photo"))
+        .acting_as(&owner)
+        .attach("photo", Attachment::from_data(clear, "clear.png"))
+        .await
+        .assert_redirect();
+    assert!(stored(&invitation).await?.to_luma8().get_pixel(4, 4).0[0] > 240);
+
     Ok(())
 }
 
@@ -232,6 +269,16 @@ async fn only_a_jpeg_png_or_webp_photo_up_to_10_mb_is_taken(app: Application) ->
             .await
             .assert_invalid(&["photo"]);
     }
+
+    // A few bytes that claim to be a 9000 × 9000 picture, within the width limit but more pixels than any camera
+    // takes, and hundreds of megabytes to decode.
+    app.post(dashboard(&invitation, "/photo"))
+        .acting_as(&owner)
+        .header("Accept", "application/json")
+        .attach("photo", Attachment::from_data(claims_to_be(9_000, 9_000), "bomb.png"))
+        .await
+        .assert_status(422)
+        .assert_json_path("errors.photo", json!(["too_many_pixels"]));
 
     // Looks like a PNG, but doesn't decode.
     app.post(dashboard(&invitation, "/photo"))

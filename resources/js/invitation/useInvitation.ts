@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from 'vue';
 
 import { createMusic, pieceFor } from '@/invitation/music';
 import { translations } from '@/invitation/translations';
@@ -136,15 +136,8 @@ export function useInvitation(props: ThemeProps) {
     /* Nothing plays until a guest asks, and an invitation without music shows no button for it. */
     const piece = computed(() => pieceFor(props.music));
     const hasMusic = computed(() => piece.value !== null);
-    let music = piece.value ? createMusic(piece.value) : null;
+    const music = piece.value ? createMusic(piece.value) : null;
     const playing = ref(false);
-
-    // The couple can change the piece in the builder's preview without reloading it.
-    watch(piece, (next) => {
-        quietMusic();
-        music?.dispose();
-        music = next ? createMusic(next) : null;
-    });
 
     async function toggleMusic() {
         if (playing.value) {

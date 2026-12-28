@@ -1,7 +1,6 @@
 use std::io::Cursor;
 
 use image::codecs::jpeg::JpegEncoder;
-use image::imageops::FilterType;
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, Rgb, RgbImage};
 use sha2::{Digest, Sha256};
 
@@ -10,9 +9,15 @@ pub const LONGEST_SIDE: u32 = 2000;
 
 const JPEG_QUALITY: u8 = 85;
 
-/// Wider or taller than this is no photo a phone takes, and would need too much memory to decode.
+/// More than a 48-megapixel camera takes. A file a few kilobytes long can claim any size, so the size is checked
+/// before anything is decoded.
+const MOST_PIXELS: u64 = 50_000_000;
 const MOST_PIXELS_ACROSS: u32 = 12_000;
-const MOST_DECODING_BYTES: u64 = 384 * 1024 * 1024;
+/// Room for the decoded picture itself; scaling and turning it need less, since they work on the smaller copy.
+const MOST_DECODING_BYTES: u64 = 256 * 1024 * 1024;
+
+/// Photos are decoded one at a time, so a few uploads at once can't take the server's memory between them.
+static DECODING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
 
 /// A photo made safe to serve: decoded, turned upright, scaled down and encoded again as JPEG, so nothing of the
 /// file as sent survives, its metadata and location included.
@@ -28,11 +33,15 @@ pub enum PhotoError {
     Unreadable(#[from] image::ImageError),
     #[error("the photo could not be read: {0}")]
     Io(#[from] std::io::Error),
+    #[error("the photo has more pixels than any camera takes")]
+    TooLarge,
 }
 
 impl Photo {
     /// Decoding a large photo takes a while, so it is done off the request's thread.
     pub async fn from_upload(bytes: Vec<u8>) -> laravel::Result<Result<Self, PhotoError>> {
+        let _turn = DECODING.acquire().await.map_err(laravel::Error::from)?;
+
         tokio::task::spawn_blocking(move || Self::prepare(&bytes))
             .await
             .map_err(laravel::Error::from)
@@ -45,15 +54,25 @@ impl Photo {
         limits.max_alloc = Some(MOST_DECODING_BYTES);
 
         let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
-        reader.limits(limits);
+        reader.limits(limits.clone());
         let mut decoder = reader.into_decoder()?;
+
+        // `into_decoder` checks only the width and the height; the whole picture is reserved here.
+        let (width, height) = decoder.dimensions();
+        if u64::from(width) * u64::from(height) > MOST_PIXELS {
+            return Err(PhotoError::TooLarge);
+        }
+        limits.reserve(decoder.total_bytes())?;
+
         let orientation = decoder.orientation()?;
         let mut image = DynamicImage::from_decoder(decoder)?;
-        image.apply_orientation(orientation);
 
+        // Scaled before it is turned, so the turn copies the small picture rather than the large one. `thumbnail`
+        // averages in integers, where `resize` would hold a floating-point copy larger than the photo itself.
         if image.width().max(image.height()) > LONGEST_SIDE {
-            image = image.resize(LONGEST_SIDE, LONGEST_SIDE, FilterType::Lanczos3);
+            image = image.thumbnail(LONGEST_SIDE, LONGEST_SIDE);
         }
+        image.apply_orientation(orientation);
 
         let mut jpeg = Vec::new();
         JpegEncoder::new_with_quality(&mut jpeg, JPEG_QUALITY).encode_image(&on_white(&image))?;

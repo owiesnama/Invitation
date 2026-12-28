@@ -6,7 +6,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, InvitationPolicy, User};
-use crate::support::photos::Photo;
+use crate::support::photos::{Photo, PhotoError};
 
 /// The framework's `image` rule would let GIF and BMP through, which the photo is never stored as.
 #[laravel::input]
@@ -28,8 +28,10 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
 }
 
 pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>) -> laravel::Result<Redirect> {
-    let Ok(photo) = Photo::from_upload(upload.photo.bytes().await?.to_vec()).await? else {
-        invalid!(photo => "unreadable");
+    let photo = match Photo::from_upload(upload.photo.bytes().await?.to_vec()).await? {
+        Ok(photo) => photo,
+        Err(PhotoError::TooLarge) => invalid!(photo => "too_many_pixels"),
+        Err(_) => invalid!(photo => "unreadable"),
     };
 
     invitation.replace_photo(&photo).await?;
