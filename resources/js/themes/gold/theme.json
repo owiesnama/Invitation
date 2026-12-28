@@ -75,7 +75,8 @@
                     "--color-line": "rgba(214, 180, 106, 0.3)",
                     "--color-field": "#4a3d2a",
                     "--color-sage": "#a6cf94",
-                    "--color-sage-wash": "#22301e"
+                    "--color-sage-wash": "#22301e",
+                    "color-scheme": "dark"
                 }
             }
         ],

@@ -32,8 +32,26 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
         .assert_inertia()
         .equals("look.palette", "night")
         .equals("look.font", "naskh")
+        .equals("look.tokens.color-scheme", "dark")
         .equals("look.tokens.--color-paper", "#17130e")
         .equals("look.tokens.--font-display-ar", "'Amiri', serif");
+
+    // Sending one of the two keeps the other.
+    app.patch(dashboard(&invitation, "/theme-settings"))
+        .acting_as(&owner)
+        .form([("palette", "rose")])
+        .await
+        .assert_redirect();
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .equals("look.palette", "rose")
+        .equals("look.font", "naskh");
+    app.patch(dashboard(&invitation, "/theme-settings"))
+        .acting_as(&owner)
+        .form([("palette", "night")])
+        .await
+        .assert_redirect();
 
     // The share card follows the palette, and the one it replaces is cleared away.
     let invitation = Invitation::find_or_fail(invitation.id).await?;
@@ -181,6 +199,10 @@ async fn a_theme_may_set_only_known_tokens_to_plain_values(_app: Application) ->
     assert!(palette("--color-paper", "red; } body { display: none").check().is_err());
     assert!(palette("--color-paper", "url(\"x\")").check().is_err());
     assert!(palette("--color-paper", "</style>").check().is_err());
+    assert!(palette("--color-paper", "rgba(1, 2, 3, 0.3").check().is_err());
+    assert!(palette("--color-paper", "#111) x (").check().is_err());
+    assert!(palette("color-scheme", "dark").check().is_ok());
+    assert!(palette("color-scheme", "red").check().is_err());
 
     for theme in themes::library() {
         assert!(theme.settings.check().is_ok());

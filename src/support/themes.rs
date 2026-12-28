@@ -133,6 +133,16 @@ impl Settings {
                 keys.push(&choice.key);
 
                 for (token, value) in &choice.tokens {
+                    // A dark palette on a light theme also turns native controls and scrollbars dark.
+                    if kind == "palette" && token == "color-scheme" {
+                        if !["light", "dark"].contains(&value.as_str()) {
+                            return Err(format!(
+                                "the palette `{}` sets `color-scheme` to neither light nor dark",
+                                choice.key
+                            ));
+                        }
+                        continue;
+                    }
                     if !allowed.contains(&token.as_str()) {
                         return Err(format!("the {kind} `{}` sets `{token}`, which it may not", choice.key));
                     }
@@ -161,9 +171,24 @@ fn pick<'a>(choices: &'a [Choice], key: Option<&String>) -> Option<&'a Choice> {
         .or_else(|| choices.first())
 }
 
-/// A colour or a list of font names: nothing that could end a declaration, a rule, an attribute or a tag.
+/// A colour or a list of font names: nothing that could end a declaration, a rule, an attribute or a tag, and no
+/// open quote or bracket that would swallow the declarations after it.
 fn is_plain(value: &str) -> bool {
+    let mut depth = 0i32;
+    for c in value.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth < 0 {
+            return false;
+        }
+    }
+
     !value.trim().is_empty()
+        && depth == 0
+        && value.matches('\'').count() % 2 == 0
         && value
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || " #(),.%'-".contains(c))

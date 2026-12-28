@@ -103,7 +103,8 @@ A theme may offer its couples a few palettes and font pairs, which they pick in 
 ```
 
 - The first of each is the theme as it is, with no tokens; it is what a couple get until they choose.
-- A palette sets only the colour tokens above, and a font pair only `--font-display-en`, `--font-display-ar`, `--font-body-en` and `--font-body-ar`. Values are colours or font names: a theme whose `theme.json` sets anything else, or a value with `;`, braces, quotes other than `'`, or `<`, is left out of the library with a warning. `swatches` are what the builder shows for a palette; leave them out to show the theme's own.
+- A dark palette on a light theme also sets `"color-scheme": "dark"` among its tokens, so native controls and scrollbars turn dark with it.
+- A palette sets only the colour tokens above, and a font pair only `--font-display-en`, `--font-display-ar`, `--font-body-en` and `--font-body-ar`. Values are colours or font names: a theme whose `theme.json` sets anything else, or a value with `;`, braces, quotes other than `'`, `<`, or an unclosed `'` or bracket, is left out of the library with a warning. `swatches` are what the builder shows for a palette; leave them out to show the theme's own.
 - Only offer what your layout reads: a font pair does nothing in a theme whose styles name their fonts instead of using the font tokens.
 - Load every font a pair names from your `Theme.vue`, and pick only fonts in `resources/fonts/`, so the share card can draw them too.
 - Check each palette in both languages, on the page, in the wish form and on the share card: there is no colour picker, so every combination a couple can reach is one you chose.

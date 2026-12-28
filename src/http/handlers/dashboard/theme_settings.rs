@@ -24,9 +24,11 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<LookChoice>
         invalid!(font => "unknown");
     }
 
+    // A field left out keeps what was picked before in this theme.
+    let before = invitation.chosen_looks().remove(&theme.slug).unwrap_or_default();
     let chosen = Chosen {
-        palette: choice.palette,
-        font: choice.font,
+        palette: choice.palette.or(before.palette),
+        font: choice.font.or(before.font),
     };
     invitation.choose_look(&theme.slug, chosen).await?;
     share_card::refresh(&invitation).await?;

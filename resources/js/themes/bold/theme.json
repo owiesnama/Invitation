@@ -32,11 +32,11 @@
                 "swatches": [
                     "#f4f1ea",
                     "#111111",
-                    "#1f4bff",
+                    "#5b7cff",
                     "#dfe6ff"
                 ],
                 "tokens": {
-                    "--color-gold-light": "#1f4bff",
+                    "--color-gold-light": "#5b7cff",
                     "--color-gold-wash": "#dfe6ff",
                     "--color-rose": "#1a35b8"
                 }
@@ -50,7 +50,7 @@
                 "swatches": [
                     "#111111",
                     "#f4f1ea",
-                    "#ff5a2c",
+                    "#c2370f",
                     "#3a1d14"
                 ],
                 "tokens": {
@@ -59,13 +59,14 @@
                     "--color-ink": "#f4f1ea",
                     "--color-muted": "#b8b2a7",
                     "--color-gold": "#f4f1ea",
-                    "--color-gold-light": "#ff5a2c",
+                    "--color-gold-light": "#c2370f",
                     "--color-gold-wash": "#3a1d14",
                     "--color-rose": "#ff7a59",
                     "--color-line": "rgba(244, 241, 234, 0.25)",
                     "--color-field": "#f4f1ea",
                     "--color-sage": "#6fd08a",
-                    "--color-sage-wash": "#1b3322"
+                    "--color-sage-wash": "#1b3322",
+                    "color-scheme": "dark"
                 }
             }
         ]
