@@ -1,6 +1,6 @@
 # Phase 3 plan: invitation builder
 
-Status: proposed, awaiting approval. Covers backlog items P3-1 to P3-7 and requirements INV-3 to INV-9 and ACC-4.
+Status: approved on 2026-12-28, with the decisions as proposed; revised after its review (see [Review of #22](#review-of-22)). Covers backlog items P3-1 to P3-7 and requirements INV-3 to INV-9 and ACC-4.
 
 The goal is that a customer builds a complete invitation in the app, without help: they create one from the empty dashboard, choose its theme and the theme's colours, write every detail in Arabic and English, add a photo and music, see it on a phone and a desktop as they type, and keep unfinished work as a draft that guests never see. They can also duplicate and delete invitations.
 
@@ -29,32 +29,32 @@ So P3-2 and most of P3-3 already work for one invitation: this phase gives them 
 ### Creating an invitation (P3-1, ACC-4)
 
 - `GET /dashboard/invitations/create` and `POST /dashboard/invitations` (`dashboard::invitations::create`, `store`). The form asks only for the subdomain; the page shows the address it will have (`{slug}.{platform}`) and checks it as typed.
-- The slug rules move from the console command to `src/support/hosts.rs` (`Hosts::is_available_subdomain`), shared by the command and the form, with one list of reserved names. A slug also may not be a domain of its own's slug or already taken, compared in lower case. A unique index on `invitations.slug` already exists; a race between two forms ends in a validation error, not a 500.
-- The new invitation gets the placeholder's details and the default theme, as `invitation:create` does, and the customer lands in its builder.
-- The empty dashboard's welcome gains the button that starts this; the list of invitations gets a "new invitation" link too. Administrators can't create invitations (403), as today they can't own them.
+- The slug rules move from the console command to `src/support/hosts.rs` (`Hosts::is_available_subdomain`), shared by the command and the form, with one list of reserved names, which gains `create`: a fixed route segment wins over a parameter, so an invitation called `create` would lose its dashboard to the create page. A slug also may not be one that `INVITATION_DOMAINS` or `PLATFORM_HOME_INVITATION` names, or already taken, compared in lower case. A unique index on `invitations.slug` already exists; a race between two forms ends in a validation error, not a 500.
+- The new invitation gets the placeholder's details and the default theme, as `invitation:create` does, and the customer lands in its builder (today's `/theme` page until PR 2 brings `/edit`).
+- The empty dashboard's welcome gains the button that starts this; the list of invitations gets a "new invitation" link too. An account with one invitation never sees the list (`/dashboard` opens it directly), so its wishes page carries the new, duplicate and delete links as well. Administrators can't create invitations: `create` and `store` have no invitation for `InvitationPolicy` to check, so they sit outside the `{invitation}` group and refuse administrators with an explicit 403, as `account::destroy` does.
 - Until packages exist, one account may own at most **5** invitations (`INVITATIONS_PER_ACCOUNT`, default 5). Past that, the create page says so and `store` refuses. Phase 5 replaces this with the package's limit.
-- `invitation:create` keeps working for the operator and follows the same limit only when asked to (`--force` skips it), so the operator can still set up an exception.
+- `invitation:create` keeps working for the operator and follows the limit unless given `--force`, so the operator can still set up an exception.
 
 ### Duplicating and deleting (P3-1)
 
-- `POST /dashboard/invitations/{invitation}/copies` (`dashboard::invitation_copies::store`), a sub-resource as AGENTS.md asks. It asks for the copy's subdomain, and copies the theme, theme settings, applied details, draft and photo (the file is copied, not shared). Wishes, guests' attachments and the share card are not copied; the copy's card is drawn on first request. The limit above counts copies.
-- `DELETE /dashboard/invitations/{invitation}` (`dashboard::invitations::destroy`), with the slug typed out, as account deletion asks for the email. It deletes the invitation's wishes and the invitation in one transaction, then its attachments and its `invitations/{id}/` and `share-cards/{id}/` folders, in the order account deletion already uses, so a failure leaves an unused file, never a wish without one. That code moves into `Invitation::delete_with_everything`, which account deletion then calls for each invitation.
-- An invitation served at a domain of its own (`INVITATION_DOMAINS`) can't be deleted from the dashboard: the page says to ask the operator, and `destroy` returns 403. Today that is Owies & Israa's, whose guests are still visiting.
+- `POST /dashboard/invitations/{invitation}/copies` (`dashboard::invitation_copies::store`), a sub-resource as AGENTS.md asks. It asks for the copy's subdomain, and copies the theme, theme settings, applied details, draft, photo (the file is copied, not shared) and music. It is built after the columns it copies exist (PR 5). Wishes, guests' attachments and the share card are not copied; the copy's card is drawn on first request. The limit above counts copies.
+- `DELETE /dashboard/invitations/{invitation}` (`dashboard::invitations::destroy`), with the slug typed out, as account deletion asks for the email. It deletes the invitation's wishes and the invitation in one transaction, then its attachments and its `invitations/{id}/` and `share-cards/{id}/` folders, in the order account deletion already uses, so a failure leaves an unused file, never a wish without one. That code moves into the model in two halves: `Invitation::delete_rows(tx, ids)`, which runs inside the caller's transaction, and `Invitation::delete_files(ids, attachments)`, run after it commits. Account deletion keeps its single transaction (wishes, invitations, sessions and the account together) and calls both halves, so a failure can't leave an account with some invitations gone.
+- An invitation served at a domain of its own (`INVITATION_DOMAINS`) or named by `PLATFORM_HOME_INVITATION` can't be deleted from the dashboard: the page says to ask the operator, and `destroy` returns 403. Today that is Owies & Israa's, whose guests are still visiting, and whose deletion would also leave the platform's home page redirecting to a 404.
 
 ### The builder (P3-2, P3-6)
 
 - `GET /dashboard/invitations/{invitation}/edit` (`dashboard::invitations::edit`) is the builder, and the invitation's dashboard links to it as "تصميم الدعوة". It has three sections, each saved by its own form: **Details**, **Theme** (choice and settings) and **Photo and music**. `/theme` redirects to `/edit` so old links keep working.
-- The preview stays the iframe the theme page has now, fed unsaved changes by `postMessage`; it now also receives the theme settings, the photo and the music choice, so every section previews as it is changed.
+- The preview stays the iframe the theme page has now, fed unsaved changes by `postMessage`; it now also receives the theme settings, the photo and the music choice, so every section previews as it is changed. Themes expect a whole `Wedding`, so the preview fills a draft's missing required fields from the placeholder before sending it (a blank name shows "اسم العريس", a missing day today's placeholder day).
 - A switch above the preview shows it as a phone (390 px wide) or a desktop (1280 px wide, scaled down to fit). On a narrow screen the editor and the preview still take turns, and the switch picks how the preview is drawn.
 - `Theme.vue` is split into `Dashboard/Builder.vue` and components under `resources/js/pages/Dashboard/builder/` (`DetailsForm.vue`, `ThemePicker.vue`, `ThemeSettings.vue`, `PhotoAndMusic.vue`, `PreviewFrame.vue`), because one 400-line page would become four times that.
 
 ### Drafts and validation (P3-7, INV-9)
 
-- A new nullable column, `invitations.draft`, holds the details as the customer left them, as JSON, without required fields: an empty name, a missing day or an empty agenda can be kept. Lengths, URL and time formats, the time zone and the agenda's maximum are still checked, so a draft never holds what could never be applied. This is a second input type, `WeddingDraft`, with every field optional and the same per-field rules.
-- The Details form saves its draft on its own (on a pause in typing, and when the page is left), to `PUT /dashboard/invitations/{invitation}/draft` (`dashboard::drafts::update`), and says "saved as a draft".
+- A new nullable column, `invitations.draft`, holds the details as the customer left them, as JSON, without required fields: an empty name, a missing day or an empty agenda can be kept. Lengths, URL and time formats, the time zone and the agenda's maximum are still checked, so a draft never holds what could never be applied. This needs draft twins of the types that carry `required`: `WeddingDraft`, `NameDraft` and `AgendaItemDraft`, with every field optional and the same per-field rules.
+- The Details form saves its draft on its own (on a pause in typing, and when the page is left, with `fetch` and `keepalive` carrying the `X-XSRF-TOKEN` header, since an Inertia visit can't outlive the page), to `PUT /dashboard/invitations/{invitation}/draft` (`dashboard::drafts::update`), and says "saved as a draft".
 - "Apply" (`PATCH /details`, as today) validates the whole `Wedding`, writes it to `details`, clears the draft and redraws the share card. Errors point at the fields, in Arabic. Only `details` reaches guests and the share card, so a live invitation never shows a half-edited version.
 - The builder opens on the draft when there is one, says so, and offers to discard it (`DELETE /draft`).
-- `wedding.rs` gains `Wedding::missing()`, the list of required fields the draft still lacks, which the builder shows as a checklist. Phase 4 uses the same check to decide whether an invitation can be published (PUB-4).
+- `wedding.rs` gains `WeddingDraft::missing()`, the list of required fields the draft still lacks, which the builder shows as a checklist. Phase 4 uses the same check to decide whether an invitation can be published (PUB-4).
 
 ### Themes and their settings (P3-3, P3-4, INV-4, INV-6)
 
@@ -68,20 +68,21 @@ So P3-2 and most of P3-3 already work for one invitation: this phase gives them 
           { "key": "night", "name": { "en": "Night", "ar": "ليلي" }, "tokens": { "--color-paper": "#16130f", "--color-ink": "#f3ecd9" } }
       ],
       "fonts": [
-          { "key": "amiri", "name": { "en": "Amiri", "ar": "أميري" }, "tokens": { "--font-display": "Amiri" } }
+          { "key": "amiri", "name": { "en": "Amiri", "ar": "أميري" }, "tokens": { "--font-display-ar": "Amiri", "--font-display-en": "Cormorant Garamond" } }
       ]
   }
   ```
 
-  The first of each is the theme's default. A palette sets only the colour tokens the shared components already read (`--color-paper`, `--color-gold` and the rest), and a font pair only `--font-display` and `--font-body`, which themes that offer fonts read for their headings and text.
-- A customer picks from those lists only; there is no free colour picker, so every combination is one the theme's author checked for contrast in both languages. Saved in `invitations.theme_settings` as `{"palette": "night", "font": "amiri"}` (`PATCH /dashboard/invitations/{invitation}/theme-settings`, `dashboard::theme_settings::update`), validated against the active theme's lists.
-- Guests' pages set the chosen tokens as inline CSS variables on the theme's root. A choice the active theme doesn't offer, such as after changing theme, falls back to the theme's defaults, as an unknown theme falls back to the default theme today; changing theme keeps the stored choice so switching back restores it.
-- `og.svg` receives `settings.tokens`, so a share card can follow the palette; themes that ignore it still draw.
+  The first of each is the theme's default. A palette sets only the colour tokens the shared components already read (`--color-paper`, `--color-gold` and the rest), and a font pair only the font tokens the app already defines (`--font-display-en`, `--font-display-ar`, `--font-body-en`, `--font-body-ar`, in `resources/css/app.css`). A theme offers only fonts it loads itself in `Theme.vue` and that are in `resources/fonts/`, so its share card can draw them too.
+- A customer picks from those lists only; there is no free colour picker, so every combination is one the theme's author checked for contrast in both languages. Saved in `invitations.theme_settings` per theme, as `{"gold": {"palette": "night", "font": "amiri"}}` (`PATCH /dashboard/invitations/{invitation}/theme-settings`, `dashboard::theme_settings::update`), validated against the active theme's lists.
+- Guests' pages set the chosen tokens as inline CSS variables on the theme's root. Only the active theme's entry applies, so a theme change shows the new theme's defaults even when it has a palette of the same name, and switching back restores the old choice. A key the theme no longer offers falls back to its default, as an unknown theme falls back to the default theme today.
+- `og.svg` receives `settings.tokens`, so a share card can follow the palette; themes that ignore it still draw. The resolved tokens join the card's version fingerprint, and `theme_settings::update` redraws the card, as choosing a theme does.
+- Themes whose ornaments or `og.svg` hard-code colours (Gold has ten literals, Heritage six) get them turned into tokens before they can offer palettes; that is part of PR 3's work.
 - This phase gives settings to at least six themes chosen for range (Gold, Emerald, Minimal, Heritage, Celestial, Bold), two or three palettes each and fonts where the layout allows. The others keep one look and show no settings section. The themes README documents how to add settings.
 
 ### Photo and music (P3-5, INV-7)
 
-- **Photo:** one photo per invitation, optional: JPEG, PNG or WebP up to 10 MB. The server checks it decodes as an image, strips its metadata (location included), scales it to at most 2000 px on the long side and stores it as JPEG under `invitations/{id}/photo-{version}.jpg`. It is served at `/photo.jpg` on the invitation's host with a version in the link, like the share card, and to the owner in the builder before it is applied. `POST` and `DELETE /dashboard/invitations/{invitation}/photo` (`dashboard::photos::store`, `destroy`). Resizing uses the `image` crate, the only new dependency.
+- **Photo:** one photo per invitation, optional: JPEG, PNG or WebP up to 10 MB (`mimes("jpg", "png", "webp")`, since the framework's `image` rule also lets GIF and BMP through). The server decodes it with size limits set before it allocates, turns it the right way up from its EXIF orientation, drops its metadata (location included), scales it to at most 2000 px on the long side and stores it as JPEG under `invitations/{id}/photo-{version}.jpg`. It is served at `/photo.jpg` on the invitation's host with a version in the link, like the share card, and from the dashboard for the builder's preview. Photo, theme settings and music take effect when saved; only the details have a draft. `POST` and `DELETE /dashboard/invitations/{invitation}/photo` (`dashboard::photos::store`, `destroy`). Resizing uses the `image` crate, the only new dependency, with only its JPEG, PNG and WebP features.
 - Themes receive `photo` (its URL or `null`) in their props. A shared `<InvitationPhoto>` component draws it in the theme's frame shape (`--radius-photo`, round or arched), and every theme places it where it fits or leaves it out; the theme check below makes sure none breaks with or without it.
 - **Music:** a choice of **none** or one of several original pieces generated in the browser like today's (today's piece plus three more in different moods), stored as `invitations.music`. Uploaded songs are left out: they raise copyright questions and need the storage limits of Phase 8.
 - Guests still start the music themselves; nothing plays on its own.
@@ -104,7 +105,7 @@ Nothing changes for existing rows; Owies & Israa's invitation looks and sounds t
 
 ## Routes
 
-All on the platform's host, behind `Authenticate`, `RequireVerifiedEmail` and `InvitationPolicy::update` as the dashboard is today:
+All on the platform's host, behind `Authenticate` and `RequireVerifiedEmail`, and every route under `{invitation}` behind `InvitationPolicy::update`, as the dashboard is today; `create` and `store` refuse administrators themselves:
 
 | Method and path | Handler |
 | --- | --- |
@@ -125,19 +126,22 @@ All on the platform's host, behind `Authenticate`, `RequireVerifiedEmail` and `I
 | File | Change |
 | --- | --- |
 | `database/migrations/…_add_builder_columns_to_invitations_table.rs` | New |
-| `src/models/invitation.rs` | New columns, `delete_with_everything`, `draft()`, settings and photo helpers; factory states |
-| `src/support/wedding.rs` | `WeddingDraft`, `Wedding::missing()` |
+| `src/models/invitation.rs` | New columns, `delete_rows`, `delete_files`, `draft()`, settings and photo helpers; factory states |
+| `src/support/wedding.rs` | `WeddingDraft`, `NameDraft`, `AgendaItemDraft`, `WeddingDraft::missing()` |
 | `src/support/hosts.rs` | Slug rules and reserved names, moved from the console command |
 | `src/support/themes.rs` | Reads `settings` from `theme.json`, resolves a choice to tokens |
-| `src/support/share_card.rs` | Passes the settings' tokens to `og.svg` |
+| `src/support/share_card.rs` | Passes the settings' tokens to `og.svg` and into the card's fingerprint |
 | `src/support/photos.rs` | New: checks, strips, scales and stores a photo |
+| `Cargo.toml` | `image`, with JPEG, PNG and WebP only |
+| `.env.example`, `deploy/production.env.example` | `INVITATIONS_PER_ACCOUNT` |
 | `src/config/services.rs` | `INVITATIONS_PER_ACCOUNT` |
 | `src/routes/web.rs` | The routes above |
 | `src/http/handlers/dashboard/invitations.rs` | `create`, `store`, `edit`, `destroy` |
 | `src/http/handlers/dashboard/invitation_copies.rs`, `drafts.rs`, `theme_settings.rs`, `photos.rs`, `music.rs` | New |
 | `src/http/handlers/dashboard/theme.rs` | `edit` redirects to the builder |
+| `src/http/handlers/dashboard/details.rs`, `preview.rs`, `mod.rs` | Applying clears the draft; the preview takes settings, photo and music; new modules |
 | `src/http/handlers/invitation.rs`, `photo.rs` | Settings, photo and music in the guests' page; the photo route |
-| `src/http/handlers/account/mod.rs` | Deletion calls `Invitation::delete_with_everything` |
+| `src/http/handlers/account/mod.rs` | Deletion calls `Invitation::delete_rows` and `delete_files` in its own transaction |
 | `src/console/create_invitation.rs` | Shared slug rules, the limit and `--force` |
 | `resources/js/pages/Dashboard/Builder.vue`, `builder/*.vue`, `CreateInvitation.vue` | New; `Theme.vue` removed |
 | `resources/js/pages/Dashboard/Invitations.vue`, `Wishes.vue` | Create, duplicate, delete, builder links |
@@ -146,19 +150,19 @@ All on the platform's host, behind `Authenticate`, `RequireVerifiedEmail` and `I
 | `resources/js/themes/*/Theme.vue`, `theme.json`, `theme.css` | The photo in every theme; settings in six |
 | `resources/js/types.ts` | `ThemeProps` gains `photo` and `music`; settings types |
 | `tests/builder.rs`, `tests/invitations.rs`, `tests/photos.rs` | New |
-| `tests/tenancy.rs`, `tests/themes.rs`, `tests/account.rs` | Isolation of the new routes; every theme with any data; deletion through the shared code |
+| `tests/tenancy.rs`, `tests/themes.rs`, `tests/share_card.rs`, `tests/account.rs`, `tests/legacy_migration.rs` | Isolation of the new routes; every theme with any data; cards follow settings; deletion through the shared code; the migration |
 | README, `AGENTS.md`, `resources/js/themes/README.md`, backlog, this plan | Updated |
 
 ## Acceptance criteria
 
 - A new customer goes from the empty dashboard to a new invitation's builder, fills in every detail, chooses a theme, a palette, a photo and music, sees them in the phone and desktop previews as they type, applies the details and opens the invitation at its subdomain, all without help.
-- A slug that is reserved, taken, a domain of its own's, malformed or over the limit is refused with a message in Arabic, and two forms racing for one slug don't produce a 500.
+- A slug that is reserved (`create` included), taken, named by `INVITATION_DOMAINS` or `PLATFORM_HOME_INVITATION`, malformed or over the limit is refused with a message in Arabic, and two forms racing for one slug don't produce a 500.
 - An account with five invitations can't create or duplicate a sixth; `invitation:create --force` can.
-- A duplicate has the original's theme, settings, details, draft and photo, and none of its wishes or attachments; deleting either leaves the other intact.
+- A duplicate has the original's theme, settings, details, draft, photo and music, and none of its wishes or attachments; deleting either leaves the other intact.
 - Deleting an invitation needs its slug typed out, removes its wishes, attachments, photo and share cards, and leaves the account's other invitations and every other account untouched. An invitation at a domain of its own can't be deleted from the dashboard.
 - A draft with missing required fields saves and comes back on the next visit; guests and the share card still see the applied details; applying an incomplete draft lists what is missing and changes nothing.
-- A palette or font the theme doesn't offer is refused; after a theme change, guests see the new theme's defaults until the customer picks again.
-- A photo that isn't an image, is too large or is another format is refused; a stored photo has no metadata and is at most 2000 px on its long side; the photo of one invitation can't be fetched from another invitation's host.
+- A palette or font the theme doesn't offer is refused; after a theme change, guests see the new theme's defaults until the customer picks again, and switching back restores the old choice; the share card follows a new palette.
+- A photo that isn't an image, is over 10 MB or is another format (GIF included) is refused; a stored photo is upright, has no metadata and is at most 2000 px on its long side; the photo of one invitation can't be fetched from another invitation's host.
 - Every theme renders, page and share card, with full and blank details, with and without a photo, in each of its palettes and fonts.
 - Owies & Israa's invitation looks, sounds and works the same after the migration.
 - Another account gets 403 on every new route, as on today's dashboard routes.
@@ -168,12 +172,12 @@ All on the platform's host, behind `Authenticate`, `RequireVerifiedEmail` and `I
 
 Feature tests, with `storage::fake` for files:
 
-- **Creating** (`tests/invitations.rs`): success lands in the builder with the placeholder; each refused slug; the limit, and `--force` on the console; an administrator gets 403; the welcome links to the create page.
+- **Creating** (`tests/invitations.rs`): success lands in the builder with the placeholder; each refused slug, `create` and the platform home's included; the limit, and `--force` on the console; an administrator gets 403; the welcome links to the create page.
 - **Duplicating**: what is copied and what isn't, the photo file copied rather than shared, the limit, the copy's slug rules.
-- **Deleting**: the typed slug; rows and files gone; another invitation of the same account and another account's invitation untouched; an own-domain invitation refused; account deletion still removes everything through the shared code.
+- **Deleting**: the typed slug; rows and files gone; another invitation of the same account and another account's invitation untouched; an own-domain or platform-home invitation refused; account deletion still removes everything in one transaction.
 - **Drafts** (`tests/builder.rs`): an incomplete draft saves and is shown back; field rules still apply to a draft; applying a complete draft writes `details`, clears the draft and redraws the card; applying an incomplete one fails with the missing fields and leaves `details` alone; guests see `details` throughout; discarding.
-- **Theme settings**: a valid choice saves and reaches the guests' page as tokens; an unknown key is refused; another theme's choice falls back to defaults.
-- **Photo** (`tests/photos.rs`): accepted formats, metadata removed, size capped, non-images and oversize files refused, replacing deletes the old file, removing, served only on its own invitation's host.
+- **Theme settings**: a valid choice saves and reaches the guests' page as tokens; an unknown key is refused; a theme change shows defaults even with a palette of the same name, and switching back restores it; the share card's version changes with the palette.
+- **Photo** (`tests/photos.rs`): accepted formats, GIF refused, metadata removed, a rotated photo stored upright, size capped, non-images and files between 10 and 16 MB refused (above 16 MB the framework answers 413 before validation), replacing deletes the old file, removing, served only on its own invitation's host.
 - **Music**: none, each piece, and the default for existing invitations.
 - **Every theme** (`tests/themes.rs`): the matrix above, page and share card.
 - **Isolation** (`tests/tenancy.rs`): every new route refuses another account, and none exists on invitation hosts.
@@ -183,12 +187,12 @@ Feature tests, with `storage::fake` for files:
 
 All target `saas`, in this order, each passing the full checks on its own:
 
-1. **Create and delete invitations** (P3-1 part, ACC-4). Shared slug rules, the limit, the create page and the welcome's button, deletion and `delete_with_everything`.
-2. **Duplicate invitations** (P3-1 rest).
-3. **The builder, drafts and previews** (P3-2, P3-6, P3-7). The migration, `Builder.vue` and its sections, `WeddingDraft`, autosave, apply, the phone and desktop previews, the redirect from `/theme`.
-4. **Theme settings** (P3-3, P3-4). Settings in `theme.json`, the route, tokens on guests' pages and share cards, six themes.
-5. **Photo and music** (P3-5). `image`, the photo routes, `<InvitationPhoto>` in every theme, three new pieces of music.
-6. **Every theme with any data, and docs**. The theme matrix test, the browser check, README, `AGENTS.md`, the themes README, backlog.
+1. **Create and delete invitations** (P3-1 part, ACC-4). Shared slug rules, the limit, the create page and the links to it, deletion and the split `delete_rows` and `delete_files`. A new invitation opens on today's `/theme` page.
+2. **The builder, drafts and previews** (P3-2, P3-6, P3-7). The migration, `Builder.vue` and its sections, the draft types, autosave, apply, the phone and desktop previews, the redirect from `/theme`.
+3. **Theme settings** (P3-3, P3-4). Settings in `theme.json`, the route, tokens on guests' pages and share cards, hard-coded colours turned into tokens, six themes.
+4. **Photo and music, and every theme with any data** (P3-5). `image`, the photo routes, `<InvitationPhoto>` in every theme, three new pieces of music, and the theme matrix test, in the same pull request as the change to all twenty themes it guards.
+5. **Duplicate invitations** (P3-1 rest), once everything it copies exists.
+6. **Browser check and docs**. The browser check of every theme, with the longest names, blank wording and blank required fields in the preview; README, `AGENTS.md`, the themes README, backlog.
 
 ## Decisions to confirm
 
@@ -202,12 +206,26 @@ All target `saas`, in this order, each passing the full checks on its own:
 | Theme settings | The theme author's palettes and font pairs only; no free colour picker. Six themes get settings in this phase. |
 | Photo | One per invitation, up to 10 MB, stored as a scaled JPEG without metadata. A gallery waits for packages. |
 | Music | None or one of four original browser-generated pieces; uploaded songs wait for Phase 8. |
-| What a duplicate copies | Theme, settings, details, draft and photo; never wishes or guests' files. |
+| What a duplicate copies | Theme, settings, details, draft, photo and music; never wishes or guests' files. |
 
 ## Risks
 
 - A new invitation is public at its subdomain from the moment it is made, before Phase 4 adds private drafts. It shows only the placeholder until its owner applies details, and sign-up is closed, but an invitation applied by mistake is visible. Phase 4 must land before sign-up opens; the backlog says so on P4-2.
-- Deletion is irreversible and removes guests' messages. It asks for the slug, refuses the own-domain invitation, and the README says backups keep deleted data for their retention period.
-- Uploaded photos are untrusted files. They are decoded and re-encoded rather than stored as sent, served with their own content type and `nosniff`, and only from their own invitation's host. Decoding a very large image can use a lot of memory; the decoder is given size limits before it allocates.
-- Twenty themes change in PR 5. The theme matrix test and the browser check guard them, and a theme that can't place the photo well may leave it out.
-- The builder page grows large. Splitting it into components from PR 3 keeps each one small, and the existing preview protocol is reused rather than replaced.
+- Deletion is irreversible and removes guests' messages. It asks for the slug, refuses the own-domain invitation, and the README says backups keep deleted data for their retention period. Deleting the whole account still removes every invitation it owns, the own-domain one included: that is deliberate, since an account's owner may leave the platform, and it already asks for the password and the typed email.
+- Uploaded photos are untrusted files. They are decoded and re-encoded rather than stored as sent, served with their own content type and `nosniff`, and only from their own invitation's host. Decoding a very large image can use a lot of memory; the decoder is given width, height and allocation limits (`image::Limits`) before it allocates.
+- Twenty themes change in PR 4. The theme matrix test and the browser check guard them, and a theme that can't place the photo well may leave it out.
+- The builder page grows large. Splitting it into components from PR 2 keeps each one small, and the existing preview protocol is reused rather than replaced.
+
+## Review of #22
+
+An independent review of this plan, before any code, found no blockers. Its corrections are in the text above:
+
+| Finding | Change |
+| --- | --- |
+| Duplicating came before the columns and files it copies | Duplication moved to PR 5; PR 1 opens new invitations on today's `/theme` page |
+| The font tokens named didn't exist | The app's four `--font-*-en`/`-ar` tokens; fonts must be loaded by the theme and in `resources/fonts/` |
+| A stored palette could apply to a new theme with the same key | Settings stored per theme |
+| The share card wouldn't follow a palette | Tokens join the card's fingerprint, and saving settings redraws it; hard-coded colours become tokens first |
+| A per-invitation delete would split account deletion's transaction | Row and file halves, with the rows in the caller's transaction |
+| `create` as a slug would shadow the create page; the platform home's slug was claimable and deletable; `create` and `store` have no invitation to authorize | `create` reserved; `PLATFORM_HOME_INVITATION` treated like an own domain; an explicit administrator check |
+| Smaller points | The preview fills a draft's missing fields; the theme test lands with the theme changes; photo orientation, formats and features; music in duplicates; links on the wishes page; draft types and leaving the page; the console limit's wording; account deletion and the own domain; missing files in the table |

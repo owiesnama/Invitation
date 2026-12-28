@@ -80,7 +80,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 ## Phase 3: Invitation builder
 
-Plan: [phases/phase-3.md](phases/phase-3.md) (proposed). Six pull requests: create and delete (P3-1), duplicate (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo and music (P3-5), and every theme with any data.
+Plan: [phases/phase-3.md](phases/phase-3.md) (approved). Six pull requests: create and delete (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo, music and every theme with any data (P3-5), duplicate (P3-1), and the browser check and docs.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
