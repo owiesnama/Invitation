@@ -101,9 +101,11 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` and `storage/app/private/` hold every guest message and attachment; back them up as described below, and always before a deploy that runs new migrations. Attachments are not transcoded or resized, so watch the server's free disk space.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` holds every guest message, and back it up as described below, always before a deploy that runs new migrations.
 
-An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in `storage/app/private/` with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
+Guests' attachments, couples' photos and share cards are kept in a private Cloudflare R2 bucket when `FILESYSTEM_DISK=media` and the `AWS_*` variables name it (see `deploy/production.env.example`), or in `storage/app/private/` with `FILESYSTEM_DISK=local`. The bucket is never public: every file is still served through the app, which checks who may see it. The `media` disk writes to the bucket and reads a file the bucket doesn't have yet from `storage/app/private/`, copying it up as it goes, and deletes reach both. When moving an existing site to the bucket, set the `AWS_*` variables, run `storage:upload` to copy the files already on the server (it copies only what the bucket lacks, so it can be run again), then set `FILESYSTEM_DISK=media` and restart. The server's copies stay as a backup; `storage:download` brings the bucket's files the other way. Attachments are not transcoded or resized.
+
+An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in storage with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
 
 ### On Laravel Forge
 
@@ -142,7 +144,7 @@ To undo the move, stop the daemon, check out and build the `main` commit from be
 
 ### Backups
 
-`deploy/backup.sh` copies the database and every attachment into a dated folder under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
+`deploy/backup.sh` copies the database and every attachment into a dated folder (with `FILESYSTEM_DISK=media` it first runs `storage:download`, so the server's disk holds every file in the bucket) under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
 
 On Forge, add a daily scheduled job that runs, as the `forge` user:
 

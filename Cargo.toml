@@ -14,7 +14,7 @@ hex = "0.4"
 # Photos are decoded and re-encoded, never stored as sent; only the formats the photo form takes.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 jpeg-encoder = "0.7"
-laravel-rust = { version = "0.3", features = ["database-sqlite"] }
+laravel-rust = { version = "0.3", features = ["database-sqlite", "s3"] }
 mimalloc = "0.1"
 minijinja = "2.24"
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }

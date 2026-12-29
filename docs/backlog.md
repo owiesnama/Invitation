@@ -18,7 +18,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
 | 7. Guests and event management | 6 | 0 |
-| 8. Media and storage | 6 | 0 |
+| 8. Media and storage | 6 | 1 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 10 | 0 |
@@ -144,7 +144,7 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and wh
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P8-1 | Decide local disk or object storage | open decisions | To do |
+| P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket behind the `media` disk, with the server's disk as its fallback and backup (#29) |
 | P8-2 | Upload and total storage limits from the package | MED-2 | To do |
 | P8-3 | Content-based media validation | MED-3 | To do |
 | P8-4 | Private media access checks | MED-4 | To do |
