@@ -35,20 +35,50 @@ async fn files_on_the_server_are_copied_to_the_bucket_once(app: Application) -> 
     Ok(())
 }
 
+/// A folder of its own for a test, empty.
+fn folder(name: &str) -> std::path::PathBuf {
+    let folder = std::env::temp_dir().join(format!("invitation-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    folder
+}
+
 #[laravel::test]
-async fn files_only_in_the_bucket_are_copied_back_for_backups(app: Application) -> laravel::Result<()> {
-    let server = storage::fake("local")?;
+async fn backups_keep_a_copy_of_the_bucket(app: Application) -> laravel::Result<()> {
     let bucket = storage::fake("s3")?;
+    let copy = folder("bucket-copy");
+    std::fs::create_dir_all(copy.join("invitations/9/wishes"))?;
+    std::fs::write(copy.join("invitations/9/wishes/deleted.mp4"), "a deleted guest's video")?;
     bucket.put("invitations/1/wishes/video.mp4", "a video").await?;
 
-    app.command("storage:download")
+    app.command(&format!("storage:download {}", copy.display()))
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Copied 1 of 1 files from the bucket, and removed 1");
+
+    assert_eq!(
+        std::fs::read_to_string(copy.join("invitations/1/wishes/video.mp4"))?,
+        "a video"
+    );
+    assert!(!copy.join("invitations/9/wishes/deleted.mp4").exists());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_restored_folder_is_uploaded_without_stray_files(app: Application) -> laravel::Result<()> {
+    let bucket = storage::fake("s3")?;
+    let restored = folder("restored");
+    std::fs::create_dir_all(restored.join("invitations/1"))?;
+    std::fs::write(restored.join("invitations/1/photo-01.jpg"), "a photo")?;
+    std::fs::write(restored.join("invitations/.DS_Store"), "")?;
+
+    app.command(&format!("storage:upload --from={}", restored.display()))
         .await
         .assert_successful()
         .assert_error_output_contains("Copied 1 of 1 files");
 
-    server
-        .assert_contents("invitations/1/wishes/video.mp4", "a video")
-        .await;
+    bucket.assert_contents("invitations/1/photo-01.jpg", "a photo").await;
+    bucket.assert_missing("invitations/.DS_Store").await;
 
     Ok(())
 }
@@ -70,9 +100,11 @@ async fn guests_files_from_before_the_bucket_are_still_served(app: Application) 
 
     app.get(at(&invitation, &format!("/wishes/{}/media", wish.id)))
         .await
-        .assert_ok();
+        .assert_ok()
+        .assert_header("content-type", "image/png");
 
-    bucket.assert_contents(path, "a photo").await;
+    // Copying is `storage:upload`'s: a read that copied up could race a delete and bring the file back.
+    bucket.assert_missing(path).await;
 
     Ok(())
 }

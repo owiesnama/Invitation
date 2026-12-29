@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Copies the guest wishes (the database and every attachment) into a dated
-# folder, and removes backups older than KEEP_DAYS. Run it from the site's
-# `current` directory; it is safe to run while the app is serving guests.
+# Copies the guest wishes (the database and every attachment, on the server and
+# in the bucket) into a dated folder, and removes backups older than KEEP_DAYS.
+# Run it from the site's `current` directory; it is safe to run while the app is
+# serving guests.
 set -euo pipefail
 
 destination="${1:-$HOME/backups/invitation}"
 keep_days="${KEEP_DAYS:-30}"
 target="$destination/$(date -u +%Y-%m-%dT%H%M%SZ)"
+
+# sqlite3 would create an empty database and back that up instead.
+[ -s storage/app/database.sqlite ] || { echo "No database at $PWD/storage/app/database.sqlite" >&2; exit 1; }
 
 mkdir -p "$target"
 
@@ -15,14 +19,17 @@ mkdir -p "$target"
 sqlite3 storage/app/database.sqlite ".backup '$target/database.sqlite'"
 [ "$(sqlite3 "$target/database.sqlite" 'PRAGMA integrity_check')" = ok ]
 
-# With the files in a bucket, bring down the ones the server doesn't have first, so the archive holds every file a
-# wish in the copied database points to.
-if grep -q '^FILESYSTEM_DISK=media' .env; then
-    ./target/release/wedding-invitation storage:download
-fi
-
 tar -czf "$target/private.tar.gz" -C storage/app private
 
-find "$destination" -mindepth 1 -maxdepth 1 -type d -mtime +"$keep_days" -exec rm -rf {} +
+# Files in the bucket go into a copy kept beside the backups, refreshed each time, and into this backup's archive.
+# A failure there still leaves the database and the server's files backed up; the script then exits with an error.
+bucket_failed=0
+./target/release/wedding-invitation storage:download "$destination/bucket" || bucket_failed=1
+if [ -d "$destination/bucket" ]; then
+    tar -czf "$target/bucket.tar.gz" -C "$destination" bucket
+fi
+
+find "$destination" -mindepth 1 -maxdepth 1 -type d -not -name bucket -mtime +"$keep_days" -exec rm -rf {} +
 
 echo "$target"
+[ "$bucket_failed" = 0 ] || { echo "The bucket's files could not all be downloaded; see the log." >&2; exit 1; }

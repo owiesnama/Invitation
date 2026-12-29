@@ -112,8 +112,19 @@ impl ShareCard {
     }
 }
 
-/// Draws the card an invitation's links will show and clears away the cards it replaces.
-pub async fn refresh(invitation: &Invitation) -> laravel::Result<()> {
+/// Draws the card an invitation's links will show and clears away the cards it replaces. The change that called for it
+/// is already saved, so a failure, such as the bucket being out of reach, is only logged: the card is drawn when it
+/// is next asked for.
+pub async fn refresh(invitation: &Invitation) {
+    if let Err(error) = redraw(invitation).await {
+        tracing::warn!(
+            "The share card of invitation {} could not be redrawn ({error}).",
+            invitation.id
+        );
+    }
+}
+
+async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
     let wedding = invitation.wedding();
     let theme = invitation.active_theme();
     let current = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?;

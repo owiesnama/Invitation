@@ -103,7 +103,15 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 
 Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` holds every guest message, and back it up as described below, always before a deploy that runs new migrations.
 
-Guests' attachments, couples' photos and share cards are kept in a private Cloudflare R2 bucket when `FILESYSTEM_DISK=media` and the `AWS_*` variables name it (see `deploy/production.env.example`), or in `storage/app/private/` with `FILESYSTEM_DISK=local`. The bucket is never public: every file is still served through the app, which checks who may see it. The `media` disk writes to the bucket and reads a file the bucket doesn't have yet from `storage/app/private/`, copying it up as it goes, and deletes reach both. When moving an existing site to the bucket, set the `AWS_*` variables, run `storage:upload` to copy the files already on the server (it copies only what the bucket lacks, so it can be run again), then set `FILESYSTEM_DISK=media` and restart. The server's copies stay as a backup; `storage:download` brings the bucket's files the other way. Attachments are not transcoded or resized.
+Guests' attachments, couples' photos and share cards are kept in a private Cloudflare R2 bucket with `FILESYSTEM_DISK=s3` and the `AWS_*` variables that name it (see `deploy/production.env.example`), or in `storage/app/private/` with `FILESYSTEM_DISK=local`. The bucket is never public: every file is still served through the app, which checks who may see it. If the bucket is out of reach, files can't be shown or uploaded until it is back, while the invitation's page and wishes without attachments keep working; a share card that can't be redrawn is logged and drawn when next asked for.
+
+To move a site's files into the bucket without taking any offline:
+
+1. Add the `AWS_*` variables to `.env` and set `FILESYSTEM_DISK=media`, then restart. `media` writes new files to the bucket and reads a file the bucket doesn't have yet from `storage/app/private/`; deletes reach both.
+2. Run `storage:upload`, which copies every file the bucket lacks (it can be run again). A file at least 8 MB, such as a guest's video, checks that large uploads reach the bucket.
+3. Set `FILESYSTEM_DISK=s3` and restart. New files have gone to the bucket since step 1, so nothing is left behind. `s3` serves byte ranges of videos straight from the bucket, which `media` can't.
+
+`storage/app/private/` then holds only the old copies, which can be removed by hand once a backup holds the bucket's files. Attachments are not transcoded or resized.
 
 An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in storage with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
 
@@ -144,7 +152,7 @@ To undo the move, stop the daemon, check out and build the `main` commit from be
 
 ### Backups
 
-`deploy/backup.sh` copies the database and every attachment into a dated folder (with `FILESYSTEM_DISK=media` it first runs `storage:download`, so the server's disk holds every file in the bucket) under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
+`deploy/backup.sh` copies the database and every attachment into a dated folder: the server's own files as `private.tar.gz` and, when a bucket is configured, the bucket's as `bucket.tar.gz`. The bucket's files come from a copy kept in `~/backups/invitation/bucket`, which `storage:download` brings up to date each time, removing files the bucket no longer has. A backup whose bucket download fails still holds the rest, and the script exits with an error under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
 
 On Forge, add a daily scheduled job that runs, as the `forge` user:
 
@@ -163,6 +171,13 @@ backup=~/backups/invitation/<folder>
 cp "$backup/database.sqlite" storage/app/database.sqlite
 rm -f storage/app/database.sqlite-wal storage/app/database.sqlite-shm
 rm -rf storage/app/private && tar -xzf "$backup/private.tar.gz" -C storage/app
+```
+
+With the files in the bucket, also put the backup's files back into it (files already there are left alone; files added after the backup stay, with nothing pointing to them):
+
+```sh
+mkdir -p /tmp/restore && tar -xzf "$backup/bucket.tar.gz" -C /tmp/restore
+./target/release/wedding-invitation storage:upload --from=/tmp/restore/bucket
 ```
 
 and start the daemon again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
