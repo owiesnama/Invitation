@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const pill =
     'cursor-pointer rounded-full border border-gold px-5 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
@@ -71,7 +72,7 @@ const heading = 'display text-center text-3xl text-gold';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[pill, playing ? 'bg-gold text-card' : 'bg-card text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[pill, playing ? 'bg-gold text-card' : 'bg-card text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -99,15 +100,17 @@ const heading = 'display text-center text-3xl text-gold';
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-sm tracking-[0.2em] text-rose uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display flex flex-wrap items-baseline justify-center gap-x-4 text-6xl leading-tight text-gold sm:text-7xl rtl:leading-[1.7]">
-                    <span>{{ couple.groom }}</span>
+                    <span><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-3xl text-rose">{{ t.and }}</span>
-                    <span>{{ couple.bride }}</span>
+                    <span><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 <p class="rounded-full bg-gold-wash px-6 py-2.5 text-lg tabular-nums">
                     {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
                 </p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="blush-countdown" class="grid gap-3">
                 <h2 id="blush-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
@@ -146,7 +149,7 @@ const heading = 'display text-center text-3xl text-gold';
 
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
                 <svg class="size-9" aria-hidden="true"><use href="#blush-flower" /></svg>
-                <p class="display text-3xl text-gold">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

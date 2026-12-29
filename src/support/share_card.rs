@@ -8,7 +8,7 @@ use resvg::{tiny_skia, usvg};
 use sha2::{Digest, Sha256};
 
 use crate::models::Invitation;
-use crate::support::themes::{self, DEFAULT_THEME};
+use crate::support::themes::{self, DEFAULT_THEME, Look};
 use crate::support::wedding::Wedding;
 
 /// The picture messaging apps show beside the invitation's link. Each theme draws its own in `og.svg`, a template
@@ -42,11 +42,12 @@ pub struct ShareCard {
     invitation_id: u64,
     theme: String,
     template: String,
+    look: Look,
     pub version: String,
 }
 
 impl ShareCard {
-    pub fn of(invitation_id: u64, theme: &str, wedding: &Wedding) -> laravel::Result<Self> {
+    pub fn of(invitation_id: u64, theme: &str, wedding: &Wedding, look: &Look) -> laravel::Result<Self> {
         let theme = if themes::exists(theme) { theme } else { DEFAULT_THEME };
         let template =
             fs::read_to_string(template_path(theme)).or_else(|_| fs::read_to_string(template_path(DEFAULT_THEME)))?;
@@ -55,12 +56,14 @@ impl ShareCard {
         fingerprint.update(theme);
         fingerprint.update(&template);
         fingerprint.update(serde_json::to_vec(wedding)?);
+        fingerprint.update(serde_json::to_vec(&look.tokens)?);
         let version = hex::encode(&fingerprint.finalize()[..8]);
 
         Ok(Self {
             invitation_id,
             theme: theme.to_string(),
             template,
+            look: look.clone(),
             version,
         })
     }
@@ -82,7 +85,7 @@ impl ShareCard {
 
     /// Draws the card as a JPEG.
     pub fn draw(&self, wedding: &Wedding) -> laravel::Result<Vec<u8>> {
-        let svg = fill(&self.template, wedding)?;
+        let svg = fill(&self.template, wedding, &self.look)?;
         let tree = parse(&svg)?;
 
         let mut pixels = tiny_skia::Pixmap::new(WIDTH, HEIGHT).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
@@ -109,10 +112,22 @@ impl ShareCard {
     }
 }
 
-/// Draws the card an invitation's links will show and clears away the cards it replaces.
-pub async fn refresh(invitation: &Invitation) -> laravel::Result<()> {
+/// Draws the card an invitation's links will show and clears away the cards it replaces. The change that called for it
+/// is already saved, so a failure, such as the bucket being out of reach, is only logged: the card is drawn when it
+/// is next asked for.
+pub async fn refresh(invitation: &Invitation) {
+    if let Err(error) = redraw(invitation).await {
+        tracing::warn!(
+            "The share card of invitation {} could not be redrawn ({error}).",
+            invitation.id
+        );
+    }
+}
+
+async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
     let wedding = invitation.wedding();
-    let current = ShareCard::of(invitation.id, &invitation.active_theme(), &wedding)?;
+    let theme = invitation.active_theme();
+    let current = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?;
     let kept = current.store(&wedding).await?;
 
     let stored: Vec<String> = storage::files(&folder(invitation.id))?.try_collect().await?;
@@ -131,7 +146,7 @@ fn template_path(theme: &str) -> String {
     format!("{}/{theme}/og.svg", themes::LIBRARY)
 }
 
-fn fill(template: &str, wedding: &Wedding) -> laravel::Result<String> {
+fn fill(template: &str, wedding: &Wedding, look: &Look) -> laravel::Result<String> {
     let mut templates = Environment::new();
     templates.set_auto_escape_callback(|_| minijinja::AutoEscape::Html);
     // A blank piece of wording is `none`, which should print as nothing rather than the word "none"...
@@ -151,6 +166,7 @@ fn fill(template: &str, wedding: &Wedding) -> laravel::Result<String> {
         .and_then(|card| {
             card.render(context! {
                 wedding => Value::from_serialize(wedding),
+                settings => Value::from_serialize(look),
                 date => context! {
                     ar => Value::from_serialize(wedding.date_in_arabic()),
                     en => Value::from_serialize(wedding.date_in_english()),

@@ -2,7 +2,7 @@
 
 A theme is the whole look of an invitation: its layout, ornaments, typefaces and colours. Every theme shows the same invitation, so guests lose nothing when the couple switch.
 
-Each folder here is one theme. The app finds it by itself: nothing else in the code names a theme, and each couple pick their invitation's theme on its **Theme** page in the dashboard.
+Each folder here is one theme. The app finds it by itself: nothing else in the code names a theme, and each couple pick their invitation's theme in its builder in the dashboard (**تصميم الدعوة**).
 
 ```
 themes/
@@ -28,7 +28,7 @@ themes/
    ```
 
 3. Build your layout in `Theme.vue`.
-4. Preview it, signed in, at `/dashboard/invitations/{slug}/preview?theme=your-slug` for one of your invitations, or pick it on the invitation's **Theme** page. Guests never see a preview.
+4. Preview it, signed in, at `/dashboard/invitations/{slug}/preview?theme=your-slug` for one of your invitations, or pick it in the invitation's builder. Guests never see a preview.
 5. Run `npm run types:check`, `npm run build` and `cargo test`.
 
 ## What a theme receives
@@ -40,6 +40,8 @@ themes/
 | `wedding` | Everything the couple wrote in the dashboard: names, families, title, wording, day, agenda and notes, in Arabic and English |
 | `approved_wishes` | The wishes the couple approved |
 | `own_wish` | The wish this guest sent, if any |
+| `photo` | Where the couple's photo is served, or `null` |
+| `music` | The piece guests may play: `useInvitation` reads it, so a theme never needs to |
 
 Never write a couple's names, a date, a venue or their invitation wording into a theme. A theme that does cannot be reused for another invitation, and ignores what the couple type in the dashboard.
 
@@ -47,7 +49,8 @@ Any wording may be blank (`null`) in either language, and so may an agenda item'
 
 ## What a theme may use
 
-- **`useInvitation(wedding)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, and the music with its toggle.
+- **`useInvitation(props)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, and the music with its toggle. Show the music button only when `hasMusic` is true: the couple may choose no music.
+- **`<InvitationPhoto :src="photo" :alt="…">`** from `@/components` draws the couple's photo in your frame shape (`--radius-photo`) and nothing when there is none. Every theme places it where it fits, usually under the names.
 - **`<WishForm>`** and **`<ApprovedWishes>`** from `@/components` are the guest's form and the list of wishes. Use them as they are: sending, editing, media, privacy and feedback are already handled, and they take their colours from your theme.
 - **Tailwind utilities** for layout and type.
 
@@ -72,16 +75,52 @@ The shared components read these tokens, so set them on your theme's root class 
         --color-sage-wash: #1d4a3a;
         --radius-field: 10px;
         --radius-button: 999px;
+        --radius-photo: 999px 999px 12px 12px; /* the photo's frame: arched here; 50% is an oval, 0 square */
     }
 }
 ```
 
 The names keep the words of the first theme: `gold` means "accent" whatever its colour.
 
+Use the tokens for every colour in your layout, ornaments and `og.svg`, rather than writing colours out, so a palette (below) can change them. A tint or a shade of a token is `color-mix(in srgb, var(--color-gold) 30%, transparent)`; SVG drawn in `Theme.vue` takes them through `style="fill: var(--color-gold)"`, since its `fill` attribute can't read a token. Light and fire (a lamp's glow, a flame) may keep their own colours. Colour the page around your layout from the paper too: `body:has(.theme-emerald) { --color-paper: #0d2a22; background-color: var(--color-paper); }`.
+
+## Palettes and fonts
+
+A theme may offer its couples a few palettes and font pairs, which they pick in the builder. List them in `theme.json`:
+
+```json
+"settings": {
+    "palettes": [
+        { "key": "emerald", "name": { "en": "Emerald", "ar": "زمردي" }, "tokens": {} },
+        {
+            "key": "sapphire",
+            "name": { "en": "Sapphire", "ar": "ياقوتي" },
+            "swatches": ["#0c1a33", "#d9be78", "#e6a9b4", "#eef0f5"],
+            "tokens": { "--color-paper": "#0c1a33", "--color-ink": "#eef0f5", "--color-gold": "#d9be78" }
+        }
+    ],
+    "fonts": [
+        { "key": "ruqaa", "name": { "en": "Marcellus and Ruqaa", "ar": "خط الرقعة" }, "tokens": {} },
+        { "key": "naskh", "name": { "en": "Cormorant and Amiri", "ar": "خط النسخ" }, "tokens": { "--font-display-en": "'Cormorant Garamond', Georgia, serif", "--font-display-ar": "'Amiri', serif" } }
+    ]
+}
+```
+
+- The first of each is the theme as it is, with no tokens; it is what a couple get until they choose.
+- A dark palette on a light theme also sets `"color-scheme": "dark"` among its tokens, so native controls and scrollbars turn dark with it.
+- A palette sets only the colour tokens above, and a font pair only `--font-display-en`, `--font-display-ar`, `--font-body-en` and `--font-body-ar`. Values are colours or font names: a theme whose `theme.json` sets anything else, or a value with `;`, braces, quotes other than `'`, `<`, or an unclosed `'` or bracket, is left out of the library with a warning. `swatches` are what the builder shows for a palette; leave them out to show the theme's own.
+- Only offer what your layout reads: a font pair does nothing in a theme whose styles name their fonts instead of using the font tokens.
+- Load every font a pair names from your `Theme.vue`, and pick only fonts in `resources/fonts/`, so the share card can draw them too.
+- Check each palette in both languages, on the page, in the wish form and on the share card: there is no colour picker, so every combination a couple can reach is one you chose.
+- Keys are stored with the couple's choice. Renaming or removing one sends couples who chose it back to the default.
+
+The chosen tokens are set on the page, the body and your theme's root, outside any CSS layer, so they win over the ones in your `theme.css`. A theme that offers nothing shows no settings.
+
 ## Rules for every theme
 
 - Arabic (right to left) and English (left to right) must both read well. Use logical utilities such as `ps-4`, `text-start` and `border-s`.
-- It must work on a phone without scrolling sideways.
+- It must work on a phone as narrow as 320 px without scrolling sideways, whatever the couple type. Every theme's root breaks a word that would run off the screen (`overflow-wrap: break-word`). Give fixed-width rows, such as a countdown, room to narrow on small phones. A decoration that sways or reaches past the edge needs `overflow-x: clip` on the theme's root, as Olive's sprigs do.
+- Wrap each of the couple's names in `<span class="couple-name">`, wherever they appear. The page shrinks a name, in your own font, letter spacing and case, while one of its words runs onto a second line, down to half your size; past that a word is broken. Names of ordinary length keep the size you set, so don't shrink them yourself.
 - Keep text readable against its background, including inside the wish form.
 - Give the root element the class `theme-<slug>` and keep `id="wishes"` on the wishes section.
 - Respect `prefers-reduced-motion` for anything that moves.
@@ -89,7 +128,7 @@ The names keep the words of the first theme: `gold` means "accent" whatever its 
 
 ## The share card (`og.svg`)
 
-When the invitation's link is sent on WhatsApp or another app, the app shows a 1200×630 picture beside it. Each theme draws its own in `og.svg`, so the card looks like the invitation. The server fills the template with the couple's saved details, draws it with resvg and serves it at `/og-card.jpg` on the invitation's host. It is drawn again whenever the couple choose a theme or save their details, and the link carries a new version each time, so apps that cache pictures fetch the new one.
+When the invitation's link is sent on WhatsApp or another app, the app shows a 1200×630 picture beside it. Each theme draws its own in `og.svg`, so the card looks like the invitation. The server fills the template with the couple's saved details, draws it with resvg and serves it at `/og-card.jpg` on the invitation's host. It is drawn again whenever the couple choose a theme, a palette or a font pair, or save their details, and the link carries a new version each time, so apps that cache pictures fetch the new one.
 
 `og.svg` is an SVG 1200×630 that is also a [MiniJinja](https://docs.rs/minijinja) (Jinja2) template. It receives:
 
@@ -98,6 +137,7 @@ When the invitation's link is sent on WhatsApp or another app, the app shows a 1
 | `wedding` | The same details a theme gets: `wedding.groom.ar`, `wedding.bride.en`, `wedding.title.ar`, `wedding.agenda[0].place.ar`… |
 | `date.ar`, `date.en` | The day in words: `weekday`, `day`, `month`, `year`, `full` ("الخميس ١٧ ديسمبر ٢٠٢٦", "Thursday 17 December 2026") and `time`, when the first agenda item starts ("٨:٠٠ م", "8:00 PM") |
 | `venue`, `address` | The first agenda item's place and address that are set, each `{ ar, en }`, or nothing |
+| `settings.tokens` | The tokens of the palette and font pair the couple chose, by name: `settings.tokens["--color-paper"]`. Empty for the theme's defaults, so read each with a default: `{% set paper = settings.tokens["--color-paper"] \| default("#0d2a22") %}` |
 | `fit(text, family, size, width, weight)` | The largest font size up to `size` at which `text` fits in `width` pixels, measured with the real font. Use it for names and anything else whose length you don't know |
 
 Rules:

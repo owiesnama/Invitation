@@ -1,9 +1,104 @@
 {
-    "name": { "en": "Emerald night", "ar": "ليلة الزمرد" },
+    "name": {
+        "en": "Emerald night",
+        "ar": "ليلة الزمرد"
+    },
     "description": {
         "en": "A deep green evening sky with a gold crescent, soft stars and gold-ruled cards.",
         "ar": "سماء مسائية خضراء داكنة بهلال ذهبي ونجوم هادئة وبطاقات بحواف ذهبية."
     },
     "author": "Owies",
-    "swatches": ["#0d2a22", "#d9b96a", "#f3ecd9", "#1b4437"]
+    "swatches": [
+        "#0d2a22",
+        "#d9b96a",
+        "#f3ecd9",
+        "#1b4437"
+    ],
+    "settings": {
+        "palettes": [
+            {
+                "key": "emerald",
+                "name": {
+                    "en": "Emerald",
+                    "ar": "زمردي"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "sapphire",
+                "name": {
+                    "en": "Sapphire",
+                    "ar": "ياقوتي"
+                },
+                "swatches": [
+                    "#0c1a33",
+                    "#d9be78",
+                    "#e6a9b4",
+                    "#eef0f5"
+                ],
+                "tokens": {
+                    "--color-paper": "#0c1a33",
+                    "--color-card": "#122443",
+                    "--color-ink": "#eef0f5",
+                    "--color-muted": "#a8b3c7",
+                    "--color-gold": "#d9be78",
+                    "--color-gold-light": "#86764a",
+                    "--color-gold-wash": "#1a2f55",
+                    "--color-rose": "#e6a9b4",
+                    "--color-line": "rgba(217, 190, 120, 0.3)",
+                    "--color-field": "#2f4670",
+                    "--color-sage": "#9ccfb0",
+                    "--color-sage-wash": "#1b3550"
+                }
+            },
+            {
+                "key": "plum",
+                "name": {
+                    "en": "Plum",
+                    "ar": "برقوقي"
+                },
+                "swatches": [
+                    "#2a1230",
+                    "#e2c27a",
+                    "#f0a8a0",
+                    "#f5eadf"
+                ],
+                "tokens": {
+                    "--color-paper": "#2a1230",
+                    "--color-card": "#351a3d",
+                    "--color-ink": "#f5eadf",
+                    "--color-muted": "#c3abbd",
+                    "--color-gold": "#e2c27a",
+                    "--color-gold-light": "#8e7650",
+                    "--color-gold-wash": "#43234b",
+                    "--color-rose": "#f0a8a0",
+                    "--color-line": "rgba(226, 194, 122, 0.3)",
+                    "--color-field": "#5a3563",
+                    "--color-sage": "#a8d4b0",
+                    "--color-sage-wash": "#2f3a3a"
+                }
+            }
+        ],
+        "fonts": [
+            {
+                "key": "ruqaa",
+                "name": {
+                    "en": "Marcellus and Ruqaa",
+                    "ar": "خط الرقعة"
+                },
+                "tokens": {}
+            },
+            {
+                "key": "naskh",
+                "name": {
+                    "en": "Cormorant and Amiri",
+                    "ar": "خط النسخ"
+                },
+                "tokens": {
+                    "--font-display-en": "'Cormorant Garamond', Georgia, serif",
+                    "--font-display-ar": "'Amiri', serif"
+                }
+            }
+        ]
+    }
 }

@@ -15,21 +15,22 @@
         --color-sage-wash: #1d4a3a;
         --radius-field: 10px;
         --radius-button: 999px;
+        --radius-photo: 999px 999px 12px 12px;
 
         color-scheme: dark;
         font-family: var(--font-body-en);
         background-image:
-            radial-gradient(ellipse 80% 50% at 50% 0%, rgba(217, 185, 106, 0.14), transparent 70%),
-            radial-gradient(circle at 20% 80%, rgba(30, 90, 70, 0.5), transparent 55%);
+            radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in srgb, var(--color-gold) 14%, transparent), transparent 70%),
+            radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--color-field) 55%, transparent), transparent 55%);
     }
 
     html[lang='ar'] .theme-emerald { font-family: var(--font-body-ar); }
     .theme-emerald .display { font-family: var(--font-display-en); }
     html[lang='ar'] .theme-emerald .display { font-family: var(--font-display-ar); }
     .theme-emerald .verse { font-family: var(--font-verse); }
-    body:has(.theme-emerald) { background-color: #0d2a22; }
+    body:has(.theme-emerald) { --color-paper: #0d2a22; background-color: var(--color-paper); }
 
-    .theme-emerald .glow { text-shadow: 0 0 28px rgba(217, 185, 106, 0.35); }
+    .theme-emerald .glow { text-shadow: 0 0 28px color-mix(in srgb, var(--color-gold) 35%, transparent); }
 
     @media (prefers-reduced-motion: no-preference) {
         .theme-emerald .star { animation: emerald-twinkle 4s ease-in-out infinite; }

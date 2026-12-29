@@ -15,10 +15,13 @@
         --color-sage-wash: #e3ebd3;
         --radius-field: 6px;
         --radius-button: 6px;
+        --radius-photo: 999px 999px 10px 10px;
         --olive-gold: #7d5f1a;
 
         font-family: var(--font-body-en);
         background-image: radial-gradient(ellipse 70% 35% at 50% 18%, #fbf8ee, transparent 75%);
+        /* A swaying sprig's drawing reaches past the edge of a phone; without this the page scrolls sideways. */
+        overflow-x: clip;
     }
 
     html[lang='ar'] .theme-olive { font-family: var(--font-body-ar); }

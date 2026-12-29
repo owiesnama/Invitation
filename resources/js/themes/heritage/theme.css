@@ -15,7 +15,8 @@
         --color-sage-wash: #dcebe6;
         --radius-field: 4px;
         --radius-button: 4px;
-        --heritage-teal: #1f5c5a;
+        --radius-photo: 4px;
+        --heritage-teal: var(--color-sage);
 
         font-family: var(--font-body-en);
     }
@@ -24,15 +25,15 @@
     .theme-heritage .display { font-family: var(--font-display-en); }
     html[lang='ar'] .theme-heritage .display { font-family: 'Reem Kufi', var(--font-body-ar); }
     .theme-heritage .verse { font-family: var(--font-verse); }
-    body:has(.theme-heritage) { background-color: #f6ecd9; }
+    body:has(.theme-heritage) { --color-paper: #f6ecd9; background-color: var(--color-paper); }
 
     /* A woven band: terracotta and teal triangles over an ochre ground, repeating along the row. */
     .theme-heritage .band {
         height: 28px;
-        background-color: #d9a066;
+        background-color: var(--color-gold-light);
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cpath d='M0 28 14 0l14 28Z' fill='%23a4441f'/%3E%3Cpath d='M28 0h28L42 28Z' fill='%231f5c5a'/%3E%3Cpath d='M14 12l4 8h-8Z' fill='%23f6ecd9'/%3E%3Cpath d='M42 16l-4-8h8Z' fill='%23f6ecd9'/%3E%3C/svg%3E");
         background-size: 56px 28px;
-        border-block: 3px solid #3a2416;
+        border-block: 3px solid var(--color-ink);
     }
 
     .theme-heritage .band.narrow { height: 14px; background-size: 28px 14px; border-block-width: 2px; }

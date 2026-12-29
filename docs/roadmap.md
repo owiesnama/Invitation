@@ -35,10 +35,10 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 
 | # | Phase | Goal | Status |
 | --- | --- | --- | --- |
-| 0 | Repository stabilization | A tested baseline with the open work merged into `saas` | In progress |
-| 1 | Invitation domain and multi-tenancy | Many invitations in one app, each owned by an account and isolated from the others | Not started |
-| 2 | Customer accounts | Customers sign up, sign in and manage their account without help | Not started |
-| 3 | Invitation builder | Customers create and customize a whole invitation in the app | Not started |
+| 0 | Repository stabilization | A tested baseline with the open work merged into `saas` | Done |
+| 1 | Invitation domain and multi-tenancy | Many invitations in one app, each owned by an account and isolated from the others | Done |
+| 2 | Customer accounts | Customers sign up, sign in and manage their account without help | Done |
+| 3 | Invitation builder | Customers create and customize a whole invitation in the app | Done ([plan](phases/phase-3.md)) |
 | 4 | Publishing and lifecycle | Invitations are previewed privately, published at their own URL, shared and expire | Not started |
 | 5 | Packages and entitlements | Paid packages decide what each invitation may use, enforced in one place | Not started |
 | 6 | Payments and checkout | Customers pay once and their package activates only after verified payment | Not started |

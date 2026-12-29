@@ -7,7 +7,7 @@ use crate::support::hosts::Hosts;
 /// Refuse a write that another site started, before the session starts.
 ///
 /// The browser leaves the `SameSite=Lax` session cookie off such a request, so the session middleware would start a
-/// new, empty session, and the forgery check's 419 would carry its cookie back, signing the user out. Refusing here
+/// new, empty session, and the forgery check's 403 would carry its cookie back, signing the user out. Refusing here
 /// sets no cookie at all. Browsers say where a request comes from with `Sec-Fetch-Site`; those that don't (Safari
 /// before 16.4, any browser over plain HTTP) still send `Origin` on a form post. A write with neither, such as one
 /// from a script on a server, goes on to the token check as before.

@@ -96,6 +96,10 @@ export interface ThemeProps {
     wedding: Wedding;
     approved_wishes: ApprovedWish[];
     own_wish: OwnWish | null;
+    /** Where the couple's photo is served, if they added one. */
+    photo: string | null;
+    /** A piece from `invitation/music.ts`, `none`, or empty for the first piece. */
+    music: string | null;
 }
 
 /** A theme's own description, from its theme.json. */
@@ -106,4 +110,21 @@ export interface ThemeManifest {
     author: string;
     /** A few colours that give a feel for the theme in the admin panel. */
     swatches: string[];
+    settings: { palettes: LookChoice[]; fonts: LookChoice[] };
+}
+
+/** A palette or font pair a theme offers; the first of each is its default. */
+export interface LookChoice {
+    key: string;
+    name: Bilingual;
+    tokens: Record<string, string>;
+    /** Colours the dashboard shows for a palette; the theme's own swatches when empty. */
+    swatches: string[];
+}
+
+/** The palette and font pair in effect in a theme, and the CSS custom properties they set. */
+export interface Look {
+    palette: string | null;
+    font: string | null;
+    tokens: Record<string, string>;
 }

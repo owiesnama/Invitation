@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import './theme.css';
 
-import { toRef } from 'vue';
+import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -24,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const stars = [
     [40, 30, 1.6], [92, 64, 1], [150, 22, 1.3], [215, 70, 0.9], [262, 34, 1.5], [318, 82, 1], [352, 26, 1.2],
@@ -41,6 +43,11 @@ const heading = 'display text-center text-3xl text-gold';
 </script>
 
 <template>
+    <Head>
+        <!-- For the Naskh font pair; the default pair is loaded for every page. -->
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap" />
+    </Head>
+
     <div class="theme-emerald min-h-screen bg-paper text-ink">
         <div class="mx-auto grid max-w-xl gap-8 px-4 pt-5 pb-20">
             <nav class="flex items-center justify-between" aria-label="Language and music">
@@ -52,7 +59,7 @@ const heading = 'display text-center text-3xl text-gold';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[pill, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[pill, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -77,9 +84,9 @@ const heading = 'display text-center text-3xl text-gold';
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-sm tracking-[0.2em] text-rose uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display glow flex flex-wrap items-baseline justify-center gap-x-4 text-6xl leading-tight text-gold sm:text-7xl rtl:leading-[1.6]">
-                    <span>{{ couple.groom }}</span>
+                    <span><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-3xl text-rose">{{ t.and }}</span>
-                    <span>{{ couple.bride }}</span>
+                    <span><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 <p class="flex flex-wrap items-center justify-center gap-3 border-y border-line px-6 py-3 text-lg tabular-nums">
@@ -88,6 +95,8 @@ const heading = 'display text-center text-3xl text-gold';
                     <span>{{ formatDate({ month: 'long', year: 'numeric' }) }}</span>
                 </p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="emerald-countdown" class="grid gap-4">
                 <h2 id="emerald-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">
@@ -127,7 +136,7 @@ const heading = 'display text-center text-3xl text-gold';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
-                <p class="display text-3xl text-gold">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

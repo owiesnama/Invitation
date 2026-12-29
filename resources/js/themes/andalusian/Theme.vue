@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const star = 'M10 10h20v20H10ZM20 5.86 34.14 20 20 34.14 5.86 20Z';
 
@@ -68,7 +69,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-card' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -111,9 +112,9 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                         <div class="grid min-w-0 justify-items-center gap-3 bg-card px-1 pt-2 pb-8">
                             <p v-if="copy.title" class="text-xs tracking-[0.2em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
                             <h1 class="display grid gap-1 text-4xl leading-tight font-semibold text-gold sm:text-5xl rtl:leading-[1.6]">
-                                <span class="wrap-anywhere">{{ couple.groom }}</span>
+                                <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                                 <span class="text-2xl text-rose">{{ t.and }}</span>
-                                <span class="wrap-anywhere">{{ couple.bride }}</span>
+                                <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                             </h1>
                             <svg viewBox="0 0 40 40" class="size-5" aria-hidden="true"><path :d="star" fill="#e0a526" /></svg>
                             <p class="grid text-sm tabular-nums">
@@ -129,6 +130,8 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="andalusian-countdown" class="grid gap-4">
                 <h2 id="andalusian-countdown" class="display text-center text-2xl text-gold rtl:leading-relaxed">{{ t.countdownTitle }}</h2>
@@ -187,7 +190,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg viewBox="0 0 40 40" class="size-6" aria-hidden="true"><path :d="star" fill="#1f4e9c" /></svg>
-                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const stroke = 'M3 15C40 7 96 3 160 6c52 2 104 2 157-2-30 9-82 15-150 14C110 17 55 15 3 15Z';
 
@@ -51,7 +52,7 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                     <span class="text-gold" aria-hidden="true">·</span>
                     <button type="button" :class="[word, lang === 'en' ? 'text-gold underline underline-offset-4' : 'text-muted']" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                 </div>
-                <button type="button" :class="[word, 'ltr:italic', playing ? 'text-gold' : '']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[word, 'ltr:italic', playing ? 'text-gold' : '']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -77,9 +78,9 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                 <p v-if="copy.title" class="text-gold ltr:italic">{{ copy.title }}</p>
 
                 <h1 class="ink-names display grid w-full justify-items-center leading-[1.25] rtl:leading-[1.6]">
-                    <span class="max-w-full break-words">{{ couple.groom }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-4xl text-gold">{{ t.and }}</span>
-                    <span class="max-w-full break-words">{{ couple.bride }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[38ch] text-lg text-muted ltr:italic">{{ copy.blessing }}</p>
@@ -89,6 +90,8 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                     <span>{{ formatDate({ month: 'long', year: 'numeric' }) }}</span>
                 </p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="ink-countdown" class="grid gap-3 border-y-4 border-double border-ink/60 py-5">
                 <h2 id="ink-countdown" class="text-center text-sm text-muted ltr:italic">{{ t.countdownTitle }}</h2>
@@ -146,7 +149,7 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                     <circle cx="20" cy="6" r="3.2" fill="currentColor" />
                     <circle cx="32" cy="6" r="2.4" fill="currentColor" />
                 </svg>
-                <p class="display text-4xl text-ink rtl:leading-[1.7]">{{ couple.groom }} <span class="text-gold">{{ t.and }}</span> {{ couple.bride }}</p>
+                <p class="display text-4xl text-ink rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> <span class="text-gold">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="ltr:italic">{{ copy.closing }}</p>
             </footer>
         </div>

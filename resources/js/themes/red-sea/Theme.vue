@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const button =
     'cursor-pointer rounded-(--radius-button) border border-gold px-5 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
@@ -53,7 +54,7 @@ const wave = 'red-sea-wave h-5 w-full';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-card' : 'bg-card/80 text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-card' : 'bg-card/80 text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -78,9 +79,9 @@ const wave = 'red-sea-wave h-5 w-full';
                     <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="w-fit rounded-full bg-rose/10 px-3 py-1 text-sm text-rose">{{ copy.title }}</p>
                     <h1 class="display grid text-5xl leading-tight text-gold sm:text-6xl rtl:text-4xl rtl:leading-[1.8] sm:rtl:text-5xl">
-                        <span class="wrap-anywhere">{{ couple.groom }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="ps-6 text-3xl text-rose rtl:text-2xl">{{ t.and }}</span>
-                        <span class="wrap-anywhere">{{ couple.bride }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 </div>
@@ -90,6 +91,8 @@ const wave = 'red-sea-wave h-5 w-full';
                     <span class="text-sm">{{ formatDate({ month: 'long', year: 'numeric' }) }}</span>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <div :class="wave" aria-hidden="true"></div>
 
@@ -138,7 +141,7 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <footer class="grid justify-items-center gap-2 pt-2 text-center text-sm text-muted">
                 <div :class="[wave, 'max-w-40']" aria-hidden="true"></div>
-                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

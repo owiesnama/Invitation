@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import './theme.css';
 
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -24,10 +24,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const rays = Array.from({ length: 25 }, (_, index) => {
     const angle = Math.PI + (index * Math.PI) / 24;
@@ -63,7 +64,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-gold text-paper' : 'text-gold']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -114,7 +115,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                                 <p v-if="copy.invite" class="max-w-[36ch] leading-relaxed">{{ copy.invite }}</p>
                                 <p v-if="copy.title" class="text-xs tracking-[0.35em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ copy.title }}</p>
                                 <h1 class="display grid justify-items-center gap-3 text-[clamp(1.9rem,8vw,3.25rem)] leading-tight tracking-[0.22em] uppercase rtl:text-[clamp(2.5rem,11vw,4rem)] rtl:leading-[1.7] rtl:tracking-normal">
-                                    <span class="art-deco-metal wrap-anywhere">{{ couple.groom }}</span>
+                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                                     <span class="flex w-full max-w-60 items-center gap-3 text-xl text-gold rtl:text-2xl">
                                         <span class="h-px flex-1 bg-gold-light"></span>
                                         <span class="art-deco-diamond grid size-9 place-content-center border border-gold">
@@ -122,7 +123,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                                         </span>
                                         <span class="h-px flex-1 bg-gold-light"></span>
                                     </span>
-                                    <span class="art-deco-metal wrap-anywhere">{{ couple.bride }}</span>
+                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                                 </h1>
                                 <p v-if="copy.blessing" class="max-w-[38ch] text-muted">{{ copy.blessing }}</p>
                             </div>
@@ -138,6 +139,8 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <p class="text-start text-sm tracking-[0.15em] uppercase rtl:text-base rtl:tracking-normal">{{ formatDate({ month: 'long', year: 'numeric' }) }}</p>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <svg viewBox="0 0 320 24" class="mx-auto w-full max-w-xs text-gold" aria-hidden="true">
                 <path d="M0 12h128M192 12h128M40 7h88M192 7h88M40 17h88M192 17h88" stroke="currentColor" stroke-width="1" />
@@ -205,7 +208,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <path d="M60 2 60 38M60 38 20 2M60 38 100 2M60 38 40 2M60 38 80 2M4 38h112" fill="none" stroke="currentColor" stroke-width="1" />
                 </svg>
                 <p class="display text-2xl tracking-[0.2em] text-gold uppercase rtl:text-3xl rtl:leading-relaxed rtl:tracking-normal">
-                    {{ couple.groom }} {{ t.and }} {{ couple.bride }}
+                    <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span>
                 </p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>

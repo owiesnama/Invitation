@@ -15,6 +15,7 @@
         --color-sage-wash: #e4efe8;
         --radius-field: 3px;
         --radius-button: 3px;
+        --radius-photo: 0px;
         --letterpress-desk: #5f7489;
 
         font-family: 'Libre Caslon Text', var(--font-body-en);

@@ -12,13 +12,13 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | --- | --- | --- |
 | 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
-| 2. Customer accounts | 8 | 4 |
-| 3. Invitation builder | 7 | 0 |
+| 2. Customer accounts | 8 | 8 |
+| 3. Invitation builder | 7 | 7 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
 | 7. Guests and event management | 6 | 0 |
-| 8. Media and storage | 6 | 0 |
+| 8. Media and storage | 6 | 1 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 10 | 0 |
@@ -71,24 +71,26 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P2-1 | Sign up, sign in, sign out | ACC-1, ACC-2 | Done (#14) |
 | P2-2 | Email verification and password reset; a reset ends existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-1, ACC-2 | Done (#14, #15) |
-| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | In review (#16) |
-| P2-4 | Customer dashboard | ACC-5 | Ready |
-| P2-5 | Onboarding | ACC-4 | Ready |
+| P2-3 | Account settings and account deletion; password change, email change, "sign out other devices" and deletion end existing known-device exemptions ([plan](phases/phase-2.md#rate-limits-p2-7)) | ACC-3, ACC-8 | Done (#16) |
+| P2-4 | Customer dashboard; each invitation's state is shown once states exist (P4-2) | ACC-5 | Done (#17) |
+| P2-5 | Onboarding: for now the empty dashboard's welcome; the guided first invitation comes with the builder (Phase 3) | ACC-4 | Done (#17) |
 | P2-6 | Separate customer and administrator roles | ACC-6 | Done (#13) |
-| P2-7 | Rate limits on authentication forms | ACC-7 | In review: sign-in (#13), sign-up and verification (#14), password reset (#15), account settings (#16) |
-| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
+| P2-7 | Rate limits on authentication forms | ACC-7 | Done (#13, #14, #15, #16) |
+| P2-8 | A form on another site that posts to the platform signs the user out: the browser withholds the `Lax` session cookie on the cross-site post, the request is refused with 419 (403 with `X-CSRF-Error` since `laravel-rust` 0.3) and its response replaces the session cookie (found in the Phase 1 review) | ACC-7 | Done (#13) |
 
 ## Phase 3: Invitation builder
 
+Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and what waits are recorded there). Six pull requests: create and delete (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo, music and every theme with any data (P3-5), duplicate (P3-1), and the browser check and docs.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P3-1 | Create, edit, duplicate and delete invitations | INV-3 | To do |
-| P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | To do |
-| P3-3 | Theme choice per invitation | INV-4 | To do |
-| P3-4 | Theme settings (colours, fonts) | INV-6 | To do |
-| P3-5 | Images and music | INV-7 | To do |
-| P3-6 | Desktop preview alongside the phone preview | INV-8 | To do |
-| P3-7 | Drafts and publish-time validation | INV-9 | To do |
+| P3-1 | Create, edit, duplicate and delete invitations; the empty dashboard leads a new customer into creating the first | INV-3, ACC-4 | Done: create and delete (#23), edit (#24), duplicate (#27) |
+| P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | Done: the builder (#24), photo and music (#26), the browser check (#28) |
+| P3-3 | Theme choice per invitation | INV-4 | Done (#25); limiting themes to a package waits for Phase 5 |
+| P3-4 | Theme settings (colours, fonts) | INV-6 | Done (#25) |
+| P3-5 | Images and music | INV-7 | Done (#26); a gallery waits for packages, uploaded songs for Phase 8 |
+| P3-6 | Desktop preview alongside the phone preview | INV-8 | Done (#24) |
+| P3-7 | Drafts and publish-time validation | INV-9 | Done (#24) |
 
 ## Phase 4: Publishing and lifecycle
 
@@ -96,7 +98,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 | --- | --- | --- | --- |
 | P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
 | P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
-| P4-2 | Invitation states and transitions | PUB-2 | To do |
+| P4-2 | Invitation states and transitions, shown on the dashboard; must land before sign-up opens, since Phase 3's invitations are public from creation | PUB-2, ACC-5 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |
 | P4-4 | Publishing eligibility | PUB-4 | To do |
 | P4-5 | Open Graph tags and share card per invitation | PUB-6 | To do |
@@ -142,7 +144,7 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P8-1 | Decide local disk or object storage | open decisions | To do |
+| P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
 | P8-2 | Upload and total storage limits from the package | MED-2 | To do |
 | P8-3 | Content-based media validation | MED-3 | To do |
 | P8-4 | Private media access checks | MED-4 | To do |
@@ -194,4 +196,8 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup; `laravel-rust` 0.3.0 may fix it. Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-4 | The couple's photo (`/photo.jpg`) and the share card are served without caching headers, since the framework's file responses take none; their URLs carry a version, so a long cache would be safe once they can. | Phase 3 | Open (Phase 8) |
+| TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
+| TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
+| TD-7 | Deleting an invitation or an account deletes its files one by one inside the request; with the bucket that is a network call each. An account with hundreds of attachments could outlast the proxy's timeout, and a request cut off leaves files in the bucket that nothing points to. | Review of #29 | Open (Phase 8, P8-5) |

@@ -1,8 +1,8 @@
-use laravel::db::{self, AnyTransaction};
+use laravel::db::{self, Transaction};
 
 use crate::config::services::Invitations;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("invitations", |table| {
             table.id();
@@ -40,7 +40,7 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
 }
 
 /// The wedding this app was built for becomes the first invitation, with its theme, details and every wish.
-async fn move_the_wedding_in(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+async fn move_the_wedding_in(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let wishes = db::query!(tx, "SELECT COUNT(*) FROM wishes").scalar::<i64>().await?.unwrap_or(0);
     // Administrators run the platform and own no invitation, so only customers can be the owner.
     let users = db::query!(tx, "SELECT COUNT(*) FROM users WHERE role = 'customer'").scalar::<i64>().await?.unwrap_or(0);

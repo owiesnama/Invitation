@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const leaf = 'M12 21C6 16 3 12 3 8.5 3 5.5 5.4 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.6 0 5 2 5 5 0 3.5-3 7.5-9 12.5Z';
 
@@ -58,7 +59,7 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[chip, playing ? 'bg-gold text-card' : '']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[chip, playing ? 'bg-gold text-card' : '']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -87,9 +88,9 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                     <p v-if="copy.title" :class="[smallCaps, 'text-rose']">{{ copy.title }}</p>
 
                     <h1 class="display letterpress-press grid justify-items-center py-2 text-5xl leading-tight text-ink sm:text-6xl rtl:leading-[1.6] rtl:font-bold">
-                        <span class="max-w-full break-words">{{ couple.groom }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
-                        <span class="max-w-full break-words">{{ couple.bride }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
 
                     <p v-if="copy.blessing" class="max-w-[38ch] text-muted">{{ copy.blessing }}</p>
@@ -109,6 +110,8 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                     </section>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section :class="[sheet, 'letterpress-corners']" aria-labelledby="letterpress-details">
                 <h2 id="letterpress-details" :class="heading">{{ t.detailsTitle }}</h2>
@@ -151,7 +154,7 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center text-card">
-                <p class="display text-3xl rtl:leading-[1.7]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="text-sm">{{ copy.closing }}</p>
             </footer>
         </div>

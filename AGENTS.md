@@ -10,21 +10,22 @@ This is a Laravel for Rust application serving wedding invitations, each with a 
 - `src/http/current_invitation.rs` — The `CurrentInvitation` extractor: the invitation the request's host names. Every guest-facing handler takes it and scopes its queries to it.
 - `src/http/middleware/` — Application middleware.
 - `src/models/` — Database models and factories. Every invitation's data hangs off `Invitation`; query wishes through `invitation.wishes()`, never across invitations.
-- `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
+- `src/config/` — Application configuration structs; `filesystems.rs` adds the `media` disk (the R2 bucket, with the server's disk behind it) for moving a site's files into the bucket; production then uses `s3`, the bucket itself.
+- `src/console/` — Console commands; `storage:upload` copies files into the R2 bucket and `storage:download` keeps a backup copy of it.
 - `src/mail.rs` — Mailables; their views are in `resources/views/mail/`, Arabic first, then English.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `src/support/wedding.rs` — The wedding details: the couple edit them on the dashboard's theme page with a live preview, they are validated as one input, stored as JSON on the invitation's row, and passed to every theme as typed props. New invitations get `wedding::placeholder()`; never put a real couple's details in code.
+- `src/support/wedding.rs` — The wedding details: the couple edit them in the dashboard's builder with a live preview, saved as they type as a draft (`WeddingDraft`, nothing required) until they apply it; applied details are validated as one input, stored as JSON on the invitation's row, and passed to every theme as typed props. New invitations get `wedding::placeholder()`; never put a real couple's details in code.
 - `src/support/hosts.rs` — The platform's host, invitation subdomains and domains of their own; routes are grouped by host in `src/routes/web.rs`.
+- `src/support/photos.rs` — Reads the couple's photo upload within a memory budget, turns it upright and stores it as a scaled JPEG without metadata.
 - `src/support/share_card.rs` — Draws each invitation's link preview picture from its theme's `og.svg` and the saved details with the fonts in `resources/fonts/`; redrawn whenever the theme or details change.
-- `resources/js/components/` — Components every theme shares (`WishForm.vue`, `ApprovedWishes.vue`, `WishMedia.vue`, `WishMediaPicker.vue`), coloured by the theme's tokens.
+- `resources/js/components/` — Components every theme shares (`WishForm.vue`, `ApprovedWishes.vue`, `WishMedia.vue`, `WishMediaPicker.vue`, `InvitationPhoto.vue`), coloured by the theme's tokens.
 - `resources/js/themes/` — The theme library: one folder per theme (`Theme.vue`, `theme.json`, optional `theme.css`), discovered automatically. Read its `README.md` before adding or changing a theme, and never hard-code a couple's details in one.
-- `resources/js/invitation/useInvitation.ts` — What every theme shares: language, dates, countdown, links and music.
-- `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Admin/`, `Dashboard/`, `Error.vue`); shared types in `resources/js/types.ts`.
+- `resources/js/invitation/` — What every theme shares: `useInvitation.ts` (language, dates, countdown, links and music), the music pieces in `music.ts`, the builder's preview messages in `preview.ts`, and `fitNames.ts`, which shrinks the couple's names (`.couple-name`) to fit a phone.
+- `resources/js/pages/` — Inertia Vue page components (`Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Admin/`, `Dashboard/` (the list, `CreateInvitation.vue`, `Wishes.vue` with the copy form, `Builder.vue`, whose parts are in `builder/`, and the slug rules in `slug.ts`), `Error.vue`); shared types in `resources/js/types.ts`.
 - `resources/css/app.css` — Tailwind entry point and the default tokens that themes override.
 - `resources/views/app.html` — The Inertia root view.
-- `tests/` — Feature and direct component tests (`#[laravel::test]`). Request an invitation's pages at its host with `app::testing::at(&invitation, path)` and its dashboard with `dashboard(&invitation, path)`; `tests/tenancy.rs` holds the cross-invitation isolation tests.
+- `tests/` — Feature and direct component tests (`#[laravel::test]`). Request an invitation's pages at its host with `app::testing::at(&invitation, path)` and its dashboard with `dashboard(&invitation, path)`; `tests/tenancy.rs` holds the cross-invitation isolation tests. Tests that store files call `storage::fake("local")`; the rest write to `storage/app/testing/`, never `storage/app/private/`.
 
 ## Roadmap
 

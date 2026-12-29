@@ -1,11 +1,34 @@
-use crate::http::handlers::admin;
-use crate::http::handlers::dashboard::{InvitationSummary, wishes};
-use crate::models::{Invitation, User};
-use laravel::inertia::{self, props};
+use laravel::db;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
-/// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens.
-/// Administrators own none, so their home is the administration instead.
+use crate::http::handlers::admin;
+use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
+use crate::models::{Invitation, InvitationPolicy, User};
+use crate::support::hosts::Hosts;
+use crate::support::{themes, wedding};
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct NewInvitation {
+    /// The invitation's subdomain.
+    #[transform(lowercase)]
+    #[validate(required)]
+    pub slug: String,
+}
+
+#[laravel::input]
+#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+pub struct DeleteInvitation {
+    /// Typed out by hand, so the invitation isn't deleted by a slip.
+    #[transform(lowercase)]
+    #[validate(required)]
+    pub slug: String,
+}
+
+/// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens. A new customer
+/// owns none yet and is welcomed by name. Administrators own none, so their home is the administration instead.
 #[laravel::auth::page(home)]
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if user.is_admin() {
@@ -25,5 +48,118 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
 
     let invitations: Vec<InvitationSummary> = invitations.iter().map(InvitationSummary::of).collect();
 
-    Ok(inertia::render("Dashboard/Invitations", props! { invitations }).into_response())
+    Ok(inertia::render("Dashboard/Invitations", props! { invitations, customer => user.name }).into_response())
+}
+
+pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    refuse_administrators(&user)?;
+
+    Ok(inertia::render(
+        "Dashboard/CreateInvitation",
+        props! {
+            address => Hosts::current().url_of(SLUG_MARK),
+            limit_reached => Invitation::limit_reached(&user).await?,
+        },
+    ))
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<NewInvitation>,
+) -> laravel::Result<Redirect> {
+    refuse_administrators(&user)?;
+
+    let invitation = open_at(&user, &form.slug, Invitation::create_for(&user, &form.slug)).await?;
+
+    Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
+}
+
+/// Makes a new invitation of the account's at `slug`, a new one or a copy, once the account may have another and
+/// the subdomain is free.
+pub async fn open_at(
+    user: &User,
+    slug: &str,
+    make: impl Future<Output = laravel::Result<Invitation>>,
+) -> laravel::Result<Invitation> {
+    // A soft limit until packages decide it: two forms sent at the same moment may both pass.
+    if Invitation::limit_reached(user).await? {
+        invalid!(slug => "limit");
+    }
+    if !Hosts::current().is_available_subdomain(slug) {
+        invalid!(slug => "unavailable");
+    }
+    if Invitation::find_by_slug(slug).await?.is_some() {
+        invalid!(slug => "taken");
+    }
+
+    // Another form may take the slug between the check and the insert; the unique index has the last word.
+    match make.await {
+        Ok(invitation) => Ok(invitation),
+        Err(error) if db::is_unique_violation(&error) => invalid!(slug => "taken"),
+        Err(error) => Err(error),
+    }
+}
+
+/// The builder: the invitation's details, theme and look, with a preview that follows every change before it is saved.
+pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    let draft = invitation.wedding_draft();
+
+    Ok(inertia::render(
+        "Dashboard/Builder",
+        props! {
+            invitation => InvitationSummary::of(&invitation),
+            themes => themes::library(),
+            active_theme => invitation.active_theme(),
+            look => invitation.look(&invitation.active_theme()),
+            photo => invitation.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
+            music => invitation.music.clone(),
+            wedding => invitation.wedding(),
+            missing => draft.as_ref().map(|draft| draft.missing()),
+            draft,
+            // What the preview shows in place of a required field the draft leaves empty.
+            placeholder => wedding::placeholder(),
+        },
+    ))
+}
+
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    Valid(form): Valid<DeleteInvitation>,
+) -> laravel::Result<Redirect> {
+    if Hosts::current().is_kept(&invitation.slug) {
+        laravel::abort!(403);
+    }
+    if form.slug != invitation.slug {
+        invalid!(slug => "mismatch");
+    }
+
+    let ids = [invitation.id];
+    let attachments = Invitation::attachments_of(&ids).await?;
+
+    Invitation::delete_rows(&ids).await?;
+    Invitation::delete_files(&ids, &attachments).await;
+    inertia::flash("invitation", "deleted")?;
+
+    // Straight to where the dashboard would open, so the notice isn't spent on a redirect in between.
+    let left = user.invitations().get().await?;
+
+    Ok(match left.as_slice() {
+        [only] => redirect!(wishes::index, only),
+        _ => redirect!(index),
+    })
+}
+
+/// Where the create page shows the slug being typed, in the address the invitation will have.
+pub const SLUG_MARK: &str = "{slug}";
+
+/// Invitations belong to customers; the platform's administrators own none.
+fn refuse_administrators(user: &User) -> laravel::Result<()> {
+    if user.is_admin() {
+        laravel::abort!(403);
+    }
+
+    Ok(())
 }

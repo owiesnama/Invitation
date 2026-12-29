@@ -31,6 +31,8 @@
     /* Shapes the shared wish form takes on; a theme may override them like any colour. */
     --radius-field: 6px;
     --radius-button: 999px;
+    /* The frame of the couple's photo: round, arched or square. */
+    --radius-photo: 1rem;
 }
 
 @layer base {
@@ -43,3 +45,22 @@
         color: var(--color-ink);
     }
 }
+
+@layer components {
+    /* Whatever a couple types, a word too long for its line breaks rather than running off the screen. `break-word`
+       leaves the narrowest a column can be alone, so a countdown's digits or a button's label are never split; a
+       theme's own rule wins over this one. */
+    :where([class^='theme-'], [class*=' theme-']) {
+        overflow-wrap: break-word;
+    }
+
+    /* The couple's names. `fitNames` shrinks them until no word runs onto a second line; this breaks a word only if
+       half the theme's size is still too large. A box of their own lets that break narrow the page's columns, and
+       spaces their lines for the size they end up at. */
+    .couple-name {
+        display: inline-block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+}
+

@@ -15,6 +15,7 @@
         --color-sage-wash: #e8f0e6;
         --radius-field: 14px;
         --radius-button: 999px;
+        --radius-photo: 50%;
 
         font-family: var(--font-body-en);
         background-image: radial-gradient(ellipse 90% 40% at 50% 0%, #f9e2df, transparent 70%);

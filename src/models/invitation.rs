@@ -1,10 +1,16 @@
+use std::collections::BTreeMap;
+
 use laravel::auth::policy;
+use laravel::db;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model, update};
+use laravel::storage;
 use laravel::time::Timestamp;
 
+use crate::config::services::Invitations;
 use crate::models::{User, Wish};
-use crate::support::themes;
-use crate::support::wedding::{self, Wedding};
+use crate::support::photos::Photo;
+use crate::support::themes::{self, Chosen, Look};
+use crate::support::wedding::{self, Wedding, WeddingDraft};
 
 /// One event's invitation, served at its own subdomain and owned by the account that made it.
 #[model(route_key = "slug")]
@@ -17,6 +23,18 @@ pub struct Invitation {
     /// The details as JSON. An invitation is created with the placeholder's.
     #[serde(skip)]
     pub details: Option<String>,
+    /// Details as the owner left them in the builder, kept until they are applied. Guests never see them.
+    #[serde(skip)]
+    pub draft: Option<String>,
+    /// The palette and font chosen in each theme that offers them, as JSON.
+    #[serde(skip)]
+    pub theme_settings: Option<String>,
+    /// Where the invitation's photo is stored.
+    #[serde(skip)]
+    pub photo: Option<String>,
+    /// The music guests may play: empty for the original piece, or another piece's key, or `none`.
+    #[serde(skip)]
+    pub music: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -51,15 +69,87 @@ impl Invitation {
         })
     }
 
+    /// A new invitation with the placeholder's details and the default theme, for its owner to make their own.
+    pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
+        create!(owner.invitations() {
+            slug,
+            theme: themes::DEFAULT_THEME,
+            details: Some(Self::placeholder_details()),
+        })
+        .await
+    }
+
+    /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo
+    /// and music. Wishes, guests' files and the share card belong to this one alone; the copy's card is drawn when
+    /// it is first asked for.
+    pub async fn copy_for(&self, owner: &User, slug: &str) -> laravel::Result<Self> {
+        let mut copy = create!(owner.invitations() {
+            slug,
+            theme: self.theme.clone(),
+            details: self.details.clone(),
+            draft: self.draft.clone(),
+            theme_settings: self.theme_settings.clone(),
+            music: self.music.clone(),
+        })
+        .await?;
+
+        // A file of its own, so deleting either invitation leaves the other's photo in place.
+        if let (Some(path), Some(version)) = (self.photo.as_deref(), self.photo_version()) {
+            let to = format!("invitations/{}/photo-{version}.jpg", copy.id);
+            // The copy is made by now, so it is kept without the photo, which the builder shows as missing.
+            match storage::copy(path, &to).await {
+                Ok(()) => update!(copy { photo: Some(to) }).await?,
+                Err(error) => tracing::warn!("The photo `{path}` could not be copied to `{}` ({error}).", copy.slug),
+            }
+        }
+
+        Ok(copy)
+    }
+
+    /// Whether the account owns as many invitations as one account may, so it can't make another.
+    pub async fn limit_reached(owner: &User) -> laravel::Result<bool> {
+        let limit = laravel::config().section::<Invitations>().per_account;
+
+        Ok(owner.invitations().count().await? >= limit)
+    }
+
     /// The placeholder's details as JSON, for a new invitation.
     pub fn placeholder_details() -> String {
         serde_json::to_string(&wedding::placeholder()).expect("the placeholder serializes")
     }
 
+    /// Applies details that passed full validation, for guests to see, and lets the draft they came from go.
     pub async fn save_wedding(&mut self, wedding: &Wedding) -> laravel::Result<()> {
         let details = serde_json::to_string(wedding)?;
 
-        update!(self { details: Some(details) }).await?;
+        update!(self {
+            details: Some(details),
+            draft: None::<String>
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// The draft the owner left in the builder, if there is one that still reads.
+    pub fn wedding_draft(&self) -> Option<WeddingDraft> {
+        let saved = self.draft.as_deref()?;
+
+        serde_json::from_str(saved)
+            .inspect_err(|error| tracing::warn!("The draft of `{}` no longer reads ({error}).", self.slug))
+            .ok()
+    }
+
+    pub async fn save_draft(&mut self, draft: &WeddingDraft) -> laravel::Result<()> {
+        let draft = serde_json::to_string(draft)?;
+
+        update!(self { draft: Some(draft) }).await?;
+
+        Ok(())
+    }
+
+    pub async fn discard_draft(&mut self) -> laravel::Result<()> {
+        update!(self { draft: None::<String> }).await?;
 
         Ok(())
     }
@@ -77,6 +167,133 @@ impl Invitation {
         update!(self { theme: slug }).await?;
 
         Ok(())
+    }
+
+    /// The palette and font in effect in a theme: what the owner picked there, or the theme's defaults.
+    pub fn look(&self, theme: &str) -> Look {
+        themes::find_or_default(theme).look(self.chosen_looks().get(theme))
+    }
+
+    /// What the owner picked in each theme, kept apart so a theme change never carries a palette across.
+    pub fn chosen_looks(&self) -> BTreeMap<String, Chosen> {
+        let Some(saved) = self.theme_settings.as_deref() else {
+            return BTreeMap::new();
+        };
+
+        serde_json::from_str(saved)
+            .inspect_err(|error| tracing::warn!("The theme settings of `{}` no longer read ({error}).", self.slug))
+            .unwrap_or_default()
+    }
+
+    pub async fn choose_look(&mut self, theme: &str, chosen: Chosen) -> laravel::Result<()> {
+        let mut settings = self.chosen_looks();
+        settings.insert(theme.to_string(), chosen);
+        let settings = serde_json::to_string(&settings)?;
+
+        update!(self {
+            theme_settings: Some(settings)
+        })
+        .await?;
+
+        Ok(())
+    }
+
+    /// The part of the photo's file name that changes with the picture, for links that outlive a cached copy.
+    pub fn photo_version(&self) -> Option<&str> {
+        self.photo.as_deref()?.rsplit_once("/photo-")?.1.strip_suffix(".jpg")
+    }
+
+    /// Stores a new photo in place of the old one, whose file is deleted once nothing points to it.
+    pub async fn replace_photo(&mut self, photo: &Photo) -> laravel::Result<()> {
+        let path = format!("invitations/{}/photo-{}.jpg", self.id, photo.version);
+        storage::put(&path, photo.jpeg.as_slice()).await?;
+        let before = self.photo.clone().filter(|before| *before != path);
+
+        update!(self { photo: Some(path) }).await?;
+        Self::delete_photo_file(before).await;
+
+        Ok(())
+    }
+
+    pub async fn remove_photo(&mut self) -> laravel::Result<()> {
+        let before = self.photo.clone();
+
+        update!(self { photo: None::<String> }).await?;
+        Self::delete_photo_file(before).await;
+
+        Ok(())
+    }
+
+    /// Logged rather than raised: the invitation has already let go of the file.
+    async fn delete_photo_file(path: Option<String>) {
+        let Some(path) = path else {
+            return;
+        };
+
+        if let Err(error) = storage::delete(&path).await {
+            tracing::warn!("The replaced photo `{path}` could not be deleted ({error}) and is left on disk.");
+        }
+    }
+
+    pub async fn choose_music(&mut self, music: Option<String>) -> laravel::Result<()> {
+        update!(self { music: music }).await?;
+
+        Ok(())
+    }
+
+    /// The stored files of these invitations' wishes, read before the rows go so [`Invitation::delete_files`] can
+    /// find them.
+    pub async fn attachments_of(ids: &[u64]) -> laravel::Result<Vec<String>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let paths =
+            db::query!("SELECT media_path FROM wishes WHERE media_path IS NOT NULL AND invitation_id IN ({...ids})")
+                .select_as::<(String,)>()
+                .await?;
+
+        Ok(paths.into_iter().map(|(path,)| path).collect())
+    }
+
+    /// Deletes these invitations and their wishes together. Called inside a transaction, it joins it, so the rows
+    /// go with the caller's other writes or not at all.
+    pub async fn delete_rows(ids: &[u64]) -> laravel::Result<()> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+
+        // Wishes before invitations, as the foreign key requires.
+        db::transaction(async |tx| {
+            db::query!(tx, "DELETE FROM wishes WHERE invitation_id IN ({...ids})")
+                .statement()
+                .await?;
+            db::query!(tx, "DELETE FROM invitations WHERE id IN ({...ids})")
+                .statement()
+                .await?;
+
+            Ok(())
+        })
+        .await
+    }
+
+    /// Deletes the files of invitations whose rows are gone. Run only after the rows are committed, so a failure
+    /// leaves an unused file behind, never a wish without its file; failures are logged, since the deletion has
+    /// already happened.
+    pub async fn delete_files(ids: &[u64], attachments: &[String]) {
+        for path in attachments {
+            if let Err(error) = storage::delete(path).await {
+                tracing::warn!("The attachment `{path}` of a deleted invitation could not be deleted ({error}).");
+            }
+        }
+
+        for id in ids {
+            for folder in [format!("invitations/{id}"), format!("share-cards/{id}")] {
+                if let Err(error) = storage::delete_directory(&folder).await {
+                    tracing::warn!("The folder `{folder}` of a deleted invitation could not be deleted ({error}).");
+                }
+            }
+        }
     }
 }
 

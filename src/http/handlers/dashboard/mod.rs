@@ -1,8 +1,13 @@
 pub mod details;
+pub mod drafts;
+pub mod invitation_copies;
 pub mod invitations;
+pub mod music;
+pub mod photos;
 pub mod preview;
 pub mod share_card;
 pub mod theme;
+pub mod theme_settings;
 pub mod wish_media;
 pub mod wishes;
 

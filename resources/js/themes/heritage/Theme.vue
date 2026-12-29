@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const rays = Array.from({ length: 24 }, (_, index) => index * 15);
 
@@ -56,7 +57,7 @@ const heading = 'display text-center text-3xl text-gold';
                         EN
                     </button>
                 </div>
-                <button type="button" :class="[button, playing ? 'bg-ink text-paper' : '']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[button, playing ? 'bg-ink text-paper' : '']" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -76,26 +77,28 @@ const heading = 'display text-center text-3xl text-gold';
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-sm tracking-[0.2em] text-(--heritage-teal) uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display flex flex-wrap items-baseline justify-center gap-x-4 text-6xl leading-tight font-semibold text-gold sm:text-7xl rtl:leading-[1.5]">
-                    <span>{{ couple.groom }}</span>
+                    <span><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-3xl text-(--heritage-teal)">{{ t.and }}</span>
-                    <span>{{ couple.bride }}</span>
+                    <span><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
 
                 <div class="relative mt-2 grid size-56 place-content-center text-center">
                     <svg viewBox="-100 -100 200 200" class="absolute inset-0 size-full" aria-hidden="true">
-                        <circle r="98" fill="#3a2416" />
-                        <circle r="92" fill="#d9a066" />
-                        <path v-for="turn in rays" :key="turn" d="M0-92 12-68H-12Z" :fill="turn % 30 ? '#1f5c5a' : '#a4441f'" :transform="`rotate(${turn})`" />
-                        <circle r="68" fill="#3a2416" />
-                        <circle r="64" fill="#fbf4e6" />
-                        <circle r="58" fill="none" stroke="#a4441f" stroke-width="1.5" stroke-dasharray="3 5" />
+                        <circle r="98" style="fill: var(--color-ink)" />
+                        <circle r="92" style="fill: var(--color-gold-light)" />
+                        <path v-for="turn in rays" :key="turn" d="M0-92 12-68H-12Z" :style="{ fill: turn % 30 ? 'var(--color-sage)' : 'var(--color-gold)' }" :transform="`rotate(${turn})`" />
+                        <circle r="68" style="fill: var(--color-ink)" />
+                        <circle r="64" style="fill: var(--color-card)" />
+                        <circle r="58" fill="none" style="stroke: var(--color-gold)" stroke-width="1.5" stroke-dasharray="3 5" />
                     </svg>
                     <p class="relative text-sm">{{ formatDate({ weekday: 'long' }) }}</p>
                     <p class="display relative text-5xl leading-none font-semibold text-gold tabular-nums">{{ formatDate({ day: 'numeric' }) }}</p>
                     <p class="relative text-sm">{{ formatDate({ month: 'long', year: 'numeric' }) }}</p>
                 </div>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="heritage-countdown" :class="panel">
                 <div class="band narrow" aria-hidden="true"></div>
@@ -142,7 +145,7 @@ const heading = 'display text-center text-3xl text-gold';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
-                <p class="display text-3xl font-semibold text-gold">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-semibold text-gold"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

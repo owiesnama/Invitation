@@ -2,9 +2,9 @@
 import './theme.css';
 
 import { Head } from '@inertiajs/vue3';
-import { toRef } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -25,10 +25,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const beads = Array.from({ length: 15 }, (_, index) => {
     const along = Math.sin((Math.PI * index) / 14);
@@ -79,7 +80,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                     <span class="text-gold-light" aria-hidden="true">/</span>
                     <button type="button" :class="[link, lang === 'en' ? 'underline' : 'text-muted']" :aria-pressed="lang === 'en'" @click="setLang('en')">EN</button>
                 </div>
-                <button type="button" :class="[link, 'inline-flex items-center gap-2']" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="[link, 'inline-flex items-center gap-2']" :aria-pressed="playing" @click="toggleMusic">
                     <span class="pearl-dot size-3 rounded-full" :class="playing ? 'pearl-dot-on' : ''" aria-hidden="true"></span>
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
@@ -110,9 +111,9 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 <p v-if="copy.title" class="text-xs tracking-[0.4em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
                 <h1 class="display grid justify-items-center gap-2 py-4 text-6xl leading-tight font-light text-gold sm:text-7xl rtl:leading-[1.5] rtl:font-light">
-                    <span class="max-w-full break-words">{{ couple.groom }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
-                    <span class="max-w-full break-words">{{ couple.bride }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <svg viewBox="0 0 320 32" class="w-full max-w-xs" aria-hidden="true">
@@ -128,6 +129,8 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 </div>
                 <p v-if="copy.blessing" class="max-w-[38ch] leading-relaxed text-muted">{{ copy.blessing }}</p>
             </header>
+
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
             <section aria-labelledby="pearl-countdown" class="grid gap-6">
                 <h2 id="pearl-countdown" class="text-center text-xs tracking-[0.35em] text-gold uppercase rtl:text-sm rtl:tracking-normal">
@@ -184,7 +187,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <span class="pearl-bead size-4 rounded-full" aria-hidden="true"></span>
-                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
-    password_resets, registrations, sessions, share_card, wish_media, wishes,
+    password_resets, photo, registrations, sessions, share_card, wish_media, wishes,
 };
 use crate::support::hosts::Hosts;
 
@@ -33,6 +33,7 @@ pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
 fn invitation_routes(route: &mut Router) {
     route.get("/", invitation::show);
     route.get("/og-card.jpg", share_card::show);
+    route.get("/photo.jpg", photo::show);
     route
         .middleware(LimitUploads::megabytes(wishes::UPLOAD_LIMIT_MEGABYTES))
         .group(|route| {
@@ -106,17 +107,29 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
         .group(|route| {
             route.get("/admin", admin::show);
             route.get("/dashboard", dashboard::invitations::index);
+            route.get("/dashboard/invitations/create", dashboard::invitations::create);
+            route.post("/dashboard/invitations", dashboard::invitations::store);
 
             route
                 .prefix("/dashboard/invitations/{invitation}")
                 .scope_bindings()
                 .group(|route| {
                     route.get("/", dashboard::wishes::index);
+                    route.delete("/", dashboard::invitations::destroy);
+                    route.post("/copies", dashboard::invitation_copies::store);
                     route.get("/preview", dashboard::preview::show);
                     route.get("/share-card", dashboard::share_card::show);
+                    route.get("/edit", dashboard::invitations::edit);
                     route.get("/theme", dashboard::theme::edit);
+                    route.patch("/theme-settings", dashboard::theme_settings::update);
+                    route.put("/draft", dashboard::drafts::update);
+                    route.delete("/draft", dashboard::drafts::destroy);
                     route.patch("/theme", dashboard::theme::update);
                     route.patch("/details", dashboard::details::update);
+                    route.get("/photo", dashboard::photos::show);
+                    route.post("/photo", dashboard::photos::store);
+                    route.delete("/photo", dashboard::photos::destroy);
+                    route.patch("/music", dashboard::music::update);
                     route.patch("/wishes/{wish}", dashboard::wishes::update);
                     route.delete("/wishes/{wish}", dashboard::wishes::destroy);
                     route.get("/wishes/{wish}/media", dashboard::wish_media::show);

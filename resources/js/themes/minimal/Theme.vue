@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import './theme.css';
 
-import { toRef } from 'vue';
-
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
+import InvitationPhoto from '@/components/InvitationPhoto.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -24,10 +23,11 @@ const {
     calendarUrl,
     remaining,
     countdown,
+    hasMusic,
     playing,
     toggleMusic,
     quietMusic,
-} = useInvitation(toRef(props, 'wedding'));
+} = useInvitation(props);
 
 const link = 'cursor-pointer underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tracking-normal';
@@ -45,7 +45,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                         English
                     </button>
                 </div>
-                <button type="button" :class="link" :aria-pressed="playing" @click="toggleMusic">
+                <button v-if="hasMusic" type="button" :class="link" :aria-pressed="playing" @click="toggleMusic">
                     {{ playing ? t.pauseMusic : t.playMusic }}
                 </button>
             </nav>
@@ -55,8 +55,8 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                 <p v-if="copy.title" class="text-lg">{{ copy.title }}</p>
                 <p v-if="copy.invite" class="max-w-[38ch] text-lg text-muted">{{ copy.invite }}</p>
                 <h1 class="text-6xl leading-[1.05] font-light sm:text-8xl rtl:leading-[1.35]">
-                    {{ couple.groom }}<br />
-                    <span class="text-muted">{{ t.and }}</span> {{ couple.bride }}
+                    <span class="couple-name">{{ couple.groom }}</span><br />
+                    <span class="text-muted">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span>
                 </h1>
                 <p class="text-2xl tabular-nums sm:text-3xl">
                     {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
@@ -64,9 +64,11 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                 <p v-if="copy.blessing" class="max-w-[42ch] text-muted">{{ copy.blessing }}</p>
             </header>
 
+            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+
             <section class="grid gap-4 border-t border-ink pt-6" aria-labelledby="minimal-countdown">
                 <h2 id="minimal-countdown" :class="label">{{ t.countdownTitle }}</h2>
-                <dl v-if="remaining > 0" class="grid grid-cols-4 gap-4">
+                <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2 min-[360px]:gap-4">
                     <div v-for="(value, unit) in countdown" :key="unit">
                         <dd class="text-4xl font-light tabular-nums sm:text-5xl">{{ value }}</dd>
                         <dt class="text-sm text-muted">{{ t[unit] }}</dt>
@@ -102,7 +104,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </section>
 
             <footer class="border-t border-line pt-6 text-sm text-muted">
-                {{ couple.groom }} {{ t.and }} {{ couple.bride }}<template v-if="copy.closing"> · {{ copy.closing }}</template>
+                <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span><template v-if="copy.closing"> · {{ copy.closing }}</template>
             </footer>
         </div>
     </div>

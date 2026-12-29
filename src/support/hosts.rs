@@ -90,6 +90,47 @@ impl Hosts {
 }
 
 impl Hosts {
+    /// Whether a new invitation may take this slug, before checking it isn't taken: a well-formed subdomain the
+    /// platform doesn't keep for itself, and not one the configuration already gives an invitation.
+    pub fn is_available_subdomain(&self, slug: &str) -> bool {
+        is_subdomain(slug) && !self.is_kept(slug)
+    }
+
+    /// Whether the configuration serves this invitation outside its subdomain, at a domain of its own or as the
+    /// platform's home page. Its guests depend on it, so only the operator may delete it.
+    pub fn is_kept(&self, slug: &str) -> bool {
+        self.own_domains.iter().any(|(_, own)| own == slug) || self.home_invitation.as_deref() == Some(slug)
+    }
+}
+
+/// Subdomains the platform keeps for itself. `create` is one because the create page's path would hide the
+/// dashboard of an invitation with that slug.
+const RESERVED: [&str; 11] = [
+    "www",
+    "app",
+    "admin",
+    "api",
+    "mail",
+    "static",
+    "assets",
+    "dashboard",
+    "login",
+    "help",
+    "create",
+];
+
+/// 3 to 63 lowercase letters, digits and hyphens, not starting or ending with a hyphen, and not reserved.
+pub fn is_subdomain(slug: &str) -> bool {
+    !RESERVED.contains(&slug)
+        && (3..=63).contains(&slug.len())
+        && slug
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && !slug.starts_with('-')
+        && !slug.ends_with('-')
+}
+
+impl Hosts {
     /// Whether two hosts are the same site as a browser counts it: the platform and every invitation subdomain are
     /// one site, and each domain of an invitation's own is a site by itself.
     pub fn same_site(&self, one: &str, other: &str) -> bool {

@@ -387,3 +387,29 @@ async fn the_account_pages_are_only_on_the_platform(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_account_that_cannot_be_deleted_keeps_everything(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let invitation = Invitation::factory().for_(Invitation::user, &user).create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+    let session = signed_in(&app, &user).await;
+
+    // The last step fails, after the invitations and wishes have gone inside the transaction.
+    db::query!("CREATE TRIGGER keep_users BEFORE DELETE ON users BEGIN SELECT RAISE(ABORT, 'kept'); END")
+        .statement()
+        .await?;
+
+    app.delete("/account")
+        .with_cookies_from(&session)
+        .from("/account")
+        .form([("password", "password"), ("email", user.email.as_str())])
+        .await
+        .assert_server_error();
+
+    assert!(User::find(user.id).await?.is_some());
+    assert!(Invitation::find_by_slug(&invitation.slug).await?.is_some());
+    assert!(Wish::find(wish.id).await?.is_some());
+
+    Ok(())
+}

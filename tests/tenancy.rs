@@ -211,7 +211,7 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     let wish = format!("/wishes/{}", their_wish.id);
     let media = format!("/wishes/{}/media", their_wish.id);
 
-    for page in ["", "/theme", "/preview", "/share-card", media.as_str()] {
+    for page in ["", "/edit", "/theme", "/preview", "/share-card", media.as_str()] {
         app.get(dashboard(&theirs, page))
             .acting_as(&owner)
             .await
@@ -221,6 +221,20 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     app.patch(dashboard(&theirs, "/theme"))
         .acting_as(&owner)
         .form([("theme", "emerald")])
+        .await
+        .assert_forbidden();
+    app.patch(dashboard(&theirs, "/theme-settings"))
+        .acting_as(&owner)
+        .form([("palette", "night")])
+        .await
+        .assert_forbidden();
+    app.patch(dashboard(&theirs, "/music"))
+        .acting_as(&owner)
+        .form([("music", "none")])
+        .await
+        .assert_forbidden();
+    app.delete(dashboard(&theirs, "/photo"))
+        .acting_as(&owner)
         .await
         .assert_forbidden();
     app.patch(dashboard(&theirs, "/details"))

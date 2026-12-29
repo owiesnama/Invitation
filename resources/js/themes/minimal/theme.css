@@ -15,11 +15,12 @@
         --color-sage-wash: #eef6f0;
         --radius-field: 0px;
         --radius-button: 0px;
+        --radius-photo: 0px;
 
         font-family: var(--font-body-en);
         font-weight: 300;
     }
 
     html[lang='ar'] .theme-minimal { font-family: var(--font-body-ar); }
-    body:has(.theme-minimal) { background-color: #ffffff; }
+    body:has(.theme-minimal) { --color-paper: #ffffff; background-color: var(--color-paper); }
 }

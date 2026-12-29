@@ -1,8 +1,8 @@
-use laravel::inertia::{self, Page, props};
+use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::dashboard::{self, InvitationSummary};
+use crate::http::handlers::dashboard::{self, invitations};
 use crate::models::{Invitation, InvitationPolicy, User};
 use crate::support::{share_card, themes};
 
@@ -13,18 +13,11 @@ pub struct ThemeChoice {
     pub theme: String,
 }
 
-pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
+/// The theme page became the builder; old links and bookmarks still arrive.
+pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Redirect> {
     dashboard::authorize(&user, &invitation).await?;
 
-    Ok(inertia::render(
-        "Dashboard/Theme",
-        props! {
-            invitation => InvitationSummary::of(&invitation),
-            themes => themes::library(),
-            active_theme => invitation.active_theme(),
-            wedding => invitation.wedding(),
-        },
-    ))
+    Ok(redirect!(invitations::edit, &invitation))
 }
 
 pub async fn update(mut invitation: Invitation, Valid(choice): Valid<ThemeChoice>) -> laravel::Result<Redirect> {
@@ -33,7 +26,7 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<ThemeChoice
     }
 
     invitation.activate_theme(&choice.theme).await?;
-    share_card::refresh(&invitation).await?;
+    share_card::refresh(&invitation).await;
     inertia::flash("theme", "activated")?;
 
     Ok(Redirect::back())
