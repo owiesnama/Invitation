@@ -111,9 +111,9 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 <p v-if="copy.title" class="text-xs tracking-[0.4em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
                 <h1 class="display grid justify-items-center gap-2 py-4 text-6xl leading-tight font-light text-gold sm:text-7xl rtl:leading-[1.5] rtl:font-light">
-                    <span class="max-w-full break-words">{{ couple.groom }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
-                    <span class="max-w-full break-words">{{ couple.bride }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <svg viewBox="0 0 320 32" class="w-full max-w-xs" aria-hidden="true">
@@ -187,7 +187,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <span class="pearl-bead size-4 rounded-full" aria-hidden="true"></span>
-                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

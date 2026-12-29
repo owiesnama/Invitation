@@ -88,9 +88,9 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                     <p v-if="copy.title" :class="[smallCaps, 'text-rose']">{{ copy.title }}</p>
 
                     <h1 class="display letterpress-press grid justify-items-center py-2 text-5xl leading-tight text-ink sm:text-6xl rtl:leading-[1.6] rtl:font-bold">
-                        <span class="max-w-full break-words">{{ couple.groom }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
-                        <span class="max-w-full break-words">{{ couple.bride }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
 
                     <p v-if="copy.blessing" class="max-w-[38ch] text-muted">{{ copy.blessing }}</p>
@@ -154,7 +154,7 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center text-card">
-                <p class="display text-3xl rtl:leading-[1.7]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="text-sm">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -35,6 +35,8 @@ With `APP_URL=http://localhost:8000`, the platform is at `http://localhost:8000`
 
 To run without the Vite dev server, build the assets once with `npm run build` and start the app with `cargo run`.
 
+Tests keep their files in `storage/app/testing/`, apart from `storage/app/private/`, so running `cargo test` never touches your own invitations' photos and share cards.
+
 `cargo run -- db:seed` adds a few sample wishes for local development. `account:create` and `admin:create` also accept `--name`, `--email` and `--password` for scripted setups. `invitation:create` makes an invitation with placeholder details ("اسم العريس", "Groom's name" and the like, for the couple to replace) and the Gold theme; a slug is 3 to 63 lowercase letters, digits and hyphens, and names the platform keeps for itself (`www`, `app`, `admin`, `api`, `dashboard`, `login`, `create` and a few more), or that `INVITATION_DOMAINS` or `PLATFORM_HOME_INVITATION` name, are refused. It keeps to the per-account limit unless given `--force`.
 
 ## Themes

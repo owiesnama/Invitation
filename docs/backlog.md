@@ -13,7 +13,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 0. Repository stabilization | 8 | 8 |
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
 | 2. Customer accounts | 8 | 8 |
-| 3. Invitation builder | 7 | 0 |
+| 3. Invitation builder | 7 | 7 |
 | 4. Publishing and lifecycle | 8 | 0 |
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
@@ -80,12 +80,12 @@ Plan: [phases/phase-2.md](phases/phase-2.md) (approved).
 
 ## Phase 3: Invitation builder
 
-Plan: [phases/phase-3.md](phases/phase-3.md) (approved). Six pull requests: create and delete (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo, music and every theme with any data (P3-5), duplicate (P3-1), and the browser check and docs.
+Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and what waits are recorded there). Six pull requests: create and delete (P3-1), the builder with drafts and previews (P3-2, P3-6, P3-7), theme settings (P3-3, P3-4), photo, music and every theme with any data (P3-5), duplicate (P3-1), and the browser check and docs.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P3-1 | Create, edit, duplicate and delete invitations; the empty dashboard leads a new customer into creating the first | INV-3, ACC-4 | Done: create and delete (#23), edit (#24), duplicate (#27) |
-| P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | In progress: the builder (#24); photo and music come in PR 4 |
+| P3-2 | Move today's details editor and live preview into the per-invitation builder | INV-5, INV-8 | Done: the builder (#24), photo and music (#26), the browser check (#28) |
 | P3-3 | Theme choice per invitation | INV-4 | Done (#25); limiting themes to a package waits for Phase 5 |
 | P3-4 | Theme settings (colours, fonts) | INV-6 | Done (#25) |
 | P3-5 | Images and music | INV-7 | Done (#26); a gallery waits for packages, uploaded songs for Phase 8 |
@@ -197,3 +197,6 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
 | TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-4 | The couple's photo (`/photo.jpg`) and the share card are served without caching headers, since the framework's file responses take none; their URLs carry a version, so a long cache would be safe once they can. | Phase 3 | Open (Phase 8) |
+| TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
+| TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |

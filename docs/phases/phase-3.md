@@ -229,3 +229,34 @@ An independent review of this plan, before any code, found no blockers. Its corr
 | A per-invitation delete would split account deletion's transaction | Row and file halves, with the rows in the caller's transaction |
 | `create` as a slug would shadow the create page; the platform home's slug was claimable and deletable; `create` and `store` have no invitation to authorize | `create` reserved; `PLATFORM_HOME_INVITATION` treated like an own domain; an explicit administrator check |
 | Smaller points | The preview fills a draft's missing fields; the theme test lands with the theme changes; photo orientation, formats and features; music in duplicates; links on the wishes page; draft types and leaving the page; the console limit's wording; account deletion and the own domain; missing files in the table |
+
+## Browser check
+
+Run in Chromium, at 320, 360, 390 and 1280 px, against the app with its built assets (`npm run build`), on the builder's preview of one invitation with a photo and music, for every theme in Arabic and English, with motion allowed and reduced. Five sets of details:
+
+- **Long**: five-part names in both languages (such as "Abdelrahman Mohamed Osman Ahmed Altayeb"), long family names, the longest wording and four agenda items.
+- **Unbroken**: each name one word of 26 to 30 letters.
+- **Blank wording**: every optional field empty and short names.
+- **The placeholder** a new invitation starts with.
+- **Ordinary**: "Owies" and "Israa", and a two-part name with one long word.
+
+The check measured the page's width and any text outside the screen, found every word on the page laid out across two lines, compared each name's size with the theme's, looked for the names in the page, and failed on any error response or script error; the phone pages were also looked at in full. The review of #28 found the first fix splitting countdowns and shrinking ordinary names, which the second check covers.
+
+Found and fixed in #28:
+
+- Long names pushed the page wider than the phone in eleven themes, up to 478 px on 390, and an unbroken name up to 1019 px; Heritage, Ink, Minimal and Pearl also on a desktop. Every theme's root now breaks a word that would run off the screen (`overflow-wrap: break-word`, which leaves a countdown's digits and a button's label whole). Each name, in the header and the closing line, is a `.couple-name` box of its own, and `fitNames.ts` shrinks it while one of its words runs onto a second line, measured on the page as laid out. Five-part names fit whole words in every theme at 320, 360, 390 and 1280 px, and names of ordinary length keep the theme's size. A name stops at half the theme's size, so a single word of 26 letters or more is broken.
+- Olive scrolled sideways while its sprigs swayed (460 px); its root clips them.
+- On a 320 px phone Burgundy's date and countdown rows were wider than the screen and Minimal split its countdown's digits; both narrow on small phones now.
+- Clearing the names and the day in the builder previews the placeholders ("اسم العريس") in every theme with no errors.
+
+Found while checking: tests that store no files of their own still drew share cards and deleted invitations' folders in `storage/app/private/`, removing a developer's own photos. Tests now use `storage/app/testing/` (`FILESYSTEM_LOCAL_ROOT`).
+
+Left as they are: Olive's wreath is drawn at one size, so very long names run over its leaves, readably; calligraphic Arabic fonts (Emerald, Ink, Kraft, Olive, Peacock) stack letters, as the script does.
+
+### Deferred
+
+- Caching headers for the photo and the share card (TD-4).
+- A photo file left by two uploads at once (TD-5, with TD-2).
+- Colour profiles and PNG orientation (TD-6).
+- Limiting themes to a package (Phase 5), a gallery (packages), uploaded songs (Phase 8), editing the slug and private drafts (Phase 4).
+

@@ -115,7 +115,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                                 <p v-if="copy.invite" class="max-w-[36ch] leading-relaxed">{{ copy.invite }}</p>
                                 <p v-if="copy.title" class="text-xs tracking-[0.35em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ copy.title }}</p>
                                 <h1 class="display grid justify-items-center gap-3 text-[clamp(1.9rem,8vw,3.25rem)] leading-tight tracking-[0.22em] uppercase rtl:text-[clamp(2.5rem,11vw,4rem)] rtl:leading-[1.7] rtl:tracking-normal">
-                                    <span class="art-deco-metal wrap-anywhere">{{ couple.groom }}</span>
+                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                                     <span class="flex w-full max-w-60 items-center gap-3 text-xl text-gold rtl:text-2xl">
                                         <span class="h-px flex-1 bg-gold-light"></span>
                                         <span class="art-deco-diamond grid size-9 place-content-center border border-gold">
@@ -123,7 +123,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                                         </span>
                                         <span class="h-px flex-1 bg-gold-light"></span>
                                     </span>
-                                    <span class="art-deco-metal wrap-anywhere">{{ couple.bride }}</span>
+                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                                 </h1>
                                 <p v-if="copy.blessing" class="max-w-[38ch] text-muted">{{ copy.blessing }}</p>
                             </div>
@@ -208,7 +208,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <path d="M60 2 60 38M60 38 20 2M60 38 100 2M60 38 40 2M60 38 80 2M4 38h112" fill="none" stroke="currentColor" stroke-width="1" />
                 </svg>
                 <p class="display text-2xl tracking-[0.2em] text-gold uppercase rtl:text-3xl rtl:leading-relaxed rtl:tracking-normal">
-                    {{ couple.groom }} {{ t.and }} {{ couple.bride }}
+                    <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span>
                 </p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>

@@ -112,9 +112,9 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                         <div class="grid min-w-0 justify-items-center gap-3 bg-card px-1 pt-2 pb-8">
                             <p v-if="copy.title" class="text-xs tracking-[0.2em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
                             <h1 class="display grid gap-1 text-4xl leading-tight font-semibold text-gold sm:text-5xl rtl:leading-[1.6]">
-                                <span class="wrap-anywhere">{{ couple.groom }}</span>
+                                <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                                 <span class="text-2xl text-rose">{{ t.and }}</span>
-                                <span class="wrap-anywhere">{{ couple.bride }}</span>
+                                <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                             </h1>
                             <svg viewBox="0 0 40 40" class="size-5" aria-hidden="true"><path :d="star" fill="#e0a526" /></svg>
                             <p class="grid text-sm tabular-nums">
@@ -190,7 +190,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg viewBox="0 0 40 40" class="size-6" aria-hidden="true"><path :d="star" fill="#1f4e9c" /></svg>
-                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

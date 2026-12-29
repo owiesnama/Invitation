@@ -74,9 +74,9 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                     <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="text-sm tracking-[0.25em] text-gold uppercase rtl:tracking-normal">{{ copy.title }}</p>
                     <h1 id="desert-names" class="display grid justify-items-center text-6xl leading-tight sm:text-7xl rtl:text-5xl rtl:leading-[1.7] sm:rtl:text-6xl">
-                        <span class="wrap-anywhere">{{ couple.groom }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="text-3xl text-gold">{{ t.and }}</span>
-                        <span class="wrap-anywhere">{{ couple.bride }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[40ch]">{{ copy.blessing }}</p>
                     <p class="mt-2 grid gap-1 tabular-nums">
@@ -150,7 +150,7 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                     <path d="M36 28a24 24 0 0 1 48 0Z" fill="currentColor" opacity="0.8" />
                     <path d="M0 30C30 22 50 26 64 30S100 24 120 28" fill="none" stroke="currentColor" stroke-width="1.5" />
                 </svg>
-                <p class="display text-3xl text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

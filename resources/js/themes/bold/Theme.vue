@@ -78,9 +78,9 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                 </div>
 
                 <h1 class="display bold-names grid text-start uppercase">
-                    <span>{{ couple.groom }}</span>
+                    <span><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-gold-light">{{ t.and }}</span>
-                    <span>{{ couple.bride }}</span>
+                    <span><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[44ch] border-t-2 border-ink pt-3 text-lg">{{ copy.blessing }}</p>
@@ -158,7 +158,7 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
         <footer class="bg-ink text-paper">
             <div class="mx-auto grid max-w-3xl gap-3 px-5 py-12 text-start sm:px-8">
                 <p class="display text-[clamp(2.5rem,12vw,5rem)] leading-none uppercase [overflow-wrap:anywhere] rtl:leading-[1.4]">
-                    {{ couple.groom }} <span class="text-gold-light">{{ t.and }}</span> {{ couple.bride }}
+                    <span class="couple-name">{{ couple.groom }}</span> <span class="text-gold-light">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span>
                 </p>
                 <p v-if="copy.closing" class="max-w-[44ch] text-sm text-paper/75">{{ copy.closing }}</p>
             </div>

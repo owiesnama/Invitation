@@ -89,9 +89,9 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                     <p v-if="copy.invite" class="type max-w-[36ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="type text-sm font-bold tracking-[0.2em] text-gold uppercase rtl:tracking-normal">{{ copy.title }}</p>
                     <h1 class="display grid justify-items-center text-6xl leading-none sm:text-7xl rtl:leading-[1.6]">
-                        <span>{{ couple.groom }}</span>
+                        <span><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="text-4xl text-gold">{{ t.and }}</span>
-                        <span>{{ couple.bride }}</span>
+                        <span><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
                     <p v-if="copy.blessing" class="type max-w-[38ch] text-sm text-muted">{{ copy.blessing }}</p>
 
@@ -154,7 +154,7 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center">
-                <p class="display text-4xl rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-4xl rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="type text-sm">{{ copy.closing }}</p>
             </footer>
         </div>
