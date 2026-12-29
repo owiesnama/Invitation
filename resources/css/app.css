@@ -47,15 +47,19 @@
 }
 
 @layer components {
-    /* Whatever a couple types, a word too long for its line breaks rather than pushing the page wider than the
-       screen. Words that fit are never broken, and a theme's own rule wins over this one. */
+    /* Whatever a couple types, a word too long for its line breaks rather than running off the screen. `break-word`
+       leaves the narrowest a column can be alone, so a countdown's digits or a button's label are never split; a
+       theme's own rule wins over this one. */
     :where([class^='theme-'], [class*=' theme-']) {
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
     }
 
-    /* The couple's names. `fitNames` shrinks them until their longest word fits; this breaks a word only if it never
-       can. */
+    /* The couple's names. `fitNames` shrinks them until no word runs onto a second line; this breaks a word only if
+       half the theme's size is still too large. A box of their own lets that break narrow the page's columns, and
+       spaces their lines for the size they end up at. */
     .couple-name {
+        display: inline-block;
+        max-width: 100%;
         overflow-wrap: anywhere;
     }
 }

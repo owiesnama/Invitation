@@ -190,7 +190,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg viewBox="0 0 40 40" class="size-6" aria-hidden="true"><path :d="star" fill="#1f4e9c" /></svg>
-                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-semibold text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

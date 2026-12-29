@@ -250,7 +250,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
             </section>
 
             <footer class="foot reveal">
-                <div class="disp">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</div>
+                <div class="disp"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></div>
                 <div v-if="copy.closing">{{ copy.closing }}</div>
             </footer>
         </div>

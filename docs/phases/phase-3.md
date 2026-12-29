@@ -232,20 +232,22 @@ An independent review of this plan, before any code, found no blockers. Its corr
 
 ## Browser check
 
-Run in Chromium against the app with its built assets (`npm run build`), on the builder's preview of one invitation with a photo and music, for every theme in Arabic and English, on a phone (390 px) and a desktop (1280 px), with motion allowed and reduced. Four sets of details:
+Run in Chromium, at 320, 360, 390 and 1280 px, against the app with its built assets (`npm run build`), on the builder's preview of one invitation with a photo and music, for every theme in Arabic and English, with motion allowed and reduced. Five sets of details:
 
 - **Long**: five-part names in both languages (such as "Abdelrahman Mohamed Osman Ahmed Altayeb"), long family names, the longest wording and four agenda items.
 - **Unbroken**: each name one word of 26 to 30 letters.
 - **Blank wording**: every optional field empty and short names.
 - **The placeholder** a new invitation starts with.
+- **Ordinary**: "Owies" and "Israa", and a two-part name with one long word.
 
-The check measured the page's width and any text outside the screen, looked for the names in the page, and failed on any error response or script error; the phone pages were also looked at in full.
+The check measured the page's width and any text outside the screen, found every word on the page laid out across two lines, compared each name's size with the theme's, looked for the names in the page, and failed on any error response or script error; the phone pages were also looked at in full. The review of #28 found the first fix splitting countdowns and shrinking ordinary names, which the second check covers.
 
 Found and fixed in #28:
 
-- Long names pushed the page wider than the phone in eleven themes, up to 478 px on 390, and an unbroken name up to 1019 px; Heritage, Ink, Minimal and Pearl also on a desktop. Every theme's root now breaks a word that can't fit (`overflow-wrap: anywhere`), and each name (`.couple-name`) is shrunk, measured in the theme's own font, until its longest word fits on its line, so ordinary long names break between words. A single word longer than a phone can show is still broken.
+- Long names pushed the page wider than the phone in eleven themes, up to 478 px on 390, and an unbroken name up to 1019 px; Heritage, Ink, Minimal and Pearl also on a desktop. Every theme's root now breaks a word that would run off the screen (`overflow-wrap: break-word`, which leaves a countdown's digits and a button's label whole). Each name, in the header and the closing line, is a `.couple-name` box of its own, and `fitNames.ts` shrinks it while one of its words runs onto a second line, measured on the page as laid out. Five-part names fit whole words in every theme at 320, 360, 390 and 1280 px, and names of ordinary length keep the theme's size. A name stops at half the theme's size, so a single word of 26 letters or more is broken.
 - Olive scrolled sideways while its sprigs swayed (460 px); its root clips them.
-- Clearing the names, the day and the agenda in the builder previews the placeholders ("اسم العريس") in every theme with no errors.
+- On a 320 px phone Burgundy's date and countdown rows were wider than the screen and Minimal split its countdown's digits; both narrow on small phones now.
+- Clearing the names and the day in the builder previews the placeholders ("اسم العريس") in every theme with no errors.
 
 Found while checking: tests that store no files of their own still drew share cards and deleted invitations' folders in `storage/app/private/`, removing a developer's own photos. Tests now use `storage/app/testing/` (`FILESYSTEM_LOCAL_ROOT`).
 

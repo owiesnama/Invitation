@@ -149,7 +149,7 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                     <circle cx="20" cy="6" r="3.2" fill="currentColor" />
                     <circle cx="32" cy="6" r="2.4" fill="currentColor" />
                 </svg>
-                <p class="display text-4xl text-ink rtl:leading-[1.7]">{{ couple.groom }} <span class="text-gold">{{ t.and }}</span> {{ couple.bride }}</p>
+                <p class="display text-4xl text-ink rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> <span class="text-gold">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="ltr:italic">{{ copy.closing }}</p>
             </footer>
         </div>

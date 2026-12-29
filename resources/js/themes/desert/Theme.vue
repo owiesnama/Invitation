@@ -150,7 +150,7 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                     <path d="M36 28a24 24 0 0 1 48 0Z" fill="currentColor" opacity="0.8" />
                     <path d="M0 30C30 22 50 26 64 30S100 24 120 28" fill="none" stroke="currentColor" stroke-width="1.5" />
                 </svg>
-                <p class="display text-3xl text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

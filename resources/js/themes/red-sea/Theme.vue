@@ -141,7 +141,7 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <footer class="grid justify-items-center gap-2 pt-2 text-center text-sm text-muted">
                 <div :class="[wave, 'max-w-40']" aria-hidden="true"></div>
-                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

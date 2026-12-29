@@ -159,7 +159,7 @@ const heading = 'display text-center text-3xl text-gold';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center">
-                <p class="display text-3xl text-gold rtl:leading-[1.6]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="text-sm">{{ copy.closing }}</p>
             </footer>
         </div>

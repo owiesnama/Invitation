@@ -82,7 +82,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
 
             <header class="burgundy-sheen relative border-[3px] border-double border-gold p-2">
                 <svg v-for="corner in corners" :key="corner" class="absolute size-14 text-gold sm:size-16" :class="corner" aria-hidden="true"><use href="#burgundy-corner" /></svg>
-                <div class="grid justify-items-center gap-4 border border-gold-light px-5 py-14 text-center sm:px-10">
+                <div class="grid justify-items-center gap-4 border border-gold-light px-3 py-14 text-center min-[360px]:px-5 sm:px-10">
                     <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
                     <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
                         ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
@@ -107,12 +107,12 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
 
                     <div class="mt-3 grid justify-items-center gap-2 tabular-nums">
                         <p class="text-xs tracking-[0.3em] text-gold uppercase rtl:text-sm rtl:tracking-normal">{{ formatDate({ weekday: 'long' }) }}</p>
-                        <div class="flex items-center gap-3 sm:gap-5">
-                            <span class="w-20 text-end text-sm sm:w-24">{{ formatDate({ month: 'long' }) }}</span>
+                        <div class="flex items-center gap-2 min-[360px]:gap-3 sm:gap-5">
+                            <span class="w-[4.5rem] text-end text-sm min-[360px]:w-20 sm:w-24">{{ formatDate({ month: 'long' }) }}</span>
                             <span class="display grid size-20 place-content-center rounded-full border-[3px] border-double border-gold text-4xl text-gold">
                                 {{ formatDate({ day: 'numeric' }) }}
                             </span>
-                            <span class="w-20 text-start text-sm sm:w-24">{{ formatDate({ year: 'numeric' }) }}</span>
+                            <span class="w-[4.5rem] text-start text-sm min-[360px]:w-20 sm:w-24">{{ formatDate({ year: 'numeric' }) }}</span>
                         </div>
                     </div>
                 </div>
@@ -125,9 +125,9 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                 <dl v-if="remaining > 0" class="flex items-start justify-center">
                     <template v-for="(value, unit, index) in countdown" :key="unit">
                         <span v-if="index > 0" class="mt-3 size-2 rotate-45 bg-gold-light sm:mx-2" aria-hidden="true"></span>
-                        <div class="grid w-[4.5rem] text-center sm:w-20">
+                        <div class="grid max-w-[4.5rem] min-w-0 flex-1 text-center sm:max-w-20">
                             <dd class="display text-4xl tabular-nums sm:text-5xl">{{ value }}</dd>
-                            <dt class="text-[11px] tracking-[0.2em] text-gold uppercase rtl:text-xs rtl:tracking-normal">{{ t[unit] }}</dt>
+                            <dt class="text-[11px] tracking-[0.1em] text-gold uppercase min-[360px]:tracking-[0.2em] rtl:text-xs rtl:tracking-normal">{{ t[unit] }}</dt>
                         </div>
                     </template>
                 </dl>
@@ -166,7 +166,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg class="w-full max-w-48 text-gold-light" aria-hidden="true" viewBox="0 0 220 24"><use href="#burgundy-flourish" /></svg>
-                <p class="display text-3xl text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="italic">{{ copy.closing }}</p>
             </footer>
         </div>

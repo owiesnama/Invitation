@@ -149,7 +149,7 @@ const heading = 'display text-center text-3xl text-gold';
 
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
                 <svg class="size-9" aria-hidden="true"><use href="#blush-flower" /></svg>
-                <p class="display text-3xl text-gold">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

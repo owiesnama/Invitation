@@ -119,8 +119,8 @@ The chosen tokens are set on the page, the body and your theme's root, outside a
 ## Rules for every theme
 
 - Arabic (right to left) and English (left to right) must both read well. Use logical utilities such as `ps-4`, `text-start` and `border-s`.
-- It must work on a phone without scrolling sideways, whatever the couple type. A word too long for its line breaks rather than widening the page (`overflow-wrap: anywhere` on every theme's root); keep it that way. A decoration that sways or reaches past the edge needs `overflow-x: clip` on the theme's root, as Olive's sprigs do.
-- Wrap each of the couple's names in `<span class="couple-name">`. The page shrinks a name, in your own font, letter spacing and case, until its longest word fits on its line, so long names break between words, never inside one. Set the size you want for names of ordinary length; don't shrink them yourself.
+- It must work on a phone as narrow as 320 px without scrolling sideways, whatever the couple type. Every theme's root breaks a word that would run off the screen (`overflow-wrap: break-word`). Give fixed-width rows, such as a countdown, room to narrow on small phones. A decoration that sways or reaches past the edge needs `overflow-x: clip` on the theme's root, as Olive's sprigs do.
+- Wrap each of the couple's names in `<span class="couple-name">`, wherever they appear. The page shrinks a name, in your own font, letter spacing and case, while one of its words runs onto a second line, down to half your size; past that a word is broken. Names of ordinary length keep the size you set, so don't shrink them yourself.
 - Keep text readable against its background, including inside the wish form.
 - Give the root element the class `theme-<slug>` and keep `id="wishes"` on the wishes section.
 - Respect `prefers-reduced-motion` for anything that moves.

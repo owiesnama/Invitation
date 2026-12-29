@@ -208,7 +208,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <path d="M60 2 60 38M60 38 20 2M60 38 100 2M60 38 40 2M60 38 80 2M4 38h112" fill="none" stroke="currentColor" stroke-width="1" />
                 </svg>
                 <p class="display text-2xl tracking-[0.2em] text-gold uppercase rtl:text-3xl rtl:leading-relaxed rtl:tracking-normal">
-                    {{ couple.groom }} {{ t.and }} {{ couple.bride }}
+                    <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span>
                 </p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>

@@ -1,7 +1,8 @@
 import { nextTick, onBeforeUnmount, onMounted, watch, type WatchSource } from 'vue';
 
 /* A theme sets the couple's names large. A word too long for the screen would be broken in the middle, so the names
-   shrink, in each theme's own font, letter spacing and case, until their longest word fits on a line. */
+   shrink, in each theme's own font, letter spacing and case, until no word of theirs runs onto a second line. They stop at
+   half the theme's size; a word that still doesn't fit is broken. */
 export function fitNames(source: WatchSource) {
     let frame = 0;
     const fit = () => {
@@ -25,29 +26,32 @@ export function fitNames(source: WatchSource) {
     });
 }
 
+const SMALLEST = 0.5;
+
 function fitName(name: HTMLElement) {
     name.style.fontSize = '';
-    const longest = (name.textContent ?? '').split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-    // A little short of the line, for italic overhangs and the letter spacing after the last letter.
-    const room = roomFor(name) * 0.95;
-    if (!longest || !room) return;
+    const full = parseFloat(getComputedStyle(name).fontSize);
 
-    const word = name.cloneNode() as HTMLElement;
-    word.textContent = longest;
-    Object.assign(word.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'nowrap', width: 'auto', maxWidth: 'none' });
-    name.parentElement!.append(word);
-    const width = word.getBoundingClientRect().width;
-    word.remove();
-
-    if (width > room) name.style.fontSize = `${(parseFloat(getComputedStyle(name).fontSize) * room) / width}px`;
+    // Measured on the page as laid out, since a name's line may be a grid track or a frame no wider than the name.
+    for (let size = full; brokenWord(name) && size > full * SMALLEST; ) {
+        size = Math.max(full * SMALLEST, size * 0.92);
+        name.style.fontSize = `${size}px`;
+    }
 }
 
-/* The width of the line the name sits on: its own box if it is a block, else the nearest block it is in. */
-function roomFor(name: HTMLElement) {
-    for (let box: HTMLElement | null = name; box; box = box.parentElement) {
-        const style = getComputedStyle(box);
-        if (style.display === 'inline' || style.display === 'contents') continue;
-        return box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+/* Whether a word of the name runs onto a second line. Arabic calligraphy lifts letters within one line, so only
+   pieces a line apart count. */
+function brokenWord(name: HTMLElement) {
+    const line = parseFloat(getComputedStyle(name).fontSize) * 0.9;
+    const text = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+    for (let node = text.nextNode() as Text | null; node; node = text.nextNode() as Text | null) {
+        for (const word of node.data.matchAll(/[^\s-]+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const tops = [...range.getClientRects()].filter((piece) => piece.width > 0).map((piece) => piece.top);
+            if (tops.length > 1 && Math.max(...tops) - Math.min(...tops) > line) return true;
+        }
     }
-    return 0;
+    return false;
 }

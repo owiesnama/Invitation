@@ -68,7 +68,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
 
             <section class="grid gap-4 border-t border-ink pt-6" aria-labelledby="minimal-countdown">
                 <h2 id="minimal-countdown" :class="label">{{ t.countdownTitle }}</h2>
-                <dl v-if="remaining > 0" class="grid grid-cols-4 gap-4">
+                <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2 min-[360px]:gap-4">
                     <div v-for="(value, unit) in countdown" :key="unit">
                         <dd class="text-4xl font-light tabular-nums sm:text-5xl">{{ value }}</dd>
                         <dt class="text-sm text-muted">{{ t[unit] }}</dt>
@@ -104,7 +104,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </section>
 
             <footer class="border-t border-line pt-6 text-sm text-muted">
-                {{ couple.groom }} {{ t.and }} {{ couple.bride }}<template v-if="copy.closing"> · {{ copy.closing }}</template>
+                <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span><template v-if="copy.closing"> · {{ copy.closing }}</template>
             </footer>
         </div>
     </div>

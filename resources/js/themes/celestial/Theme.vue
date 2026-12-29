@@ -189,7 +189,7 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                     <polyline :points="footerStars.map(([x, y]) => `${x},${y}`).join(' ')" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.8" />
                     <circle v-for="([x, y], index) in footerStars" :key="index" :cx="x" :cy="y" r="1.8" fill="currentColor" />
                 </svg>
-                <p class="display text-2xl text-gold rtl:leading-[1.6]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-2xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

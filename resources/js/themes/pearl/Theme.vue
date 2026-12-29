@@ -187,7 +187,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <span class="pearl-bead size-4 rounded-full" aria-hidden="true"></span>
-                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

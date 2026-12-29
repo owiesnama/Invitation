@@ -154,7 +154,7 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center text-card">
-                <p class="display text-3xl rtl:leading-[1.7]">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing" class="text-sm">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -169,7 +169,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                     <svg class="h-16 w-6 -rotate-12"><use href="#lavender-sprig" /></svg>
                     <svg class="h-16 w-6 rotate-12"><use href="#lavender-sprig" /></svg>
                 </div>
-                <p class="display text-3xl text-gold rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

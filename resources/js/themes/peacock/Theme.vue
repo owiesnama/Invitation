@@ -176,7 +176,7 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg class="h-12 w-10" aria-hidden="true"><use href="#peacock-eye" /></svg>
-                <p class="display peacock-iris text-3xl rtl:leading-relaxed">{{ couple.groom }} {{ t.and }} {{ couple.bride }}</p>
+                <p class="display peacock-iris text-3xl rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>
