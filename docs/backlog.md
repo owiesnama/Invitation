@@ -18,7 +18,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
 | 7. Guests and event management | 6 | 0 |
-| 8. Media and storage | 6 | 0 |
+| 8. Media and storage | 6 | 1 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 10 | 0 |
@@ -144,7 +144,7 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and wh
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P8-1 | Decide local disk or object storage | open decisions | To do |
+| P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
 | P8-2 | Upload and total storage limits from the package | MED-2 | To do |
 | P8-3 | Content-based media validation | MED-3 | To do |
 | P8-4 | Private media access checks | MED-4 | To do |
@@ -200,3 +200,4 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | TD-4 | The couple's photo (`/photo.jpg`) and the share card are served without caching headers, since the framework's file responses take none; their URLs carry a version, so a long cache would be safe once they can. | Phase 3 | Open (Phase 8) |
 | TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
 | TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
+| TD-7 | Deleting an invitation or an account deletes its files one by one inside the request; with the bucket that is a network call each. An account with hundreds of attachments could outlast the proxy's timeout, and a request cut off leaves files in the bucket that nothing points to. | Review of #29 | Open (Phase 8, P8-5) |

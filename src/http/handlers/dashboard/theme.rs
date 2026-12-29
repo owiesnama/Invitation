@@ -26,7 +26,7 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<ThemeChoice
     }
 
     invitation.activate_theme(&choice.theme).await?;
-    share_card::refresh(&invitation).await?;
+    share_card::refresh(&invitation).await;
     inertia::flash("theme", "activated")?;
 
     Ok(Redirect::back())

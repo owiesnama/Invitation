@@ -31,7 +31,7 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<LookChoice>
         font: choice.font.or(before.font),
     };
     invitation.choose_look(&theme.slug, chosen).await?;
-    share_card::refresh(&invitation).await?;
+    share_card::refresh(&invitation).await;
     inertia::flash("look", "saved")?;
 
     Ok(Redirect::back())

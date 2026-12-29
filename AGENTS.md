@@ -10,8 +10,8 @@ This is a Laravel for Rust application serving wedding invitations, each with a 
 - `src/http/current_invitation.rs` — The `CurrentInvitation` extractor: the invitation the request's host names. Every guest-facing handler takes it and scopes its queries to it.
 - `src/http/middleware/` — Application middleware.
 - `src/models/` — Database models and factories. Every invitation's data hangs off `Invitation`; query wishes through `invitation.wishes()`, never across invitations.
-- `src/config/` — Application configuration structs.
-- `src/console/` — Console commands.
+- `src/config/` — Application configuration structs; `filesystems.rs` adds the `media` disk (the R2 bucket, with the server's disk behind it) for moving a site's files into the bucket; production then uses `s3`, the bucket itself.
+- `src/console/` — Console commands; `storage:upload` copies files into the R2 bucket and `storage:download` keeps a backup copy of it.
 - `src/mail.rs` — Mailables; their views are in `resources/views/mail/`, Arabic first, then English.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
