@@ -20,6 +20,8 @@
 
         font-family: var(--font-body-en);
         background-image: radial-gradient(ellipse 70% 35% at 50% 18%, #fbf8ee, transparent 75%);
+        /* A swaying sprig's drawing reaches past the edge of a phone; without this the page scrolls sideways. */
+        overflow-x: clip;
     }
 
     html[lang='ar'] .theme-olive { font-family: var(--font-body-ar); }

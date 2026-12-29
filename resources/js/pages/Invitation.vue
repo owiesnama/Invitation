@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
 
+import { fitNames } from '@/invitation/fitNames';
 import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
 import type { Look, ThemeProps, Wedding } from '@/types';
@@ -39,6 +40,8 @@ watchEffect(() => {
 });
 
 onMounted(() => document.head.append(look));
+
+fitNames(wedding);
 
 onBeforeUnmount(() => {
     window.removeEventListener('message', receiveDraft);

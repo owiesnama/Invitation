@@ -110,9 +110,9 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
                     </svg>
                     <div class="peacock-halo relative grid justify-items-center gap-2 px-4 py-4">
                         <h1 class="display flex flex-wrap items-baseline justify-center gap-x-3 text-5xl leading-tight sm:text-6xl rtl:leading-[1.7]">
-                            <span class="peacock-iris">{{ couple.groom }}</span>
+                            <span class="peacock-iris"><span class="couple-name">{{ couple.groom }}</span></span>
                             <span class="text-2xl text-gold">{{ t.and }}</span>
-                            <span class="peacock-iris">{{ couple.bride }}</span>
+                            <span class="peacock-iris"><span class="couple-name">{{ couple.bride }}</span></span>
                         </h1>
                     </div>
                 </div>

@@ -96,9 +96,9 @@ const heading = 'display text-center text-3xl text-gold';
                     <div class="nubian-door mt-8 grid w-[calc(100%-3.5rem)] max-w-sm justify-items-center gap-3 px-5 pt-20 pb-8">
                         <p v-if="copy.title" class="text-sm font-medium tracking-[0.2em] text-(--nubian-clay) uppercase rtl:tracking-normal">{{ copy.title }}</p>
                         <h1 class="display grid justify-items-center text-5xl leading-tight text-gold sm:text-6xl rtl:leading-[1.5]">
-                            <span class="max-w-full break-words">{{ couple.groom }}</span>
+                            <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                             <span class="my-1 grid size-12 place-content-center rounded-full bg-(--nubian-sun) text-2xl text-(--nubian-night)">{{ t.and }}</span>
-                            <span class="max-w-full break-words">{{ couple.bride }}</span>
+                            <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                         </h1>
                     </div>
                     <div class="nubian-chequer w-full max-w-md" aria-hidden="true"></div>

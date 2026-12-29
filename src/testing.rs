@@ -23,6 +23,9 @@ pub fn on_database(url: &str) -> ApplicationBuilder {
             ("CACHE_STORE", "memory"),
             ("DB_CONNECTION", "sqlite"),
             ("FEATURE_STORE", "memory"),
+            // Tests that don't fake the disk still draw share cards and delete invitations' folders; never in the
+            // developer's own.
+            ("FILESYSTEM_LOCAL_ROOT", "storage/app/testing"),
             ("INERTIA_SSR", "false"),
             ("MAIL_MAILER", "log"),
             ("OTEL_SDK_DISABLED", "true"),

@@ -45,3 +45,18 @@
         color: var(--color-ink);
     }
 }
+
+@layer components {
+    /* Whatever a couple types, a word too long for its line breaks rather than pushing the page wider than the
+       screen. Words that fit are never broken, and a theme's own rule wins over this one. */
+    :where([class^='theme-'], [class*=' theme-']) {
+        overflow-wrap: anywhere;
+    }
+
+    /* The couple's names. `fitNames` shrinks them until their longest word fits; this breaks a word only if it never
+       can. */
+    .couple-name {
+        overflow-wrap: anywhere;
+    }
+}
+

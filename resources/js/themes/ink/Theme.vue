@@ -78,9 +78,9 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                 <p v-if="copy.title" class="text-gold ltr:italic">{{ copy.title }}</p>
 
                 <h1 class="ink-names display grid w-full justify-items-center leading-[1.25] rtl:leading-[1.6]">
-                    <span class="max-w-full break-words">{{ couple.groom }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-4xl text-gold">{{ t.and }}</span>
-                    <span class="max-w-full break-words">{{ couple.bride }}</span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[38ch] text-lg text-muted ltr:italic">{{ copy.blessing }}</p>

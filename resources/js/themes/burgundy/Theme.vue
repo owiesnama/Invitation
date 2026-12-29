@@ -99,9 +99,9 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                     <p v-if="copy.invite" class="max-w-[36ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="text-xs tracking-[0.35em] text-gold uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
                     <h1 class="display grid justify-items-center text-6xl leading-none text-gold sm:text-7xl rtl:leading-[1.5]">
-                        <span>{{ couple.groom }}</span>
+                        <span><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="display-italic my-2 text-3xl text-rose rtl:my-0">{{ t.and }}</span>
-                        <span>{{ couple.bride }}</span>
+                        <span><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[38ch] text-muted italic">{{ copy.blessing }}</p>
 

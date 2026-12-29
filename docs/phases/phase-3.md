@@ -229,3 +229,32 @@ An independent review of this plan, before any code, found no blockers. Its corr
 | A per-invitation delete would split account deletion's transaction | Row and file halves, with the rows in the caller's transaction |
 | `create` as a slug would shadow the create page; the platform home's slug was claimable and deletable; `create` and `store` have no invitation to authorize | `create` reserved; `PLATFORM_HOME_INVITATION` treated like an own domain; an explicit administrator check |
 | Smaller points | The preview fills a draft's missing fields; the theme test lands with the theme changes; photo orientation, formats and features; music in duplicates; links on the wishes page; draft types and leaving the page; the console limit's wording; account deletion and the own domain; missing files in the table |
+
+## Browser check
+
+Run in Chromium against the app with its built assets (`npm run build`), on the builder's preview of one invitation with a photo and music, for every theme in Arabic and English, on a phone (390 px) and a desktop (1280 px), with motion allowed and reduced. Four sets of details:
+
+- **Long**: five-part names in both languages (such as "Abdelrahman Mohamed Osman Ahmed Altayeb"), long family names, the longest wording and four agenda items.
+- **Unbroken**: each name one word of 26 to 30 letters.
+- **Blank wording**: every optional field empty and short names.
+- **The placeholder** a new invitation starts with.
+
+The check measured the page's width and any text outside the screen, looked for the names in the page, and failed on any error response or script error; the phone pages were also looked at in full.
+
+Found and fixed in #28:
+
+- Long names pushed the page wider than the phone in eleven themes, up to 478 px on 390, and an unbroken name up to 1019 px; Heritage, Ink, Minimal and Pearl also on a desktop. Every theme's root now breaks a word that can't fit (`overflow-wrap: anywhere`), and each name (`.couple-name`) is shrunk, measured in the theme's own font, until its longest word fits on its line, so ordinary long names break between words. A single word longer than a phone can show is still broken.
+- Olive scrolled sideways while its sprigs swayed (460 px); its root clips them.
+- Clearing the names, the day and the agenda in the builder previews the placeholders ("اسم العريس") in every theme with no errors.
+
+Found while checking: tests that store no files of their own still drew share cards and deleted invitations' folders in `storage/app/private/`, removing a developer's own photos. Tests now use `storage/app/testing/` (`FILESYSTEM_LOCAL_ROOT`).
+
+Left as they are: Olive's wreath is drawn at one size, so very long names run over its leaves, readably; calligraphic Arabic fonts (Emerald, Ink, Kraft, Olive, Peacock) stack letters, as the script does.
+
+### Deferred
+
+- Caching headers for the photo and the share card (TD-4).
+- A photo file left by two uploads at once (TD-5, with TD-2).
+- Colour profiles and PNG orientation (TD-6).
+- Limiting themes to a package (Phase 5), a gallery (packages), uploaded songs (Phase 8), editing the slug and private drafts (Phase 4).
+

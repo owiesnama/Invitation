@@ -79,9 +79,9 @@ const wave = 'red-sea-wave h-5 w-full';
                     <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="w-fit rounded-full bg-rose/10 px-3 py-1 text-sm text-rose">{{ copy.title }}</p>
                     <h1 class="display grid text-5xl leading-tight text-gold sm:text-6xl rtl:text-4xl rtl:leading-[1.8] sm:rtl:text-5xl">
-                        <span class="wrap-anywhere">{{ couple.groom }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
                         <span class="ps-6 text-3xl text-rose rtl:text-2xl">{{ t.and }}</span>
-                        <span class="wrap-anywhere">{{ couple.bride }}</span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 </div>

@@ -115,14 +115,14 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                 <p v-if="copy.title" class="text-xs tracking-[0.35em] text-(--celestial-lilac) uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
                 <h1 class="display grid w-full gap-1 text-gold">
-                    <span class="text-start text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]">{{ couple.groom }}</span>
+                    <span class="text-start text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]"><span class="couple-name">{{ couple.groom }}</span></span>
                     <svg viewBox="0 0 320 72" class="w-full text-gold" aria-hidden="true">
                         <polyline :points="constellation.map(([x, y]) => `${x},${y}`).join(' ')" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="0.8" />
                         <circle v-for="([x, y], index) in constellation" :key="index" class="celestial-star" :cx="x" :cy="y" :r="index === 3 ? 3.2 : 1.8" fill="currentColor" />
                         <text x="160" y="56" text-anchor="middle" class="display" font-size="20" fill="var(--celestial-lilac)">{{ t.and }}</text>
                     </svg>
                     <span class="sr-only">{{ t.and }}</span>
-                    <span class="text-end text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]">{{ couple.bride }}</span>
+                    <span class="text-end text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>

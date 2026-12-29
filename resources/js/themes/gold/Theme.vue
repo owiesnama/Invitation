@@ -137,9 +137,9 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 <p v-if="copy.invite" class="invite-line">{{ copy.invite }}</p>
                 <div v-if="copy.title" class="occasion">{{ copy.title }}</div>
                 <h1 class="names disp">
-                    <span id="groom">{{ couple.groom }}</span>
+                    <span id="groom"><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="amp">{{ t.and }}</span>
-                    <span id="bride">{{ couple.bride }}</span>
+                    <span id="bride"><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
                 <p v-if="copy.blessing" class="dua">{{ copy.blessing }}</p>
                 <div v-if="copy.closing" class="presence">

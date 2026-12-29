@@ -78,9 +78,9 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                 </div>
 
                 <h1 class="display bold-names grid text-start uppercase">
-                    <span>{{ couple.groom }}</span>
+                    <span><span class="couple-name">{{ couple.groom }}</span></span>
                     <span class="text-gold-light">{{ t.and }}</span>
-                    <span>{{ couple.bride }}</span>
+                    <span><span class="couple-name">{{ couple.bride }}</span></span>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[44ch] border-t-2 border-ink pt-3 text-lg">{{ copy.blessing }}</p>
