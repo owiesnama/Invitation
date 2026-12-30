@@ -404,12 +404,15 @@ impl Invitation {
             return Ok(());
         }
 
-        // Wishes and old subdomains before invitations, as the foreign keys require.
+        // Wishes, old subdomains and packages before invitations, as the foreign keys require.
         db::transaction(async |tx| {
             db::query!(tx, "DELETE FROM wishes WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
             db::query!(tx, "DELETE FROM slug_redirects WHERE invitation_id IN ({...ids})")
+                .statement()
+                .await?;
+            db::query!(tx, "DELETE FROM entitlements WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
             db::query!(tx, "DELETE FROM invitations WHERE id IN ({...ids})")

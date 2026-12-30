@@ -140,6 +140,18 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
         .await?;
     assert_eq!(lifecycle, Some(("published".to_string(), None, true)));
 
+    // ...and it keeps everything it had, with no end, without a package to buy.
+    let given = db::query!("SELECT invitation_id, package_id, paid, source, ended_at FROM entitlements")
+        .select_as::<(i64, Option<i64>, i64, String, Option<String>)>()
+        .await?;
+    assert_eq!(given, [(1, None, 0, "complimentary".to_string(), None)]);
+    let granted = app::models::Entitlement::query()
+        .first()
+        .await?
+        .expect("it has one")
+        .package();
+    assert_eq!(granted.limits, app::models::Limits::default());
+
     assert_eq!(wishes_now().await?, before);
     let unowned = db::query!("SELECT COUNT(*) FROM wishes WHERE invitation_id IS NOT 1")
         .scalar::<i64>()

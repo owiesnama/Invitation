@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
-use crate::models::{Invitation, InvitationPolicy, User, Wish, WishStatus};
+use crate::models::{Entitlement, Invitation, InvitationPolicy, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
 
 #[laravel::query]
@@ -108,6 +108,8 @@ pub async fn index(
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
             can_copy => !Invitation::limit_reached(&user).await?,
+            // Deleting it takes its package with it, unrefunded, so the form says so.
+            has_package => Entitlement::active_for(&invitation).await?.is_some(),
         },
     ))
 }
