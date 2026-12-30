@@ -22,6 +22,7 @@ fn as_the_platform_home() -> Application {
 async fn in_state(status: InvitationStatus) -> laravel::Result<Invitation> {
     Invitation::factory()
         .state(move |invitation, _| invitation.status(status))
+        .with_package("premium")
         .create()
         .await
 }
@@ -127,6 +128,16 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
         .await
         .assert_inertia()
         .equals("invitation.state", "draft")
+        .equals("publishing_problems", json!(["package", "details"]));
+    assert_refused(&app, &owner, &invitation, "post", "/publication", "package").await;
+
+    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+        .await
+        .assert_successful();
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
         .equals("publishing_problems", json!(["details"]));
 
     // Until then guests would only meet the placeholder.

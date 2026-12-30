@@ -1,5 +1,6 @@
 use laravel::inertia;
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
 use crate::models::{Invitation, InvitationPolicy};
 
@@ -12,6 +13,11 @@ pub struct MusicChoice {
 }
 
 pub async fn update(mut invitation: Invitation, Valid(choice): Valid<MusicChoice>) -> laravel::Result<Redirect> {
+    // Turning it off is always possible.
+    if choice.music != "none" && !invitation.allowance().await?.allows_music() {
+        invalid!(music => "package");
+    }
+
     // The first piece is stored as nothing, which is what every invitation made before the choice has.
     let music = Some(choice.music).filter(|music| music != "nahawand");
 

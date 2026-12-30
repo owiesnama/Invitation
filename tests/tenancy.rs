@@ -559,3 +559,36 @@ async fn the_platform_home_can_send_visitors_to_an_invitation(app: Application) 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_package_belongs_to_its_invitation_alone(app: Application) -> laravel::Result<()> {
+    let bought = Invitation::factory().with_package("premium").create().await?;
+    let owner = User::find_or_fail(bought.user_id).await?;
+    let theirs = Invitation::factory()
+        .state(|invitation, _| invitation.theme("emerald"))
+        .create()
+        .await?;
+    let other = User::find_or_fail(theirs.user_id).await?;
+    // The owner's second invitation has no package of its own either.
+    let second = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.get(dashboard(&bought, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("package.slug", "premium");
+    for (invitation, user) in [(&theirs, &other), (&second, &owner)] {
+        app.get(dashboard(invitation, ""))
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .equals("package", serde_json::Value::Null);
+        app.get(dashboard(invitation, "/edit"))
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .equals("package", serde_json::Value::Null);
+    }
+
+    Ok(())
+}

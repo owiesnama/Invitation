@@ -15,7 +15,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
         InvitationStatus::Archived => invalid!(publication => "archived"),
         _ => {}
     }
-    if let Some(problem) = invitation.publishing_problems().first() {
+    if let Some(problem) = invitation.publishing_problems(&invitation.allowance().await?).first() {
         invalid!(publication => *problem);
     }
 

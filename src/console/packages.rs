@@ -1,7 +1,7 @@
 use laravel::console::{Console, command};
 
 use crate::models::{Entitlement, GrantRefused, Invitation, Package};
-use crate::support::money;
+use crate::support::{money, share_card};
 
 /// Activate a package for an invitation, for a payment made outside the platform, until checkout exists. The
 /// package is copied as it is now, so later edits to it change nothing, and the invitation's period starts.
@@ -88,17 +88,21 @@ pub async fn grant_package(
     }
 
     // The period counts from now, so a couple buying early can run out before their guests stop writing.
-    let wishes_close = invitation
-        .wedding()
-        .end_of_days_after(Invitation::WISHES_STAY_OPEN_FOR_DAYS);
-    if let (Some(ends), Some(wishes_close)) = (invitation.expires_at, wishes_close)
-        && ends < wishes_close
-    {
+    if invitation.ends_before_wishes_close() {
         console.warn(format!(
             "It ends before the wedding day and the {} days wishes stay open after it.",
             Invitation::WISHES_STAY_OPEN_FOR_DAYS
         ));
     }
+    if !invitation.allowance().await?.allows_theme(&invitation.active_theme()) {
+        console.warn(format!(
+            "Its theme `{}` isn't in {}: it keeps it while published, and can't be published again in it.",
+            invitation.active_theme(),
+            package.name_en
+        ));
+    }
+    // The package may show the theme's own look in place of the couple's. Boxed, as drawing it is deep.
+    Box::pin(share_card::refresh(&invitation)).await;
 
     Ok(())
 }

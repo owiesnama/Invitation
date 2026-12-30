@@ -132,3 +132,29 @@ export interface Look {
     font: string | null;
     tokens: Record<string, string>;
 }
+
+/** What a package lets an invitation use; `null` is no limit. */
+export interface PackageLimits {
+    themes: string[] | null;
+    looks: boolean;
+    music: boolean;
+    wish_media: MediaKind[];
+    wishes: number | null;
+    rsvps: number | null;
+    storage_megabytes: number | null;
+    days: number | null;
+}
+
+/** A package as sold, or as it was when bought for an invitation. */
+export interface PackageOffer {
+    slug: string;
+    name_ar: string;
+    name_en: string;
+    limits: PackageLimits;
+}
+
+export interface ActivePackage extends PackageOffer {
+    ends_at: string | null;
+    /** Whether it ends before guests stop being able to write, 30 days after the wedding. */
+    ends_before_wishes_close: boolean;
+}

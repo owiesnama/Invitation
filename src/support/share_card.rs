@@ -127,7 +127,12 @@ pub async fn refresh(invitation: &Invitation) {
 async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
     let wedding = invitation.wedding();
     let theme = invitation.active_theme();
-    let current = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?;
+    let current = ShareCard::of(
+        invitation.id,
+        &theme,
+        &wedding,
+        &invitation.look(&theme, &invitation.allowance().await?),
+    )?;
     let kept = current.store(&wedding).await?;
 
     let stored: Vec<String> = storage::files(&folder(invitation.id))?.try_collect().await?;
