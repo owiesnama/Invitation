@@ -96,7 +96,7 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and wh
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | To do |
+| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | In progress: `marhab.app`, DNS on Cloudflare, serves the platform; the wildcard certificate for invitation subdomains is still to do |
 | P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | To do |
 | P4-2 | Invitation states and transitions, shown on the dashboard; must land before sign-up opens, since Phase 3's invitations are public from creation | PUB-2, ACC-5 | To do |
 | P4-3 | Private preview for the owner | PUB-3 | To do |
