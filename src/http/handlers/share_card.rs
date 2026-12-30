@@ -7,9 +7,14 @@ use crate::support::share_card::ShareCard;
 pub async fn show(CurrentInvitation(invitation): CurrentInvitation) -> laravel::Result<FileResponse> {
     let wedding = invitation.wedding();
     let theme = invitation.active_theme();
-    let path = ShareCard::of(invitation.id, &theme, &wedding, &invitation.look(&theme))?
-        .store(&wedding)
-        .await?;
+    let path = ShareCard::of(
+        invitation.id,
+        &theme,
+        &wedding,
+        &invitation.look(&theme, &invitation.allowance().await?),
+    )?
+    .store(&wedding)
+    .await?;
 
     storage::response(&path)
 }

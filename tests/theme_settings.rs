@@ -10,7 +10,12 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
     let disk = storage::fake("local")?;
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
-    let classic = ShareCard::of(invitation.id, "gold", &invitation.wedding(), &invitation.look("gold"))?;
+    let classic = ShareCard::of(
+        invitation.id,
+        "gold",
+        &invitation.wedding(),
+        &invitation.look("gold", &invitation.allowance().await?),
+    )?;
 
     app.get(dashboard(&invitation, "/edit"))
         .acting_as(&owner)
@@ -55,7 +60,12 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
 
     // The share card follows the palette, and the one it replaces is cleared away.
     let invitation = Invitation::find_or_fail(invitation.id).await?;
-    let night = ShareCard::of(invitation.id, "gold", &invitation.wedding(), &invitation.look("gold"))?;
+    let night = ShareCard::of(
+        invitation.id,
+        "gold",
+        &invitation.wedding(),
+        &invitation.look("gold", &invitation.allowance().await?),
+    )?;
     assert_ne!(night.version, classic.version);
     disk.assert_exists(&night.path()).await;
     app.get(at(&invitation, "/"))

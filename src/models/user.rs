@@ -31,6 +31,8 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
+    /// The currency prices are also shown in, approximately, beside SAR.
+    pub currency: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 

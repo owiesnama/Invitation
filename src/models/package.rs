@@ -1,0 +1,104 @@
+use laravel::db;
+use laravel::model::model;
+use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use crate::models::MediaKind;
+
+/// What a package lets an invitation use. `None` is no limit, and a field missing from an older package or
+/// purchase reads as no limit too: one sold before a limit existed can't have promised less.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, db::Json)]
+#[serde(default)]
+pub struct Limits {
+    /// The themes it allows, or every theme.
+    pub themes: Option<Vec<String>>,
+    /// Whether the couple may choose a theme's palette and font.
+    pub looks: bool,
+    pub music: bool,
+    /// The attachments guests may send with a wish.
+    pub wish_media: Vec<MediaKind>,
+    /// How many wishes the invitation may have.
+    pub wishes: Option<u64>,
+    /// How many guests may answer; enforced once RSVPs exist.
+    pub rsvps: Option<u64>,
+    /// The invitation's total storage; enforced once storage is counted.
+    pub storage_megabytes: Option<u64>,
+    /// How long the invitation stays up after activation, or no end.
+    pub days: Option<u32>,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            themes: None,
+            looks: true,
+            music: true,
+            wish_media: vec![MediaKind::Photo, MediaKind::Audio, MediaKind::Video],
+            wishes: None,
+            rsvps: None,
+            storage_megabytes: None,
+            days: None,
+        }
+    }
+}
+
+/// A package customers buy once for an invitation, priced in SAR.
+#[model]
+pub struct Package {
+    pub id: u64,
+    pub slug: String,
+    pub name_ar: String,
+    pub name_en: String,
+    /// In halalas.
+    pub price: u64,
+    pub limits: Limits,
+    pub position: i64,
+    pub available: bool,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+impl Package {
+    pub async fn find_by_slug(slug: &str) -> laravel::Result<Option<Self>> {
+        Self::query().filter(Self::slug.eq(slug)).first().await
+    }
+
+    pub async fn in_order() -> laravel::Result<Vec<Self>> {
+        Self::query().order_by(Self::position.asc()).get().await
+    }
+
+    /// The packages sold now, cheapest first, as the dashboard offers them.
+    pub async fn on_sale() -> laravel::Result<Vec<Snapshot>> {
+        Ok(Self::query()
+            .filter(Self::available.eq(true))
+            .order_by(Self::position.asc())
+            .get()
+            .await?
+            .iter()
+            .map(Self::snapshot)
+            .collect())
+    }
+
+    /// The package as it is now, to keep with a purchase.
+    pub fn snapshot(&self) -> Snapshot {
+        Snapshot {
+            slug: self.slug.clone(),
+            name_ar: self.name_ar.clone(),
+            name_en: self.name_en.clone(),
+            price: self.price,
+            limits: self.limits.clone(),
+        }
+    }
+}
+
+/// A package as it was when it was activated for an invitation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Snapshot {
+    pub slug: String,
+    pub name_ar: String,
+    pub name_en: String,
+    /// In halalas.
+    pub price: u64,
+    #[serde(default)]
+    pub limits: Limits,
+}

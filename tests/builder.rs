@@ -169,7 +169,12 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
     assert!(applied.draft.is_none());
     assert_eq!(applied.wedding().bride.ar, "هدى");
     let theme = applied.active_theme();
-    let card = ShareCard::of(applied.id, &theme, &applied.wedding(), &applied.look(&theme))?;
+    let card = ShareCard::of(
+        applied.id,
+        &theme,
+        &applied.wedding(),
+        &applied.look(&theme, &applied.allowance().await?),
+    )?;
     disk.assert_exists(&card.path()).await;
     app.get(at(&invitation, "/"))
         .await

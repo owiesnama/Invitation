@@ -24,6 +24,9 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<ThemeChoice
     if !themes::exists(&choice.theme) {
         invalid!(theme => "unknown");
     }
+    if !invitation.allowance().await?.allows_theme(&choice.theme) {
+        invalid!(theme => "package");
+    }
 
     invitation.activate_theme(&choice.theme).await?;
     share_card::refresh(&invitation).await;

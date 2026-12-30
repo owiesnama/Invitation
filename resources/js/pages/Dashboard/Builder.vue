@@ -10,7 +10,8 @@ import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
 import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
-import type { InvitationSummary, Look, ThemeManifest, Wedding } from '@/types';
+import { packageNote } from '@/pages/Dashboard/packages';
+import type { InvitationSummary, Look, PackageOffer, ThemeManifest, Wedding } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
@@ -28,7 +29,14 @@ const props = defineProps<{
     /** The required fields the draft still lacks. */
     missing: string[] | null;
     placeholder: Wedding;
+    /** The invitation's package, or null before it has one. */
+    package: PackageOffer | null;
+    /** The packages sold now, cheapest first. */
+    packages: PackageOffer[];
 }>();
+
+const looksAllowed = computed(() => !props.package || props.package.limits.looks);
+const musicAllowed = computed(() => !props.package || props.package.limits.music);
 
 // Applied details reach guests at once only while the invitation is published; otherwise publishing comes after.
 const live = computed(() => props.invitation.state === 'published');
@@ -299,6 +307,8 @@ const button =
                     :active_theme="active_theme"
                     :card-url="cardUrl"
                     :dirty="form.isDirty || hasDraft"
+                    :package="package"
+                    :packages="packages"
                     @activate="activate"
                 />
 
@@ -308,10 +318,18 @@ const button =
                     :theme="activeManifest"
                     :look="look"
                     :url="`${base}/theme-settings`"
+                    :allowed="looksAllowed"
+                    :note="packageNote(package, packages, (limits) => limits.looks)"
                     @saved="cardDrawnAt = Date.now()"
                 />
 
-                <PhotoAndMusic :photo="photo" :music="music" :base="base" />
+                <PhotoAndMusic
+                    :photo="photo"
+                    :music="music"
+                    :base="base"
+                    :music-allowed="musicAllowed"
+                    :music-note="packageNote(package, packages, (limits) => limits.music)"
+                />
 
                 <DetailsForm :form="form" />
 

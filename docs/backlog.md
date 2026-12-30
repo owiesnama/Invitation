@@ -109,14 +109,16 @@ Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: stat
 
 ## Phase 5: Packages and entitlements
 
+Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser check in #52). Six pull requests: packages and entitlements (P5-1, P5-2, P5-3), one entitlement check (P5-4), guests' limits (P5-4), currencies, upgrades, lapses, refunds and cancellation (P5-5, P5-6), and the browser check and docs.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P5-1 | Decide packages and prices | open decisions | To do |
-| P5-2 | Packages with price, currency and limits | PAY-1, PAY-2 | To do |
-| P5-3 | Purchase-time package snapshot | PAY-3 | To do |
-| P5-4 | One entitlement check used everywhere | PAY-4 | To do |
-| P5-5 | Activation and upgrades | PAY-5 | To do |
-| P5-6 | Refund, cancellation and expiry rules | PAY-11 | To do |
+| P5-1 | Decide packages and prices | open decisions | Done (#46) |
+| P5-2 | Packages with price, currency and limits | PAY-1, PAY-2 | Done: packages priced in SAR with their limits (#47), prices shown in the account's currency (#50) |
+| P5-3 | Purchase-time package snapshot | PAY-3 | Done (#47) |
+| P5-4 | One entitlement check used everywhere | PAY-4 | Done: publishing and the builder's choices (#48), guests' limits (#49) |
+| P5-5 | Activation and upgrades | PAY-5 | Done: activation (#47), upgrades and buying again after a lapse (#51) |
+| P5-6 | Refund, cancellation and expiry rules | PAY-11 | Done (#51) |
 
 ## Phase 6: Payments and checkout
 

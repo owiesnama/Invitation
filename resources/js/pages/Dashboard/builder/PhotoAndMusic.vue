@@ -10,6 +10,10 @@ const props = defineProps<{
     music: string | null;
     /** The invitation's dashboard address, under which both are saved. */
     base: string;
+    /** Whether the package includes music; without, guests hear none and only `none` may be chosen. */
+    musicAllowed: boolean;
+    /** Which package includes music, or that this one doesn't. */
+    musicNote: string | null;
 }>();
 
 const MOST_MEGABYTES = 10;
@@ -132,6 +136,9 @@ const option =
         <div class="grid gap-2">
             <h3 class="text-sm font-bold">الموسيقى</h3>
             <p class="text-sm text-muted">ألحان أصلية يعزفها المتصفح. لا تبدأ إلا حين يضغط الضيف زر الموسيقى، وتستطيع تجربتها في المعاينة.</p>
+            <p v-if="musicNote" class="text-sm text-rose" data-package-note>
+                {{ musicNote }}<template v-if="!musicAllowed">، فلا يسمع الضيوف موسيقى.</template>
+            </p>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="الموسيقى">
                 <button
                     v-for="piece in PIECES"
@@ -139,7 +146,7 @@ const option =
                     type="button"
                     :class="[option, piece.key === (music ?? 'nahawand') ? 'border-gold ring-2 ring-gold-light' : 'border-line hover:border-gold-light']"
                     :aria-pressed="piece.key === (music ?? 'nahawand')"
-                    :disabled="savingMusic"
+                    :disabled="savingMusic || (!musicAllowed && piece.key !== 'none')"
                     :data-music="piece.key"
                     @click="chooseMusic(piece.key)"
                 >

@@ -4,9 +4,9 @@ import { computed, inject, ref } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import WishMediaPicker from '@/components/WishMediaPicker.vue';
-import { PREVIEWING, WISHES_OPEN } from '@/invitation/preview';
+import { PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
 import type { Translation } from '@/invitation/translations';
-import type { ChosenMedia, OwnWish } from '@/types';
+import type { ChosenMedia, MediaKind, OwnWish } from '@/types';
 
 /* The guest's wish form, shared by every theme. It takes its colours, fonts and corner radius from the theme
    around it, through the tokens in app.css. */
@@ -20,6 +20,8 @@ defineEmits<{ recording: [] }>();
 // The couple's preview shows the form as guests see it, but there is nowhere for it to send to.
 const previewing = inject(PREVIEWING, false);
 const wishesOpen = inject(WISHES_OPEN, true);
+const wishesFull = inject(WISHES_FULL, false);
+const wishMedia = inject<MediaKind[]>(WISH_MEDIA, ['photo', 'audio', 'video']);
 
 const form = useForm({
     name: props.ownWish?.name ?? '',
@@ -40,6 +42,8 @@ const formFeedback = computed(() => {
     if (form.processing) return props.t.sending;
     if (form.errors.media === 'too_large') return props.t.mediaTooLarge;
     if (form.errors.media === 'unsupported') return props.t.mediaUnsupported;
+    if (form.errors.media === 'package') return props.t.mediaNotIncluded;
+    if (form.errors.wish === 'full') return props.t.wishesFull;
     if (form.errors.wish === 'throttled') return props.t.tooMany;
     if (form.errors.wish === 'already_sent') return props.t.alreadySent;
     if (form.errors.wish === 'not_editable') return props.t.notEditable;
@@ -136,6 +140,10 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
         <!-- What the guest sent stays theirs to see, though it can no longer change. -->
         <p v-if="ownWish" data-testid="own-wish" class="text-sm text-muted">{{ ownWishStatus }}</p>
     </div>
+    <!-- A guest who sent one may still change it; nobody else can send another. -->
+    <p v-else-if="wishesFull && !ownWish" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="wishes-full">
+        {{ t.wishesFull }}
+    </p>
     <form v-else class="grid gap-3" novalidate @submit.prevent="submitWish">
         <p v-if="previewing" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="preview-only">
             {{ t.previewOnly }}
@@ -177,7 +185,14 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 </button>
             </div>
         </div>
-        <WishMediaPicker v-model="chosenMedia" :t="t" :disabled="form.processing" @recording="$emit('recording')" />
+        <WishMediaPicker
+            v-if="wishMedia.length > 0"
+            v-model="chosenMedia"
+            :t="t"
+            :kinds="wishMedia"
+            :disabled="form.processing"
+            @recording="$emit('recording')"
+        />
 
         <label v-if="chosenMedia || ownWish?.media" :class="choice">
             <input v-model="form.media_is_public" type="checkbox" class="size-4 flex-none accent-gold" />

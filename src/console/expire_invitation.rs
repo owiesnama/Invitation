@@ -2,10 +2,10 @@ use laravel::console::{Console, command};
 use laravel::model::update;
 use laravel::time::civil::Date;
 
-use crate::models::Invitation;
+use crate::models::{Entitlement, Invitation};
 use crate::support::hosts::Hosts;
 
-/// Set when an invitation's lifetime ends, or clear it, until packages decide lifetimes. Once it has ended, guests see
+/// Set when an invitation's lifetime ends, or clear it, overriding what its package set. Once it has ended, guests see
 /// a page saying so at its address, and nothing else it held.
 #[command("invitation:expire")]
 pub async fn expire_invitation(
@@ -17,7 +17,8 @@ pub async fn expire_invitation(
     /// Never end it.
     #[arg(long)]
     never: bool,
-    /// End it without asking, even when a domain of its own or the platform's home page serves it.
+    /// Change it without asking, even when a package set it or a domain of its own or the platform's home page
+    /// serves it.
     #[arg(long)]
     force: bool,
     console: &mut Console,
@@ -50,6 +51,16 @@ pub async fn expire_invitation(
             return Ok(());
         }
     };
+
+    // A package sets when it ends; changing that is a deliberate override.
+    if !force && Entitlement::active_for(&invitation).await?.is_some() {
+        console.error(format!(
+            "`{}` has a package, which sets when it ends. Pass --force to change that anyway.",
+            invitation.slug
+        ));
+
+        return Ok(());
+    }
 
     // Guests reach these at a domain the configuration names, and expect to.
     if expires_at.is_some()

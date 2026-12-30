@@ -23,6 +23,20 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<LookChoice>
     if choice.font.as_deref().is_some_and(|key| !theme.offers_font(key)) {
         invalid!(font => "unknown");
     }
+    // Without looks in the package, only the theme's own may be chosen, so going back is always possible.
+    if !invitation.allowance().await?.allows_looks() {
+        let own = theme.look(None);
+        if choice
+            .palette
+            .as_ref()
+            .is_some_and(|key| Some(key) != own.palette.as_ref())
+        {
+            invalid!(palette => "package");
+        }
+        if choice.font.as_ref().is_some_and(|key| Some(key) != own.font.as_ref()) {
+            invalid!(font => "package");
+        }
+    }
 
     // A field left out keeps what was picked before in this theme.
     let before = invitation.chosen_looks().remove(&theme.slug).unwrap_or_default();

@@ -3,10 +3,22 @@ import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import type { ShownCurrency } from '@/types';
 
-const props = defineProps<{ name: string; email: string; verified: boolean; can_delete: boolean; status: string | null }>();
+const props = defineProps<{
+    name: string;
+    email: string;
+    verified: boolean;
+    can_delete: boolean;
+    packages_owned: number;
+    status: string | null;
+    /** The currency prices are also shown in beside SAR, or null for SAR alone. */
+    currency: string | null;
+    currencies: ShownCurrency[];
+}>();
 
 const profile = useForm({ name: props.name });
+const currency = useForm({ currency: props.currency ?? '' });
 const email = useForm({ email: props.email, current_password: '' });
 const password = useForm({ current_password: '', password: '', password_confirmation: '' });
 const sessions = useForm({ password: '' });
@@ -14,6 +26,7 @@ const deletion = useForm({ password: '', email: '' });
 
 const notices: Record<string, string> = {
     'profile-updated': 'حُفظ الاسم.',
+    'currency-updated': 'حُفظت العملة.',
     'email-updated': 'تغيّر بريدك. أرسلنا إلى العنوان الجديد رابطاً لتأكيده.',
     'password-updated': 'تغيّرت كلمة المرور، وسُجّل خروج حسابك من الأجهزة الأخرى.',
     'other-sessions-ended': 'سُجّل خروج حسابك من الأجهزة الأخرى.',
@@ -58,6 +71,22 @@ const button =
                 </label>
                 <p v-if="profile.errors.name" :class="error" role="alert">{{ profile.errors.name }}</p>
                 <button type="submit" :disabled="profile.processing" :class="button">حفظ</button>
+            </form>
+
+            <form :class="section" @submit.prevent="currency.patch('/account/currency', { preserveScroll: true })">
+                <h2 :class="heading">العملة</h2>
+                <p class="text-sm text-muted">
+                    تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال، حين يتوفر لها سعر صرف حديث.
+                </p>
+                <label :class="label" for="currency">
+                    العملة
+                    <select id="currency" v-model="currency.currency" :class="field">
+                        <option value="">الريال السعودي وحده</option>
+                        <option v-for="shown in currencies" :key="shown.code" :value="shown.code">{{ shown.ar }} ({{ shown.code }})</option>
+                    </select>
+                </label>
+                <p v-if="currency.errors.currency" :class="error" role="alert">اختر عملة من القائمة.</p>
+                <button type="submit" :disabled="currency.processing" :class="button">حفظ</button>
             </form>
 
             <form
@@ -156,6 +185,7 @@ const button =
                 <p class="text-sm text-ink">
                     يُحذف حسابك مع كل دعواتك ورسائل ضيوفك ومرفقاتهم، ولا يمكن التراجع. للتأكيد اكتب بريد حسابك وكلمة المرور.
                 </p>
+                <p v-if="packages_owned > 0" class="text-sm text-rose">باقات دعواتك تُحذف معها ولا تُسترد.</p>
                 <label :class="label" for="delete_email">
                     بريد الحساب
                     <input id="delete_email" v-model="deletion.email" type="email" dir="ltr" autocomplete="off" required :class="field" />

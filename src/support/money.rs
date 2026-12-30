@@ -1,0 +1,122 @@
+//! Amounts in SAR, which packages are priced and charged in, held as integer halalas.
+
+use crate::models::{ExchangeRate, User};
+
+/// Reads an amount written in SAR, such as `99` or `99.50`, into halalas.
+pub fn parse_sar(written: &str) -> Option<u64> {
+    let written = written.trim();
+    let (riyals, halalas) = written.split_once('.').unwrap_or((written, "00"));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits(riyals) || !digits(halalas) || halalas.len() > 2 {
+        return None;
+    }
+
+    let halalas = format!("{halalas:0<2}");
+
+    riyals
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(100)?
+        .checked_add(halalas.parse().ok()?)
+}
+
+/// Writes halalas as SAR, such as `99 SAR` or `99.50 SAR`.
+pub fn sar(halalas: u64) -> String {
+    match halalas % 100 {
+        0 => format!("{} SAR", halalas / 100),
+        rest => format!("{}.{rest:02} SAR", halalas / 100),
+    }
+}
+
+/// A currency prices are shown in beside SAR, approximately.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct Currency {
+    pub code: &'static str,
+    /// Its symbol as Arabic readers write it.
+    pub ar: &'static str,
+    /// Those worth more than 10 SAR are shown to one decimal, so a price isn't off by a tenth.
+    #[serde(skip)]
+    pub decimals: u8,
+}
+
+const fn currency(code: &'static str, ar: &'static str, decimals: u8) -> Currency {
+    Currency { code, ar, decimals }
+}
+
+/// The Gulf's, then North Africa's.
+pub const SHOWN: [Currency; 11] = [
+    currency("AED", "د.إ", 0),
+    currency("QAR", "ر.ق", 0),
+    currency("KWD", "د.ك", 1),
+    currency("BHD", "د.ب", 1),
+    currency("OMR", "ر.ع", 1),
+    currency("EGP", "ج.م", 0),
+    currency("SDG", "ج.س", 0),
+    currency("LYD", "د.ل", 0),
+    currency("TND", "د.ت", 0),
+    currency("DZD", "د.ج", 0),
+    currency("MAD", "د.م", 0),
+];
+
+pub fn find(code: &str) -> Option<&'static Currency> {
+    SHOWN.iter().find(|currency| currency.code.eq_ignore_ascii_case(code))
+}
+
+/// Reads a rate per SAR, such as `13.25`, into millionths; refused unless above zero with at most six decimals.
+pub fn parse_rate(written: &str) -> Option<u64> {
+    let written = written.trim();
+    let (whole, fraction) = written.split_once('.').unwrap_or((written, "0"));
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    if !digits(whole) || !digits(fraction) || fraction.len() > 6 {
+        return None;
+    }
+
+    let millionths = whole
+        .parse::<u64>()
+        .ok()?
+        .checked_mul(1_000_000)?
+        .checked_add(format!("{fraction:0<6}").parse().ok()?)?;
+
+    // The database keeps signed integers.
+    (millionths > 0 && millionths <= i64::MAX as u64).then_some(millionths)
+}
+
+/// A price as the dashboard, which is in Arabic, shows it: in SAR, and, given a currency and its rate,
+/// approximately in that too.
+pub fn price(halalas: u64, also: Option<(&Currency, u64)>) -> String {
+    let riyals = match halalas % 100 {
+        0 => (halalas / 100).to_string(),
+        rest => format!("{}.{rest:02}", halalas / 100),
+    };
+    let sar = format!("{riyals} ر.س");
+
+    match also {
+        Some((currency, rate)) => format!(
+            "{sar} (تقريباً {} {})",
+            converted(halalas, rate, currency.decimals),
+            currency.ar
+        ),
+        None => sar,
+    }
+}
+
+/// Halalas at `rate` millionths per SAR, rounded half up to the currency's decimals.
+fn converted(halalas: u64, rate: u64, decimals: u8) -> String {
+    let scale = 10u128.pow(u32::from(decimals));
+    // Halalas are hundredths and the rate millionths, so the product is in hundred-millionths of the currency.
+    let units = (u128::from(halalas) * u128::from(rate) * scale + 50_000_000) / 100_000_000;
+
+    match decimals {
+        0 => units.to_string(),
+        _ => format!("{}.{}", units / scale, units % scale),
+    }
+}
+
+/// The account's chosen currency and its rate, while one is recent enough to show.
+pub async fn shown_to(user: &User) -> laravel::Result<Option<(&'static Currency, u64)>> {
+    let Some(currency) = user.currency.as_deref().and_then(find) else {
+        return Ok(None);
+    };
+
+    Ok(ExchangeRate::current(currency.code).await?.map(|rate| (currency, rate)))
+}

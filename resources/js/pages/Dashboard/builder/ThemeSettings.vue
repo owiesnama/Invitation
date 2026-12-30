@@ -10,6 +10,10 @@ const props = defineProps<{
     look: Look;
     /** Where the settings are saved. */
     url: string;
+    /** Whether the package lets the couple choose; without, only the theme's own may be. */
+    allowed: boolean;
+    /** Which package includes choosing, or that this one doesn't. */
+    note: string | null;
 }>();
 
 const emit = defineEmits<{ saved: [] }>();
@@ -34,10 +38,13 @@ function choose(change: Partial<Pick<Look, 'palette' | 'font'>>) {
     );
 }
 
+// The theme's own palette and font are its first; they can always be gone back to.
+const locked = (options: LookChoice[], key: string) => !props.allowed && options[0]?.key !== key;
+
 const swatchesOf = (palette: LookChoice) => (palette.swatches.length ? palette.swatches : props.theme.swatches);
 
 const option =
-    'grid cursor-pointer gap-1.5 rounded-lg border bg-paper p-2 text-start focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-wait';
+    'grid cursor-pointer gap-1.5 rounded-lg border bg-paper p-2 text-start focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <template>
@@ -45,6 +52,9 @@ const option =
         <div>
             <h2 id="look-heading" class="font-display-ar text-2xl leading-snug text-gold">ألوان «{{ theme.name.ar }}» وخطوطه</h2>
             <p class="text-sm text-muted">اختياراتك تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة، وتتبعها بطاقة المشاركة.</p>
+            <p v-if="note" class="text-sm text-rose" data-package-note>
+                {{ note }}<template v-if="!allowed">، فيرى الضيوف ألوان المظهر وخطوطه الأصلية.</template>
+            </p>
         </div>
 
         <div v-if="theme.settings.palettes.length" class="grid gap-2">
@@ -56,7 +66,7 @@ const option =
                     type="button"
                     :class="[option, palette.key === look.palette ? 'border-gold ring-2 ring-gold-light' : 'border-line hover:border-gold-light']"
                     :aria-pressed="palette.key === look.palette"
-                    :disabled="saving"
+                    :disabled="saving || locked(theme.settings.palettes, palette.key)"
                     :data-palette="palette.key"
                     @click="choose({ palette: palette.key })"
                 >
@@ -78,7 +88,7 @@ const option =
                     type="button"
                     :class="[option, font.key === look.font ? 'border-gold ring-2 ring-gold-light' : 'border-line hover:border-gold-light']"
                     :aria-pressed="font.key === look.font"
-                    :disabled="saving"
+                    :disabled="saving || locked(theme.settings.fonts, font.key)"
                     :data-font="font.key"
                     @click="choose({ font: font.key })"
                 >

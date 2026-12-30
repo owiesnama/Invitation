@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import type { ThemeManifest } from '@/types';
+import { includesTheme, packageNote } from '@/pages/Dashboard/packages';
+import type { PackageOffer, ThemeManifest } from '@/types';
 
 const props = defineProps<{
     themes: ThemeManifest[];
@@ -11,6 +12,9 @@ const props = defineProps<{
     cardUrl: string;
     /** Whether there are changes the share card doesn't show yet. */
     dirty: boolean;
+    /** The invitation's package, or null before it has one. */
+    package: PackageOffer | null;
+    packages: PackageOffer[];
 }>();
 
 const emit = defineEmits<{ activate: [slug: string] }>();
@@ -18,6 +22,9 @@ const emit = defineEmits<{ activate: [slug: string] }>();
 /** The theme being looked at in the preview. */
 const previewed = defineModel<string>({ required: true });
 const current = computed(() => props.themes.find((theme) => theme.slug === previewed.value));
+const noteFor = (slug: string) => packageNote(props.package, props.packages, (limits) => includesTheme(limits, slug));
+// Before a package, any theme can be chosen to try; with one, only those it includes.
+const usable = (slug: string) => !props.package || includesTheme(props.package.limits, slug);
 
 const button =
     'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
@@ -48,6 +55,7 @@ const button =
                     <span v-if="theme.slug === active_theme" class="shrink-0 rounded-full bg-sage-wash px-2 text-[0.7rem] text-sage">الحالي</span>
                 </span>
                 <span class="truncate text-xs text-muted" dir="ltr">{{ theme.name.en }}</span>
+                <span v-if="noteFor(theme.slug)" class="truncate text-[0.7rem] text-rose" data-package-note>{{ noteFor(theme.slug) }}</span>
             </button>
         </div>
         <div v-if="current" class="grid gap-2 rounded-lg border border-line bg-paper px-3.5 py-3">
@@ -58,7 +66,10 @@ const button =
             <p class="text-sm text-muted">{{ current.description.ar }}</p>
             <div class="flex flex-wrap items-center gap-2">
                 <span v-if="current.slug === active_theme" class="rounded-full bg-sage-wash px-2.5 py-px text-xs text-sage">المظهر المختار</span>
-                <button v-else type="button" :class="[button, 'bg-gold text-card']" @click="emit('activate', current.slug)">استخدم هذا المظهر</button>
+                <button v-else-if="usable(current.slug)" type="button" :class="[button, 'bg-gold text-card']" @click="emit('activate', current.slug)">
+                    استخدم هذا المظهر
+                </button>
+                <span v-else class="text-sm text-rose">{{ noteFor(current.slug) }}، فلا يمكن اختياره.</span>
                 <span class="text-xs text-muted">تصميم: {{ current.author }}</span>
             </div>
             <figure class="mt-1 grid gap-1.5">
