@@ -14,7 +14,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
 | 2. Customer accounts | 8 | 8 |
 | 3. Invitation builder | 7 | 7 |
-| 4. Publishing and lifecycle | 8 | 3 |
+| 4. Publishing and lifecycle | 8 | 5 |
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
 | 7. Guests and event management | 6 | 0 |
@@ -103,8 +103,8 @@ Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: stat
 | P4-2 | Invitation states and transitions, shown on the dashboard; must land before sign-up opens, since Phase 3's invitations are public from creation | PUB-2, ACC-5 | Done (#35); what guests see after expiry is P4-7 |
 | P4-3 | Private preview for the owner | PUB-3 | Done (#35) |
 | P4-4 | Publishing eligibility | PUB-4 | Done (#35); the active package joins the same check in Phase 5 |
-| P4-5 | Open Graph tags and share card per invitation | PUB-6 | To do |
-| P4-6 | WhatsApp and copy-link sharing | PUB-7 | To do |
+| P4-5 | Open Graph tags and share card per invitation | PUB-6 | Done (#39): they already followed the host; now checked at a subdomain, after a slug change and while hidden |
+| P4-6 | WhatsApp and copy-link sharing | PUB-7 | Done (#39) |
 | P4-7 | After-event and expiry behaviour | PUB-8 | To do |
 
 ## Phase 5: Packages and entitlements
