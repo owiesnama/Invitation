@@ -1,6 +1,6 @@
 # Phase 4 plan: publishing and lifecycle
 
-Status: approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #34](#review-of-34)). Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
+Status: implemented in #35, #44, #37, #39, #41 and #43, in that order of the plan's pull requests. Approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #34](#review-of-34)). Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
 
 The goal is that an invitation can be previewed, published, shared and retired safely. A new invitation starts as a private draft that only its owner sees, through the dashboard's preview. It reaches guests at `{slug}.marhab.app` only once its owner publishes it, and it can be taken offline again, archived, or reach its end, and guests then see a defined page. The owner can change the subdomain without breaking links already sent, and share the link to WhatsApp or copy it.
 
@@ -27,13 +27,13 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 
 ### Invitation subdomains (P4-0)
 
-- The certificate for `marhab.app` becomes a Let's Encrypt wildcard for `marhab.app` and `*.marhab.app`. Forge requests it with DNS validation through Cloudflare, using a Cloudflare token that can only edit `marhab.app`'s DNS. The token is saved in Forge's certificate form by the operator and never passes through the app or the repository. Forge renews it.
+- The certificate for `marhab.app` becomes a Let's Encrypt wildcard for `marhab.app` and `*.marhab.app`, checked over DNS. Forge renews it. *As done:* Forge's form needs no Cloudflare token; it gives a CNAME from `_acme-challenge.marhab.app` to a name of Forge's, added in Cloudflare unproxied and left there for renewals.
 - The Forge site accepts wildcard subdomains again. It was turned off because a certificate checked over HTTP can't cover them.
-- The Cloudflare token Forge needs: Zone → Zone → Read and Zone → DNS → Edit, for `marhab.app` only.
 - The `marhab.app` Forge site only passes requests to the app, so the wedding's own site and its certificate are untouched.
 - Before turning the wildcard on, the production invitations are listed, to be sure none the migration published was meant to stay private.
 - The kept invitation's subdomain (`owies-israa.marhab.app`) redirects to its own domain, so it has one address, one session and one `og:url`.
 - `Hosts` already routes `{slug}.marhab.app`; the redirect is the only code. The README's deploy section records the setup.
+- *Found while doing it:* Forge allows no `www` redirect beside wildcard subdomains, so the app redirects `www.marhab.app` to the platform itself.
 
 ### States (P4-2, ACC-5)
 
@@ -172,7 +172,7 @@ The guest routes don't change. `CurrentInvitation` decides whether each request 
 All target `saas`, in this order, each passing the full checks on its own:
 
 1. **States, publishing and the private preview** (P4-2, P4-3, P4-4, ACC-5). The status migration, the model, `CurrentInvitation`'s check, the publication and archive sub-resources, the dashboard's badges and publish panel, and «معاينة خاصة». It comes first because it closes the gap Phase 3 left open: new invitations are public from creation.
-2. **Invitation subdomains** (P4-0). The wildcard certificate and the Forge setting, done on the server after PR 1 is deployed, so no draft becomes reachable. Only docs change in the repository.
+2. **Invitation subdomains** (P4-0). The wildcard certificate and the Forge setting, done on the server after PR 1 is deployed, so no draft becomes reachable; in the repository, the kept invitation's redirect, `www`, and the docs.
 3. **Changing the subdomain** (P4-1). The redirect table, the slug form and the shared slug check.
 4. **Sharing** (P4-5, P4-6). The share panel, and the link preview checks at subdomains and after a slug change.
 5. **After the event and expiry** (P4-7). The after-the-day wording and heading, the server's wish window, the closed page, `expires_at` and `invitation:expire`.
@@ -223,3 +223,38 @@ An independent review of this plan, before any code, found no blockers. Its corr
 | A rename drops guests' own-wish sessions | A risk, and a warning on the form |
 | Archived and `published_at` were undefined | Archived is listed, editable and counted; `published_at` dropped; copies don't take `expires_at` |
 | Smaller points | No `og:image` on the closed page; listing production invitations before the wildcard; no rollback past PR 1; the kept invitation's subdomain redirects; `invitation:expire --never`; `invitation:create` makes drafts; the factory defaults to published; the token's Zone Read permission; more test cases |
+
+## Browser check
+
+Run in Chromium on 2026-12-30, against the app with its built assets, at 320, 390 and 1280 px, on a database of its own with a draft, a published invitation, one past its day, one whose wishes had closed, one past its end and a kept one at `owies-israa.test`.
+
+- **States and publishing:** the draft's page showed مسودة, its publish button disabled with what is missing, no share panel and no «عرض الدعوة». Applying the owner's names in the builder and publishing from the page showed منشورة and its notice. The list showed each badge.
+- **Preview:** «معاينة خاصة» opened full-size with its bar («لا يراها الضيوف الآن»); the builder's frame had none, and the builder said a draft still needs publishing.
+- **Sharing:** the panel's copy button copied the address and said so; the WhatsApp link carried «دعوة زفاف عمر وسارة» and the address. No page was wider than the screen.
+- **Address:** the form asked first, the dashboard moved to the new address with its notice, and the old address with a query string landed on the new one.
+- **After the day:** every theme, in Arabic and English, at all three widths, hid the countdown heading, said the wedding took place, kept the wish form open within the 30 days, fit the screen, and logged no errors.
+- **Wishes closed:** the form gave way to «أُغلق باب التهاني…».
+- **Ended:** the closed page showed both names in both languages, with no `og:image`, `noindex`, and its card answered 404; the dashboard showed منتهية and no share panel.
+- **Kept:** the page offered only «معاينة خاصة», sharing with its own domain, and no address or delete form.
+
+Found and fixed here:
+
+- **Applying left a stale draft**, a bug from Phase 3. Applying after typing saved a second draft identical to the applied details, so the builder said «حُفظت المسودة. ضيوفك لا يرونها بعد.» instead of the applied notice. Inertia's `form.defaults(values)` leaves `isDirty` as it was, so the builder thought something had been typed during the apply. It now compares the form with what it sent.
+- **The closed page had no title** once loaded: Inertia keeps only the titles a page declares, so `Closed.vue` declares one.
+
+Left as they are:
+
+- At 320 px, the address form wraps a long address at its hyphen, and the share field scrolls a long address.
+- A kept invitation also answered at its own subdomain; #44 sends it to its own domain.
+- Opened over plain HTTP at a domain other than `localhost`, as the check's `owies-israa.test` was, Inertia can't encrypt the page's history. Production is HTTPS.
+
+## Invitation subdomains, as done (#44)
+
+On 2026-12-30, in this order, which differs from the plan's in one step:
+
+1. Wildcard subdomains turned on for the `marhab.app` domain in Forge. Forge then refuses a `www` redirect, so it was set to none.
+2. A Let's Encrypt certificate requested through Forge's API with DNS-01. The API takes no DNS details and the request waited without doing anything, so it was deleted. Forge's dashboard form gave a CNAME instead, `_acme-challenge.marhab.app` to Forge's `verify-….ssl.on-forge.com`, which was added in Cloudflare unproxied. The certificate for `marhab.app` and `*.marhab.app` installed, valid to 2027-03-30.
+3. The production invitations listed: only Owies & Israa's, published, with its 49 wishes. The plan put this before step 1; it came after, with nothing a draft could have shown, since there were no drafts.
+4. Checked from the server: `marhab.app` and owiesandisraa.space 200; `owies-israa.marhab.app` served the invitation, which this PR redirects; an unknown subdomain the app's 404; `www.marhab.app` a 404 until this PR.
+
+A Cloudflare token made for Forge's form, in case it needed one, was revoked unused.

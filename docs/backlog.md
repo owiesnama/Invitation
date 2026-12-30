@@ -94,12 +94,12 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and wh
 
 ## Phase 4: Publishing and lifecycle
 
-Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: states, publishing and the private preview (P4-2, P4-3, P4-4), invitation subdomains (P4-0), changing the subdomain (P4-1), sharing (P4-5, P4-6), after the event and expiry (P4-7), and the browser check and docs.
+Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: states, publishing and the private preview (P4-2, P4-3, P4-4), invitation subdomains (P4-0), changing the subdomain (P4-1), sharing (P4-5, P4-6), after the event and expiry (P4-7), and the browser check and docs (#43, recorded in the plan).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | In progress: `marhab.app`, DNS on Cloudflare, serves the platform; the wildcard certificate for invitation subdomains is still to do |
-| P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | In progress: the slug change and redirects done (#37); the wildcard certificate is PR 2 |
+| P4-0 | Register the platform domain with a DNS provider that supports wildcard certificates | decisions | Done: `marhab.app`, DNS on Cloudflare, serves the platform and, with a Let's Encrypt wildcard certificate checked over DNS, invitation subdomains (#44) |
+| P4-1 | Subdomain per invitation, editable slug with reserved names, redirect after a slug change | PUB-1 | Done: the slug change and redirects (#37); subdomains served, the kept invitation's subdomain sending guests to its own domain (#44) |
 | P4-2 | Invitation states and transitions, shown on the dashboard; must land before sign-up opens, since Phase 3's invitations are public from creation | PUB-2, ACC-5 | Done (#35); what guests see after expiry is P4-7 |
 | P4-3 | Private preview for the owner | PUB-3 | Done (#35) |
 | P4-4 | Publishing eligibility | PUB-4 | Done (#35); the active package joins the same check in Phase 5 |

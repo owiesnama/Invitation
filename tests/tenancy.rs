@@ -58,6 +58,78 @@ async fn an_invitation_with_a_domain_of_its_own_answers_there_too(app: Applicati
     Ok(())
 }
 
+#[laravel::test(app = with_its_own_domain)]
+async fn an_invitation_with_a_domain_of_its_own_sends_its_subdomain_there(app: Application) -> laravel::Result<()> {
+    let invitation = named("owies-israa").await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .with_approved_media()
+        .create()
+        .await?;
+
+    // Guests share one address, so one session and one link preview, whichever link they followed...
+    for path in [
+        "/",
+        "/?from=whatsapp",
+        "/og-card.jpg",
+        &format!("/wishes/{}/media", wish.id),
+    ] {
+        app.get(at(&invitation, path))
+            .await
+            .assert_status(302)
+            .assert_redirect_to(format!("http://owies-israa.test{path}"));
+    }
+
+    // ...and a form sent to the subdomain isn't redirected, as it would arrive as a GET without its wish.
+    app.post(at(&invitation, "/wishes"))
+        .form(A_WISH)
+        .await
+        .assert_not_found();
+    assert_eq!(invitation.wishes().count().await?, 1);
+
+    Ok(())
+}
+
+fn with_the_home_invitation() -> Application {
+    app::testing::configure()
+        .with_env("PLATFORM_HOME_INVITATION", "sara-omar")
+        .create()
+}
+
+#[laravel::test(app = with_the_home_invitation)]
+async fn the_home_pages_invitation_stays_at_its_subdomain(app: Application) -> laravel::Result<()> {
+    let invitation = named("sara-omar").await?;
+
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .component("Invitation");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn www_is_the_platform(app: Application) -> laravel::Result<()> {
+    named("someone-else").await?;
+
+    for (path, to) in [
+        ("/", "http://localhost:8000"),
+        ("/login", "http://localhost:8000/login"),
+        (
+            "/dashboard/invitations/someone-else",
+            "http://localhost:8000/dashboard/invitations/someone-else",
+        ),
+    ] {
+        app.get(format!("http://www.localhost:8000{path}"))
+            .await
+            .assert_status(301)
+            .assert_redirect_to(to);
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn guests_see_only_the_wishes_sent_to_the_invitation_they_open(app: Application) -> laravel::Result<()> {
     let ours = Invitation::factory().create().await?;

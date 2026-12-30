@@ -81,7 +81,9 @@ An invitation can also be served at a domain of its own, so a link already sent 
 INVITATION_DOMAINS=owiesandisraa.space=owies-israa
 ```
 
-That domain then serves the invitation like its subdomain does, and its `/admin` and `/admin/login` redirect to the platform's dashboard and sign-in page. A domain of its own must not be `APP_URL`'s host: there the platform's home page wins.
+That domain then serves the invitation, and its `/admin` and `/admin/login` redirect to the platform's dashboard and sign-in page. The invitation's subdomain sends guests' reads there, so they share one address, session and link preview; a form sent to the subdomain gets a 404. A domain of its own must not be `APP_URL`'s host: there the platform's home page wins.
+
+`www.` the platform's host redirects permanently to the same path on the platform, without its query string: `www` is one of the names kept from invitations. If one invitation is listed with more than one domain, the first is its address and the others redirect to it like its subdomain does.
 
 ## Layout
 
@@ -101,7 +103,7 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
 | `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
 | `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Admin/` and `Dashboard/` |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
 | `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
@@ -154,7 +156,9 @@ Before deploying it, and in this order:
 
 The couple then sign in at the platform's `/login`, and the invitation's old `/admin` links take them there.
 
-The platform is served at its own domain, `APP_URL=https://marhab.app`, as in `deploy/production.env.example`. In Forge, `marhab.app` is a site of its own with no deploys: its nginx passes every request to the app that owiesandisraa.space's site deploys and runs, so there is still one app and one database. The address the platform had before, `app.owiesandisraa.space`, redirects to it, and the wedding keeps its own domain. Its home page is the platform's own; sign-up stays closed. Invitation subdomains (`{slug}.marhab.app`) wait for Phase 4, which needs a wildcard certificate.
+The platform is served at its own domain, `APP_URL=https://marhab.app`, as in `deploy/production.env.example`. In Forge, `marhab.app` is a site of its own with no deploys: its nginx passes every request to the app that owiesandisraa.space's site deploys and runs, so there is still one app and one database. The address the platform had before, `app.owiesandisraa.space`, redirects to it, and the wedding keeps its own domain. Its home page is the platform's own; sign-up stays closed.
+
+Invitations are at `{slug}.marhab.app`. In Cloudflare, `marhab.app` and `*.marhab.app` are A records to the server, not proxied. In Forge, the `marhab.app` domain allows wildcard subdomains, with no `www` redirect (Forge allows none beside a wildcard; the app sends `www` to the platform), and its certificate is a Let's Encrypt one for `marhab.app` and `*.marhab.app`, checked over DNS. Forge's form for it gives a CNAME, `_acme-challenge.marhab.app` to a `verify-….ssl.on-forge.com` name of Forge's, which stays in Cloudflare, not proxied, so Forge can renew the certificate. No Cloudflare token is involved.
 
 To undo the move, stop the daemon, check out and build the `main` commit from before the release, restore the backup's `database.sqlite` and `private/` into `storage/app/`, put back the old `.env`, and start the daemon.
 
