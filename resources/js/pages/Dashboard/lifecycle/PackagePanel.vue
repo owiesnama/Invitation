@@ -26,7 +26,7 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
         <template v-if="package">
             <h2 id="package-heading" class="font-display-ar text-2xl leading-snug text-gold">باقة {{ package.name_ar || 'الدعوة' }}</h2>
             <ul class="grid gap-1 text-sm text-ink">
-                <li v-for="line in includes(package.limits)" :key="line">{{ line }}</li>
+                <li v-for="line in includes(package.limits, false)" :key="line">{{ line }}</li>
             </ul>
             <p class="text-sm text-muted">{{ endsAt ? `${ended ? 'انتهت' : 'تنتهي'} الدعوة في ${endsAt}.` : 'لا تنتهي الدعوة.' }}</p>
             <p v-if="package.ends_before_wishes_close && !ended" class="text-sm text-rose" role="note">

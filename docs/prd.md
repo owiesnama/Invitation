@@ -186,6 +186,6 @@ Owies & Israa's invitation stays at its current address. After the Phase 1 migra
 | Platform domain name | Before the first public deploy (Phase 4) | Decided: `marhab.app`, with DNS on Cloudflare, whose API Let's Encrypt's DNS validation supports. |
 | Database for production | Phase 1, reviewed in 11 | Stay on SQLite, or move to PostgreSQL or MySQL before customers arrive. |
 | Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
-| Packages and prices | Phase 5 | Number of tiers, what each includes, currencies. |
+| Packages and prices | Phase 5 | Decided: Basic, Standard and Premium at 99, 199 and 349 SAR, charged in SAR only and shown approximately in 11 Gulf and North African currencies ([plan](phases/phase-5.md)). |
 | After the event | Phase 4 | Keep the invitation readable, or show a closed notice, and for how long. |
 | Media storage | Phase 8 | Local disk or object storage (S3-compatible), and the retention period. |

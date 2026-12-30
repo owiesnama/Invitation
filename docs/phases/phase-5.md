@@ -1,6 +1,6 @@
 # Phase 5 plan: packages and entitlements
 
-Status: approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #46](#review-of-46)). Covers backlog items P5-1 to P5-6 and requirements PAY-1 to PAY-5, PAY-10 and PAY-11.
+Status: implemented in #47, #48, #49, #50, #51 and #52, in that order of the plan's pull requests. Approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #46](#review-of-46)). Covers backlog items P5-1 to P5-6 and requirements PAY-1 to PAY-5, PAY-10 and PAY-11.
 
 The goal is that what an invitation may use comes from the package bought for it, decided in one place on the server.
 - **Packages:** each has a price in SAR, is bought once per invitation, and sets the themes, customization, photo and music, guest limits and how long the invitation stays up.
@@ -297,4 +297,4 @@ Run in Chromium on 2026-12-30, against the app with its built assets, at 320, 39
 Found and fixed here:
 
 - After a package had ended, the panel still warned that it ends before the wishes close.
-- A package with no end said «لا تنتهي» twice; what it includes now says «لا مدة لها».
+- A package with no end said «لا تنتهي» twice. The active package's list no longer gives its period, which the sentence below it states from the invitation's real end, so the two can't disagree after an upgrade or `invitation:expire`.
