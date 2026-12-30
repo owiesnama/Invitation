@@ -29,7 +29,7 @@ RSVPs (Phase 7) and storage limits (Phase 8) don't exist yet. A package records 
 
 - **A `packages` table**, so that the administration in Phase 10 can edit packages and prices without a deploy (ADM-1). Each package has:
   - `slug`, and an Arabic and an English name;
-  - a price, in the currency's minor units (halalas), and a three-letter currency code;
+  - its prices, one per currency, in a `package_prices` table (see [Currencies](#currencies));
   - its limits as JSON, read into one typed struct, `Limits`;
   - `position` for ordering, and `available`. A package that is no longer sold stays for the purchases that have it.
 - **`Limits`**, in `src/models/package.rs`:
@@ -46,11 +46,11 @@ RSVPs (Phase 7) and storage limits (Phase 8) don't exist yet. A package records 
   | `storage_megabytes` | the invitation's total storage | Phase 8 |
   | `days` | how long the invitation stays up after activation, or no end | this phase |
 
-- **The packages proposed** are below. The prices, the currency and Basic's themes are yours to decide (P5-1). A migration adds them, and changing them later is an edit to the table.
+- **The packages proposed** are below. The prices and Basic's themes are yours to decide (P5-1). A migration adds them, and changing them later is an edit to the table.
 
   | | أساسية Basic | مميّزة Standard | فاخرة Premium |
   | --- | --- | --- | --- |
-  | Price | 99 SAR | 199 SAR | 349 SAR |
+  | Price in SAR | 99 | 199 | 349 |
   | Themes | 8: Gold, Minimal, Blush, Pearl, Lavender, Olive, Kraft, Letterpress | all | all |
   | Palette and font | no, the theme's default | yes | yes |
   | Photo | yes | yes | yes |
@@ -61,11 +61,20 @@ RSVPs (Phase 7) and storage limits (Phase 8) don't exist yet. A package records 
   | Storage (Phase 8) | 500 MB | 2 GB | 5 GB |
   | Stays up | 90 days | 180 days | 365 days |
 
+### Currencies
+
+- **Each package has a price in each currency it's sold in**, set by hand rather than converted: exchange rates move, and some, such as the Sudanese pound's, move fast. A row in `package_prices` holds the package, the currency and the amount.
+- **The currencies:** SAR, SDG, QAR, EGP, AED, KWD, BHD, OMR, JOD and USD. Adding one is a row in `package_prices`; the app knows each currency's ISO 4217 code and decimals.
+- **Amounts are integers in the currency's smallest unit:** halalas for SAR, piastres for SDG and EGP, dirhams for QAR and fils for KWD, BHD and JOD. So 99 SAR is stored as `9900`, and 5 KWD as `5000`, because the Kuwaiti, Bahraini and Jordanian dinars, and the Omani rial, have three decimals. Amounts are never stored as floating point.
+- **Each account has a currency**, chosen on the account page and SAR by default. The dashboard shows prices in it. A package without a price in that currency isn't offered in it.
+- **A purchase is in one currency**, kept on the entitlement with what was paid. An upgrade is charged in the currency of the package it upgrades, so the difference is always between two prices in the same currency.
+- **Proposed prices:** only SAR's are proposed here (the table below). The other currencies' prices are yours to set; the migration adds the ones you give, and the rest can be added before Phase 6 needs them. Phase 6's payment provider decides which currencies can actually be charged, so a currency may be listed before it can be paid in.
+
 ### Purchases and the snapshot (P5-3, PAY-3)
 
 - **An `entitlements` table**, one row each time a package is activated for an invitation. Each row records:
   - the invitation and the package;
-  - **the snapshot**: the package's names, price, currency and limits as they were, as JSON;
+  - **the snapshot**: the package's names, its price in the currency of the purchase, and its limits as they were, as JSON;
   - what was paid, and in which currency;
   - how it came: `manual` (by the operator), `complimentary` (Owies & Israa's) and, in Phase 6, `order`;
   - a note, when it started and when its period ends;
@@ -91,7 +100,7 @@ RSVPs (Phase 7) and storage limits (Phase 8) don't exist yet. A package records 
 
 ### Activation, the period and upgrades (P5-5, PAY-5, PAY-10)
 
-- **Activation** is a console command for the operator, `package:grant {slug} {package} --paid=AMOUNT [--note=]`. It snapshots the package, records the payment and sets `expires_at` to the activation plus the package's days, or no end. It logs who ran it and why. Phase 6 activates through the same function after a verified payment, and Phase 10 adds the administrator's button.
+- **Activation** is a console command for the operator, `package:grant {slug} {package} --currency=SAR --paid=AMOUNT [--note=]`. The amount is given as written, such as `99` or `5.250`, and stored in the currency's smallest unit; a package without a price in that currency is refused. It snapshots the package, records the payment and sets `expires_at` to the activation plus the package's days, or no end. It logs who ran it and why. Phase 6 activates through the same function after a verified payment, and Phase 10 adds the administrator's button.
 - **The period starts at activation**, not at the wedding day. A couple usually buys weeks before their day, and 90 days still covers the day and the wishes afterwards. A fixed end also never moves when the couple changes their day.
 - **Upgrades** go to a package with a higher price, for the difference: the new price less what the current entitlement paid, in the same currency. The current entitlement ends as `upgraded`, the new one starts, and the invitation keeps the later of the two ends. There are no downgrades.
 - **`package:list`** shows the packages, and each invitation's package and its end.
@@ -109,20 +118,23 @@ The rules, written into the README and the dashboard's help:
 
 | Migration | Change |
 | --- | --- |
-| `create_packages_table` | `packages`, with the three proposed packages |
+| `create_packages_table` | `packages` and `package_prices`, with the three proposed packages and their prices |
+| `add_currency_to_users_table` | `users.currency`, `SAR` by default |
 | `create_entitlements_table` | `entitlements`, with a foreign key to `invitations` that cascades on delete and one to `packages` that doesn't; the partial unique index on `invitation_id` where `ended_at` is null; the complimentary entitlement for `owies-israa` |
 
-Both only add tables, so the previous release's binary still runs on the migrated database. Rolling back would let any invitation be published without a package, but no data is lost.
+They only add tables and a column, so the previous release's binary still runs on the migrated database. Rolling back would let any invitation be published without a package, but no data is lost.
 
 ## Routes
 
-No new routes. The invitation's page (`wishes::index`) and the builder (`invitations::edit`) get `package` and `packages` props, and the wish form gets the attachments and the room left from the page's props. Console: `package:grant`, `package:end` and `package:list`.
+No new routes; the account page's existing update takes the currency. The invitation's page (`wishes::index`) and the builder (`invitations::edit`) get `package` and `packages` props, and the wish form gets the attachments and the room left from the page's props. Console: `package:grant`, `package:end` and `package:list`.
 
 ## Affected files
 
 | File | Change |
 | --- | --- |
-| `src/models/package.rs`, `src/models/entitlement.rs` | New: models, factories, `Limits`, `Entitlements` |
+| `src/models/package.rs`, `src/models/entitlement.rs` | New: models, factories, `Limits`, `Entitlements`, prices |
+| `src/support/money.rs` | New: the currencies, their decimals, and reading and showing amounts |
+| `src/models/user.rs`, `src/http/handlers/account/`, `resources/js/pages/Account.vue` | The account's currency |
 | `src/models/invitation.rs` | `entitlements()`, `publishing_problems` |
 | `src/http/handlers/dashboard/theme.rs`, `theme_settings.rs`, `photos.rs`, `music.rs`, `wishes.rs`, `invitations.rs` | The check and the props |
 | `src/http/handlers/wishes.rs`, `invitation.rs` | Guest limits and props |
@@ -137,6 +149,7 @@ No new routes. The invitation's page (`wishes::index`) and the builder (`invitat
 - An invitation without a package can be built and previewed in every theme, but not published; the dashboard says why.
 - `package:grant` activates a package. The invitation can then be published, and expires when the package's period ends.
 - Editing a package changes no purchase made before.
+- Prices show in the account's currency, with the currency's own decimals; a package without a price in it isn't offered.
 - With a package active, the server refuses a theme, look, photo or music the package doesn't include, whatever the browser sends.
 - Guests can't send an attachment the package doesn't include, nor a wish past the package's limit.
 - An upgrade charges the difference, keeps the later end and ends the old entitlement as upgraded.
@@ -149,6 +162,8 @@ No new routes. The invitation's page (`wishes::index`) and the builder (`invitat
 - Publishing with no package, with a package that doesn't include the theme, the look, the photo or the music, and with one that does.
 - The builder's choices with and without a package; a forged request for a theme outside the package.
 - A package's price and limits edited after a grant; the entitlement keeps the old ones.
+- Amounts in SAR, SDG, EGP and a three-decimal currency, read from `package:grant` and shown; a grant in a currency the package has no price in.
+- An upgrade bought in EGP is charged the difference in EGP.
 - Wishes up to and past the limit; attachments of each kind for each package; an existing wish edited after the limit is reached.
 - `package:grant` for an unknown slug or package, twice, and as an upgrade; `package:end` with each reason, declined at the prompt and with `--force`.
 - Expiry at the end of the period, with `app.travel_to`; publishing again after a new grant.
@@ -169,7 +184,9 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 
 | Decision | Proposed |
 | --- | --- |
-| Packages, prices and currency (P5-1) | The three above, in SAR |
+| Packages and prices (P5-1) | The three above, with SAR prices; the other currencies' prices from you |
+| Currencies | SAR, SDG, QAR, EGP, AED, KWD, BHD, OMR, JOD and USD, each priced by hand, not converted |
+| Which currency a customer sees | The account's, chosen on the account page, SAR by default |
 | Basic's themes | Gold, Minimal, Blush, Pearl, Lavender, Olive, Kraft, Letterpress |
 | Where packages live | A table, editable later from the administration |
 | Before a package | Build and preview everything; publishing needs a package |
@@ -184,4 +201,6 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 - **Owies & Israa's invitation losing anything.** The migration grants it everything with no end, and a test runs the migration on a copy of the production database.
 - **A limit enforced only in the browser.** Every check is in `Entitlements`, on the server, with a test that sends the request directly.
 - **A rule spread across handlers.** Only `Entitlements` reads limits; handlers ask it questions.
+- **A currency the payment provider can't charge.** Listing a currency doesn't promise payment in it; Phase 6 picks the provider and says which can be paid.
+- **Rounding.** Amounts are integers in each currency's smallest unit, and its decimals come from one table in `money.rs`.
 - **Prices in the database diverging from what's shown.** The dashboard reads them from the same table, and purchases keep their own copy.
