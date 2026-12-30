@@ -194,7 +194,12 @@ async fn the_invitation_links_its_share_card(app: Application) -> laravel::Resul
         .assert_ok()
         .assert_header("content-type", "image/jpeg");
 
-    let card = ShareCard::of(invitation.id, "gold", &invitation.wedding(), &invitation.look("gold"))?;
+    let card = ShareCard::of(
+        invitation.id,
+        "gold",
+        &invitation.wedding(),
+        &invitation.look("gold", &invitation.allowance().await?),
+    )?;
     assert!(card.path().starts_with(&format!("share-cards/{}/", invitation.id)));
     disk.assert_exists(&card.path()).await;
     app.get(at(&invitation, "/")).await.assert_see(&format!(
@@ -212,7 +217,12 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let neighbour = Invitation::factory().create().await?;
-    let neighbours_card = ShareCard::of(neighbour.id, "gold", &neighbour.wedding(), &neighbour.look("gold"))?;
+    let neighbours_card = ShareCard::of(
+        neighbour.id,
+        "gold",
+        &neighbour.wedding(),
+        &neighbour.look("gold", &neighbour.allowance().await?),
+    )?;
     neighbours_card.store(&neighbour.wedding()).await?;
 
     app.patch(dashboard(&invitation, "/theme"))
@@ -226,7 +236,7 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         invitation.id,
         "emerald",
         &invitation.wedding(),
-        &invitation.look("emerald"),
+        &invitation.look("emerald", &invitation.allowance().await?),
     )?;
     disk.assert_exists(&emerald.path()).await;
     app.get(at(&invitation, "/"))
@@ -240,7 +250,12 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         .await
         .assert_redirect();
 
-    let updated = ShareCard::of(invitation.id, "emerald", &sparse, &invitation.look("emerald"))?;
+    let updated = ShareCard::of(
+        invitation.id,
+        "emerald",
+        &sparse,
+        &invitation.look("emerald", &invitation.allowance().await?),
+    )?;
     assert_ne!(updated.version, emerald.version);
     disk.assert_exists(&updated.path()).await;
     disk.assert_missing(&emerald.path()).await;
@@ -262,7 +277,7 @@ async fn only_the_couple_can_see_the_card_of_a_theme_they_have_not_chosen(app: A
         invitation.id,
         "burgundy",
         &invitation.wedding(),
-        &invitation.look("burgundy"),
+        &invitation.look("burgundy", &invitation.allowance().await?),
     )?;
 
     app.get(at(&invitation, "/og-card.jpg?theme=burgundy"))

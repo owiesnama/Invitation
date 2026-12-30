@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::admin;
 use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
-use crate::models::{Invitation, InvitationPolicy, InvitationStatus, User};
+use crate::models::{Invitation, InvitationPolicy, InvitationStatus, Package, User};
 use crate::support::hosts::Hosts;
 use crate::support::{themes, wedding};
 
@@ -85,7 +85,7 @@ pub async fn open_at(
     slug: &str,
     make: impl Future<Output = laravel::Result<Invitation>>,
 ) -> laravel::Result<Invitation> {
-    // A soft limit until packages decide it: two forms sent at the same moment may both pass.
+    // A soft limit: two forms sent at the same moment may both pass.
     if Invitation::limit_reached(user).await? {
         invalid!(slug => "limit");
     }
@@ -106,6 +106,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
     dashboard::authorize(&user, &invitation).await?;
 
     let draft = invitation.wedding_draft();
+    let allowance = invitation.allowance().await?;
 
     Ok(inertia::render(
         "Dashboard/Builder",
@@ -113,9 +114,12 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             invitation => InvitationSummary::of(&invitation),
             themes => themes::library(),
             active_theme => invitation.active_theme(),
-            look => invitation.look(&invitation.active_theme()),
+            look => invitation.look(&invitation.active_theme(), &allowance),
             photo => invitation.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
             music => invitation.music.clone(),
+            // What the package includes, or, before there is one, what each would.
+            package => allowance.package(),
+            packages => Package::on_sale().await?,
             wedding => invitation.wedding(),
             missing => draft.as_ref().map(|draft| draft.missing()),
             draft,

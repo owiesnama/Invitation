@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
-use crate::models::{Entitlement, Invitation, InvitationPolicy, User, Wish, WishStatus};
+use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
 
 #[laravel::query]
@@ -20,6 +20,15 @@ pub struct Filters {
 #[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct Moderation {
     pub status: WishStatus,
+}
+
+/// The invitation's package, what it includes and when it ends.
+#[derive(Serialize)]
+struct ActivePackage<'a> {
+    #[serde(flatten)]
+    package: &'a Snapshot,
+    ends_at: Option<laravel::time::Timestamp>,
+    ends_before_wishes_close: bool,
 }
 
 #[derive(Serialize)]
@@ -88,6 +97,7 @@ pub async fn index(
             .count()
             .await?,
     };
+    let allowance = invitation.allowance().await?;
 
     Ok(inertia::render(
         "Dashboard/Wishes",
@@ -103,13 +113,19 @@ pub async fn index(
             can_take_offline => !Hosts::current().is_kept(&invitation.slug),
             // And keep their subdomain, which the configuration names.
             can_change_address => !Hosts::current().is_kept(&invitation.slug),
-            publishing_problems => invitation.publishing_problems(),
+            publishing_problems => invitation.publishing_problems(&allowance),
+            package => allowance.package().map(|package| ActivePackage {
+                package,
+                ends_at: invitation.expires_at,
+                ends_before_wishes_close: invitation.ends_before_wishes_close(),
+            }),
+            packages => Package::on_sale().await?,
             share => Share::of(&invitation),
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
             can_copy => !Invitation::limit_reached(&user).await?,
             // Deleting it takes its package with it, unrefunded, so the form says so.
-            has_package => Entitlement::active_for(&invitation).await?.is_some(),
+            has_package => allowance.can_publish(),
         },
     ))
 }

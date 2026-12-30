@@ -5,7 +5,7 @@ mod slug_redirect;
 mod user;
 mod wish;
 
-pub use entitlement::{Entitlement, EntitlementEnd, EntitlementSource, GrantRefused};
+pub use entitlement::{Allowance, Entitlement, EntitlementEnd, EntitlementSource, GrantRefused};
 pub use invitation::{Invitation, InvitationFactory, InvitationPolicy, InvitationStatus};
 pub use package::{Limits, Package, Snapshot};
 pub use slug_redirect::SlugRedirect;

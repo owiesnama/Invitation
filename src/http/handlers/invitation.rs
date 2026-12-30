@@ -118,7 +118,8 @@ pub async fn render(
     let link_preview = wedding.link_preview();
     // The page is titled with this invitation's own words, never the platform's name.
     head::merge(Head::new().exact_title(&link_preview.title));
-    let look = invitation.look(&theme);
+    let allowance = invitation.allowance().await?;
+    let look = invitation.look(&theme, &allowance);
     let share_card = ShareCard::of(invitation.id, &theme, &wedding, &look)?.version;
 
     let approved_wishes = invitation
@@ -161,7 +162,7 @@ pub async fn render(
             wedding,
             look,
             photo,
-            music: invitation.music.clone(),
+            music: invitation.music_for_guests(&allowance),
             approved_wishes,
             own_wish,
         },

@@ -67,6 +67,18 @@ impl Package {
         Self::query().order_by(Self::position.asc()).get().await
     }
 
+    /// The packages sold now, cheapest first, as the dashboard offers them.
+    pub async fn on_sale() -> laravel::Result<Vec<Snapshot>> {
+        Ok(Self::query()
+            .filter(Self::available.eq(true))
+            .order_by(Self::position.asc())
+            .get()
+            .await?
+            .iter()
+            .map(Self::snapshot)
+            .collect())
+    }
+
     /// The package as it is now, to keep with a purchase.
     pub fn snapshot(&self) -> Snapshot {
         Snapshot {

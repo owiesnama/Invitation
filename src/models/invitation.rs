@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{SlugRedirect, User, Wish};
+use crate::models::{Allowance, Entitlement, Package, SlugRedirect, User, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -56,7 +56,7 @@ pub struct Invitation {
     /// Wishes stay open after the day for as long as the invitation does, instead of closing with the window.
     #[default]
     pub wishes_stay_open: bool,
-    /// When it stops reaching guests, once packages give invitations a lifetime; empty for one that doesn't end.
+    /// When it stops reaching guests, set by its package; empty for one that doesn't end.
     pub expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -228,9 +228,15 @@ impl Invitation {
     }
 
     /// What keeps the invitation from being published, as keys the dashboard words. Packages will add theirs here.
-    pub fn publishing_problems(&self) -> Vec<&'static str> {
+    pub fn publishing_problems(&self, allowance: &Allowance) -> Vec<&'static str> {
         let mut problems = Vec::new();
 
+        if !allowance.can_publish() {
+            problems.push("package");
+        }
+        if !allowance.allows_theme(&self.active_theme()) {
+            problems.push("theme");
+        }
         if self.details.is_none() {
             problems.push("details");
         }
@@ -311,8 +317,34 @@ impl Invitation {
     }
 
     /// The palette and font in effect in a theme: what the owner picked there, or the theme's defaults.
-    pub fn look(&self, theme: &str) -> Look {
-        themes::find_or_default(theme).look(self.chosen_looks().get(theme))
+    /// The palette and font shown in `theme`: the couple's choice, or the theme's own when the package excludes
+    /// choosing them, so a choice made before buying never has to be undone.
+    pub fn look(&self, theme: &str, allowance: &Allowance) -> Look {
+        let chosen = self.chosen_looks();
+        let chosen = chosen.get(theme).filter(|_| allowance.allows_looks());
+
+        themes::find_or_default(theme).look(chosen)
+    }
+
+    /// The music guests may play: none when the package excludes it, whatever was chosen.
+    pub fn music_for_guests(&self, allowance: &Allowance) -> Option<String> {
+        if allowance.allows_music() {
+            self.music.clone()
+        } else {
+            Some("none".to_string())
+        }
+    }
+
+    /// Whether its lifetime ends before guests stop being able to write, as a package bought early can.
+    pub fn ends_before_wishes_close(&self) -> bool {
+        let wishes_close = self.wedding().end_of_days_after(Self::WISHES_STAY_OPEN_FOR_DAYS);
+
+        matches!((self.expires_at, wishes_close), (Some(ends), Some(close)) if ends < close)
+    }
+
+    /// What this invitation may use: its package's limits, or everything before it has one.
+    pub async fn allowance(&self) -> laravel::Result<Allowance> {
+        Allowance::of(self).await
     }
 
     /// What the owner picked in each theme, kept apart so a theme change never carries a palette across.
@@ -465,6 +497,20 @@ impl InvitationFactory {
             theme: themes::DEFAULT_THEME,
             details: Some(Invitation::placeholder_details()),
             status: InvitationStatus::Published,
+        })
+    }
+
+    /// With the package activated as `package:grant` would, paid in full.
+    pub fn with_package(self, slug: &'static str) -> Self {
+        self.after_creating(move |mut invitation| async move {
+            let package = Package::find_by_slug(slug)
+                .await?
+                .unwrap_or_else(|| panic!("there's a package `{slug}`"));
+            Entitlement::grant(&mut invitation, &package, package.price, "Granted by a test")
+                .await?
+                .expect("a new invitation has no package");
+
+            Ok(())
         })
     }
 }

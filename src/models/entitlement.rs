@@ -4,7 +4,7 @@ use laravel::prelude::Enum;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Invitation, Limits, Package, Snapshot, User};
+use crate::models::{Invitation, Limits, MediaKind, Package, Snapshot, User};
 
 /// How an invitation came to have a package.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -159,5 +159,54 @@ impl Entitlement {
     /// When a period of `days` from `start` ends, or never.
     pub fn end_of(start: Timestamp, days: Option<u32>) -> Option<Timestamp> {
         days.and_then(|days| start.checked_add((i64::from(days) * 24).hours()).ok())
+    }
+}
+
+/// What an invitation may use: its package's limits as they were bought, or, before it has one, everything, so the
+/// couple can try it all in the private preview. Only this reads limits; everything else asks it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Allowance {
+    package: Option<Snapshot>,
+}
+
+impl Allowance {
+    pub async fn of(invitation: &Invitation) -> laravel::Result<Self> {
+        Ok(Self {
+            package: Entitlement::active_for(invitation)
+                .await?
+                .map(|entitlement| entitlement.package()),
+        })
+    }
+
+    /// The package it was bought with, if it has one.
+    pub fn package(&self) -> Option<&Snapshot> {
+        self.package.as_ref()
+    }
+
+    fn limits(&self) -> Option<&Limits> {
+        self.package.as_ref().map(|package| &package.limits)
+    }
+
+    pub fn can_publish(&self) -> bool {
+        self.package.is_some()
+    }
+
+    pub fn allows_theme(&self, slug: &str) -> bool {
+        self.limits()
+            .and_then(|limits| limits.themes.as_ref())
+            .is_none_or(|themes| themes.iter().any(|theme| theme == slug))
+    }
+
+    /// Whether the couple's palette and font are shown; without, every theme shows its own.
+    pub fn allows_looks(&self) -> bool {
+        self.limits().is_none_or(|limits| limits.looks)
+    }
+
+    pub fn allows_music(&self) -> bool {
+        self.limits().is_none_or(|limits| limits.music)
+    }
+
+    pub fn allows_media(&self, kind: MediaKind) -> bool {
+        self.limits().is_none_or(|limits| limits.wish_media.contains(&kind))
     }
 }

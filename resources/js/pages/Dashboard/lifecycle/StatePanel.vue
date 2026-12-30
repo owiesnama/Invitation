@@ -25,6 +25,8 @@ const explanations: Record<string, string> = {
 };
 
 const problemMessages: Record<string, string> = {
+    package: 'تحتاج الدعوة إلى باقة لتُنشر.',
+    theme: 'التصميم المختار ليس في باقة الدعوة. اختر تصميماً من باقتها في «تصميم الدعوة».',
     details: 'أكمل تفاصيل الدعوة واعتمدها في «تصميم الدعوة» أولاً.',
     expired: 'انتهت مدة الدعوة.',
     archived: 'أعد الدعوة من الأرشيف أولاً.',
@@ -112,7 +114,7 @@ const button =
                     أرشفة
                 </button>
             </template>
-            <Link v-if="blocked && problems.includes('details')" :class="[button, 'text-gold']" :href="`${base}/edit`">
+            <Link v-if="blocked && (problems.includes('details') || problems.includes('theme'))" :class="[button, 'text-gold']" :href="`${base}/edit`">
                 تصميم الدعوة
             </Link>
         </div>
