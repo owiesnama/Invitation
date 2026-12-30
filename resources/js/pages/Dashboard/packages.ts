@@ -3,7 +3,8 @@ import type { MediaKind, PackageLimits, PackageOffer } from '@/types';
 const mediaNames: Record<MediaKind, string> = { photo: 'الصور', audio: 'الرسائل الصوتية', video: 'الفيديو' };
 
 /** What a package includes, line by line, in the dashboard's words. */
-export function includes(limits: PackageLimits): string[] {
+/** What a package includes; `withPeriod: false` for the active one, whose real end the panel states instead. */
+export function includes(limits: PackageLimits, withPeriod = true): string[] {
     const media = limits.wish_media.map((kind) => mediaNames[kind]);
 
     return [
@@ -12,7 +13,7 @@ export function includes(limits: PackageLimits): string[] {
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
-        limits.days === null ? 'لا تنتهي' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`,
+        ...(withPeriod ? [limits.days === null ? 'تبقى الدعوة بلا نهاية' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`] : []),
     ];
 }
 
