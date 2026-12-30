@@ -30,6 +30,12 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
             <p v-if="package.ends_before_wishes_close" class="text-sm text-rose" role="note">
                 تنتهي الباقة قبل يوم الزفاف والثلاثين يوماً التي يكتب فيها الضيوف بعده.
             </p>
+            <p v-if="ended" class="text-sm text-ink">
+                رسائل ضيوفك محفوظة هنا. لتعود الدعوة إليهم اشترِ باقة من جديد، فتبدأ مدة جديدة بسعرها الكامل.
+            </p>
+            <p v-else class="text-xs text-muted">
+                يمكن الترقية إلى باقة أعلى بفرق السعر، وتبقى المدة محسوبة من أول تفعيل.
+            </p>
         </template>
         <template v-else>
             <h2 id="package-heading" class="font-display-ar text-2xl leading-snug text-gold">الباقات</h2>
@@ -46,5 +52,8 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
                 </div>
             </div>
         </template>
+        <p class="text-xs text-muted" data-testid="package-rules">
+            تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تتوقف الدعوة عن الضيوف، ولا يُحذف شيء.
+        </p>
     </section>
 </template>
