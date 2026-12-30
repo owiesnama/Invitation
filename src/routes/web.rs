@@ -88,6 +88,7 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
 
         route.get("/account", account::show);
         route.patch("/account/profile", account::profile::update);
+        route.patch("/account/currency", account::currency::update);
         // Each of these asks for the current password, so one account gets five tries a minute between them.
         route
             .middleware(Throttle::per_minute(5).bucket("account-password"))

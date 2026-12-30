@@ -1,3 +1,4 @@
+pub mod currency;
 pub mod email;
 pub mod other_sessions;
 pub mod password;
@@ -12,6 +13,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::home;
 use crate::models::{Entitlement, Invitation, User};
+use crate::support::money;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -33,6 +35,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
             email => &user.email,
             verified => user.has_verified_email(),
             can_delete => !user.is_admin(),
+            currency => &user.currency,
+            currencies => money::SHOWN,
             // Their packages go with them, unrefunded, so the form says so.
             packages_owned => Entitlement::active_count_for(&user).await?,
         },

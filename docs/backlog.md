@@ -114,7 +114,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved). Six pull requests: pack
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P5-1 | Decide packages and prices | open decisions | Done (#46) |
-| P5-2 | Packages with price, currency and limits | PAY-1, PAY-2 | In progress: packages priced in SAR with their limits (PR 1); shown currencies in PR 4 |
+| P5-2 | Packages with price, currency and limits | PAY-1, PAY-2 | Done: packages priced in SAR with their limits (#47), prices shown in the account's currency (PR 4) |
 | P5-3 | Purchase-time package snapshot | PAY-3 | Done (PR 1) |
 | P5-4 | One entitlement check used everywhere | PAY-4 | Done: publishing and the builder's choices (#48), guests' limits (PR 3) |
 | P5-5 | Activation and upgrades | PAY-5 | To do |

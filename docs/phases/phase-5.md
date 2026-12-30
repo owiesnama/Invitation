@@ -74,6 +74,7 @@ RSVPs (Phase 7) and storage limits (Phase 8) don't exist yet. A package records 
   - No rate service is called, so the app gains no outside dependency.
 - **Showing a converted price:** it's rounded to a whole unit, or to one decimal for KWD, BHD and OMR, which are each worth more than 10 SAR. It's labelled approximate («تقريباً», "approx."), and written with the currency's own symbol and the reader's digits.
 - **Which currency is shown:** each account chooses one on its account page, or none, which shows SAR alone. Until Phase 9's marketing site, only the dashboard shows prices.
+- Prices are shown in Arabic only for now, as the dashboard is; English comes with Phase 9's marketing site.
 - `src/support/money.rs` holds the currencies, their symbols in Arabic and English, and the rounding. It is the only code that turns halalas into text.
 
 ### Purchases and the snapshot (P5-3, PAY-3)
