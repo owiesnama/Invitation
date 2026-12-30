@@ -22,6 +22,12 @@ pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
         });
     }
 
+    // `www` is kept from invitations, so it only ever names the platform.
+    route.domain(&format!("www.{}", hosts.platform)).group(|route| {
+        route.permanent_redirect("/", &hosts.platform_url());
+        route.permanent_redirect("/{*path}", &format!("{}/{{*path}}", hosts.platform_url()));
+    });
+
     route
         .domain(&format!("{{invitation}}.{}", hosts.platform))
         .group(invitation_routes);

@@ -57,30 +57,38 @@ async fn at_host(parts: &Parts) -> Result<Invitation, Response> {
         return Err(not_found());
     };
 
-    // One guests can't hear of answers as if it didn't exist, so its address reveals nothing about it.
+    // One guests can't hear of answers as if it didn't exist, so its address reveals nothing about it. One with a
+    // domain of its own is sent there from its subdomain, so its guests share one address, session and link preview.
     if let Some(invitation) = Invitation::find_by_slug(&slug)
         .await
         .map_err(IntoResponse::into_response)?
     {
         return match known_to_guests(&invitation) {
-            true => Ok(invitation),
+            true if hosts.is_address_of(host, &slug) => Ok(invitation),
+            true => Err(send_on(parts, &hosts, &invitation)),
             false => Err(not_found()),
         };
     }
 
-    // Only reads are sent on: a redirected form would arrive as a GET, and its wish would be lost. The redirect is
-    // temporary because the owner may take the old subdomain back.
     match Invitation::renamed_from(&slug)
         .await
         .map_err(IntoResponse::into_response)?
     {
-        Some(invitation) if known_to_guests(&invitation) && matches!(parts.method, Method::GET | Method::HEAD) => {
-            let path = parts.uri.path_and_query().map(|path| path.as_str()).unwrap_or("/");
-
-            Err(Redirect::to(format!("{}{path}", hosts.invitation_url(&invitation))).into_response())
-        }
+        Some(invitation) if known_to_guests(&invitation) => Err(send_on(parts, &hosts, &invitation)),
         _ => Err(not_found()),
     }
+}
+
+/// Sends a read on to the invitation's address. Only reads are sent on: a redirected form would arrive as a GET,
+/// and its wish would be lost. The redirect is temporary because an owner may take an old subdomain back.
+fn send_on(parts: &Parts, hosts: &Hosts, invitation: &Invitation) -> Response {
+    if !matches!(parts.method, Method::GET | Method::HEAD) {
+        return not_found();
+    }
+
+    let path = parts.uri.path_and_query().map(|path| path.as_str()).unwrap_or("/");
+
+    Redirect::to(format!("{}{path}", hosts.invitation_url(invitation))).into_response()
 }
 
 fn known_to_guests(invitation: &Invitation) -> bool {
