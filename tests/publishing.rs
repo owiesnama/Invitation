@@ -1,12 +1,21 @@
 use app::models::{Invitation, InvitationStatus, User, Wish};
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, guest_session};
 use laravel::model::update;
+use laravel::storage;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
+
+const A_PHOTO: &str = "wishes/photo.png";
 
 fn with_its_own_domain() -> Application {
     app::testing::configure()
         .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+fn as_the_platform_home() -> Application {
+    app::testing::configure()
+        .with_env("PLATFORM_HOME_INVITATION", "owies-israa")
         .create()
 }
 
@@ -29,7 +38,35 @@ async fn reload(invitation: &Invitation) -> laravel::Result<Invitation> {
         .expect("the invitation is still there"))
 }
 
-/// What guests can reach at an invitation's address, so a hidden one hides all of it.
+/// A published invitation with a photo, and an approved wish with its attachment stored: everything guests reach.
+async fn with_everything_guests_reach() -> laravel::Result<(Invitation, Wish)> {
+    let mut invitation = in_state(InvitationStatus::Published).await?;
+    let photo = format!("invitations/{}/photo-v1.jpg", invitation.id);
+    storage::put(&photo, "the couple's photo").await?;
+    storage::put(A_PHOTO, "a guest's photo").await?;
+    update!(invitation { photo: Some(photo) }).await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .with_photo(A_PHOTO)
+        .with_approved_media()
+        .create()
+        .await?;
+
+    Ok((invitation, wish))
+}
+
+/// Every read guests make of a published invitation answers, so a 404 afterwards is the state's doing.
+async fn assert_reached_by_guests(app: &Application, invitation: &Invitation, wish: &Wish) {
+    app.get(at(invitation, "/")).await.assert_ok();
+    app.get(at(invitation, "/og-card.jpg")).await.assert_ok();
+    app.get(at(invitation, "/photo.jpg")).await.assert_ok();
+    app.get(at(invitation, &format!("/wishes/{}/media", wish.id)))
+        .await
+        .assert_ok();
+}
+
+/// What guests can reach at an invitation's address, so a hidden one hides all of it, their own wish included.
 async fn assert_hidden_from_guests(app: &Application, invitation: &Invitation, wish: &Wish) {
     app.get(at(invitation, "/")).await.assert_not_found();
     app.get(at(invitation, "/og-card.jpg")).await.assert_not_found();
@@ -41,6 +78,38 @@ async fn assert_hidden_from_guests(app: &Application, invitation: &Invitation, w
         .form([("name", "Khalid"), ("message", "Mabrouk!")])
         .await
         .assert_not_found();
+    app.patch(at(invitation, "/wishes/mine"))
+        .with_session(guest_session(invitation, wish.id))
+        .form([("name", "Khalid"), ("message", "Changed")])
+        .await
+        .assert_not_found();
+    app.delete(at(invitation, "/wishes/mine/media"))
+        .with_session(guest_session(invitation, wish.id))
+        .await
+        .assert_not_found();
+}
+
+/// The move is refused with this reason, shown on the invitation's page.
+async fn assert_refused(
+    app: &Application,
+    owner: &User,
+    invitation: &Invitation,
+    method: &str,
+    path: &str,
+    reason: &str,
+) {
+    let request = match method {
+        "post" => app.post(dashboard(invitation, path)),
+        _ => app.delete(dashboard(invitation, path)),
+    };
+
+    request
+        .acting_as(owner)
+        .from(&dashboard(invitation, ""))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.publication", reason);
 }
 
 #[laravel::test]
@@ -56,13 +125,7 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
         .equals("publishing_problems", json!(["details"]));
 
     // Until then guests would only meet the placeholder.
-    app.post(dashboard(&invitation, "/publication"))
-        .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
-        .follow_redirects()
-        .await
-        .assert_inertia()
-        .equals("errors.status", "details");
+    assert_refused(&app, &owner, &invitation, "post", "/publication", "details").await;
     assert_eq!(reload(&invitation).await?.status, InvitationStatus::Draft);
 
     let mut invitation = reload(&invitation).await?;
@@ -82,24 +145,25 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
         .assert_inertia()
         .component("Invitation");
 
+    // Publishing again isn't a move there is to make.
+    assert_refused(&app, &owner, &invitation, "post", "/publication", "published").await;
+
     Ok(())
 }
 
 #[laravel::test]
 async fn guests_reach_nothing_of_an_invitation_that_is_not_published(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+
     for status in [
         InvitationStatus::Draft,
         InvitationStatus::Unpublished,
         InvitationStatus::Archived,
     ] {
-        let invitation = in_state(status).await?;
-        let wish = Wish::factory()
-            .for_(Wish::invitation, &invitation)
-            .approved()
-            .with_photo("invitations/x/photo.jpg")
-            .with_approved_media()
-            .create()
-            .await?;
+        let (mut invitation, wish) = with_everything_guests_reach().await?;
+        assert_reached_by_guests(&app, &invitation, &wish).await;
+
+        invitation.move_to(status).await?;
 
         assert_hidden_from_guests(&app, &invitation, &wish).await;
         assert_eq!(
@@ -107,6 +171,11 @@ async fn guests_reach_nothing_of_an_invitation_that_is_not_published(app: Applic
             1,
             "nothing was added for {status:?}"
         );
+        let untouched = Wish::find_or_fail(wish.id).await?;
+        assert_eq!(untouched.name, wish.name);
+        assert_eq!(untouched.message, wish.message);
+        assert_eq!(untouched.media_path.as_deref(), Some(A_PHOTO));
+        disk.assert_exists(A_PHOTO).await;
     }
 
     Ok(())
@@ -114,13 +183,9 @@ async fn guests_reach_nothing_of_an_invitation_that_is_not_published(app: Applic
 
 #[laravel::test]
 async fn unpublishing_keeps_the_wishes_for_publishing_again(app: Application) -> laravel::Result<()> {
-    let invitation = in_state(InvitationStatus::Published).await?;
+    storage::fake("local")?;
+    let (invitation, wish) = with_everything_guests_reach().await?;
     let owner = owner_of(&invitation).await?;
-    let wish = Wish::factory()
-        .for_(Wish::invitation, &invitation)
-        .approved()
-        .create()
-        .await?;
 
     app.delete(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
@@ -130,11 +195,13 @@ async fn unpublishing_keeps_the_wishes_for_publishing_again(app: Application) ->
         .assert_inertia()
         .flash("state", "unpublished");
     assert_hidden_from_guests(&app, &invitation, &wish).await;
+    assert_refused(&app, &owner, &invitation, "delete", "/publication", "not_published").await;
 
     app.post(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
         .await
         .assert_redirect();
+    assert_reached_by_guests(&app, &invitation, &wish).await;
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
@@ -148,6 +215,8 @@ async fn an_archived_invitation_comes_back_unpublished(app: Application) -> lara
     let invitation = in_state(InvitationStatus::Published).await?;
     let owner = owner_of(&invitation).await?;
 
+    assert_refused(&app, &owner, &invitation, "delete", "/archive", "not_archived").await;
+
     app.post(dashboard(&invitation, "/archive"))
         .acting_as(&owner)
         .from(&dashboard(&invitation, ""))
@@ -157,14 +226,10 @@ async fn an_archived_invitation_comes_back_unpublished(app: Application) -> lara
         .flash("state", "archived");
     assert_eq!(reload(&invitation).await?.status, InvitationStatus::Archived);
 
-    // It has to come back from the archive first.
-    app.post(dashboard(&invitation, "/publication"))
-        .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
-        .follow_redirects()
-        .await
-        .assert_inertia()
-        .equals("errors.status", "archived");
+    // It has to come back from the archive first, and is only archived once.
+    assert_refused(&app, &owner, &invitation, "post", "/publication", "archived").await;
+    assert_refused(&app, &owner, &invitation, "post", "/archive", "archived").await;
+    assert_refused(&app, &owner, &invitation, "delete", "/publication", "not_published").await;
     assert_eq!(reload(&invitation).await?.status, InvitationStatus::Archived);
 
     app.delete(dashboard(&invitation, "/archive"))
@@ -183,9 +248,9 @@ async fn an_archived_invitation_comes_back_unpublished(app: Application) -> lara
 async fn an_expired_invitation_leaves_its_guests_and_cannot_be_published_again(
     app: Application,
 ) -> laravel::Result<()> {
-    let mut invitation = in_state(InvitationStatus::Published).await?;
+    storage::fake("local")?;
+    let (mut invitation, wish) = with_everything_guests_reach().await?;
     let owner = owner_of(&invitation).await?;
-    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
     update!(invitation {
         expires_at: Some(laravel::now().timestamp())
     })
@@ -205,15 +270,11 @@ async fn an_expired_invitation_leaves_its_guests_and_cannot_be_published_again(
         .acting_as(&owner)
         .await
         .assert_redirect();
-    app.post(dashboard(&invitation, "/publication"))
-        .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
-        .follow_redirects()
-        .await
-        .assert_inertia()
-        .equals("errors.status", "expired");
-    assert_eq!(reload(&invitation).await?.status, InvitationStatus::Unpublished);
-    assert_eq!(reload(&invitation).await?.state(), "unpublished");
+    assert_refused(&app, &owner, &invitation, "post", "/publication", "expired").await;
+    let invitation = reload(&invitation).await?;
+    assert_eq!(invitation.status, InvitationStatus::Unpublished);
+    // The status wins: an unpublished invitation past its lifetime is unpublished, not expired.
+    assert_eq!(invitation.state(), "unpublished");
 
     Ok(())
 }
@@ -270,30 +331,56 @@ async fn the_dashboard_lists_each_state_with_archived_ones_last(app: Application
     Ok(())
 }
 
+/// Guests reach these invitations somewhere the configuration names, so only the operator takes them offline.
+async fn assert_kept_published(app: &Application, invitation: &Invitation) -> laravel::Result<()> {
+    let owner = owner_of(invitation).await?;
+
+    app.delete(dashboard(invitation, "/publication"))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
+    app.post(dashboard(invitation, "/archive"))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
+    assert_refused(app, &owner, invitation, "post", "/publication", "published").await;
+    app.get(dashboard(invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitation.state", "published")
+        .equals("can_take_offline", false);
+
+    assert_eq!(reload(invitation).await?.status, InvitationStatus::Published);
+
+    Ok(())
+}
+
 #[laravel::test(app = with_its_own_domain)]
 async fn an_invitation_at_a_domain_of_its_own_stays_published(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory()
         .state(|invitation, _| invitation.slug("owies-israa"))
         .create()
         .await?;
-    let owner = owner_of(&invitation).await?;
 
-    app.delete(dashboard(&invitation, "/publication"))
-        .acting_as(&owner)
-        .await
-        .assert_forbidden();
-    app.post(dashboard(&invitation, "/archive"))
-        .acting_as(&owner)
-        .await
-        .assert_forbidden();
-    app.get(dashboard(&invitation, ""))
-        .acting_as(&owner)
+    assert_kept_published(&app, &invitation).await?;
+    app.get("http://owies-israa.test/")
         .await
         .assert_inertia()
-        .equals("can_take_offline", false);
+        .component("Invitation");
 
-    assert_eq!(reload(&invitation).await?.status, InvitationStatus::Published);
-    app.get("http://owies-israa.test/")
+    Ok(())
+}
+
+#[laravel::test(app = as_the_platform_home)]
+async fn the_platform_homes_invitation_stays_published(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+
+    assert_kept_published(&app, &invitation).await?;
+    app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
         .component("Invitation");

@@ -126,10 +126,12 @@ impl Invitation {
 
     /// A published invitation stops reaching guests once its lifetime is over.
     pub fn is_expired(&self) -> bool {
-        self.status == InvitationStatus::Published
-            && self
-                .expires_at
-                .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
+        self.status == InvitationStatus::Published && self.lifetime_over()
+    }
+
+    fn lifetime_over(&self) -> bool {
+        self.expires_at
+            .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
     }
 
     /// Whether guests may open it.
@@ -158,10 +160,7 @@ impl Invitation {
         if self.details.is_none() {
             problems.push("details");
         }
-        if self
-            .expires_at
-            .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
-        {
+        if self.lifetime_over() {
             problems.push("expired");
         }
 

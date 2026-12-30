@@ -73,7 +73,7 @@ const title = computed(() => {
         role="status"
         data-testid="preview-bar"
     >
-        {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف حتى تنشرها.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
+        {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف الآن.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
     </p>
 
     <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />

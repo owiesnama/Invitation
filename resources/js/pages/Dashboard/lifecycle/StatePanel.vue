@@ -28,6 +28,9 @@ const problemMessages: Record<string, string> = {
     details: 'أكمل تفاصيل الدعوة واعتمدها في «تصميم الدعوة» أولاً.',
     expired: 'انتهت مدة الدعوة.',
     archived: 'أعد الدعوة من الأرشيف أولاً.',
+    published: 'الدعوة منشورة بالفعل.',
+    not_published: 'الدعوة ليست منشورة.',
+    not_archived: 'الدعوة ليست في الأرشيف.',
 };
 
 const flashes: Record<string, string> = {
@@ -39,7 +42,7 @@ const flashes: Record<string, string> = {
 
 const flash = computed(() => flashes[String(page.flash?.state ?? '')] ?? null);
 const refused = computed(() => {
-    const error = (page.props.errors as Record<string, string> | undefined)?.status;
+    const error = (page.props.errors as Record<string, string> | undefined)?.publication;
     return error ? (problemMessages[error] ?? 'تعذّر تغيير حالة الدعوة.') : null;
 });
 

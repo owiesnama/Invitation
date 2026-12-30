@@ -27,7 +27,7 @@ const button =
     <section class="grid gap-5 rounded-lg border border-line bg-card px-4.5 py-5" aria-labelledby="themes-heading">
         <div>
             <h2 id="themes-heading" class="font-display-ar text-2xl leading-snug text-gold">المظهر</h2>
-            <p class="text-sm text-muted">اضغط على مظهر لمعاينته. لا يتغيّر شيء لضيوفك حتى تختاره.</p>
+            <p class="text-sm text-muted">اضغط على مظهر لمعاينته. لا يتغيّر شيء حتى تختاره.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4" role="group" aria-label="المظاهر">
             <button
@@ -57,7 +57,7 @@ const button =
             </p>
             <p class="text-sm text-muted">{{ current.description.ar }}</p>
             <div class="flex flex-wrap items-center gap-2">
-                <span v-if="current.slug === active_theme" class="rounded-full bg-sage-wash px-2.5 py-px text-xs text-sage">المظهر الحالي لضيوفك</span>
+                <span v-if="current.slug === active_theme" class="rounded-full bg-sage-wash px-2.5 py-px text-xs text-sage">المظهر المختار</span>
                 <button v-else type="button" :class="[button, 'bg-gold text-card']" @click="emit('activate', current.slug)">استخدم هذا المظهر</button>
                 <span class="text-xs text-muted">تصميم: {{ current.author }}</span>
             </div>

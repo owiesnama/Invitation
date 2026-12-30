@@ -1,5 +1,6 @@
 use laravel::inertia;
 use laravel::prelude::*;
+use laravel::validation::invalid;
 
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, InvitationStatus, User};
@@ -10,6 +11,9 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
     dashboard::authorize(&user, &invitation).await?;
     if Hosts::current().is_kept(&invitation.slug) {
         laravel::abort!(403);
+    }
+    if invitation.status == InvitationStatus::Archived {
+        invalid!(publication => "archived");
     }
 
     invitation.move_to(InvitationStatus::Archived).await?;
@@ -25,7 +29,7 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     dashboard::authorize(&user, &invitation).await?;
     if invitation.status != InvitationStatus::Archived {
-        return Ok(Redirect::back());
+        invalid!(publication => "not_archived");
     }
 
     invitation.move_to(InvitationStatus::Unpublished).await?;

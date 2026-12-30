@@ -66,6 +66,7 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 - `Invitation::publishing_problems()` returns what stops publishing, as messages in Arabic, and publishing is allowed when it returns none. In this phase it checks two things:
   - the owner has applied their own details, so guests never get the placeholder. A new invitation stores no details at all (`details` is empty and `wedding()` already falls back to the placeholder), so "applied" is simply `details` being set. Copies take the original's applied details. Existing rows keep theirs.
   - the invitation hasn't expired.
+  Invitations made before this phase hold details already, the placeholder's included, so they count as applied: in production that is only Owies & Israa's, with their own.
 - Phase 5 adds "the package is active" to this same function, so the rule lives in one place (PUB-4).
 - The invitation's page lists the problems next to a disabled publish button, and links to the builder for the details. `store` checks the same function, so a forged request can't publish an ineligible invitation.
 

@@ -44,7 +44,7 @@ const option =
     <section class="grid gap-5 rounded-lg border border-line bg-card px-4.5 py-5" aria-labelledby="look-heading">
         <div>
             <h2 id="look-heading" class="font-display-ar text-2xl leading-snug text-gold">ألوان «{{ theme.name.ar }}» وخطوطه</h2>
-            <p class="text-sm text-muted">اختياراتك تُحفظ فوراً ويراها ضيوفك، وتتبعها بطاقة المشاركة.</p>
+            <p class="text-sm text-muted">اختياراتك تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة، وتتبعها بطاقة المشاركة.</p>
         </div>
 
         <div v-if="theme.settings.palettes.length" class="grid gap-2">

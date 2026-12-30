@@ -52,9 +52,17 @@ const button =
                         </h2>
                         <StateBadge :state="invitation.state" />
                     </div>
-                    <a :href="invitation.url" dir="ltr" class="text-sm text-muted underline" target="_blank" rel="noopener">
+                    <a
+                        v-if="invitation.state === 'published'"
+                        :href="invitation.url"
+                        dir="ltr"
+                        class="text-sm text-muted underline"
+                        target="_blank"
+                        rel="noopener"
+                    >
                         {{ invitation.url.replace(/^https?:\/\//, '') }}
                     </a>
+                    <p v-else dir="ltr" class="text-sm text-muted">{{ invitation.url.replace(/^https?:\/\//, '') }}</p>
                 </div>
                 <Link :class="[button, 'text-gold']" :href="`/dashboard/invitations/${invitation.slug}`">إدارة الدعوة</Link>
             </article>

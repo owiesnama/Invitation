@@ -11,12 +11,12 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
     dashboard::authorize(&user, &invitation).await?;
 
     match invitation.status {
-        InvitationStatus::Published if !invitation.is_expired() => return Ok(Redirect::back()),
-        InvitationStatus::Archived => invalid!(status => "archived"),
+        InvitationStatus::Published if !invitation.is_expired() => invalid!(publication => "published"),
+        InvitationStatus::Archived => invalid!(publication => "archived"),
         _ => {}
     }
     if let Some(problem) = invitation.publishing_problems().first() {
-        invalid!(status => *problem);
+        invalid!(publication => *problem);
     }
 
     invitation.move_to(InvitationStatus::Published).await?;
@@ -36,7 +36,7 @@ pub async fn destroy(
         laravel::abort!(403);
     }
     if invitation.status != InvitationStatus::Published {
-        return Ok(Redirect::back());
+        invalid!(publication => "not_published");
     }
 
     invitation.move_to(InvitationStatus::Unpublished).await?;

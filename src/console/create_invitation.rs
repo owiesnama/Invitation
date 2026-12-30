@@ -64,7 +64,10 @@ pub async fn create_invitation(
 
     let invitation = Invitation::create_for(&owner, &slug).await?;
 
-    console.info(format!("Invitation created at {}.", hosts.invitation_url(&invitation)));
+    console.info(format!(
+        "Draft invitation created; it will be at {} once its owner publishes it.",
+        hosts.invitation_url(&invitation)
+    ));
 
     Ok(())
 }

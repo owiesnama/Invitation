@@ -268,11 +268,11 @@ const button =
                 </p>
 
                 <p v-if="justCreated" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
-                    أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظ ليراها ضيوفك.
+                    أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظها وانشر الدعوة ليراها ضيوفك.
                 </p>
 
                 <section v-if="hasDraft" class="grid gap-2 rounded-xl border border-gold-light bg-gold-wash p-4 text-sm" aria-labelledby="draft-heading">
-                    <h2 id="draft-heading" class="font-bold text-ink">لديك مسودة لم تُنشر بعد</h2>
+                    <h2 id="draft-heading" class="font-bold text-ink">لديك مسودة لم تُحفظ بعد</h2>
                     <p class="text-ink">
                         <template v-if="live">
                             ما تكتبه يُحفظ تلقائياً مسودةً لا يراها ضيوفك. يرى ضيوفك التفاصيل المنشورة حتى تضغط «احفظ وانشر للضيوف».
@@ -282,7 +282,7 @@ const button =
                         </template>
                     </p>
                     <div v-if="missing.length" class="grid gap-1">
-                        <p class="text-ink">قبل النشر، أكمل:</p>
+                        <p class="text-ink">قبل الحفظ، أكمل:</p>
                         <ul class="list-inside list-disc text-rose">
                             <li v-for="path in missing" :key="path">{{ missingLabel(path) }}</li>
                         </ul>
@@ -333,7 +333,8 @@ const button =
                             <span v-else-if="drafting === 'failed'" class="text-rose">تعذّر حفظ المسودة. تحقّق من اتصالك، وسنحاول مجدداً عند التعديل التالي.</span>
                             <span v-else-if="drafting === 'waiting' || drafting === 'saving'" class="text-muted">جارٍ حفظ المسودة…</span>
                             <span v-else-if="drafting === 'saved'" class="text-muted">حُفظت المسودة. ضيوفك لا يرونها بعد.</span>
-                            <span v-else-if="applied" class="text-sage">نُشرت التفاصيل، ويراها ضيوفك الآن.</span>
+                            <span v-else-if="applied && live" class="text-sage">نُشرت التفاصيل، ويراها ضيوفك الآن.</span>
+                            <span v-else-if="applied" class="text-sage">حُفظت التفاصيل. انشر الدعوة من صفحتها ليراها ضيوفك.</span>
                         </p>
                     </div>
                 </div>
