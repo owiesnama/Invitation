@@ -121,6 +121,7 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.post("/publication", dashboard::publication::store);
                     route.delete("/publication", dashboard::publication::destroy);
                     route.post("/archive", dashboard::archive::store);
+                    route.patch("/slug", dashboard::slugs::update);
                     route.delete("/archive", dashboard::archive::destroy);
                     route.get("/share-card", dashboard::share_card::show);
                     route.get("/edit", dashboard::invitations::edit);

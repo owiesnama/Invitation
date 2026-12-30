@@ -266,6 +266,12 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
             .await
             .assert_forbidden();
     }
+    app.patch(dashboard(&theirs, "/slug"))
+        .acting_as(&owner)
+        .form([("slug", "taken-from-them")])
+        .await
+        .assert_forbidden();
+    assert!(Invitation::find_by_slug("taken-from-them").await?.is_none());
 
     // ...nor through their own invitation's address with someone else's wish in it.
     app.patch(dashboard(&ours, &wish))
