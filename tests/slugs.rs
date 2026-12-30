@@ -1,7 +1,10 @@
 use app::models::{Invitation, InvitationStatus, User, Wish};
 use app::testing::{at, dashboard};
+use laravel::axum::http::Method;
+use laravel::model::update;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 fn with_its_own_domain() -> Application {
     app::testing::configure()
@@ -77,6 +80,9 @@ async fn the_owner_moves_an_invitation_and_its_old_links_follow(app: Application
     // ...but a form isn't, as it would arrive as a GET without its wish.
     app.post(at(&invitation, "/wishes"))
         .form([("name", "Khalid"), ("message", "Mabrouk!")])
+        .await
+        .assert_not_found();
+    app.delete(at(&invitation, "/wishes/mine/media"))
         .await
         .assert_not_found();
     app.patch(at(&invitation, "/wishes/mine"))
@@ -208,20 +214,6 @@ async fn a_new_address_follows_the_same_rules_as_a_new_invitations(app: Applicat
 }
 
 #[laravel::test]
-async fn an_old_address_reveals_nothing_while_the_invitation_is_hidden(app: Application) -> laravel::Result<()> {
-    let invitation = Invitation::factory()
-        .state(|invitation, _| invitation.slug("old-address").status(InvitationStatus::Draft))
-        .create()
-        .await?;
-    let owner = owner_of(&invitation).await?;
-    rename(&app, &owner, &invitation, "new-address").await.assert_redirect();
-
-    app.get(at(&invitation, "/")).await.assert_not_found();
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn deleting_an_invitation_frees_every_address_it_had(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory()
         .state(|invitation, _| invitation.slug("used-before"))
@@ -274,6 +266,120 @@ async fn an_invitation_at_a_domain_of_its_own_keeps_its_address(app: Application
         .await
         .assert_inertia()
         .component("Invitation");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_invitation_leaves_only_a_few_addresses_behind(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("address-0"))
+        .create()
+        .await?;
+    let owner = owner_of(&invitation).await?;
+
+    let mut current = invitation.clone();
+    for n in 1..=5 {
+        rename(&app, &owner, &current, &format!("address-{n}"))
+            .await
+            .assert_redirect_to(format!("/dashboard/invitations/address-{n}"));
+        current = at_slug(&format!("address-{n}")).await?;
+    }
+
+    // A sixth would keep one more from everyone else...
+    app.patch(dashboard(&current, "/slug"))
+        .acting_as(&owner)
+        .from(&dashboard(&current, ""))
+        .form([("slug", "address-6")])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.slug", "too_many");
+
+    // ...but going back to one it had, in any order, doesn't, and leaves the others redirecting to it.
+    rename(&app, &owner, &current, "address-0")
+        .await
+        .assert_redirect_to("/dashboard/invitations/address-0");
+    let back = at_slug("address-0").await?;
+    assert_eq!(back.id, invitation.id);
+    for n in 1..=5 {
+        app.get(format!("http://address-{n}.localhost:8000/"))
+            .await
+            .assert_redirect_to(at(&back, "/"));
+    }
+    app.request(Method::HEAD, "http://address-3.localhost:8000/og-card.jpg")
+        .await
+        .assert_status(302)
+        .assert_redirect_to(at(&back, "/og-card.jpg"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_old_address_of_a_hidden_invitation_answers_nothing(app: Application) -> laravel::Result<()> {
+    for (n, status) in [
+        InvitationStatus::Draft,
+        InvitationStatus::Unpublished,
+        InvitationStatus::Archived,
+        InvitationStatus::Published,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let invitation = Invitation::factory()
+            .state(move |invitation, _| invitation.slug(format!("hidden-{n}")))
+            .create()
+            .await?;
+        let owner = owner_of(&invitation).await?;
+        rename(&app, &owner, &invitation, &format!("moved-{n}"))
+            .await
+            .assert_redirect();
+
+        let mut moved = at_slug(&format!("moved-{n}")).await?;
+        if status == InvitationStatus::Published {
+            // Published, but past its lifetime.
+            update!(moved {
+                expires_at: Some(laravel::now().timestamp())
+            })
+            .await?;
+            app.travel(1.hour());
+        } else {
+            moved.move_to(status).await?;
+        }
+
+        for path in ["/", "/og-card.jpg", "/photo.jpg"] {
+            app.get(at(&invitation, path)).await.assert_not_found();
+        }
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_account_frees_its_invitations_old_addresses(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("account-was-here"))
+        .create()
+        .await?;
+    let owner = owner_of(&invitation).await?;
+    rename(&app, &owner, &invitation, "account-moved")
+        .await
+        .assert_redirect();
+
+    app.delete("/account")
+        .acting_as(&owner)
+        .form([("password", "password"), ("email", owner.email.as_str())])
+        .await
+        .assert_redirect();
+    assert!(User::find(owner.id).await?.is_none(), "the account is gone");
+
+    let someone = User::factory().create().await?;
+    app.post("/dashboard/invitations")
+        .acting_as(&someone)
+        .form([("slug", "account-was-here")])
+        .await
+        .assert_redirect();
+    assert_eq!(at_slug("account-was-here").await?.user_id, someone.id);
 
     Ok(())
 }

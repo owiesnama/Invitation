@@ -1,4 +1,4 @@
-use laravel::model::{BelongsTo, model};
+use laravel::model::model;
 use laravel::time::Timestamp;
 
 use crate::models::Invitation;
@@ -12,12 +12,19 @@ pub struct SlugRedirect {
     pub slug: String,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
-
-    #[belongs_to]
-    pub invitation: BelongsTo<Invitation>,
 }
 
 impl SlugRedirect {
+    /// How many subdomains an invitation may have left behind.
+    pub const MOST_PER_INVITATION: u64 = 5;
+
+    pub async fn count_for(invitation: &Invitation) -> laravel::Result<u64> {
+        Self::query()
+            .filter(Self::invitation_id.eq(invitation.id))
+            .count()
+            .await
+    }
+
     pub async fn find_by_slug(slug: &str) -> laravel::Result<Option<Self>> {
         Self::query().filter(Self::slug.eq(slug)).first().await
     }

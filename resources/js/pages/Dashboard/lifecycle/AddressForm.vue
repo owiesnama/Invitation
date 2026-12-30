@@ -16,10 +16,13 @@ const newAddress = computed(() => props.address.replace('{slug}', form.slug || '
 const error = computed(() => slugErrorMessage(form.errors.slug));
 const changed = computed(() => usePage().flash?.address === 'changed');
 
+// Only an invitation guests have opened has links out there, and guests who may want to edit their wish.
+const seenByGuests = computed(() => props.invitation.state !== 'draft');
+
 function submit() {
     const question =
         'يتغيّر عنوان الدعوة، وتوصل روابطها القديمة إلى العنوان الجديد. من أرسل رسالة لن يستطيع تعديلها من العنوان الجديد. هل تريد المتابعة؟';
-    if (!window.confirm(question)) return;
+    if (seenByGuests.value && !window.confirm(question)) return;
     form.patch(`/dashboard/invitations/${props.invitation.slug}/slug`, { preserveScroll: true, onSuccess: () => form.reset() });
 }
 </script>
@@ -33,8 +36,8 @@ function submit() {
             <span dir="ltr" class="font-medium">{{ invitation.url.replace(/^https?:\/\//, '') }}</span>
         </p>
         <p class="text-sm text-muted">
-            يبقى العنوان القديم محجوزاً لدعوتك، وتوصل روابطه إلى العنوان الجديد، ويمكنك العودة إليه. من أرسل رسالة من العنوان القديم لن
-            يستطيع تعديلها من الجديد.
+            يبقى العنوان القديم محجوزاً لدعوتك، وتوصل روابطه إلى العنوان الجديد، ويمكنك العودة إليه.
+            <template v-if="seenByGuests">من أرسل رسالة من العنوان القديم لن يستطيع تعديلها من الجديد.</template>
         </p>
         <label class="grid gap-1 text-sm text-muted" for="new_slug">
             العنوان الجديد

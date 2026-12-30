@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::dashboard::wishes;
-use crate::models::{Invitation, InvitationPolicy};
+use crate::models::{Invitation, InvitationPolicy, SlugRedirect};
 use crate::support::hosts::Hosts;
 
 #[laravel::input]
@@ -27,6 +27,12 @@ pub async fn update(mut invitation: Invitation, Valid(form): Valid<NewSlug>) -> 
     }
     if let Some(problem) = Invitation::slug_problem(&form.slug, Some(&invitation)).await? {
         invalid!(slug => problem);
+    }
+    // Each old subdomain is kept from everyone else, so one invitation can't hold many; going back to one keeps
+    // the count.
+    let going_back = SlugRedirect::find_by_slug(&form.slug).await?.is_some();
+    if !going_back && SlugRedirect::count_for(&invitation).await? >= SlugRedirect::MOST_PER_INVITATION {
+        invalid!(slug => "too_many");
     }
 
     // Another form may take the subdomain between the check and the rename; the unique indexes have the last word.

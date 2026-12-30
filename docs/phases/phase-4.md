@@ -98,7 +98,7 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 | Migration | Change |
 | --- | --- |
 | `2026_12_30_000000_add_status_to_invitations_table` | `status TEXT NOT NULL DEFAULT 'draft'` and `expires_at` nullable; every existing row set to `published` |
-| `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at` |
+| `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at`, `updated_at` |
 
 Both migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back keeps the data safe, as in Phase 3. It would not keep drafts private: the old binary serves every invitation. So once the wildcard certificate is on (PR 2), never roll back past PR 1.
 
@@ -199,6 +199,8 @@ Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the o
 - **Taking Owies & Israa's invitation offline by mistake.** The migration publishes every existing invitation, a test checks it, the dashboard can't unpublish a kept invitation, and the release is checked on the live site as before.
 - **A non-public invitation leaking through a route that forgot the check.** The check is in `CurrentInvitation`, which every guest route already takes, so one place decides. The tests cover each guest route in each state.
 - **A wildcard certificate before PR 1 would make every draft reachable at its subdomain.** That's why PR 2 comes after PR 1 is deployed, starts by listing the production invitations, and why nothing rolls back past PR 1 afterwards.
+- **Rolling back past PR 3 drops the old subdomains' reservation.** The previous binary doesn't read `slug_redirects`, so another account could take an old subdomain during the rollback and, once PR 3 is back, receive its links, since a live invitation wins over a redirect. After such a rollback, check `slug_redirects` against `invitations` for shared slugs before redeploying.
+- **One invitation holding many subdomains.** Each old one is kept from everyone else, so an invitation may leave at most five behind (going back to one doesn't count), and an account may change addresses ten times an hour.
 - **Slug redirects let a guest who knows an old address learn the new one.** This is intended: the redirect exists so old links work, and the new address belongs to the same invitation.
 - **The live wedding is already past its day.** Owies & Israa's day is 2026-12-17, so a 30-day window closes their wish form on 2027-01-16, or on the day PR 5 is deployed if that's later. Their guests could then no longer send or edit wishes. Decided on 2026-12-30: their wishes stay open, with no end.
 - **Renaming a published invitation drops guests' own-wish sessions.** Sessions belong to a host, so a guest at the new address can't edit the wish they sent and could send a second one. The rename form warns about it.
