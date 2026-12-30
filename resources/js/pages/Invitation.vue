@@ -7,7 +7,7 @@ import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
 import type { Look, ThemeProps, Wedding } from '@/types';
 
-const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean }>();
+const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean }>();
 
 const Theme = computed(() => themeComponent(props.theme));
 
@@ -24,7 +24,12 @@ function receiveDraft(message: MessageEvent) {
     if (message.data?.type === PREVIEW_DRAFT) draft.value = message.data.wedding;
 }
 
+/* Opened on its own from the dashboard, the preview says whether guests can see it; inside the builder's frames the
+   builder says enough. */
+const standalonePreview = ref(false);
+
 onMounted(() => {
+    standalonePreview.value = props.previewing && window.parent === window;
     if (!props.previewing || window.parent === window) return;
 
     window.addEventListener('message', receiveDraft);
@@ -59,6 +64,17 @@ const title = computed(() => {
     <Head>
         <title>{{ title }}</title>
     </Head>
+
+    <p
+        v-if="standalonePreview"
+        class="sticky top-0 z-50 bg-ink px-4 py-2 text-center font-sans text-sm text-paper"
+        dir="rtl"
+        lang="ar"
+        role="status"
+        data-testid="preview-bar"
+    >
+        {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف حتى تنشرها.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
+    </p>
 
     <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />
 </template>

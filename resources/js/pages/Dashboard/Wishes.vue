@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import type { InvitationSummary, Wish, WishStatus } from '@/types';
 
@@ -17,6 +18,8 @@ const props = defineProps<{
     /** Where a copy would be served, with `{slug}` for its address. */
     address: string;
     can_copy: boolean;
+    can_take_offline: boolean;
+    publishing_problems: string[];
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
@@ -118,7 +121,14 @@ const button =
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
-                    <a :class="[button, 'text-gold']" :href="invitation.url" target="_blank" rel="noopener">عرض الدعوة</a>
+                    <a
+                        v-if="invitation.state === 'published'"
+                        :class="[button, 'text-gold']"
+                        :href="invitation.url"
+                        target="_blank"
+                        rel="noopener"
+                        >عرض الدعوة</a
+                    >
                     <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
                     <Link :class="[button, 'text-gold']" href="/dashboard/invitations/create">دعوة جديدة</Link>
                     <Link :class="[button, 'text-gold']" href="/account">حسابي</Link>
@@ -131,6 +141,7 @@ const button =
             <p v-if="anotherDeleted" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">
                 حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
             </p>
+            <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
             <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
                 <Link
                     v-for="tab in tabs"

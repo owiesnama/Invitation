@@ -3,6 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
 import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
@@ -29,6 +30,8 @@ const props = defineProps<{
     placeholder: Wedding;
 }>();
 
+// Applied details reach guests at once only while the invitation is published; otherwise publishing comes after.
+const live = computed(() => props.invitation.state === 'published');
 const base = `/dashboard/invitations/${props.invitation.slug}`;
 const justCreated = computed(() => usePage().props.status === 'invitation-created');
 const justCopied = computed(() => usePage().props.status === 'invitation-copied');
@@ -225,8 +228,12 @@ const button =
                 <div>
                     <h1 class="font-display-ar text-3xl leading-snug text-gold">تصميم الدعوة</h1>
                     <p class="text-sm text-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
+                    <p v-if="invitation.state !== 'published'" class="mt-1 flex flex-wrap items-center gap-2 text-sm" data-testid="builder-state">
+                        <StateBadge :state="invitation.state" />
+                        <span class="text-muted">لا يراها الضيوف حتى تنشرها من صفحة الدعوة.</span>
+                    </p>
                 </div>
-                <Link :class="[button, 'text-gold']" :href="base">رسائل الضيوف</Link>
+                <Link :class="[button, 'text-gold']" :href="base">صفحة الدعوة ونشرها</Link>
             </div>
         </header>
 
@@ -267,7 +274,12 @@ const button =
                 <section v-if="hasDraft" class="grid gap-2 rounded-xl border border-gold-light bg-gold-wash p-4 text-sm" aria-labelledby="draft-heading">
                     <h2 id="draft-heading" class="font-bold text-ink">لديك مسودة لم تُنشر بعد</h2>
                     <p class="text-ink">
-                        ما تكتبه يُحفظ تلقائياً مسودةً لا يراها ضيوفك. يرى ضيوفك التفاصيل المنشورة حتى تضغط «احفظ وانشر للضيوف».
+                        <template v-if="live">
+                            ما تكتبه يُحفظ تلقائياً مسودةً لا يراها ضيوفك. يرى ضيوفك التفاصيل المنشورة حتى تضغط «احفظ وانشر للضيوف».
+                        </template>
+                        <template v-else>
+                            ما تكتبه يُحفظ تلقائياً مسودةً. اضغط «احفظ التفاصيل» لاعتمادها، ثم انشر الدعوة من صفحتها ليراها الضيوف.
+                        </template>
                     </p>
                     <div v-if="missing.length" class="grid gap-1">
                         <p class="text-ink">قبل النشر، أكمل:</p>
@@ -308,7 +320,8 @@ const button =
                 >
                     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
                         <button type="submit" :class="[button, 'bg-gold text-card']" :disabled="!canApply">
-                            {{ form.processing ? 'جارٍ النشر…' : 'احفظ وانشر للضيوف' }}
+                            <template v-if="live">{{ form.processing ? 'جارٍ النشر…' : 'احفظ وانشر للضيوف' }}</template>
+                            <template v-else>{{ form.processing ? 'جارٍ الحفظ…' : 'احفظ التفاصيل' }}</template>
                         </button>
                         <p class="text-sm" role="status">
                             <span v-if="drafting === 'refused' || (hasErrors && drafting !== 'waiting')" class="text-rose">

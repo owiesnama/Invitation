@@ -12,7 +12,11 @@ export interface InvitationSummary {
     url: string;
     groom: string;
     bride: string;
+    state: InvitationState;
 }
+
+/** Who can see an invitation: only a published one, until it expires, reaches guests. */
+export type InvitationState = 'draft' | 'published' | 'unpublished' | 'archived' | 'expired';
 
 export type WishStatus = 'pending' | 'approved' | 'rejected';
 

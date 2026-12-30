@@ -256,6 +256,16 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_forbidden();
+    for path in ["/publication", "/archive"] {
+        app.post(dashboard(&theirs, path))
+            .acting_as(&owner)
+            .await
+            .assert_forbidden();
+        app.delete(dashboard(&theirs, path))
+            .acting_as(&owner)
+            .await
+            .assert_forbidden();
+    }
 
     // ...nor through their own invitation's address with someone else's wish in it.
     app.patch(dashboard(&ours, &wish))
@@ -285,6 +295,7 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     let theirs_now = Invitation::find_or_fail(theirs.id).await?;
     assert_eq!(theirs_now.theme, "gold");
     assert_eq!(theirs_now.details, theirs.details);
+    assert_eq!(theirs_now.status, theirs.status);
 
     Ok(())
 }

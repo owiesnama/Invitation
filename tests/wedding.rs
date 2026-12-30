@@ -197,7 +197,9 @@ async fn a_new_invitation_shows_a_placeholder_for_its_couple_to_fill_in(app: App
         .await?
         .expect("the invitation was created");
 
-    let page = app.get(at(&invitation, "/")).await;
+    // A draft, seen by its owner alone, until they apply details of their own and publish it.
+    app.get(at(&invitation, "/")).await.assert_not_found();
+    let page = app.get(dashboard(&invitation, "/preview")).acting_as(&owner).await;
     page.assert_inertia()
         .equals("wedding.groom.en", "Groom's name")
         .equals("wedding.bride.ar", "اسم العروس")
@@ -205,8 +207,8 @@ async fn a_new_invitation_shows_a_placeholder_for_its_couple_to_fill_in(app: App
         .equals("wedding.agenda.0.map", json!(null));
     assert_shows_nothing_of_the_first_wedding(&page.text());
     assert!(
-        invitation.details.is_some(),
-        "the placeholder is saved with the invitation"
+        invitation.details.is_none(),
+        "nothing is applied until the owner applies it"
     );
 
     Ok(())
