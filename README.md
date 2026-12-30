@@ -146,7 +146,7 @@ Before deploying it, and in this order:
 
 The couple then sign in at the platform's `/login`, and the invitation's old `/admin` links take them there.
 
-Until the platform has a domain of its own, a subdomain of the wedding's serves it: `APP_URL=https://app.owiesandisraa.space`, as in `deploy/production.env.example`. `PLATFORM_HOME_INVITATION=owies-israa` makes its home page redirect to the wedding, since there is no platform to show yet; sign-up stays closed. When the platform's own domain arrives, point `APP_URL` at it, remove `PLATFORM_HOME_INVITATION`, and the wedding keeps its own domain.
+The platform is served at its own domain, `APP_URL=https://marhab.app`, as in `deploy/production.env.example`. In Forge, `marhab.app` is a site of its own with no deploys: its nginx passes every request to the app that owiesandisraa.space's site deploys and runs, so there is still one app and one database. The address the platform had before, `app.owiesandisraa.space`, redirects to it, and the wedding keeps its own domain. Its home page is the platform's own; sign-up stays closed. Invitation subdomains (`{slug}.marhab.app`) wait for Phase 4, which needs a wildcard certificate.
 
 To undo the move, stop the daemon, check out and build the `main` commit from before the release, restore the backup's `database.sqlite` and `private/` into `storage/app/`, put back the old `.env`, and start the daemon.
 
