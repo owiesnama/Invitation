@@ -9,7 +9,8 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{User, Wish};
+use crate::models::{SlugRedirect, User, Wish};
+use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
 use crate::support::wedding::{self, Wedding, WeddingDraft};
@@ -69,6 +70,68 @@ impl Invitation {
 
     pub async fn find_by_slug(slug: &str) -> laravel::Result<Option<Self>> {
         Self::query().filter(Self::slug.eq(slug)).first().await
+    }
+
+    /// The invitation that was at `slug` before its owner gave it another subdomain.
+    pub async fn renamed_from(slug: &str) -> laravel::Result<Option<Self>> {
+        match SlugRedirect::find_by_slug(slug).await? {
+            Some(redirect) => Self::find(redirect.invitation_id).await,
+            None => Ok(None),
+        }
+    }
+
+    /// Why an invitation can't be at `slug`: `unavailable` for a subdomain the platform or the configuration keeps
+    /// or one that is malformed, `taken` for one another invitation has or had. An invitation may go back to a
+    /// subdomain it had itself, which `own` names.
+    pub async fn slug_problem(slug: &str, own: Option<&Invitation>) -> laravel::Result<Option<&'static str>> {
+        if !Hosts::current().is_available_subdomain(slug) {
+            return Ok(Some("unavailable"));
+        }
+        if Self::find_by_slug(slug).await?.is_some() {
+            return Ok(Some("taken"));
+        }
+        if let Some(redirect) = SlugRedirect::find_by_slug(slug).await?
+            && own.is_none_or(|own| own.id != redirect.invitation_id)
+        {
+            return Ok(Some("taken"));
+        }
+
+        Ok(None)
+    }
+
+    /// Moves the invitation to `slug`, keeping its current one for guests' links and for no one else. Going back to a
+    /// subdomain it had before takes that one out of its redirects.
+    pub async fn rename(&mut self, slug: &str) -> laravel::Result<()> {
+        let (id, old) = (self.id, self.slug.clone());
+
+        db::transaction(async |tx| {
+            db::query!(
+                tx,
+                "DELETE FROM slug_redirects WHERE invitation_id = {id} AND slug = {slug}"
+            )
+            .statement()
+            .await?;
+            db::query!(
+                tx,
+                "INSERT INTO slug_redirects (invitation_id, slug, created_at, updated_at)
+                 VALUES ({id}, {old}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+            )
+            .statement()
+            .await?;
+            db::query!(
+                tx,
+                "UPDATE invitations SET slug = {slug}, updated_at = CURRENT_TIMESTAMP WHERE id = {id}"
+            )
+            .statement()
+            .await?;
+
+            Ok(())
+        })
+        .await?;
+
+        self.slug = slug.to_string();
+
+        Ok(())
     }
 
     /// The details guests see. Ones that are missing or no longer read show the placeholder, never another
@@ -330,9 +393,12 @@ impl Invitation {
             return Ok(());
         }
 
-        // Wishes before invitations, as the foreign key requires.
+        // Wishes and old subdomains before invitations, as the foreign keys require.
         db::transaction(async |tx| {
             db::query!(tx, "DELETE FROM wishes WHERE invitation_id IN ({...ids})")
+                .statement()
+                .await?;
+            db::query!(tx, "DELETE FROM slug_redirects WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
             db::query!(tx, "DELETE FROM invitations WHERE id IN ({...ids})")

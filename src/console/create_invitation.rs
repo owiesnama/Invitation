@@ -20,16 +20,20 @@ pub async fn create_invitation(
 
     let hosts = Hosts::current();
 
-    if !hosts.is_available_subdomain(&slug) {
-        console.error("A slug is 3 to 63 lowercase letters, digits and hyphens, doesn't start or end with a hyphen, and isn't one the platform keeps (such as `www` or `admin`) or one INVITATION_DOMAINS or PLATFORM_HOME_INVITATION names.");
+    match Invitation::slug_problem(&slug, None).await? {
+        Some("taken") => {
+            console.error(format!(
+                "The subdomain `{slug}` is taken: another invitation has it, or had it."
+            ));
 
-        return Ok(());
-    }
+            return Ok(());
+        }
+        Some(_) => {
+            console.error("A slug is 3 to 63 lowercase letters, digits and hyphens, doesn't start or end with a hyphen, and isn't one the platform keeps (such as `www` or `admin`) or one INVITATION_DOMAINS or PLATFORM_HOME_INVITATION names.");
 
-    if Invitation::find_by_slug(&slug).await?.is_some() {
-        console.error(format!("The invitation `{slug}` already exists."));
-
-        return Ok(());
+            return Ok(());
+        }
+        None => {}
     }
 
     let Some(owner) = User::query()

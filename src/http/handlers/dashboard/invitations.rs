@@ -89,11 +89,8 @@ pub async fn open_at(
     if Invitation::limit_reached(user).await? {
         invalid!(slug => "limit");
     }
-    if !Hosts::current().is_available_subdomain(slug) {
-        invalid!(slug => "unavailable");
-    }
-    if Invitation::find_by_slug(slug).await?.is_some() {
-        invalid!(slug => "taken");
+    if let Some(problem) = Invitation::slug_problem(slug, None).await? {
+        invalid!(slug => problem);
     }
 
     // Another form may take the slug between the check and the insert; the unique index has the last word.

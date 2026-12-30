@@ -88,6 +88,7 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 - **After the wedding day**, counted to the end of that day in the invitation's own time zone, the invitation stays readable.
   - Themes already swap the countdown for «اليوم نحتفل…» once the moment passes. From the day after, that line says the wedding took place instead, and the «Counting down» heading goes. This is a change to `useInvitation` and its translations, plus the heading in each theme, not to the countdowns themselves.
   - Guests can still send wishes for **30 days** after the day. The server decides: it works out, in the invitation's time zone, whether wishes are open, and sends that to the page as `wishes_open`, which `WishForm` reads. After that, `WishForm` closes with a note, and `wishes::store`, `wishes::update` and `wish_media::destroy` refuse.
+  - Owies & Israa's invitation keeps its wishes open with no end, as decided on 2026-12-30: it was made before the window existed, and its guests are still writing. A `wishes_close_at` column, empty for no end and set by the migration that adds it to 30 days after each invitation's day, except Owies & Israa's, would carry this; PR 5 settles the exact shape.
   - Approved wishes stay on show.
 - **After expiry** (`expires_at` passed), guests see a closed page at the invitation's address. It shows the couple's names, says the invitation has ended, and has no wishes, form, photo or music. Attachments, the photo and `/og-card.jpg` answer 404, and the closed page has no `og:image`. The owner still sees everything in the dashboard, and their data is kept. How long it's kept after expiry belongs to Phase 8 (MED-5) and Phase 6's rules (PAY-11).
 - Until packages set `expires_at`, it is empty (never expires) for everyone. The operator can set it on the server with `invitation:expire {slug} --at=YYYY-MM-DD`, or clear it with `--never`; for a kept invitation it asks for confirmation. That way the closed page can be seen, and Phase 5 has the column ready.
@@ -97,7 +98,7 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 | Migration | Change |
 | --- | --- |
 | `2026_12_30_000000_add_status_to_invitations_table` | `status TEXT NOT NULL DEFAULT 'draft'` and `expires_at` nullable; every existing row set to `published` |
-| `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at` |
+| `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at`, `updated_at` |
 
 Both migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back keeps the data safe, as in Phase 3. It would not keep drafts private: the old binary serves every invitation. So once the wildcard certificate is on (PR 2), never roll back past PR 1.
 
@@ -120,7 +121,7 @@ The guest routes don't change. `CurrentInvitation` decides whether each request 
 | File | Change |
 | --- | --- |
 | `src/models/invitation.rs` | `status`, `expires_at`; `InvitationStatus`; `is_public`, `is_expired`, `publishing_problems`; new invitations without details and as drafts, copies as drafts; slug changes with their redirect rows; the factory defaults to published, so existing guest tests keep working |
-| `src/models/slug_redirect.rs` | The redirect model, with its factory |
+| `src/models/slug_redirect.rs` | The redirect model; tests make redirects by renaming, so it has no factory |
 | `src/http/current_invitation.rs` | Follows old slugs and turns away every non-public invitation; `ExpiredInvitation` for the closed page |
 | `src/http/handlers/invitation.rs`, `wishes.rs`, `wish_media.rs`, `photo.rs`, `share_card.rs` | The closed page; wishes closed 30 days after the day; nothing but the closed page once expired |
 | `src/http/handlers/dashboard/publication.rs`, `archive.rs`, `slugs.rs` | The new sub-resources |
@@ -189,7 +190,7 @@ Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the o
 | Kept invitations (own domain, home page) | Not unpublished, archived or renamed from the dashboard; the operator does it. |
 | Old slugs | Redirect forever, and stay reserved for their invitation, which can take one back. |
 | Eligibility before packages | The owner's own applied details, and not expired. Phase 5 adds the active package to the same check. |
-| After the wedding day | The invitation stays readable, and wishes stay open for 30 days after the day. **To confirm again:** for Owies & Israa's (day 2026-12-17) that closes their guests' wishes on 2027-01-16. |
+| After the wedding day | The invitation stays readable, and wishes stay open for 30 days after the day. Owies & Israa's stay open with no end (confirmed 2026-12-30). |
 | After expiry | A closed page with the couple's names, and nothing else. Data is kept; the retention period is Phase 8's. |
 | `expires_at` before packages | Empty for every invitation; the operator can set it with `invitation:expire`. |
 
@@ -198,8 +199,10 @@ Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the o
 - **Taking Owies & Israa's invitation offline by mistake.** The migration publishes every existing invitation, a test checks it, the dashboard can't unpublish a kept invitation, and the release is checked on the live site as before.
 - **A non-public invitation leaking through a route that forgot the check.** The check is in `CurrentInvitation`, which every guest route already takes, so one place decides. The tests cover each guest route in each state.
 - **A wildcard certificate before PR 1 would make every draft reachable at its subdomain.** That's why PR 2 comes after PR 1 is deployed, starts by listing the production invitations, and why nothing rolls back past PR 1 afterwards.
+- **Rolling back past PR 3 drops the old subdomains' reservation.** The previous binary doesn't read `slug_redirects`, so another account could take an old subdomain during the rollback and, once PR 3 is back, receive its links, since a live invitation wins over a redirect. After such a rollback, check `slug_redirects` against `invitations` for shared slugs before redeploying.
+- **One invitation holding many subdomains.** Each old one is kept from everyone else, so an invitation may leave at most five behind (going back to one doesn't count), and an account may change addresses ten times an hour.
 - **Slug redirects let a guest who knows an old address learn the new one.** This is intended: the redirect exists so old links work, and the new address belongs to the same invitation.
-- **The live wedding is already past its day.** Owies & Israa's day is 2026-12-17, so a 30-day window closes their wish form on 2027-01-16, or on the day PR 5 is deployed if that's later. Their guests could then no longer send or edit wishes. This needs your confirmation before PR 5 ships (see the decision below).
+- **The live wedding is already past its day.** Owies & Israa's day is 2026-12-17, so a 30-day window closes their wish form on 2027-01-16, or on the day PR 5 is deployed if that's later. Their guests could then no longer send or edit wishes. Decided on 2026-12-30: their wishes stay open, with no end.
 - **Renaming a published invitation drops guests' own-wish sessions.** Sessions belong to a host, so a guest at the new address can't edit the wish they sent and could send a second one. The rename form warns about it.
 - **Every theme's heading changes in PR 5.** The theme matrix test and the browser check guard them, as in Phase 3.
 - **Time zones decide when the day is over.** It is computed on the server from the invitation's own time zone, and tests use one that isn't UTC.

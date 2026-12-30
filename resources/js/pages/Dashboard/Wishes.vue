@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import type { InvitationSummary, Wish, WishStatus } from '@/types';
@@ -19,6 +20,7 @@ const props = defineProps<{
     address: string;
     can_copy: boolean;
     can_take_offline: boolean;
+    can_change_address: boolean;
     publishing_problems: string[];
 }>();
 
@@ -245,6 +247,8 @@ const button =
                     </footer>
                 </article>
             </div>
+
+            <AddressForm v-if="can_change_address" :invitation="invitation" :address="address" />
 
             <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" @submit.prevent="copying.post(`${base}/copies`, { preserveScroll: true })">
                 <h2 class="font-display-ar text-2xl leading-snug text-gold">نسخ الدعوة</h2>
