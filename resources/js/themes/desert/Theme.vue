@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -97,15 +99,15 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
         <div class="mx-auto grid max-w-xl gap-10 px-4 pt-4 pb-16">
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="desert-countdown" class="grid gap-5">
-                <h2 id="desert-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'desert-countdown'" class="grid gap-5">
+                <h2 v-if="!dayOver" id="desert-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2 border-b-2 border-gold">
                     <div v-for="(value, unit) in countdown" :key="unit" class="grid aspect-[1/0.9] content-end justify-items-center rounded-t-full border border-b-0 border-gold-light bg-card pb-2 text-center">
                         <dd class="display text-3xl leading-none tabular-nums sm:text-4xl">{{ value }}</dd>
                         <dt class="mt-1 text-xs text-muted">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl leading-relaxed text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl leading-relaxed text-gold">{{ celebration }}</p>
             </section>
 
             <section :class="card" aria-labelledby="desert-details">

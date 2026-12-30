@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -105,15 +107,15 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="kraft-countdown" class="grid gap-4">
-                <h2 id="kraft-countdown" :class="heading">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'kraft-countdown'" class="grid gap-4">
+                <h2 v-if="!dayOver" id="kraft-countdown" :class="heading">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="kraft-ticket type grid rotate-1 grid-cols-4 divide-x-2 divide-dashed divide-line bg-card px-4 py-4 rtl:divide-x-reverse">
                     <div v-for="(value, unit) in countdown" :key="unit" class="text-center">
                         <dd class="text-3xl font-bold tabular-nums sm:text-4xl">{{ value }}</dd>
                         <dt class="text-xs text-muted uppercase">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="kraft-ticket type rotate-1 bg-card px-8 py-5 text-center text-lg font-bold text-gold">{{ t.married }}</p>
+                <p v-else class="kraft-ticket type rotate-1 bg-card px-8 py-5 text-center text-lg font-bold text-gold">{{ celebration }}</p>
             </section>
 
             <section aria-labelledby="kraft-details" class="grid gap-10">

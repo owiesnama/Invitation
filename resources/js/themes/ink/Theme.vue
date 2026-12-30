@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -93,15 +95,15 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="ink-countdown" class="grid gap-3 border-y-4 border-double border-ink/60 py-5">
-                <h2 id="ink-countdown" class="text-center text-sm text-muted ltr:italic">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'ink-countdown'" class="grid gap-3 border-y-4 border-double border-ink/60 py-5">
+                <h2 v-if="!dayOver" id="ink-countdown" class="text-center text-sm text-muted ltr:italic">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="flex flex-wrap items-baseline justify-center gap-x-5 gap-y-2">
                     <div v-for="(value, unit) in countdown" :key="unit" class="flex items-baseline gap-1.5">
                         <dd class="display text-4xl text-gold tabular-nums">{{ value }}</dd>
                         <dt class="text-sm">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl text-gold">{{ celebration }}</p>
             </section>
 
             <section class="grid gap-6" aria-labelledby="ink-details">

@@ -60,6 +60,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let (submission, request) = submission.into_parts();
 
+    refuse_once_closed(&invitation)?;
     allow_another_attempt(&invitation, &request).await?;
 
     if own_wish(&session, &invitation).await?.is_some() {
@@ -103,6 +104,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let (edit, request) = edit.into_parts();
 
+    refuse_once_closed(&invitation)?;
     allow_another_attempt(&invitation, &request).await?;
 
     let Some(mut wish) = own_wish(&session, &invitation).await? else {
@@ -181,6 +183,15 @@ const LEGACY_WISH_KEY: &str = "guest_wish_id";
 
 /// Where the session keeps the guest's own wish. Each invitation's host has its own session already; the key keeps
 /// them apart even if a session ever reached another invitation.
+/// Once wishes have closed after the day, guests can't send, change or take back a wish; those already sent stay.
+pub fn refuse_once_closed(invitation: &Invitation) -> laravel::Result<()> {
+    if !invitation.wishes_open() {
+        invalid!(wish => "closed");
+    }
+
+    Ok(())
+}
+
 pub fn own_wish_key(invitation: &Invitation) -> String {
     format!("guest_wish.{}", invitation.id)
 }

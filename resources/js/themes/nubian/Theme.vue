@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -114,15 +116,15 @@ const heading = 'display text-center text-3xl text-gold';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="nubian-countdown" class="grid gap-4">
-                <h2 id="nubian-countdown" class="display text-center text-2xl text-(--nubian-night)">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'nubian-countdown'" class="grid gap-4">
+                <h2 v-if="!dayOver" id="nubian-countdown" class="display text-center text-2xl text-(--nubian-night)">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2 sm:gap-3">
                     <div v-for="(value, unit) in countdown" :key="unit" :class="['grid gap-0.5 rounded-t-full border-4 border-white px-1 pt-7 pb-3 text-center', windows[unit]]">
                         <dd class="display text-3xl tabular-nums sm:text-4xl">{{ value }}</dd>
                         <dt class="text-xs font-medium">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl text-gold">{{ celebration }}</p>
             </section>
 
             <section :class="panel" aria-labelledby="nubian-details">

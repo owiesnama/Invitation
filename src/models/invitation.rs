@@ -53,6 +53,9 @@ pub struct Invitation {
     pub music: Option<String>,
     #[default]
     pub status: InvitationStatus,
+    /// Wishes stay open after the day for as long as the invitation does, instead of closing with the window.
+    #[default]
+    pub wishes_stay_open: bool,
     /// When it stops reaching guests, once packages give invitations a lifetime; empty for one that doesn't end.
     pub expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -190,6 +193,14 @@ impl Invitation {
     /// A published invitation stops reaching guests once its lifetime is over.
     pub fn is_expired(&self) -> bool {
         self.status == InvitationStatus::Published && self.lifetime_over()
+    }
+
+    /// How many days after the wedding day guests may still send, change and take back their wishes.
+    pub const WISHES_STAY_OPEN_FOR_DAYS: i64 = 30;
+
+    /// Whether guests may still send wishes, change them or remove their attachment.
+    pub fn wishes_open(&self) -> bool {
+        self.wishes_stay_open || !self.wedding().days_are_over(Self::WISHES_STAY_OPEN_FOR_DAYS)
     }
 
     fn lifetime_over(&self) -> bool {

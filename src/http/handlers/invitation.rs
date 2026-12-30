@@ -1,10 +1,10 @@
 use laravel::head::{self, Head};
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::http::CurrentInvitation;
+use crate::http::InvitationVisit;
 use crate::http::handlers::wishes;
 use crate::models::{Invitation, MediaKind, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
@@ -18,6 +18,8 @@ struct InvitationPage {
     previewing: bool,
     /// The owner is previewing an invitation guests can't open yet, so the page says so.
     hidden_from_guests: bool,
+    /// Whether guests may still send, change and take back wishes; they close some days after the wedding day.
+    wishes_open: bool,
     wedding: Wedding,
     /// The palette and font pair the owner picked in this theme.
     look: Look,
@@ -70,11 +72,30 @@ impl Media {
     }
 }
 
-pub async fn show(CurrentInvitation(invitation): CurrentInvitation, session: Session) -> laravel::Result<Page> {
+pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<Page> {
+    let invitation = match visit {
+        InvitationVisit::Open(invitation) => invitation,
+        InvitationVisit::Closed(invitation) => return Ok(closed(&invitation)),
+    };
     let own_wish = wishes::own_wish(&session, &invitation).await?;
     let theme = invitation.active_theme();
 
     render(&invitation, theme, invitation.wedding(), own_wish, false).await
+}
+
+/// What guests see once the invitation's lifetime is over: whose it was, and that it has ended. Nothing else it held,
+/// so no wishes, photo, music or link preview picture.
+fn closed(invitation: &Invitation) -> Page {
+    let wedding = invitation.wedding();
+    head::merge(Head::new().exact_title(&wedding.link_preview().title));
+
+    inertia::render(
+        "Closed",
+        props! {
+            groom => wedding.groom,
+            bride => wedding.bride,
+        },
+    )
 }
 
 /// The invitation's page in a theme, with the given details, as guests or the couple's preview see it.
@@ -136,6 +157,7 @@ pub async fn render(
             theme,
             previewing,
             hidden_from_guests: previewing && !invitation.is_public(),
+            wishes_open: invitation.wishes_open(),
             wedding,
             look,
             photo,

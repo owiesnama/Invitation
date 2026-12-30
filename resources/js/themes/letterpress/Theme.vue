@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -98,15 +100,15 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                         {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
                     </p>
 
-                    <section aria-labelledby="letterpress-countdown" class="mt-2 grid w-full gap-3">
-                        <h2 id="letterpress-countdown" :class="[smallCaps, 'text-muted']">{{ t.countdownTitle }}</h2>
+                    <section :aria-labelledby="dayOver ? undefined : 'letterpress-countdown'" class="mt-2 grid w-full gap-3">
+                        <h2 v-if="!dayOver" id="letterpress-countdown" :class="[smallCaps, 'text-muted']">{{ t.countdownTitle }}</h2>
                         <dl v-if="remaining > 0" class="grid grid-cols-4 gap-1.5 sm:gap-3">
                             <div v-for="(value, unit) in countdown" :key="unit" class="grid gap-0.5 border-[3px] border-double border-ink/60 px-1 py-3">
                                 <dd class="display letterpress-press text-3xl tabular-nums">{{ value }}</dd>
                                 <dt class="text-[0.7rem] text-muted">{{ t[unit] }}</dt>
                             </div>
                         </dl>
-                        <p v-else class="display letterpress-press text-2xl text-gold">{{ t.married }}</p>
+                        <p v-else class="display letterpress-press text-2xl text-gold">{{ celebration }}</p>
                     </section>
                 </div>
             </header>
