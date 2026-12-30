@@ -11,6 +11,7 @@ const chosen = defineModel<ChosenMedia | null>({ required: true });
 /** `kinds` are the attachments the invitation's package lets guests send. */
 const props = defineProps<{ t: Translation; disabled: boolean; kinds: MediaKind[] }>();
 const offers = (kind: MediaKind) => props.kinds.includes(kind);
+// Packages add kinds in this order: photos, then voice notes, then videos.
 const addText = computed(() =>
     offers('video') ? props.t.addMedia : offers('audio') ? props.t.addPhotoOrVoice : props.t.addPhoto,
 );
@@ -219,17 +220,15 @@ const quiet =
                     {{ t.video }}
                 </button>
             </div>
-            <p v-if="offers('audio')" class="m-0 text-[13px] text-muted">
+            <p v-if="offers('audio') || offers('video')" class="m-0 text-[13px] text-muted">
                 {{ offers('video') ? t.mediaLimits : t.voiceLimits }}
-                <button type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('audio')">
+                <button v-if="offers('audio')" type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('audio')">
                     {{ t.chooseAudio }}
                 </button>
-                <template v-if="offers('video')">
-                    ·
-                    <button type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('video')">
-                        {{ t.chooseVideo }}
-                    </button>
-                </template>
+                <template v-if="offers('audio') && offers('video')">·</template>
+                <button v-if="offers('video')" type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('video')">
+                    {{ t.chooseVideo }}
+                </button>
             </p>
         </template>
 

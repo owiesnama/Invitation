@@ -3,6 +3,7 @@ use app::testing::{at, dashboard, guest_session};
 use laravel::http::client::Attachment;
 use laravel::model::update;
 use laravel::storage;
+use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -15,6 +16,21 @@ fn a_video() -> Attachment {
     contents.resize(4096, 0);
 
     Attachment::from_data(contents, "video.mp4")
+}
+
+fn a_voice_note() -> Attachment {
+    let mut contents = b"ID3\x04\x00\x00\x00\x00\x00\x00".to_vec();
+    contents.resize(4096, 0);
+
+    Attachment::from_data(contents, "voice.mp3")
+}
+
+async fn stored(invitation: &Invitation) -> laravel::Result<usize> {
+    let files: Vec<String> = storage::all_files(&format!("invitations/{}/wishes", invitation.id))?
+        .try_collect()
+        .await?;
+
+    Ok(files.len())
 }
 
 /// Sends a new wish with an attachment and checks the error the server gave at `field`, or that it gave none.
@@ -72,8 +88,19 @@ async fn guests_attach_only_what_the_package_includes(app: Application) -> larav
 
     send(&app, &basic, "video", a_video(), "media", Some("package")).await;
     assert_eq!(basic.wishes().count().await?, 0, "nothing is kept of a refused wish");
+    assert_eq!(stored(&basic).await?, 0, "nor its file");
     send(&app, &basic, "photo", a_photo(), "media", None).await;
     assert_eq!(basic.wishes().count().await?, 1);
+    assert_eq!(stored(&basic).await?, 1);
+
+    let standard = Invitation::factory().with_package("standard").create().await?;
+    app.get(at(&standard, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", json!(["photo", "audio"]));
+    send(&app, &standard, "video", a_video(), "media", Some("package")).await;
+    send(&app, &standard, "audio", a_voice_note(), "media", None).await;
+    assert_eq!(standard.wishes().count().await?, 1);
 
     send(&app, &premium, "video", a_video(), "media", None).await;
     send(&app, &without, "video", a_video(), "media", None).await;
@@ -215,6 +242,32 @@ async fn one_invitations_wishes_never_fill_another(app: Application) -> laravel:
         .form([("name", "Khalid"), ("message", "Mabrouk!")])
         .await
         .assert_redirect_back_without_errors();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_wedding_the_platform_began_with_keeps_every_attachment(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    // As the migration gives it.
+    laravel::db::query!(
+        "INSERT INTO entitlements (invitation_id, snapshot, paid, source, note, started_at, created_at, updated_at)
+         SELECT id, '{{\"slug\":\"complimentary\",\"name_ar\":\"\",\"name_en\":\"\",\"price\":0,\"limits\":{{\"themes\":null,\"looks\":true,\"music\":true,\"wish_media\":[\"photo\",\"audio\",\"video\"],\"wishes\":null,\"rsvps\":null,\"storage_megabytes\":null,\"days\":null}}}}', 0,
+                'complimentary', 'x', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+         FROM invitations"
+    )
+    .statement()
+    .await?;
+    assert!(invitation.allowance().await?.package().is_some());
+
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", json!(["photo", "audio", "video"]))
+        .equals("wishes_full", false);
+    send(&app, &invitation, "video", a_video(), "media", None).await;
+    assert_eq!(invitation.wishes().count().await?, 1);
 
     Ok(())
 }

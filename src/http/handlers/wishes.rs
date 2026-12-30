@@ -254,6 +254,7 @@ async fn store_media(
     }) else {
         invalid!(media => "unsupported");
     };
+    // A voice note may be a soundless-picture MP4, so a video sent as one passes; it is only ever played as audio.
     if !allowance.allows_media(kind) {
         invalid!(media => "package");
     }
