@@ -16,6 +16,8 @@ struct InvitationPage {
     theme: String,
     /// The couple are looking at a theme from the dashboard, which may send unsaved details to show instead.
     previewing: bool,
+    /// The owner is previewing an invitation guests can't open yet, so the page says so.
+    hidden_from_guests: bool,
     wedding: Wedding,
     /// The palette and font pair the owner picked in this theme.
     look: Look,
@@ -133,6 +135,7 @@ pub async fn render(
         InvitationPage {
             theme,
             previewing,
+            hidden_from_guests: previewing && !invitation.is_public(),
             wedding,
             look,
             photo,

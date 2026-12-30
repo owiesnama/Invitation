@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
 import type { InvitationSummary } from '@/types';
 
 defineProps<{ invitations: InvitationSummary[]; customer: string }>();
@@ -45,12 +46,23 @@ const button =
                 class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4"
             >
                 <div>
-                    <h2 class="font-display-ar text-2xl text-gold">
-                        {{ invitation.groom }} <span class="text-lg text-rose">و</span> {{ invitation.bride }}
-                    </h2>
-                    <a :href="invitation.url" dir="ltr" class="text-sm text-muted underline" target="_blank" rel="noopener">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="font-display-ar text-2xl text-gold">
+                            {{ invitation.groom }} <span class="text-lg text-rose">و</span> {{ invitation.bride }}
+                        </h2>
+                        <StateBadge :state="invitation.state" />
+                    </div>
+                    <a
+                        v-if="invitation.state === 'published'"
+                        :href="invitation.url"
+                        dir="ltr"
+                        class="text-sm text-muted underline"
+                        target="_blank"
+                        rel="noopener"
+                    >
                         {{ invitation.url.replace(/^https?:\/\//, '') }}
                     </a>
+                    <p v-else dir="ltr" class="text-sm text-muted">{{ invitation.url.replace(/^https?:\/\//, '') }}</p>
                 </div>
                 <Link :class="[button, 'text-gold']" :href="`/dashboard/invitations/${invitation.slug}`">إدارة الدعوة</Link>
             </article>

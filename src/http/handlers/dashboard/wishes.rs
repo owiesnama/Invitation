@@ -74,6 +74,9 @@ pub async fn index(
             private => filters.private,
             // An invitation the configuration serves elsewhere has guests depending on it; only the operator deletes it.
             can_delete => !Hosts::current().is_kept(&invitation.slug),
+            // The same invitations stay published: their guests reach them at a domain of their own.
+            can_take_offline => !Hosts::current().is_kept(&invitation.slug),
+            publishing_problems => invitation.publishing_problems(),
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
             can_copy => !Invitation::limit_reached(&user).await?,

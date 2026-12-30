@@ -3,14 +3,29 @@ use std::collections::BTreeMap;
 use laravel::auth::policy;
 use laravel::db;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model, update};
+use laravel::prelude::Enum;
 use laravel::storage;
 use laravel::time::Timestamp;
+use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
 use crate::models::{User, Wish};
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
 use crate::support::wedding::{self, Wedding, WeddingDraft};
+
+/// Who an invitation is for. Only a published one reaches guests; the owner sees it in any of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum InvitationStatus {
+    /// Being made: nobody but its owner has seen it.
+    Draft,
+    Published,
+    /// Taken offline by its owner, to publish again.
+    Unpublished,
+    /// Put away by its owner, who still keeps its wishes.
+    Archived,
+}
 
 /// One event's invitation, served at its own subdomain and owned by the account that made it.
 #[model(route_key = "slug")]
@@ -20,7 +35,7 @@ pub struct Invitation {
     /// The invitation's subdomain.
     pub slug: String,
     pub theme: String,
-    /// The details as JSON. An invitation is created with the placeholder's.
+    /// The details as JSON, once the owner has applied their own; until then guests would see the placeholder.
     #[serde(skip)]
     pub details: Option<String>,
     /// Details as the owner left them in the builder, kept until they are applied. Guests never see them.
@@ -35,6 +50,10 @@ pub struct Invitation {
     /// The music guests may play: empty for the original piece, or another piece's key, or `none`.
     #[serde(skip)]
     pub music: Option<String>,
+    #[default]
+    pub status: InvitationStatus,
+    /// When it stops reaching guests, once packages give invitations a lifetime; empty for one that doesn't end.
+    pub expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -69,19 +88,18 @@ impl Invitation {
         })
     }
 
-    /// A new invitation with the placeholder's details and the default theme, for its owner to make their own.
+    /// A new draft in the default theme, showing the placeholder until its owner applies details of their own.
     pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
         create!(owner.invitations() {
             slug,
             theme: themes::DEFAULT_THEME,
-            details: Some(Self::placeholder_details()),
         })
         .await
     }
 
     /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo
     /// and music. Wishes, guests' files and the share card belong to this one alone; the copy's card is drawn when
-    /// it is first asked for.
+    /// it is first asked for. A copy starts as a draft, whatever the original is.
     pub async fn copy_for(&self, owner: &User, slug: &str) -> laravel::Result<Self> {
         let mut copy = create!(owner.invitations() {
             slug,
@@ -104,6 +122,55 @@ impl Invitation {
         }
 
         Ok(copy)
+    }
+
+    /// A published invitation stops reaching guests once its lifetime is over.
+    pub fn is_expired(&self) -> bool {
+        self.status == InvitationStatus::Published && self.lifetime_over()
+    }
+
+    fn lifetime_over(&self) -> bool {
+        self.expires_at
+            .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
+    }
+
+    /// Whether guests may open it.
+    pub fn is_public(&self) -> bool {
+        self.status == InvitationStatus::Published && !self.is_expired()
+    }
+
+    /// The state the dashboard shows: its status, or `expired` for a published invitation whose lifetime is over.
+    pub fn state(&self) -> &'static str {
+        if self.is_expired() {
+            return "expired";
+        }
+
+        match self.status {
+            InvitationStatus::Draft => "draft",
+            InvitationStatus::Published => "published",
+            InvitationStatus::Unpublished => "unpublished",
+            InvitationStatus::Archived => "archived",
+        }
+    }
+
+    /// What keeps the invitation from being published, as keys the dashboard words. Packages will add theirs here.
+    pub fn publishing_problems(&self) -> Vec<&'static str> {
+        let mut problems = Vec::new();
+
+        if self.details.is_none() {
+            problems.push("details");
+        }
+        if self.lifetime_over() {
+            problems.push("expired");
+        }
+
+        problems
+    }
+
+    pub async fn move_to(&mut self, status: InvitationStatus) -> laravel::Result<()> {
+        update!(self { status: status }).await?;
+
+        Ok(())
     }
 
     /// Whether the account owns as many invitations as one account may, so it can't make another.
@@ -306,6 +373,7 @@ impl InvitationPolicy {
     }
 }
 
+/// A published invitation with the placeholder's details applied, as guests' tests expect to find one.
 #[factory(Invitation)]
 pub struct InvitationFactory;
 
@@ -316,6 +384,7 @@ impl InvitationFactory {
             slug: fake.unique().slug(),
             theme: themes::DEFAULT_THEME,
             details: Some(Invitation::placeholder_details()),
+            status: InvitationStatus::Published,
         })
     }
 }

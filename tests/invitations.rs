@@ -1,4 +1,4 @@
-use app::models::{Invitation, User, Wish};
+use app::models::{Invitation, InvitationStatus, User, Wish};
 use app::support::photos::Photo;
 use app::testing::{at, dashboard};
 use laravel::db;
@@ -53,11 +53,17 @@ async fn a_new_customer_creates_their_first_invitation(app: Application) -> lara
     let invitation = Invitation::find_by_slug("sara-and-omar").await?.expect("created");
     assert_eq!(invitation.user_id, customer.id);
     assert_eq!(invitation.wedding().groom.ar, "اسم العريس");
+    assert_eq!(invitation.status, InvitationStatus::Draft);
+    assert_eq!(invitation.details, None);
 
-    app.get(at(&invitation, "/"))
+    // A draft is for its owner alone until it is published.
+    app.get(at(&invitation, "/")).await.assert_not_found();
+    app.get(dashboard(&invitation, "/preview"))
+        .acting_as(&customer)
         .await
         .assert_inertia()
-        .component("Invitation");
+        .component("Invitation")
+        .equals("hidden_from_guests", true);
 
     Ok(())
 }
@@ -406,14 +412,18 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
     assert_eq!(copy.wishes().count().await?, 0);
     assert!(Wish::find(wish.id).await?.is_some());
 
-    app.get(at(&copy, "/"))
+    // A copy starts as a draft, even of a published original.
+    assert_eq!(copy.status, InvitationStatus::Draft);
+    app.get(at(&copy, "/")).await.assert_not_found();
+    app.get(dashboard(&copy, "/preview"))
+        .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("theme", "emerald")
         .equals("look.palette", "plum")
         .equals("music", "hijaz")
         .equals("approved_wishes", json!([]));
-    app.get(at(&copy, "/photo.jpg")).await.assert_ok();
+    app.get(dashboard(&copy, "/photo")).acting_as(&owner).await.assert_ok();
 
     // Deleting the original leaves the copy whole.
     app.delete(dashboard(&original, ""))
@@ -423,7 +433,7 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
         .assert_redirect();
     disk.assert_missing(&photo).await;
     disk.assert_exists(&copied_photo).await;
-    app.get(at(&copy, "/photo.jpg")).await.assert_ok();
+    app.get(dashboard(&copy, "/photo")).acting_as(&owner).await.assert_ok();
 
     Ok(())
 }
