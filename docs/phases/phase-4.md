@@ -1,6 +1,6 @@
 # Phase 4 plan: publishing and lifecycle
 
-Status: approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #34](#review-of-34)). Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
+Status: PRs 1, 3, 4, 5 and 6 merged and released (#35, #37, #39, #41 and #43); PR 2, the wildcard certificate, waits for the Cloudflare token in Forge. Approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #34](#review-of-34)). Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
 
 The goal is that an invitation can be previewed, published, shared and retired safely. A new invitation starts as a private draft that only its owner sees, through the dashboard's preview. It reaches guests at `{slug}.marhab.app` only once its owner publishes it, and it can be taken offline again, archived, or reach its end, and guests then see a defined page. The owner can change the subdomain without breaking links already sent, and share the link to WhatsApp or copy it.
 
@@ -223,3 +223,27 @@ An independent review of this plan, before any code, found no blockers. Its corr
 | A rename drops guests' own-wish sessions | A risk, and a warning on the form |
 | Archived and `published_at` were undefined | Archived is listed, editable and counted; `published_at` dropped; copies don't take `expires_at` |
 | Smaller points | No `og:image` on the closed page; listing production invitations before the wildcard; no rollback past PR 1; the kept invitation's subdomain redirects; `invitation:expire --never`; `invitation:create` makes drafts; the factory defaults to published; the token's Zone Read permission; more test cases |
+
+## Browser check
+
+Run in Chromium on 2026-12-30, against the app with its built assets, at 320, 390 and 1280 px, on a database of its own with a draft, a published invitation, one past its day, one whose wishes had closed, one past its end and a kept one at `owies-israa.test`.
+
+- **States and publishing:** the draft's page showed مسودة, its publish button disabled with what is missing, no share panel and no «عرض الدعوة». Applying the owner's names in the builder and publishing from the page showed منشورة and its notice. The list showed each badge.
+- **Preview:** «معاينة خاصة» opened full-size with its bar («لا يراها الضيوف الآن»); the builder's frame had none, and the builder said a draft still needs publishing.
+- **Sharing:** the panel's copy button copied the address and said so; the WhatsApp link carried «دعوة زفاف عمر وسارة» and the address. No page was wider than the screen.
+- **Address:** the form asked first, the dashboard moved to the new address with its notice, and the old address with a query string landed on the new one.
+- **After the day:** every theme, in Arabic and English, at all three widths, hid the countdown heading, said the wedding took place, kept the wish form open within the 30 days, fit the screen, and logged no errors.
+- **Wishes closed:** the form gave way to «أُغلق باب التهاني…».
+- **Ended:** the closed page showed both names in both languages, with no `og:image`, `noindex`, and its card answered 404; the dashboard showed منتهية and no share panel.
+- **Kept:** the page offered only «معاينة خاصة», sharing with its own domain, and no address or delete form.
+
+Found and fixed here:
+
+- **Applying left a stale draft**, a bug from Phase 3. Every apply in the builder saved a second draft identical to the applied details, so the builder said «حُفظت المسودة. ضيوفك لا يرونها بعد.» instead of the applied notice. Inertia's `form.defaults(values)` leaves `isDirty` as it was, so the builder thought something had been typed during the apply. It now compares the form with what it sent.
+- **The closed page had no title** once loaded: Inertia keeps only the titles a page declares, so `Closed.vue` declares one.
+
+Left as they are:
+
+- At 320 px, the address form wraps a long address at its hyphen, and the share field scrolls a long address.
+- A kept invitation also answers at its own subdomain; its redirect to its own domain is part of PR 2.
+- Opened over plain HTTP at a domain other than `localhost`, as the check's `owies-israa.test` was, Inertia can't encrypt the page's history. Production is HTTPS.

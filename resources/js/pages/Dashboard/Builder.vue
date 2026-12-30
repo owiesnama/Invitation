@@ -137,8 +137,9 @@ function apply() {
                         hasDraft.value = false;
                         missing.value = [];
                         cardDrawnAt.value = Date.now();
-                        // What was typed while it was being applied is saved as a new draft, in the next turn.
-                        if (unsaved || form.isDirty) {
+                        // What was typed while it was being applied is saved as a new draft, in the next turn. `isDirty`
+                        // still holds what it was before `defaults()`, so the form is compared with what was sent.
+                        if (unsaved || JSON.stringify(plain()) !== JSON.stringify(submitted)) {
                             unsaved = true;
                             void saveDraft();
                         } else {
