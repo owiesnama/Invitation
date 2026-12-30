@@ -69,6 +69,11 @@ async fn assert_reached_by_guests(app: &Application, invitation: &Invitation, wi
 /// What guests can reach at an invitation's address, so a hidden one hides all of it, their own wish included.
 async fn assert_hidden_from_guests(app: &Application, invitation: &Invitation, wish: &Wish) {
     app.get(at(invitation, "/")).await.assert_not_found();
+    assert_hidden_from_guests_but_its_page(app, invitation, wish).await;
+}
+
+/// Everything at an invitation's address but its page, which an ended one keeps to say so.
+async fn assert_hidden_from_guests_but_its_page(app: &Application, invitation: &Invitation, wish: &Wish) {
     app.get(at(invitation, "/og-card.jpg")).await.assert_not_found();
     app.get(at(invitation, "/photo.jpg")).await.assert_not_found();
     app.get(at(invitation, &format!("/wishes/{}/media", wish.id)))
@@ -257,7 +262,9 @@ async fn an_expired_invitation_leaves_its_guests_and_cannot_be_published_again(
     .await?;
     app.travel(1.hour());
 
-    assert_hidden_from_guests(&app, &invitation, &wish).await;
+    // Its page says it has ended, and nothing else it held is served.
+    app.get(at(&invitation, "/")).await.assert_inertia().component("Closed");
+    assert_hidden_from_guests_but_its_page(&app, &invitation, &wish).await;
     app.get(dashboard(&invitation, ""))
         .acting_as(&owner)
         .await

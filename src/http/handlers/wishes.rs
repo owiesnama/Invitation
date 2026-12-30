@@ -60,6 +60,7 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     let (submission, request) = submission.into_parts();
 
+    refuse_once_closed(&invitation)?;
     allow_another_attempt(&invitation, &request).await?;
 
     if own_wish(&session, &invitation).await?.is_some() {
@@ -103,6 +104,7 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     let (edit, request) = edit.into_parts();
 
+    refuse_once_closed(&invitation)?;
     allow_another_attempt(&invitation, &request).await?;
 
     let Some(mut wish) = own_wish(&session, &invitation).await? else {
@@ -174,6 +176,15 @@ pub async fn own_wish(session: &Session, invitation: &Invitation) -> laravel::Re
     }
 
     Ok(wish)
+}
+
+/// Once wishes have closed after the day, guests can't send, change or take back a wish; those already sent stay.
+pub fn refuse_once_closed(invitation: &Invitation) -> laravel::Result<()> {
+    if !invitation.wishes_open() {
+        invalid!(wish => "closed");
+    }
+
+    Ok(())
 }
 
 /// Where the single-wedding site kept a guest's wish.

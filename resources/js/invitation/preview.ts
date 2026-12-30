@@ -10,3 +10,6 @@ export const PREVIEW_DRAFT = 'wedding-preview-draft';
 
 /** Whether the page is the couple's preview, where nothing a guest does is sent. */
 export const PREVIEWING: InjectionKey<boolean> = Symbol('previewing');
+
+/** Whether guests may still send, change and take back wishes, as the server decides after the wedding day. */
+export const WISHES_OPEN: InjectionKey<boolean> = Symbol('wishes-open');

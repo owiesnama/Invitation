@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -131,15 +133,15 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="peacock-countdown" class="grid gap-5">
-                <h2 id="peacock-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'peacock-countdown'" class="grid gap-5">
+                <h2 v-if="!dayOver" id="peacock-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 gap-3 sm:gap-5">
                     <div v-for="(value, unit) in countdown" :key="unit" class="grid justify-items-center gap-2 text-center">
                         <dd class="peacock-eye display grid aspect-[3/4] w-full place-content-center rounded-[50%] text-2xl text-ink tabular-nums sm:text-3xl">{{ value }}</dd>
                         <dt class="text-xs text-muted">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display peacock-iris text-center text-2xl rtl:leading-relaxed">{{ t.married }}</p>
+                <p v-else class="display peacock-iris text-center text-2xl rtl:leading-relaxed">{{ celebration }}</p>
             </section>
 
             <section :class="card" aria-labelledby="peacock-details">

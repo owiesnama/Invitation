@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -100,17 +102,17 @@ const heading = 'display text-center text-3xl text-gold';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="heritage-countdown" :class="panel">
+            <section :aria-labelledby="dayOver ? undefined : 'heritage-countdown'" :class="panel">
                 <div class="band narrow" aria-hidden="true"></div>
                 <div class="grid gap-4 p-5">
-                    <h2 id="heritage-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
+                    <h2 v-if="!dayOver" id="heritage-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
                     <dl v-if="remaining > 0" class="grid grid-cols-4 divide-x-2 divide-ink rtl:divide-x-reverse">
                         <div v-for="(value, unit) in countdown" :key="unit" class="text-center">
                             <dd class="display text-3xl font-semibold tabular-nums sm:text-4xl">{{ value }}</dd>
                             <dt class="text-xs text-muted">{{ t[unit] }}</dt>
                         </div>
                     </dl>
-                    <p v-else class="display text-center text-2xl text-gold">{{ t.married }}</p>
+                    <p v-else class="display text-center text-2xl text-gold">{{ celebration }}</p>
                 </div>
             </section>
 

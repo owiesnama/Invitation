@@ -28,6 +28,8 @@ pub async fn show(
 }
 
 pub async fn destroy(CurrentInvitation(invitation): CurrentInvitation, session: Session) -> laravel::Result<Redirect> {
+    wishes::refuse_once_closed(&invitation)?;
+
     if let Some(wish) = wishes::own_wish(&session, &invitation).await? {
         wishes::discard_media(wish).await?;
     }

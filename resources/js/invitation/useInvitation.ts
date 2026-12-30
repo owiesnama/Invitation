@@ -132,6 +132,19 @@ export function useInvitation(props: ThemeProps) {
         };
     });
 
+    /* From the day after the wedding, where it takes place, the countdown's place says it took place, without the
+       heading that counted down to it. */
+    const dayOver = computed(() => {
+        const { day, time_zone } = wedding.value;
+        const [year, month, date] = day.split('-').map(Number);
+        const dayAfter = new Date(Date.UTC(year, month - 1, date + 1));
+        if (Number.isNaN(dayAfter.getTime())) return false;
+        const next = dayAfter.toISOString().slice(0, 10);
+
+        return now.value >= zonedInstant(next, '00:00', time_zone).getTime();
+    });
+    const celebration = computed(() => (dayOver.value ? t.value.celebrated : t.value.married));
+
     /* ---------------- Music ---------------- */
     /* Nothing plays until a guest asks, and an invitation without music shows no button for it. */
     const piece = computed(() => pieceFor(props.music));
@@ -193,6 +206,8 @@ export function useInvitation(props: ThemeProps) {
         calendarUrl,
         remaining,
         countdown,
+        dayOver,
+        celebration,
         hasMusic,
         playing,
         toggleMusic,

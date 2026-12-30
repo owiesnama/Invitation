@@ -23,6 +23,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -148,8 +150,8 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                 <path d="M138 12l5-5 5 5-5 5ZM172 12l5-5 5 5-5 5Z" fill="currentColor" />
             </svg>
 
-            <section aria-labelledby="art-deco-countdown" class="grid gap-5">
-                <h2 id="art-deco-countdown" :class="heading">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'art-deco-countdown'" class="grid gap-5">
+                <h2 v-if="!dayOver" id="art-deco-countdown" :class="heading">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2 sm:gap-3">
                     <div v-for="(value, unit) in countdown" :key="unit" class="art-deco-octagon bg-gold p-px">
                         <div class="art-deco-octagon grid aspect-square place-content-center bg-card text-center">
@@ -158,7 +160,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                         </div>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl leading-relaxed text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl leading-relaxed text-gold">{{ celebration }}</p>
             </section>
 
             <section :class="ruleOuter" aria-labelledby="art-deco-details">

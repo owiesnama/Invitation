@@ -134,10 +134,11 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
     assert_eq!(builder, Some((None, None, None, None)));
 
     // Its guests are already visiting, so it stays published, with no end.
-    let lifecycle = db::query!("SELECT status, expires_at FROM invitations")
-        .select_one_as::<(String, Option<String>)>()
+    // ...and its couple keep wishes open after the day.
+    let lifecycle = db::query!("SELECT status, expires_at, wishes_stay_open FROM invitations")
+        .select_one_as::<(String, Option<String>, bool)>()
         .await?;
-    assert_eq!(lifecycle, Some(("published".to_string(), None)));
+    assert_eq!(lifecycle, Some(("published".to_string(), None, true)));
 
     assert_eq!(wishes_now().await?, before);
     let unowned = db::query!("SELECT COUNT(*) FROM wishes WHERE invitation_id IS NOT 1")

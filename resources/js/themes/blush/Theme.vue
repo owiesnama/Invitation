@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -112,15 +114,15 @@ const heading = 'display text-center text-3xl text-gold';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="blush-countdown" class="grid gap-3">
-                <h2 id="blush-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'blush-countdown'" class="grid gap-3">
+                <h2 v-if="!dayOver" id="blush-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 gap-2.5">
                     <div v-for="(value, unit) in countdown" :key="unit" class="rounded-3xl border border-line bg-card py-4 text-center">
                         <dd class="display text-3xl tabular-nums sm:text-4xl">{{ value }}</dd>
                         <dt class="text-xs text-muted">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl text-gold">{{ celebration }}</p>
             </section>
 
             <section :class="card" aria-labelledby="blush-details">
