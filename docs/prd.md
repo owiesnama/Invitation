@@ -183,7 +183,7 @@ Owies & Israa's invitation stays at its current address. After the Phase 1 migra
 
 | Decision | Needed by | Options |
 | --- | --- | --- |
-| Platform domain name | Before the first public deploy (Phase 4) | Which name to register. It needs a DNS provider whose API the certificate tool supports, for the wildcard certificate. |
+| Platform domain name | Before the first public deploy (Phase 4) | Decided: `marhab.app`, with DNS on Cloudflare, whose API Let's Encrypt's DNS validation supports. |
 | Database for production | Phase 1, reviewed in 11 | Stay on SQLite, or move to PostgreSQL or MySQL before customers arrive. |
 | Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
 | Packages and prices | Phase 5 | Number of tiers, what each includes, currencies. |
