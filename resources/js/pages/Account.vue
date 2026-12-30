@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
 
-const props = defineProps<{ name: string; email: string; verified: boolean; can_delete: boolean; status: string | null }>();
+const props = defineProps<{ name: string; email: string; verified: boolean; can_delete: boolean; packages_owned: number; status: string | null }>();
 
 const profile = useForm({ name: props.name });
 const email = useForm({ email: props.email, current_password: '' });
@@ -156,6 +156,7 @@ const button =
                 <p class="text-sm text-ink">
                     يُحذف حسابك مع كل دعواتك ورسائل ضيوفك ومرفقاتهم، ولا يمكن التراجع. للتأكيد اكتب بريد حسابك وكلمة المرور.
                 </p>
+                <p v-if="packages_owned > 0" class="text-sm text-rose">باقات دعواتك تُحذف معها ولا تُسترد.</p>
                 <label :class="label" for="delete_email">
                     بريد الحساب
                     <input id="delete_email" v-model="deletion.email" type="email" dir="ltr" autocomplete="off" required :class="field" />

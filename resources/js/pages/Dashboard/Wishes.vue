@@ -22,6 +22,7 @@ const props = defineProps<{
     can_copy: boolean;
     can_take_offline: boolean;
     can_change_address: boolean;
+    has_package: boolean;
     publishing_problems: string[];
     /** Present while guests can open the invitation. */
     share: { url: string; message: string } | null;
@@ -305,6 +306,7 @@ const button =
                     تُحذف الدعوة مع كل رسائل ضيوفها ومرفقاتهم، ويتوقف رابطها عن العمل، ولا يمكن التراجع. للتأكيد اكتب عنوانها:
                     <span dir="ltr" class="font-medium">{{ invitation.slug }}</span>
                 </p>
+                <p v-if="has_package" class="text-sm text-rose">باقتها تُحذف معها ولا تُسترد، ولا تنتقل إلى دعوة أخرى.</p>
                 <label class="grid gap-1 text-sm text-muted" for="delete_slug">
                     عنوان الدعوة
                     <input

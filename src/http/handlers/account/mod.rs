@@ -11,7 +11,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::home;
-use crate::models::{Invitation, User};
+use crate::models::{Entitlement, Invitation, User};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -25,16 +25,18 @@ pub struct DeleteAccount {
 }
 
 /// The account's own settings. Reachable before the address is confirmed, so a mistyped one can be fixed.
-pub async fn show(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render(
+pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
         "Account",
         props! {
             name => &user.name,
             email => &user.email,
             verified => user.has_verified_email(),
             can_delete => !user.is_admin(),
+            // Their packages go with them, unrefunded, so the form says so.
+            packages_owned => Entitlement::active_count_for(&user).await?,
         },
-    )
+    ))
 }
 
 /// Deletes the account with every invitation it owns, their guests' wishes and stored files, and its sessions.

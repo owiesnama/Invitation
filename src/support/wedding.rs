@@ -1,5 +1,5 @@
 use laravel::time::civil::Date;
-use laravel::time::{Dates, ToSpan};
+use laravel::time::{Dates, Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::models::InvitationPolicy;
@@ -185,14 +185,19 @@ impl Wedding {
     /// Whether this many days after the wedding day are over too, counted to midnight where the wedding takes place.
     /// An unreadable day or time zone counts as not over, so nothing closes by mistake.
     pub fn days_are_over(&self, days_after: i64) -> bool {
-        let Ok(next_day) = self.day.checked_add((days_after + 1).days()) else {
-            return false;
-        };
+        self.end_of_days_after(days_after)
+            .is_some_and(|end| laravel::now().timestamp() >= end)
+    }
+
+    /// The midnight that ends the `days_after`th day after the wedding, in its time zone.
+    pub fn end_of_days_after(&self, days_after: i64) -> Option<Timestamp> {
+        let next_day = self.day.checked_add((days_after + 1).days()).ok()?;
 
         next_day
             .at(0, 0, 0, 0)
             .in_tz(&self.time_zone)
-            .is_ok_and(|midnight| laravel::now().timestamp() >= midnight.timestamp())
+            .ok()
+            .map(|midnight| midnight.timestamp())
     }
 }
 

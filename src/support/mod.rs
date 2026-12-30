@@ -1,4 +1,5 @@
 pub mod hosts;
+pub mod money;
 pub mod photos;
 pub mod share_card;
 pub mod themes;
