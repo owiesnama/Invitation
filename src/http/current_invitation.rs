@@ -5,7 +5,8 @@ use laravel::axum::http::request::Parts;
 use crate::models::Invitation;
 use crate::support::hosts::Hosts;
 
-/// The invitation the request's host serves: its subdomain of the platform, or a domain of its own.
+/// The invitation the request's host serves, at its subdomain of the platform or a domain of its own, while guests
+/// may open it.
 pub struct CurrentInvitation(pub Invitation);
 
 impl<S: Send + Sync> FromRequestParts<S> for CurrentInvitation {
@@ -23,9 +24,10 @@ impl<S: Send + Sync> FromRequestParts<S> for CurrentInvitation {
             return Err(laravel::abort(404));
         };
 
+        // One that isn't public answers as if it didn't exist, so its address reveals nothing about it.
         match Invitation::find_by_slug(&slug).await? {
-            Some(invitation) => Ok(Self(invitation)),
-            None => Err(laravel::abort(404)),
+            Some(invitation) if invitation.is_public() => Ok(Self(invitation)),
+            _ => Err(laravel::abort(404)),
         }
     }
 }

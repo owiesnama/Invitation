@@ -1,3 +1,4 @@
+pub mod archive;
 pub mod details;
 pub mod drafts;
 pub mod invitation_copies;
@@ -5,6 +6,7 @@ pub mod invitations;
 pub mod music;
 pub mod photos;
 pub mod preview;
+pub mod publication;
 pub mod share_card;
 pub mod theme;
 pub mod theme_settings;
@@ -26,6 +28,8 @@ pub struct InvitationSummary {
     /// The couple's names in Arabic, to tell their invitation apart.
     pub groom: String,
     pub bride: String,
+    /// `draft`, `published`, `unpublished`, `archived` or `expired`.
+    pub state: &'static str,
 }
 
 impl InvitationSummary {
@@ -37,6 +41,7 @@ impl InvitationSummary {
             url: Hosts::current().invitation_url(invitation),
             groom: wedding.groom.ar,
             bride: wedding.bride.ar,
+            state: invitation.state(),
         }
     }
 }

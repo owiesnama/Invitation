@@ -95,7 +95,7 @@ const option =
     <section class="grid gap-5 rounded-lg border border-line bg-card px-4.5 py-5" aria-labelledby="photo-music-heading">
         <div>
             <h2 id="photo-music-heading" class="font-display-ar text-2xl leading-snug text-gold">الصورة والموسيقى</h2>
-            <p class="text-sm text-muted">تُحفظ فوراً ويراها ضيوفك.</p>
+            <p class="text-sm text-muted">تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة.</p>
         </div>
 
         <div class="grid gap-3">

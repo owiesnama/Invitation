@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::admin;
 use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
-use crate::models::{Invitation, InvitationPolicy, User};
+use crate::models::{Invitation, InvitationPolicy, InvitationStatus, User};
 use crate::support::hosts::Hosts;
 use crate::support::{themes, wedding};
 
@@ -46,7 +46,11 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         return Ok(redirect!(wishes::index, only).into_response());
     }
 
-    let invitations: Vec<InvitationSummary> = invitations.iter().map(InvitationSummary::of).collect();
+    // Archived ones are put away, so they come after the rest, still newest first.
+    let (archived, current): (Vec<_>, Vec<_>) = invitations
+        .iter()
+        .partition(|invitation| invitation.status == InvitationStatus::Archived);
+    let invitations: Vec<InvitationSummary> = current.into_iter().chain(archived).map(InvitationSummary::of).collect();
 
     Ok(inertia::render("Dashboard/Invitations", props! { invitations, customer => user.name }).into_response())
 }
