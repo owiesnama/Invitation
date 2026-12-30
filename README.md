@@ -83,7 +83,7 @@ INVITATION_DOMAINS=owiesandisraa.space=owies-israa
 
 That domain then serves the invitation, and its `/admin` and `/admin/login` redirect to the platform's dashboard and sign-in page. The invitation's subdomain sends guests' reads there, so they share one address, session and link preview; a form sent to the subdomain gets a 404. A domain of its own must not be `APP_URL`'s host: there the platform's home page wins.
 
-`www.` the platform's host redirects permanently to the platform, path and all: `www` is one of the names kept from invitations.
+`www.` the platform's host redirects permanently to the same path on the platform, without its query string: `www` is one of the names kept from invitations. If one invitation is listed with more than one domain, the first is its address and the others redirect to it like its subdomain does.
 
 ## Layout
 

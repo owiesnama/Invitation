@@ -1,6 +1,5 @@
 use laravel::axum::extract::FromRequestParts;
 use laravel::axum::http::Method;
-use laravel::axum::http::header::HOST;
 use laravel::axum::http::request::Parts;
 use laravel::http::{IntoResponse, Response};
 use laravel::prelude::Redirect;
@@ -45,10 +44,10 @@ impl<S: Send + Sync> FromRequestParts<S> for InvitationVisit {
 
 /// The invitation at the request's host, if it is public or has ended, which are the ones guests may hear of.
 async fn at_host(parts: &Parts) -> Result<Invitation, Response> {
-    let host = parts
-        .headers
-        .get(HOST)
-        .and_then(|host| host.to_str().ok())
+    // The host the router matched: a trusted proxy's forwarded host first, as the kernel has removed untrusted ones.
+    // Read otherwise, a proxy forwarding the invitation's own domain beside a subdomain's `Host` would loop.
+    let host = first_value(parts, "x-forwarded-host")
+        .or_else(|| first_value(parts, "host"))
         .or_else(|| parts.uri.host())
         .unwrap_or_default();
     let hosts = Hosts::current();
@@ -80,7 +79,8 @@ async fn at_host(parts: &Parts) -> Result<Invitation, Response> {
 }
 
 /// Sends a read on to the invitation's address. Only reads are sent on: a redirected form would arrive as a GET,
-/// and its wish would be lost. The redirect is temporary because an owner may take an old subdomain back.
+/// and its wish would be lost. The redirect is temporary because an owner may take an old subdomain back, and the
+/// operator may take a domain out of `INVITATION_DOMAINS`.
 fn send_on(parts: &Parts, hosts: &Hosts, invitation: &Invitation) -> Response {
     if !matches!(parts.method, Method::GET | Method::HEAD) {
         return not_found();
@@ -89,6 +89,16 @@ fn send_on(parts: &Parts, hosts: &Hosts, invitation: &Invitation) -> Response {
     let path = parts.uri.path_and_query().map(|path| path.as_str()).unwrap_or("/");
 
     Redirect::to(format!("{}{path}", hosts.invitation_url(invitation))).into_response()
+}
+
+fn first_value<'a>(parts: &'a Parts, header: &str) -> Option<&'a str> {
+    parts
+        .headers
+        .get(header)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(',').next())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
 }
 
 fn known_to_guests(invitation: &Invitation) -> bool {
