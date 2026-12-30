@@ -12,7 +12,10 @@ const button =
 <template>
     <AdminLayout title="الرئيسية">
         <main class="mx-auto grid max-w-md justify-items-center gap-3 px-4 pt-[18vh] pb-12 text-center">
-            <h1 class="font-display-ar text-5xl leading-snug text-gold">دعوات</h1>
+            <h1 class="grid justify-items-center gap-1">
+                <span class="font-display-ar text-5xl leading-snug text-gold">مرحب</span>
+                <span class="text-sm tracking-[0.3em] text-muted uppercase" lang="en" dir="ltr">Marhab</span>
+            </h1>
             <p class="text-muted">دعوات زفاف إلكترونية بالعربية والإنجليزية، يشاركها العروسان برابط واحد.</p>
 
             <Link v-if="signed_in" :class="[button, 'mt-4']" href="/dashboard">لوحة التحكم</Link>
