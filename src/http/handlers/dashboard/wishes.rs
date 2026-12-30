@@ -76,6 +76,8 @@ pub async fn index(
             can_delete => !Hosts::current().is_kept(&invitation.slug),
             // The same invitations stay published: their guests reach them at a domain of their own.
             can_take_offline => !Hosts::current().is_kept(&invitation.slug),
+            // And keep their subdomain, which the configuration names.
+            can_change_address => !Hosts::current().is_kept(&invitation.slug),
             publishing_problems => invitation.publishing_problems(),
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
