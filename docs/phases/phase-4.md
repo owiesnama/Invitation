@@ -1,6 +1,6 @@
 # Phase 4 plan: publishing and lifecycle
 
-Status: proposed. Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
+Status: approved on 2026-12-30, with the decisions as proposed; revised after its review (see [Review of #34](#review-of-34)). Covers backlog items P4-0 to P4-7 and requirements PUB-1 to PUB-8 and ACC-5.
 
 The goal is that an invitation can be previewed, published, shared and retired safely. A new invitation starts as a private draft that only its owner sees, through the dashboard's preview. It reaches guests at `{slug}.marhab.app` only once its owner publishes it, and it can be taken offline again, archived, or reach its end, and guests then see a defined page. The owner can change the subdomain without breaking links already sent, and share the link to WhatsApp or copy it.
 
@@ -19,7 +19,7 @@ Packages are Phase 5. This phase leaves one place for them: the check that decid
 | Each invitation has its own Open Graph tags and share card, redrawn when its theme or details change | `resources/views/app.html`, `src/support/share_card.rs` |
 | `Hosts::is_kept` marks the invitations that the configuration serves outside their subdomain (Owies & Israa's). The dashboard refuses to delete them | `src/support/hosts.rs` |
 | The dashboard lists invitations with their address. There is no state, no publish button and no share links | `resources/js/pages/Dashboard/Invitations.vue`, `Wishes.vue` |
-| After the wedding day, themes show a countdown of zeros, and guests can keep sending wishes indefinitely | `resources/js/invitation/useInvitation.ts`, `resources/js/components/WishForm.vue` |
+| Every theme already hides its countdown once the moment has passed (`v-if="remaining > 0"`) and shows «اليوم نحتفل…» instead, forever, under a «Counting down» heading. Guests can keep sending wishes indefinitely | `resources/js/invitation/useInvitation.ts`, `translations.ts`, `resources/js/components/WishForm.vue` |
 
 So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that decide who may see an invitation, and builds the rest around them.
 
@@ -29,12 +29,17 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 
 - The certificate for `marhab.app` becomes a Let's Encrypt wildcard for `marhab.app` and `*.marhab.app`. Forge requests it with DNS validation through Cloudflare, using a Cloudflare token that can only edit `marhab.app`'s DNS. The token is saved in Forge's certificate form by the operator and never passes through the app or the repository. Forge renews it.
 - The Forge site accepts wildcard subdomains again. It was turned off because a certificate checked over HTTP can't cover them.
-- No code changes: `Hosts` already routes `{slug}.marhab.app`. The README's deploy section records the setup.
+- The Cloudflare token Forge needs: Zone → Zone → Read and Zone → DNS → Edit, for `marhab.app` only.
+- The `marhab.app` Forge site only passes requests to the app, so the wedding's own site and its certificate are untouched.
+- Before turning the wildcard on, the production invitations are listed, to be sure none the migration published was meant to stay private.
+- The kept invitation's subdomain (`owies-israa.marhab.app`) redirects to its own domain, so it has one address, one session and one `og:url`.
+- `Hosts` already routes `{slug}.marhab.app`; the redirect is the only code. The README's deploy section records the setup.
 
 ### States (P4-2, ACC-5)
 
-- A new column, `invitations.status`, holds one of `draft`, `published`, `unpublished` and `archived`. Two nullable timestamps go with it: `published_at`, the first time it was published, and `expires_at`, the end of its life. **Expired** isn't stored: an invitation is expired once `expires_at` has passed, whatever its status, so no scheduled job has to flip it at the right moment.
-- New invitations and copies start as `draft`. The migration sets every existing invitation to `published`, because all of them are public today. In production that is Owies & Israa's, which must stay online.
+- A new column, `invitations.status`, holds one of `draft`, `published`, `unpublished` and `archived`. A nullable `expires_at` goes with it, the end of its life. **Expired** isn't stored: a *published* invitation is expired once `expires_at` has passed, so no scheduled job has to flip it at the right moment. The status always wins: a draft, unpublished or archived invitation is just that, whatever `expires_at` says.
+- New invitations and copies start as `draft`, and copies don't take the original's `expires_at`. `invitation:create` makes drafts too. The migration sets every existing invitation to `published`, because all of them are public today. In production that is only Owies & Israa's, which must stay online.
+- An archived invitation stays in the dashboard's list (under the others), can still be edited and previewed, and counts towards the invitations an account may own, until Phase 5 sets the limits.
 - The moves between states:
 
   | From | To | Who | When |
@@ -44,21 +49,22 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
   | draft, published, unpublished | archived | owner | any time |
   | archived | unpublished | owner | any time; publishing again is a separate step |
 
-  A move the table doesn't list is refused with a validation error. An expired invitation can't be published again until its `expires_at` moves, which is Phase 5's to do (renewal), or the operator's on the server.
-- `Invitation::is_public()` is true only when the status is published and the invitation hasn't expired. It is one function, and every guest-facing handler goes through it via `CurrentInvitation`.
-- `Hosts::is_kept` invitations (own domain, home page) can't be unpublished, archived or renamed from the dashboard, as they already can't be deleted. Their guests depend on them, so the operator does it on the server.
-- The dashboard's list and each invitation's page show the state as a badge, in Arabic: مسودة, منشورة, غير منشورة, مؤرشفة, منتهية. Next to it are the moves allowed from that state. The list stays one query per page.
+  A move the table doesn't list is refused with a validation error. An expired invitation can still be unpublished or archived, but can't be published again until its `expires_at` moves, which is Phase 5's to do (renewal), or the operator's with `invitation:expire`.
+- `Invitation::is_public()` is true only when the status is published and the invitation hasn't expired.
+- `Hosts::is_kept` invitations (own domain, home page) can't be unpublished, archived or renamed from the dashboard, as they already can't be deleted. Their guests depend on them. If the operator ever needs to, they do it on the server with `sqlite3`, as the README describes; this phase adds no command for it.
+- The dashboard's list and each invitation's page show the state as a badge, in Arabic: مسودة, منشورة, غير منشورة, مؤرشفة, and منتهية for a published invitation past `expires_at`. Next to it are the moves allowed from that state. The list stays one query per page.
 
 ### Who sees what
 
-- **Guests**, at an invitation's host, see it only while it's public. For a draft, unpublished or archived invitation, every guest route (the page, `og-card.jpg`, `photo.jpg`, wishes and their attachments) answers 404 with the same page as an unknown slug. That way it doesn't reveal that the invitation exists or who owns it. The owner signed in on the platform is treated like any guest there, since the platform's session doesn't reach the subdomain.
-- **An expired invitation** shows guests a closed page instead (P4-7).
-- **The owner** previews it in any state at `/dashboard/invitations/{slug}/preview` (P4-3). The builder and the invitation's page link there as «معاينة خاصة», and the preview carries a bar saying guests can't see it yet. Wishes can't be sent from the preview, as today.
+- **Guests**, at an invitation's host, see it only while it's public. `CurrentInvitation`, which every guest route takes, turns away anything that isn't: for a draft, unpublished, archived or expired invitation, every guest route (the page, `og-card.jpg`, `photo.jpg`, wishes and their attachments) answers 404 with the same page as an unknown slug. That way it doesn't reveal that the invitation exists or who owns it. The owner signed in on the platform is treated like any guest there, since the platform's session doesn't reach the subdomain.
+- **An expired invitation** is the one exception: its page, and only its page, shows the closed page (P4-7). `invitation::show` takes a second extractor, `ExpiredInvitation`, tried when `CurrentInvitation` turns a request away; it admits a published invitation past `expires_at` and nothing else. Every other guest route keeps the single check, so none of them can forget it.
+- The dashboard's own routes (preview, wish media, share card, photo) don't go through `CurrentInvitation`: they sit behind sign-in and `InvitationPolicy`, as today.
+- **The owner** previews it in any state at `/dashboard/invitations/{slug}/preview` (P4-3). The invitation's page links there as «معاينة خاصة», opened full-size, with a bar saying guests can't see it yet. The bar doesn't show inside the builder's preview frames. Wishes can't be sent from the preview, as today.
 
 ### Publishing eligibility (P4-4)
 
 - `Invitation::publishing_problems()` returns what stops publishing, as messages in Arabic, and publishing is allowed when it returns none. In this phase it checks two things:
-  - the owner has applied their own details, so guests never get the placeholder;
+  - the owner has applied their own details, so guests never get the placeholder. A new invitation stores no details at all (`details` is empty and `wedding()` already falls back to the placeholder), so "applied" is simply `details` being set. Copies take the original's applied details. Existing rows keep theirs.
   - the invitation hasn't expired.
 - Phase 5 adds "the package is active" to this same function, so the rule lives in one place (PUB-4).
 - The invitation's page lists the problems next to a disabled publish button, and links to the builder for the details. `store` checks the same function, so a forged request can't publish an ineligible invitation.
@@ -66,7 +72,8 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 ### Changing the subdomain (P4-1)
 
 - `PATCH /dashboard/invitations/{invitation}/slug` (`dashboard::slugs::update`) changes the slug. The new slug follows the same rules as a new invitation's (`Hosts::is_available_subdomain`, not taken). The owner lands on the dashboard at the new address.
-- A new table, `slug_redirects` (`slug` unique, `invitation_id` cascading on delete), keeps every slug an invitation had. A guest who opens an old address gets a permanent redirect to the same path at the new one. So links already sent on WhatsApp keep working, and the share card is fetched from the new address.
+- A new table, `slug_redirects` (`slug` unique, `invitation_id` cascading on delete), keeps every slug an invitation had. A `GET` or `HEAD` to any guest route at an old address gets a **temporary** redirect (302) to the same path and query string at the new one (media and photo URLs carry `?v=`). It's temporary because the owner can take the old slug back, and a browser that cached a permanent redirect would then loop. Other methods get 404: a redirected `POST /wishes` would turn into a `GET`. So links already sent on WhatsApp keep working, and the share card is fetched from the new address. The redirect is a response `CurrentInvitation` returns; undefined paths still reach the fallback 404.
+- The rename form warns that guests who sent a wish can't edit it from the new address, because their session belongs to the old one.
 - An old slug stays taken: another account can't claim it and receive the first invitation's guests. Its own invitation can take it back, and the redirect row then goes. Deleting the invitation frees all its slugs.
 - The slug check moves into one function used by creating, copying and renaming, and it also looks in `slug_redirects`.
 
@@ -78,20 +85,20 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 ### After the event and expiry (P4-7)
 
 - **After the wedding day**, counted to the end of that day in the invitation's own time zone, the invitation stays readable.
-  - The countdown gives way to a line saying the wedding took place (`useInvitation` gains `isOver`, and each theme hides its countdown when it's set).
-  - Guests can still send wishes for **30 days** after the day. After that, `WishForm` closes with a note, and `store` and `update` refuse new wishes and changes.
+  - Themes already swap the countdown for «اليوم نحتفل…» once the moment passes. From the day after, that line says the wedding took place instead, and the «Counting down» heading goes. This is a change to `useInvitation` and its translations, plus the heading in each theme, not to the countdowns themselves.
+  - Guests can still send wishes for **30 days** after the day. The server decides: it works out, in the invitation's time zone, whether wishes are open, and sends that to the page as `wishes_open`, which `WishForm` reads. After that, `WishForm` closes with a note, and `wishes::store`, `wishes::update` and `wish_media::destroy` refuse.
   - Approved wishes stay on show.
-- **After expiry** (`expires_at` passed), guests see a closed page at the invitation's address. It shows the couple's names, says the invitation has ended, and has no wishes, form, photo or music. Attachments stop being served, and the share card falls back to the platform's. The owner still sees everything in the dashboard, and their data is kept. How long it's kept after expiry belongs to Phase 8 (MED-5) and Phase 6's rules (PAY-11).
-- Until packages set `expires_at`, it is empty (never expires) for everyone. The operator can set it on the server with `invitation:expire {slug} --at=YYYY-MM-DD`. That way the closed page can be seen, and Phase 5 has the column ready.
+- **After expiry** (`expires_at` passed), guests see a closed page at the invitation's address. It shows the couple's names, says the invitation has ended, and has no wishes, form, photo or music. Attachments, the photo and `/og-card.jpg` answer 404, and the closed page has no `og:image`. The owner still sees everything in the dashboard, and their data is kept. How long it's kept after expiry belongs to Phase 8 (MED-5) and Phase 6's rules (PAY-11).
+- Until packages set `expires_at`, it is empty (never expires) for everyone. The operator can set it on the server with `invitation:expire {slug} --at=YYYY-MM-DD`, or clear it with `--never`; for a kept invitation it asks for confirmation. That way the closed page can be seen, and Phase 5 has the column ready.
 
 ## Database changes
 
 | Migration | Change |
 | --- | --- |
-| `2026_12_30_000000_add_status_to_invitations_table` | `status TEXT NOT NULL DEFAULT 'draft'`, `published_at` and `expires_at` nullable; every existing row set to `published` with `published_at` set to its `created_at` |
+| `2026_12_30_000000_add_status_to_invitations_table` | `status TEXT NOT NULL DEFAULT 'draft'` and `expires_at` nullable; every existing row set to `published` |
 | `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at` |
 
-Both migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back stays safe, as in Phase 3.
+Both migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back keeps the data safe, as in Phase 3. It would not keep drafts private: the old binary serves every invitation. So once the wildcard certificate is on (PR 2), never roll back past PR 1.
 
 ## Routes
 
@@ -111,30 +118,30 @@ The guest routes don't change. `CurrentInvitation` decides whether each request 
 
 | File | Change |
 | --- | --- |
-| `src/models/invitation.rs` | `status`, `published_at`, `expires_at`; `InvitationStatus`; `is_public`, `is_expired`, `publishing_problems`; drafts for new invitations and copies; slug changes with their redirect rows |
+| `src/models/invitation.rs` | `status`, `expires_at`; `InvitationStatus`; `is_public`, `is_expired`, `publishing_problems`; new invitations without details and as drafts, copies as drafts; slug changes with their redirect rows; the factory defaults to published, so existing guest tests keep working |
 | `src/models/slug_redirect.rs` | The redirect model, with its factory |
-| `src/http/current_invitation.rs` | Follows old slugs and turns away non-public invitations; lets an expired one through to the closed page |
+| `src/http/current_invitation.rs` | Follows old slugs and turns away every non-public invitation; `ExpiredInvitation` for the closed page |
 | `src/http/handlers/invitation.rs`, `wishes.rs`, `wish_media.rs`, `photo.rs`, `share_card.rs` | The closed page; wishes closed 30 days after the day; nothing but the closed page once expired |
 | `src/http/handlers/dashboard/publication.rs`, `archive.rs`, `slugs.rs` | The new sub-resources |
 | `src/http/handlers/dashboard/invitations.rs`, `wishes.rs` | The state and the allowed moves in their props |
 | `src/support/hosts.rs` | One slug check for create, copy and rename that also looks at redirects |
-| `src/console/` | `invitation:expire` |
+| `src/console/` | `invitation:expire`; `invitation:create` uses the shared slug check and makes drafts |
 | `resources/js/pages/Dashboard/Invitations.vue`, `Wishes.vue`, `builder/` | State badges, the publish panel with its problems, the slug form, the share panel, «معاينة خاصة» |
 | `resources/js/pages/Closed.vue` | The closed page |
-| `resources/js/invitation/useInvitation.ts`, `resources/js/components/WishForm.vue`, every `Theme.vue` | `isOver`; the countdown hidden after the day; the form closed after 30 days |
+| `resources/js/invitation/useInvitation.ts`, `translations.ts`, `resources/js/components/WishForm.vue`, every `Theme.vue` | The after-the-day wording; the «Counting down» heading hidden after the day; the form following `wishes_open` |
 | `tests/` | `publishing.rs`, `slugs.rs`, `lifecycle.rs`, and cross-invitation cases in `tenancy.rs` |
 | `README.md`, `AGENTS.md`, `docs/backlog.md`, the themes README | The wildcard certificate, the states, the new pages, and the countdown rule for themes |
 
 ## Acceptance criteria
 
-- `https://{slug}.marhab.app` has a valid certificate for any slug, and an unknown slug gets the 404 page.
+- `https://{slug}.marhab.app` has a valid certificate for any slug, and an unknown slug gets the 404 page. `owies-israa.marhab.app` redirects to owiesandisraa.space.
 - A new or copied invitation is a draft: guests get 404 at its address, the owner sees it at «معاينة خاصة», and the dashboard shows مسودة.
 - Publishing works only once the owner has applied their own details and the invitation hasn't expired. The page says what's missing, and a forged request is refused.
 - An unpublished or archived invitation is unreachable at its address, including its photo, share card, wishes and attachments, until its owner publishes it again.
 - Owies & Israa's invitation is published after the migration, at owiesandisraa.space, with all 49 wishes. The dashboard can't unpublish, archive or rename it.
-- After a slug change, the old address and any path under it redirect permanently to the new one. Another account can't take the old slug, and the owner can take it back.
+- After a slug change, `GET` requests to every guest route at the old address redirect (302) to the same path and query at the new one, and other methods get 404. Another account can't take the old slug, and the owner can take it back.
 - The invitation's page offers copy-link and WhatsApp sharing while it is public, and the share card shows at the new address after a slug change.
-- After the wedding day the countdown is gone. Wishes can be sent for 30 days after the day, and not after.
+- After the wedding day the invitation says the wedding took place, without a countdown heading. Wishes can be sent, edited and have their attachment removed for 30 days after the day, and not after, decided on the server.
 - After expiry, guests see the closed page and nothing else. The owner still has every wish in the dashboard.
 - No move between states, and no slug change, works on another account's invitation (`tenancy.rs`).
 
@@ -142,10 +149,10 @@ The guest routes don't change. `CurrentInvitation` decides whether each request 
 
 - **States:** each allowed move, and each refused one (for example archived → published, or publishing an ineligible or expired invitation).
 - **Guest routes:** each one for each state: draft, published, unpublished, archived, expired.
-- **The migration:** it makes existing invitations published.
+- **The migration:** it makes existing invitations published, including one migrated from the single-wedding `settings` table, as production's was.
 - **Kept invitations:** unpublishing, archiving or renaming one is refused.
 - **Slugs:**
-  - A change sets up the redirect, and the redirect keeps its path.
+  - A change sets up the redirect, and the redirect keeps its path and query string; a `POST` to an old address gets 404.
   - Taking an old slug back works.
   - Another account can't claim an old slug.
   - A slug that is reserved, malformed or taken is refused.
@@ -153,8 +160,9 @@ The guest routes don't change. `CurrentInvitation` decides whether each request 
 - **After the event:**
   - The wish form, `store` and `update` the day before, the day after, and 30 days after, in a time zone other than UTC.
   - Expiry turns the page into the closed page, and attachments, the photo and the share card stop.
+  - An expired draft or archived invitation is a plain 404, not the closed page.
 - **Isolation:** each new route checked against another account's invitation.
-- **Browser check:** the badges, the publish panel and the share panel, at 320 px and on a desktop; the closed page; every theme after its day, without its countdown.
+- **Browser check:** the badges, the publish panel and the share panel, at 320 px and on a desktop; the preview bar, and its absence in the builder's frames; the closed page; every theme after its day.
 
 ## Pull requests
 
@@ -164,7 +172,7 @@ All target `saas`, in this order, each passing the full checks on its own:
 2. **Invitation subdomains** (P4-0). The wildcard certificate and the Forge setting, done on the server after PR 1 is deployed, so no draft becomes reachable. Only docs change in the repository.
 3. **Changing the subdomain** (P4-1). The redirect table, the slug form and the shared slug check.
 4. **Sharing** (P4-5, P4-6). The share panel, and the link preview checks at subdomains and after a slug change.
-5. **After the event and expiry** (P4-7). `isOver` and the twenty themes, the wish window, the closed page, `expires_at` and `invitation:expire`.
+5. **After the event and expiry** (P4-7). The after-the-day wording and heading, the server's wish window, the closed page, `expires_at` and `invitation:expire`.
 6. **Browser check and docs.** The browser check above; the README, `AGENTS.md`, the themes README and the backlog; the phase's notes and review.
 
 Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the only live invitation published by the migration.
@@ -180,7 +188,7 @@ Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the o
 | Kept invitations (own domain, home page) | Not unpublished, archived or renamed from the dashboard; the operator does it. |
 | Old slugs | Redirect forever, and stay reserved for their invitation, which can take one back. |
 | Eligibility before packages | The owner's own applied details, and not expired. Phase 5 adds the active package to the same check. |
-| After the wedding day | The invitation stays readable without its countdown, and wishes stay open for 30 days after the day. |
+| After the wedding day | The invitation stays readable, and wishes stay open for 30 days after the day. **To confirm again:** for Owies & Israa's (day 2026-12-17) that closes their guests' wishes on 2027-01-16. |
 | After expiry | A closed page with the couple's names, and nothing else. Data is kept; the retention period is Phase 8's. |
 | `expires_at` before packages | Empty for every invitation; the operator can set it with `invitation:expire`. |
 
@@ -188,7 +196,25 @@ Each PR is released when it is merged, as in Phase 3. Releasing PR 1 makes the o
 
 - **Taking Owies & Israa's invitation offline by mistake.** The migration publishes every existing invitation, a test checks it, the dashboard can't unpublish a kept invitation, and the release is checked on the live site as before.
 - **A non-public invitation leaking through a route that forgot the check.** The check is in `CurrentInvitation`, which every guest route already takes, so one place decides. The tests cover each guest route in each state.
-- **A wildcard certificate before PR 1 would make every draft reachable at its subdomain.** That's why PR 2 comes after PR 1 is deployed.
+- **A wildcard certificate before PR 1 would make every draft reachable at its subdomain.** That's why PR 2 comes after PR 1 is deployed, starts by listing the production invitations, and why nothing rolls back past PR 1 afterwards.
 - **Slug redirects let a guest who knows an old address learn the new one.** This is intended: the redirect exists so old links work, and the new address belongs to the same invitation.
-- **Twenty themes change in PR 5.** The theme matrix test and the browser check guard them, as in Phase 3.
+- **The live wedding is already past its day.** Owies & Israa's day is 2026-12-17, so a 30-day window closes their wish form on 2027-01-16, or on the day PR 5 is deployed if that's later. Their guests could then no longer send or edit wishes. This needs your confirmation before PR 5 ships (see the decision below).
+- **Renaming a published invitation drops guests' own-wish sessions.** Sessions belong to a host, so a guest at the new address can't edit the wish they sent and could send a second one. The rename form warns about it.
+- **Every theme's heading changes in PR 5.** The theme matrix test and the browser check guard them, as in Phase 3.
 - **Time zones decide when the day is over.** It is computed on the server from the invitation's own time zone, and tests use one that isn't UTC.
+
+## Review of #34
+
+An independent review of this plan, before any code, found no blockers. Its corrections are in the text above:
+
+| Finding | Change |
+| --- | --- |
+| Expiry let requests past `CurrentInvitation`, so each guest route would need its own check; an expired draft was ambiguous | `CurrentInvitation` turns every non-public invitation away; only the page takes `ExpiredInvitation`; the status wins over `expires_at` |
+| The live wedding's day has passed, so the wish window would close its form | Recorded as a risk with the date, and flagged for confirmation before PR 5 |
+| Themes already hide the countdown after the moment | PR 5 changes the wording and the heading, not twenty countdowns |
+| `isOver` on the client contradicted "decided on the server" | The server sends `wishes_open`; `wish_media::destroy` is refused too |
+| "Applied their own details" had no definition | New invitations store no details; applied means `details` is set |
+| A permanent redirect loops once a slug is taken back; `POST` redirects break | 302 for `GET` and `HEAD` with the query string, 404 for other methods; "every guest route", not "any path" |
+| A rename drops guests' own-wish sessions | A risk, and a warning on the form |
+| Archived and `published_at` were undefined | Archived is listed, editable and counted; `published_at` dropped; copies don't take `expires_at` |
+| Smaller points | No `og:image` on the closed page; listing production invitations before the wildcard; no rollback past PR 1; the kept invitation's subdomain redirects; `invitation:expire --never`; `invitation:create` makes drafts; the factory defaults to published; the token's Zone Read permission; more test cases |
