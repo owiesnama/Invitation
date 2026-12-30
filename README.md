@@ -81,7 +81,7 @@ Until checkout exists the operator activates one after a payment made another wa
 laravel package:grant {slug} basic --paid=99 --note='Paid by bank transfer, ref 123'
 ```
 
-`--paid` is what was actually paid, in SAR (`99` or `99.50`), and the command asks first when it isn't the package's price. The note is required: say who granted it and why. The period starts now and sets the invitation's `expires_at`; the command warns when it ends before the wedding day and the 30 days wishes stay open after it. An invitation has one package at a time for now. Owies & Israa's has a complimentary one with everything and no end. A copy of an invitation starts without a package, and deleting an invitation or an account deletes its packages, unrefunded, as the delete forms say.
+`--paid` is what was actually paid, in SAR (`99` or `99.50`), and the command asks first when it isn't the package's price, unless given `--force`. The note is required: say who granted it and why. The period starts now and sets the invitation's `expires_at`; the command warns when it ends before the wedding day and the 30 days wishes stay open after it. An invitation has one package at a time for now. Owies & Israa's has a complimentary one with everything and no end. A copy of an invitation starts without a package, and deleting an invitation or an account deletes its packages, unrefunded, as the delete forms say.
 
 ## Domains
 

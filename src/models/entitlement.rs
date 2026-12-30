@@ -65,7 +65,7 @@ impl Entitlement {
             .await
     }
 
-    /// How many of the account's invitations have a package that hasn't ended.
+    /// How many of the account's invitations have a package bought for them that hasn't ended.
     pub async fn active_count_for(owner: &User) -> laravel::Result<u64> {
         let ids: Vec<u64> = owner
             .invitations()
@@ -78,6 +78,7 @@ impl Entitlement {
         Self::query()
             .filter(Self::invitation_id.is_in(ids))
             .filter(Self::ended_at.is_null())
+            .filter(Self::source.ne(EntitlementSource::Complimentary))
             .count()
             .await
     }
@@ -156,7 +157,7 @@ impl Entitlement {
     }
 
     /// When a period of `days` from `start` ends, or never.
-    pub fn end_of(start: Timestamp, days: Option<i64>) -> Option<Timestamp> {
-        days.and_then(|days| start.checked_add((days * 24).hours()).ok())
+    pub fn end_of(start: Timestamp, days: Option<u32>) -> Option<Timestamp> {
+        days.and_then(|days| start.checked_add((i64::from(days) * 24).hours()).ok())
     }
 }

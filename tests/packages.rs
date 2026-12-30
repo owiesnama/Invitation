@@ -190,6 +190,18 @@ async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> 
         Some(15_050)
     );
 
+    let unasked = Invitation::factory().create().await?;
+    app.command(&format!(
+        "package:grant {} standard --paid=0 --note=Gift --force",
+        unasked.slug
+    ))
+    .await
+    .assert_successful();
+    assert_eq!(
+        Entitlement::active_for(&unasked).await?.map(|granted| granted.paid),
+        Some(0)
+    );
+
     Ok(())
 }
 
@@ -232,7 +244,11 @@ async fn the_database_refuses_a_second_active_package(_app: Application) -> lara
     )
     .statement()
     .await;
-    assert!(second.is_err(), "the partial unique index refuses it");
+    let refused = second.expect_err("the partial unique index refuses it");
+    assert!(
+        db::is_unique_violation(&refused),
+        "which `grant` reads as already having one"
+    );
 
     Ok(())
 }
@@ -382,6 +398,24 @@ async fn deleting_an_account_takes_its_packages_after_warning(app: Application) 
     Entitlement::grant(&mut other, &package("basic").await?, 9_900, "x")
         .await?
         .expect("granted");
+    app.get("/account")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("packages_owned", 1);
+
+    // One given for free isn't refunded either, so the warning doesn't count it.
+    let free = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    create!(Entitlement {
+        invitation_id: free.id,
+        package_id: None::<u64>,
+        snapshot: "{}",
+        paid: 0_u64,
+        source: EntitlementSource::Complimentary,
+        note: "A gift",
+        started_at: laravel::now().timestamp(),
+    })
+    .await?;
     app.get("/account")
         .acting_as(&owner)
         .await

@@ -24,7 +24,7 @@ pub struct Limits {
     /// The invitation's total storage; enforced once storage is counted.
     pub storage_megabytes: Option<u64>,
     /// How long the invitation stays up after activation, or no end.
-    pub days: Option<i64>,
+    pub days: Option<u32>,
 }
 
 impl Default for Limits {
