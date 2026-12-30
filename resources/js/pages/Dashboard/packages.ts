@@ -12,7 +12,7 @@ export function includes(limits: PackageLimits): string[] {
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
-        limits.days === null ? 'لا تنتهي' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`,
+        limits.days === null ? 'لا مدة لها' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`,
     ];
 }
 
