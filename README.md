@@ -101,7 +101,7 @@ That domain then serves the invitation like its subdomain does, and its `/admin`
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
 | `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
 | `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Admin/` and `Dashboard/` |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
 | `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
