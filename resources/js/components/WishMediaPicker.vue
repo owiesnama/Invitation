@@ -8,7 +8,13 @@ import type { RecordedKind, Recording } from '@/invitation/recorder';
 import type { ChosenMedia, MediaKind } from '@/types';
 
 const chosen = defineModel<ChosenMedia | null>({ required: true });
-const props = defineProps<{ t: Translation; disabled: boolean }>();
+/** `kinds` are the attachments the invitation's package lets guests send. */
+const props = defineProps<{ t: Translation; disabled: boolean; kinds: MediaKind[] }>();
+const offers = (kind: MediaKind) => props.kinds.includes(kind);
+// Packages add kinds in this order: photos, then voice notes, then videos.
+const addText = computed(() =>
+    offers('video') ? props.t.addMedia : offers('audio') ? props.t.addPhotoOrVoice : props.t.addPhoto,
+);
 const emit = defineEmits<{ recording: [] }>();
 
 const MAX_MEGABYTES: Record<MediaKind, number> = { photo: 10, audio: 10, video: 50 };
@@ -152,7 +158,7 @@ const quiet =
 
 <template>
     <div class="grid gap-2.5 rounded-(--radius-field) border border-dashed border-line p-3.5">
-        <p class="text-[13px] text-muted">{{ t.addMedia }}</p>
+        <p class="text-[13px] text-muted">{{ addText }}</p>
 
         <input ref="fileInput" type="file" class="hidden" :accept="ACCEPTS[choosing]" @change="fileChosen" />
 
@@ -192,21 +198,21 @@ const quiet =
         <!-- Nothing yet -->
         <template v-else>
             <div class="flex flex-wrap gap-2">
-                <button type="button" :class="option" :disabled="disabled" @click="chooseFromPhone('photo')">
+                <button v-if="offers('photo')" type="button" :class="option" :disabled="disabled" @click="chooseFromPhone('photo')">
                     <svg viewBox="0 0 24 24" :class="icon" aria-hidden="true">
                         <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
                         <circle cx="12" cy="13" r="3.5" />
                     </svg>
                     {{ t.photo }}
                 </button>
-                <button type="button" :class="option" :disabled="disabled" @click="record('audio')">
+                <button v-if="offers('audio')" type="button" :class="option" :disabled="disabled" @click="record('audio')">
                     <svg viewBox="0 0 24 24" :class="icon" aria-hidden="true">
                         <rect x="9" y="3" width="6" height="11" rx="3" />
                         <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.500V21" />
                     </svg>
                     {{ t.voiceNote }}
                 </button>
-                <button type="button" :class="option" :disabled="disabled" @click="record('video')">
+                <button v-if="offers('video')" type="button" :class="option" :disabled="disabled" @click="record('video')">
                     <svg viewBox="0 0 24 24" :class="icon" aria-hidden="true">
                         <rect x="3" y="6" width="12" height="12" rx="2" />
                         <path d="m15 10.500 6-3.500v10l-6-3.500z" />
@@ -214,13 +220,13 @@ const quiet =
                     {{ t.video }}
                 </button>
             </div>
-            <p class="m-0 text-[13px] text-muted">
-                {{ t.mediaLimits }}
-                <button type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('audio')">
+            <p v-if="offers('audio') || offers('video')" class="m-0 text-[13px] text-muted">
+                {{ offers('video') ? t.mediaLimits : t.voiceLimits }}
+                <button v-if="offers('audio')" type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('audio')">
                     {{ t.chooseAudio }}
                 </button>
-                ·
-                <button type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('video')">
+                <template v-if="offers('audio') && offers('video')">·</template>
+                <button v-if="offers('video')" type="button" :class="quiet" :disabled="disabled" @click="chooseFromPhone('video')">
                     {{ t.chooseVideo }}
                 </button>
             </p>

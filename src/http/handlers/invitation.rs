@@ -20,6 +20,10 @@ struct InvitationPage {
     hidden_from_guests: bool,
     /// Whether guests may still send, change and take back wishes; they close some days after the wedding day.
     wishes_open: bool,
+    /// Whether the invitation has as many wishes as its package allows; never how many.
+    wishes_full: bool,
+    /// The attachments its package lets guests send.
+    wish_media: Vec<MediaKind>,
     wedding: Wedding,
     /// The palette and font pair the owner picked in this theme.
     look: Look,
@@ -159,6 +163,8 @@ pub async fn render(
             previewing,
             hidden_from_guests: previewing && !invitation.is_public(),
             wishes_open: invitation.wishes_open(),
+            wishes_full: invitation.wishes_full(&allowance).await?,
+            wish_media: allowance.media(),
             wedding,
             look,
             photo,

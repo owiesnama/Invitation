@@ -3,17 +3,19 @@ import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
 
 import { fitNames } from '@/invitation/fitNames';
-import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING, WISHES_OPEN } from '@/invitation/preview';
+import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
-import type { Look, ThemeProps, Wedding } from '@/types';
+import type { Look, MediaKind, ThemeProps, Wedding } from '@/types';
 
-const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; wishes_open: boolean }>();
+const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; wishes_open: boolean; wishes_full: boolean; wish_media: MediaKind[] }>();
 
 const Theme = computed(() => themeComponent(props.theme));
 
 // Every theme's wish form reads this, so none of them has to pass it along.
 provide(PREVIEWING, props.previewing);
 provide(WISHES_OPEN, props.wishes_open);
+provide(WISHES_FULL, props.wishes_full);
+provide(WISH_MEDIA, props.wish_media);
 
 /* While the couple edit their details in the dashboard, this page sits in a frame there and shows what they have
    typed before they save it. Guests never get a draft: only a signed-in preview listens for one. */

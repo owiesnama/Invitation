@@ -7,7 +7,7 @@ use laravel::storage;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::CurrentInvitation;
-use crate::models::{Invitation, MediaKind, Wish, WishStatus};
+use crate::models::{Allowance, Invitation, MediaKind, Wish, WishStatus};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -66,8 +66,20 @@ pub async fn store(
     if own_wish(&session, &invitation).await?.is_some() {
         invalid!(wish => "already_sent");
     }
+    let allowance = invitation.allowance().await?;
+    // Two guests sending at once may pass the limit by one, which is fine for a soft one.
+    if invitation.wishes_full(&allowance).await? {
+        invalid!(wish => "full");
+    }
 
-    let media = store_media(&invitation, submission.media_kind, submission.media, &request).await?;
+    let media = store_media(
+        &invitation,
+        &allowance,
+        submission.media_kind,
+        submission.media,
+        &request,
+    )
+    .await?;
     let media_path = media.as_ref().map(|media| media.path.clone());
 
     let wish = create!(invitation.wishes() {
@@ -111,7 +123,9 @@ pub async fn update(
         invalid!(wish => "not_editable");
     };
 
-    let new_media = store_media(&invitation, edit.media_kind, edit.media, &request).await?;
+    // A guest may still change their own wish once the invitation is full, but not attach what the package excludes.
+    let allowance = invitation.allowance().await?;
+    let new_media = store_media(&invitation, &allowance, edit.media_kind, edit.media, &request).await?;
 
     // The couple have reviewed neither a new attachment nor, for the wall, one that was private until now. Everything
     // changes in one write, so an attachment is never public and approved before it has been reviewed as such.
@@ -225,6 +239,7 @@ pub async fn delete_unused(path: &str) {
 
 async fn store_media(
     invitation: &Invitation,
+    allowance: &Allowance,
     kind: Option<MediaKind>,
     file: Option<UploadedFile>,
     request: &Request,
@@ -239,6 +254,10 @@ async fn store_media(
     }) else {
         invalid!(media => "unsupported");
     };
+    // A voice note may be a soundless-picture MP4, so a video sent as one passes; it is only ever played as audio.
+    if !allowance.allows_media(kind) {
+        invalid!(media => "package");
+    }
 
     if file.size() > kind.max_megabytes() * 1024 * 1024 {
         invalid!(media => "too_large");
