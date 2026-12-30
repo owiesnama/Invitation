@@ -8,6 +8,7 @@ const props = defineProps<{
 }>();
 
 const copied = ref(false);
+let copiedTimer: number | undefined;
 // Some browsers refuse the clipboard, outside a secure page or without permission; the address is then selected
 // for copying by hand.
 const refused = ref(false);
@@ -19,13 +20,23 @@ async function copy() {
         await navigator.clipboard.writeText(props.url);
         copied.value = true;
         refused.value = false;
-        window.setTimeout(() => (copied.value = false), 2500);
+        window.clearTimeout(copiedTimer);
+        copiedTimer = window.setTimeout(() => (copied.value = false), 2500);
     } catch {
         refused.value = true;
-        field.value?.focus();
-        field.value?.select();
+        selectAddress();
     }
 }
+
+// select() alone doesn't select a read-only field on iOS.
+function selectAddress() {
+    field.value?.focus();
+    field.value?.setSelectionRange(0, props.url.length);
+}
+
+const announcement = computed(() =>
+    copied.value ? 'نُسخ الرابط. ألصقه حيث تشاء.' : refused.value ? 'لم يسمح المتصفح بالنسخ. الرابط محدد في الحقل أعلاه، فانسخه يدوياً.' : '',
+);
 
 const button =
     'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
@@ -43,16 +54,16 @@ const button =
                 dir="ltr"
                 readonly
                 class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
-                @focus="($event.target as HTMLInputElement).select()"
+                @focus="selectAddress"
             />
         </label>
         <div class="flex flex-wrap gap-2">
             <button type="button" :class="[button, 'bg-gold text-paper']" @click="copy">
                 {{ copied ? 'نُسخ الرابط' : 'انسخ الرابط' }}
             </button>
-            <a :href="whatsapp" target="_blank" rel="noopener" :class="[button, 'text-gold']" data-testid="share-whatsapp">أرسلها عبر واتساب</a>
+            <a :href="whatsapp" target="_blank" rel="noopener noreferrer" :class="[button, 'text-gold']" data-testid="share-whatsapp">أرسلها عبر واتساب</a>
         </div>
-        <p v-if="copied" class="text-sm text-sage" role="status">نُسخ الرابط. ألصقه حيث تشاء.</p>
-        <p v-if="refused" class="text-sm text-muted" role="alert">لم يسمح المتصفح بالنسخ. الرابط محدد في الحقل أعلاه، فانسخه يدوياً.</p>
+        <!-- Always there, so screen readers announce what changes in it. -->
+        <p class="text-sm" :class="copied ? 'text-sage' : 'text-muted'" role="status" aria-live="polite">{{ announcement }}</p>
     </section>
 </template>

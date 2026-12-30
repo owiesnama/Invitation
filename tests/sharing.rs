@@ -1,7 +1,15 @@
 use app::models::{Invitation, InvitationStatus, User};
 use app::testing::{at, dashboard};
+use laravel::model::update;
 use laravel::storage;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+
+fn with_its_own_domain() -> Application {
+    app::testing::configure()
+        .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
 
 async fn owner_of(invitation: &Invitation) -> laravel::Result<User> {
     Ok(User::find(invitation.user_id)
@@ -11,18 +19,76 @@ async fn owner_of(invitation: &Invitation) -> laravel::Result<User> {
 
 #[laravel::test]
 async fn the_owner_shares_a_published_invitations_address(app: Application) -> laravel::Result<()> {
-    let invitation = Invitation::factory()
+    let mut invitation = Invitation::factory()
         .state(|invitation, _| invitation.slug("sara-and-omar"))
         .create()
         .await?;
-    let title = invitation.wedding().link_preview().title;
+    let mut wedding = app::support::wedding::placeholder();
+    wedding.groom.ar = "عمر".to_string();
+    wedding.bride.ar = "سارة".to_string();
+    invitation.save_wedding(&wedding).await?;
 
     app.get(dashboard(&invitation, ""))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
         .equals("share.url", "http://sara-and-omar.localhost:8000")
-        .equals("share.message", format!("{title}\nhttp://sara-and-omar.localhost:8000"));
+        .equals(
+            "share.message",
+            "دعوة زفاف عمر وسارة\nhttp://sara-and-omar.localhost:8000",
+        );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_the_address_is_shared_while_the_details_are_the_placeholders(app: Application) -> laravel::Result<()> {
+    let mut invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("not-written-yet"))
+        .create()
+        .await?;
+    update!(invitation { details: None }).await?;
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner_of(&invitation).await?)
+        .await
+        .assert_inertia()
+        .equals("share.message", "http://not-written-yet.localhost:8000");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn nothing_is_offered_for_sharing_once_it_has_expired(app: Application) -> laravel::Result<()> {
+    let mut invitation = Invitation::factory().create().await?;
+    update!(invitation {
+        expires_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.travel(1.hour());
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner_of(&invitation).await?)
+        .await
+        .assert_inertia()
+        .equals("invitation.state", "expired")
+        .equals("share", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn an_invitation_at_a_domain_of_its_own_is_shared_there(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner_of(&invitation).await?)
+        .await
+        .assert_inertia()
+        .equals("share.url", "http://owies-israa.test");
 
     Ok(())
 }
