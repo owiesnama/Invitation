@@ -203,7 +203,8 @@ impl Invitation {
         self.wishes_stay_open || !self.wedding().days_are_over(Self::WISHES_STAY_OPEN_FOR_DAYS)
     }
 
-    fn lifetime_over(&self) -> bool {
+    /// Whether its period has ended, whatever its status.
+    pub fn lifetime_over(&self) -> bool {
         self.expires_at
             .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
     }

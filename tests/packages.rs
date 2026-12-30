@@ -167,7 +167,7 @@ async fn a_grant_needs_a_real_invitation_package_amount_and_note(app: Applicatio
 #[laravel::test]
 async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
-    let question = "Standard costs 199 SAR, but 150.50 SAR was paid. Grant it anyway?";
+    let question = "199 SAR is due, but 150.50 SAR was paid. Grant it anyway?";
 
     app.command(&format!(
         "package:grant {} standard --paid=150.50 --note=Discount",
@@ -206,7 +206,7 @@ async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> 
 }
 
 #[laravel::test]
-async fn a_second_grant_is_refused_for_now(app: Application) -> laravel::Result<()> {
+async fn the_same_package_twice_is_refused(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     app.command(&format!(
         "package:grant {} basic --paid=99 --note=First",
@@ -217,11 +217,11 @@ async fn a_second_grant_is_refused_for_now(app: Application) -> laravel::Result<
     let ends = Invitation::find_or_fail(invitation.id).await?.expires_at;
 
     app.command(&format!(
-        "package:grant {} premium --paid=349 --note=Second",
+        "package:grant {} basic --paid=99 --note=Second",
         invitation.slug
     ))
     .await
-    .assert_error_output_contains("already has a package");
+    .assert_error_output_contains("there are no downgrades");
 
     assert_eq!(Entitlement::query().count().await?, 1);
     assert_eq!(Invitation::find_or_fail(invitation.id).await?.expires_at, ends);
