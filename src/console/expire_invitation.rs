@@ -17,6 +17,9 @@ pub async fn expire_invitation(
     /// Never end it.
     #[arg(long)]
     never: bool,
+    /// End it without asking, even when a domain of its own or the platform's home page serves it.
+    #[arg(long)]
+    force: bool,
     console: &mut Console,
 ) -> laravel::Result<()> {
     let Some(mut invitation) = Invitation::find_by_slug(&slug.to_lowercase()).await? else {
@@ -50,6 +53,7 @@ pub async fn expire_invitation(
 
     // Guests reach these at a domain the configuration names, and expect to.
     if expires_at.is_some()
+        && !force
         && Hosts::current().is_kept(&invitation.slug)
         && !console
             .confirm(format!(

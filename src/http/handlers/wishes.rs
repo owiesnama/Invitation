@@ -178,11 +178,6 @@ pub async fn own_wish(session: &Session, invitation: &Invitation) -> laravel::Re
     Ok(wish)
 }
 
-/// Where the single-wedding site kept a guest's wish.
-const LEGACY_WISH_KEY: &str = "guest_wish_id";
-
-/// Where the session keeps the guest's own wish. Each invitation's host has its own session already; the key keeps
-/// them apart even if a session ever reached another invitation.
 /// Once wishes have closed after the day, guests can't send, change or take back a wish; those already sent stay.
 pub fn refuse_once_closed(invitation: &Invitation) -> laravel::Result<()> {
     if !invitation.wishes_open() {
@@ -192,6 +187,11 @@ pub fn refuse_once_closed(invitation: &Invitation) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Where the single-wedding site kept a guest's wish.
+const LEGACY_WISH_KEY: &str = "guest_wish_id";
+
+/// Where the session keeps the guest's own wish. Each invitation's host has its own session already; the key keeps
+/// them apart even if a session ever reached another invitation.
 pub fn own_wish_key(invitation: &Invitation) -> String {
     format!("guest_wish.{}", invitation.id)
 }

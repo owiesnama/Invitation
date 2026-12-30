@@ -239,6 +239,16 @@ async fn the_operator_sets_and_clears_when_an_invitation_ends(app: Application) 
     app.command("invitation:expire nobody-here --never")
         .await
         .assert_error_output_contains("no invitation");
+    app.command(&format!("invitation:expire {}", invitation.slug))
+        .await
+        .assert_error_output_contains("Pass --at");
+    app.command(&format!(
+        "invitation:expire {} --at=2026-08-01 --never",
+        invitation.slug
+    ))
+    .await
+    .assert_failed();
+    assert_eq!(Invitation::find_or_fail(invitation.id).await?.expires_at, None);
 
     Ok(())
 }
@@ -258,6 +268,23 @@ async fn ending_a_kept_invitation_asks_first(app: Application) -> laravel::Resul
         .await
         .assert_successful();
     assert_eq!(Invitation::find_or_fail(invitation.id).await?.expires_at, None);
+
+    app.command("invitation:expire owies-israa --at=2026-08-01")
+        .expects_confirmation(
+            "`owies-israa` is served at a domain of its own or as the platform's home page. End it anyway?",
+            true,
+        )
+        .await
+        .assert_successful();
+    assert!(Invitation::find_or_fail(invitation.id).await?.expires_at.is_some());
+
+    app.command("invitation:expire owies-israa --never")
+        .await
+        .assert_successful();
+    app.command("invitation:expire owies-israa --at=2026-08-01 --force")
+        .await
+        .assert_successful();
+    assert!(Invitation::find_or_fail(invitation.id).await?.expires_at.is_some());
 
     Ok(())
 }

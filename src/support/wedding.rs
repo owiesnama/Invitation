@@ -182,11 +182,6 @@ pub struct DateWords {
 }
 
 impl Wedding {
-    /// Whether the wedding day is over where the wedding takes place.
-    pub fn day_is_over(&self) -> bool {
-        self.days_are_over(0)
-    }
-
     /// Whether this many days after the wedding day are over too, counted to midnight where the wedding takes place.
     /// An unreadable day or time zone counts as not over, so nothing closes by mistake.
     pub fn days_are_over(&self, days_after: i64) -> bool {

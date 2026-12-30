@@ -137,7 +137,9 @@ export function useInvitation(props: ThemeProps) {
     const dayOver = computed(() => {
         const { day, time_zone } = wedding.value;
         const [year, month, date] = day.split('-').map(Number);
-        const next = new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+        const dayAfter = new Date(Date.UTC(year, month - 1, date + 1));
+        if (Number.isNaN(dayAfter.getTime())) return false;
+        const next = dayAfter.toISOString().slice(0, 10);
 
         return now.value >= zonedInstant(next, '00:00', time_zone).getTime();
     });

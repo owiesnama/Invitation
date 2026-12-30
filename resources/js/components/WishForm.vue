@@ -131,9 +131,11 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
 </script>
 
 <template>
-    <p v-if="!wishesOpen" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="wishes-closed">
-        {{ t.wishesClosed }}
-    </p>
+    <div v-if="!wishesOpen" class="grid gap-3" data-testid="wishes-closed">
+        <p class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm">{{ t.wishesClosed }}</p>
+        <!-- What the guest sent stays theirs to see, though it can no longer change. -->
+        <p v-if="ownWish" data-testid="own-wish" class="text-sm text-muted">{{ ownWishStatus }}</p>
+    </div>
     <form v-else class="grid gap-3" novalidate @submit.prevent="submitWish">
         <p v-if="previewing" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="preview-only">
             {{ t.previewOnly }}
