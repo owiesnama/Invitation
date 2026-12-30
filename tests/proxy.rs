@@ -28,3 +28,26 @@ async fn guests_behind_the_server_proxy_are_limited_separately(app: Application)
 
     Ok(())
 }
+
+fn with_its_own_domain() -> Application {
+    app::testing::configure()
+        .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn the_server_proxys_forwarded_host_names_the_invitation(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+
+    // The router and the invitation's address agree on the forwarded host, so it is served, not sent on in a loop.
+    app.get(at(&invitation, "/"))
+        .header("x-forwarded-host", "owies-israa.test")
+        .await
+        .assert_inertia()
+        .component("Invitation");
+
+    Ok(())
+}

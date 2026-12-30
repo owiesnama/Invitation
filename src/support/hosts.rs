@@ -69,10 +69,28 @@ impl Hosts {
 
     /// Where guests open the invitation with this slug.
     pub fn url_of(&self, slug: &str) -> String {
-        match self.own_domains.iter().find(|(_, own)| own == slug) {
-            Some((domain, _)) => format!("{}{domain}", self.scheme),
+        match self.own_domain_of(slug) {
+            Some(domain) => format!("{}{domain}", self.scheme),
             None => format!("{}{slug}.{}{}", self.scheme, self.platform, self.port),
         }
+    }
+
+    /// Whether this host is the one guests are given for the invitation with this slug, rather than another that
+    /// also serves it, such as the subdomain of an invitation with a domain of its own.
+    pub fn is_address_of(&self, host: &str, slug: &str) -> bool {
+        let host = without_port(host);
+
+        match self.own_domain_of(slug) {
+            Some(domain) => host == *domain,
+            None => host == format!("{slug}.{}", self.platform),
+        }
+    }
+
+    fn own_domain_of(&self, slug: &str) -> Option<&String> {
+        self.own_domains
+            .iter()
+            .find(|(_, own)| own == slug)
+            .map(|(domain, _)| domain)
     }
 
     /// The slug of the invitation a host serves, if it serves one.
