@@ -40,7 +40,12 @@ pub async fn set_currency_rate(
 
     ExchangeRate::set(currency.code, millionths).await?;
     tracing::info!("The rate of {} was set to {rate} per SAR.", currency.code);
-    console.info(format!("1 SAR buys {rate} {} from now.", currency.code));
+    // A worked price, so a slipped decimal point shows at once.
+    console.info(format!(
+        "1 SAR buys {rate} {} from now: 99 SAR shows as {}.",
+        currency.code,
+        money::price(9_900, Some((currency, millionths)))
+    ));
 
     Ok(())
 }

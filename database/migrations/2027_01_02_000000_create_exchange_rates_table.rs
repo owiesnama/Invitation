@@ -18,7 +18,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
         db::query!(
             tx,
             "INSERT INTO exchange_rates (currency, rate, fixed, set_at, created_at, updated_at)
-             VALUES ({currency}, {rate}, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+             VALUES ({currency}, {rate}, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
         )
         .statement()
         .await?;

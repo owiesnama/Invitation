@@ -77,7 +77,8 @@ pub fn parse_rate(written: &str) -> Option<u64> {
         .checked_mul(1_000_000)?
         .checked_add(format!("{fraction:0<6}").parse().ok()?)?;
 
-    (millionths > 0).then_some(millionths)
+    // The database keeps signed integers.
+    (millionths > 0 && millionths <= i64::MAX as u64).then_some(millionths)
 }
 
 /// A price as the dashboard, which is in Arabic, shows it: in SAR, and, given a currency and its rate,

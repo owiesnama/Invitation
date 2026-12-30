@@ -16,6 +16,10 @@ async fn owner_choosing(currency: Option<&str>) -> laravel::Result<(User, Invita
     Ok((owner, invitation))
 }
 
+async fn theirs_of(owner: &User) -> laravel::Result<Invitation> {
+    Ok(owner.invitations().first().await?.expect("the owner has an invitation"))
+}
+
 async fn assert_prices(app: &Application, owner: &User, invitation: &Invitation, basic: &str, premium: &str) {
     app.get(dashboard(invitation, ""))
         .acting_as(owner)
@@ -65,8 +69,38 @@ async fn prices_are_in_sar_and_approximately_in_the_accounts_currency(app: Appli
     )
     .await;
 
-    app.travel(31.days());
-    assert_prices(&app, &egyptian, &theirs, "99 ر.س", "349 ر.س").await;
+    for (currency, basic, premium) in [
+        ("AED", "99 ر.س (تقريباً 97 د.إ)", "349 ر.س (تقريباً 342 د.إ)"),
+        ("OMR", "99 ر.س (تقريباً 10.2 ر.ع)", "349 ر.س (تقريباً 35.8 ر.ع)"),
+    ] {
+        let (owner, theirs) = owner_choosing(Some(currency)).await?;
+        assert_prices(&app, &owner, &theirs, basic, premium).await;
+    }
+    app.command("currency:rate KWD 0.0816")
+        .await
+        .assert_error_output_contains("99 SAR shows as 99 ر.س (تقريباً 8.1 د.ك)");
+    let (kuwaiti, theirs) = owner_choosing(Some("KWD")).await?;
+    assert_prices(
+        &app,
+        &kuwaiti,
+        &theirs,
+        "99 ر.س (تقريباً 8.1 د.ك)",
+        "349 ر.س (تقريباً 28.5 د.ك)",
+    )
+    .await;
+
+    // Shown for 30 days after it was set, and not a moment after.
+    app.travel((30 * 24 * 60 - 1).minutes());
+    assert_prices(
+        &app,
+        &egyptian,
+        &theirs_of(&egyptian).await?,
+        "99 ر.س (تقريباً 1312 ج.م)",
+        "349 ر.س (تقريباً 4624 ج.م)",
+    )
+    .await;
+    app.travel(2.minutes());
+    assert_prices(&app, &egyptian, &theirs_of(&egyptian).await?, "99 ر.س", "349 ر.س").await;
     // ...while a fixed rate never goes stale.
     let (qatari, theirs) = owner_choosing(Some("QAR")).await?;
     assert_prices(
@@ -92,7 +126,17 @@ async fn the_operator_sets_rates_for_the_currencies_shown(app: Application) -> l
     app.command("currency:rate USD 3.75")
         .await
         .assert_error_output_contains("aren't shown in `USD`");
-    for refused in ["0", "abc", "1.1234567", "0.000000", "1e3"] {
+    for refused in [
+        "0",
+        "abc",
+        "1.1234567",
+        "0.000000",
+        "1e3",
+        "1.",
+        ".5",
+        "١٣",
+        "9999999999999",
+    ] {
         app.command(&format!("currency:rate EGP {refused}"))
             .await
             .assert_error_output_contains("isn't a rate");

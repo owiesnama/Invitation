@@ -76,7 +76,7 @@ const button =
             <form :class="section" @submit.prevent="currency.patch('/account/currency', { preserveScroll: true })">
                 <h2 :class="heading">العملة</h2>
                 <p class="text-sm text-muted">
-                    تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال.
+                    تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال، حين يتوفر لها سعر صرف حديث.
                 </p>
                 <label :class="label" for="currency">
                     العملة
