@@ -341,6 +341,11 @@ impl Invitation {
         matches!((self.expires_at, wishes_close), (Some(ends), Some(close)) if ends < close)
     }
 
+    /// Whether guests may send no more wishes: every one it has counts, whatever its state, until the couple delete it.
+    pub async fn wishes_full(&self, allowance: &Allowance) -> laravel::Result<bool> {
+        Ok(allowance.is_full(self.wishes().count().await?))
+    }
+
     /// What this invitation may use: its package's limits, or everything before it has one.
     pub async fn allowance(&self) -> laravel::Result<Allowance> {
         Allowance::of(self).await

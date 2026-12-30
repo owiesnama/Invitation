@@ -208,4 +208,19 @@ impl Allowance {
     pub fn allows_media(&self, kind: MediaKind) -> bool {
         self.limits().is_none_or(|limits| limits.wish_media.contains(&kind))
     }
+
+    /// The attachments guests may send, for the wish form.
+    pub fn media(&self) -> Vec<MediaKind> {
+        [MediaKind::Photo, MediaKind::Audio, MediaKind::Video]
+            .into_iter()
+            .filter(|kind| self.allows_media(*kind))
+            .collect()
+    }
+
+    /// Whether an invitation with `wishes` wishes may take no more.
+    pub fn is_full(&self, wishes: u64) -> bool {
+        self.limits()
+            .and_then(|limits| limits.wishes)
+            .is_some_and(|most| wishes >= most)
+    }
 }
