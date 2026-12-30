@@ -109,6 +109,8 @@ Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: stat
 
 ## Phase 5: Packages and entitlements
 
+Plan: [phases/phase-5.md](phases/phase-5.md) (approved). Six pull requests: packages and entitlements (P5-1, P5-2, P5-3), one entitlement check (P5-4), guests' limits (P5-4), currencies, upgrades, lapses, refunds and cancellation (P5-5, P5-6), and the browser check and docs.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P5-1 | Decide packages and prices | open decisions | To do |
