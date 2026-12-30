@@ -57,6 +57,8 @@ pub enum GrantRefused {
     NotAnUpgrade,
     /// A complimentary package is ended by the operator before another is granted.
     Complimentary,
+    /// What is due changed after it was confirmed, such as the period ending in between.
+    Changed,
 }
 
 /// What granting a package would do, so the operator sees what is due before confirming.
@@ -68,6 +70,19 @@ pub struct Quote {
     /// When the new entitlement's period counts from: now, or the first start for an upgrade.
     pub starts: Timestamp,
     pub expires_at: Option<Timestamp>,
+}
+
+impl Quote {
+    fn same_as(&self, other: &Self) -> bool {
+        let replaced = |quote: &Self| {
+            quote
+                .replaces
+                .as_ref()
+                .map(|(entitlement, reason)| (entitlement.id, *reason))
+        };
+
+        self.due == other.due && replaced(self) == replaced(other)
+    }
 }
 
 impl Entitlement {
@@ -142,11 +157,16 @@ impl Entitlement {
         if package.price <= was.price {
             return Ok(Err(GrantRefused::NotAnUpgrade));
         }
-        // Without an end before, the upgrade has none either.
-        let expires_at = was
+        // Without an end before, the upgrade has none either; and it never brings the end the invitation has, which
+        // the operator may have moved, any earlier.
+        let counted = was
             .limits
             .days
             .and_then(|_| Self::end_of(current.started_at, package.limits.days));
+        let expires_at = match (counted, invitation.expires_at) {
+            (Some(counted), Some(current)) => Some(counted.max(current)),
+            _ => None,
+        };
 
         Ok(Ok(Quote {
             due: package.price - was.price,
@@ -165,10 +185,27 @@ impl Entitlement {
         paid: u64,
         note: &str,
     ) -> laravel::Result<Result<Self, GrantRefused>> {
+        match Self::quote(invitation, package).await? {
+            Ok(quote) => Self::grant_as_quoted(invitation, package, paid, note, &quote).await,
+            Err(refused) => Ok(Err(refused)),
+        }
+    }
+
+    /// Grants as `confirmed` said it would, or refuses with `Changed` if what is due has changed since.
+    pub async fn grant_as_quoted(
+        invitation: &mut Invitation,
+        package: &Package,
+        paid: u64,
+        note: &str,
+        confirmed: &Quote,
+    ) -> laravel::Result<Result<Self, GrantRefused>> {
         let quote = match Self::quote(invitation, package).await? {
             Ok(quote) => quote,
             Err(refused) => return Ok(Err(refused)),
         };
+        if !quote.same_as(confirmed) {
+            return Ok(Err(GrantRefused::Changed));
+        }
         let snapshot = serde_json::to_string(&package.snapshot()).expect("a snapshot serializes");
         let invitation_id = invitation.id;
         let Quote {

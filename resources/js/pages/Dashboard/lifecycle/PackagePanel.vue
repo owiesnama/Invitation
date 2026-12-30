@@ -16,6 +16,8 @@ const endsAt = computed(() =>
         ? new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'long' }).format(new Date(props.package.ends_at))
         : null,
 );
+const paidFor = computed(() => (props.package?.price ?? 1) > 0);
+const canUpgrade = computed(() => props.package !== null && paidFor.value && props.packages.some((offer) => offer.price > props.package!.price));
 const ended = computed(() => props.package?.ends_at != null && new Date(props.package.ends_at) <= new Date());
 </script>
 
@@ -33,8 +35,8 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
             <p v-if="ended" class="text-sm text-ink">
                 رسائل ضيوفك محفوظة هنا. لتعود الدعوة إليهم اشترِ باقة من جديد، فتبدأ مدة جديدة بسعرها الكامل.
             </p>
-            <p v-else class="text-xs text-muted">
-                يمكن الترقية إلى باقة أعلى بفرق السعر، وتبقى المدة محسوبة من أول تفعيل.
+            <p v-else-if="canUpgrade" class="text-xs text-muted">
+                يمكن الترقية إلى باقة أعلى بفرق السعر{{ package.ends_at ? '، وتبقى المدة محسوبة من أول تفعيل' : '' }}.
             </p>
         </template>
         <template v-else>
@@ -52,8 +54,8 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
                 </div>
             </div>
         </template>
-        <p class="text-xs text-muted" data-testid="package-rules">
-            تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تتوقف الدعوة عن الضيوف، ولا يُحذف شيء.
+        <p v-if="paidFor" class="text-xs text-muted" data-testid="package-rules">
+            تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.
         </p>
     </section>
 </template>

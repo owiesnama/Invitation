@@ -150,6 +150,8 @@ export interface PackageOffer {
     slug: string;
     name_ar: string;
     name_en: string;
+    /** In halalas; 0 for a complimentary package. */
+    price: number;
     limits: PackageLimits;
 }
 

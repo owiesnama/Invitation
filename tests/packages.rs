@@ -221,7 +221,7 @@ async fn the_same_package_twice_is_refused(app: Application) -> laravel::Result<
         invitation.slug
     ))
     .await
-    .assert_error_output_contains("can only be upgraded");
+    .assert_error_output_contains("there are no downgrades");
 
     assert_eq!(Entitlement::query().count().await?, 1);
     assert_eq!(Invitation::find_or_fail(invitation.id).await?.expires_at, ends);

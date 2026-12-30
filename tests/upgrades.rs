@@ -104,7 +104,7 @@ async fn there_are_no_downgrades(app: Application) -> laravel::Result<()> {
     for package in ["basic", "standard"] {
         app.command(&grant(&invitation.slug, package, "0"))
             .await
-            .assert_error_output_contains("can only be upgraded to a pricier one");
+            .assert_error_output_contains("there are no downgrades");
     }
     assert_eq!(entitlements_of(&invitation).await?.len(), 1);
 
@@ -221,8 +221,9 @@ async fn a_refund_unpublishes_and_deletes_nothing(app: Application) -> laravel::
         invitation.slug
     );
     let question = format!(
-        "End `{}`'s Basic, paid 99 SAR? It will be unpublished.",
-        invitation.slug
+        "End `{}`'s Basic, paid 99 SAR on {}? It will be unpublished.",
+        invitation.slug,
+        laravel::now().strftime("%Y-%m-%d")
     );
 
     app.command(&command)
@@ -333,6 +334,113 @@ async fn the_dashboard_says_how_to_come_back_after_a_lapse(app: Application) -> 
         .equals("invitation.state", "expired")
         .equals("package.slug", "basic")
         .equals("package.ends_at", json!(noon(2027, 4, 10)));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_upgrade_never_brings_the_end_earlier(app: Application) -> laravel::Result<()> {
+    app.travel_to(noon(2027, 1, 10));
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    app.command(&format!(
+        "invitation:expire {} --at=2027-08-31 --force",
+        invitation.slug
+    ))
+    .await
+    .assert_successful();
+    let extended = reload(&invitation).await?.expires_at;
+
+    // Standard's 180 days from the first start would end on 9 July, already past.
+    app.travel_to(noon(2027, 8, 1));
+    app.command(&grant(&invitation.slug, "standard", "100"))
+        .await
+        .assert_successful();
+    let upgraded = reload(&invitation).await?;
+    assert_eq!(upgraded.expires_at, extended);
+    assert_eq!(upgraded.state(), "published");
+
+    app.command(&format!("invitation:expire {} --never --force", invitation.slug))
+        .await
+        .assert_successful();
+    app.command(&grant(&invitation.slug, "premium", "150"))
+        .await
+        .assert_successful();
+    assert_eq!(reload(&invitation).await?.expires_at, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_same_package_can_be_bought_again_after_a_lapse_and_a_draft_stays_a_draft(
+    app: Application,
+) -> laravel::Result<()> {
+    app.travel_to(noon(2027, 1, 10));
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .with_package("basic")
+        .create()
+        .await?;
+    app.travel_to(noon(2027, 5, 1));
+
+    app.command(&grant(&invitation.slug, "basic", "99"))
+        .await
+        .assert_successful();
+
+    let invitation = reload(&invitation).await?;
+    assert_eq!(invitation.status, InvitationStatus::Draft);
+    assert_eq!(invitation.expires_at, Some(noon(2027, 7, 30)));
+    let ends: Vec<_> = entitlements_of(&invitation)
+        .await?
+        .iter()
+        .map(|entitlement| entitlement.end_reason)
+        .collect();
+    assert_eq!(ends, [Some(EntitlementEnd::Lapsed), None]);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn a_kept_invitation_is_bought_again_after_a_lapse_only_with_force(app: Application) -> laravel::Result<()> {
+    app.travel_to(noon(2027, 1, 10));
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .with_package("basic")
+        .create()
+        .await?;
+    app.travel_to(noon(2027, 5, 1));
+
+    app.command(&grant("owies-israa", "basic", "99"))
+        .await
+        .assert_error_output_contains("Pass --force");
+    assert_eq!(entitlements_of(&invitation).await?.len(), 1);
+
+    app.command(&format!("{} --force", grant("owies-israa", "basic", "99")))
+        .await
+        .assert_successful();
+    assert_eq!(entitlements_of(&invitation).await?.len(), 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_grant_refuses_when_what_is_due_changed_after_it_was_confirmed(app: Application) -> laravel::Result<()> {
+    app.travel_to(noon(2027, 1, 10));
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let mut invitation = reload(&invitation).await?;
+    let standard = Package::find_by_slug("standard").await?.expect("the package exists");
+    let confirmed = Entitlement::quote(&invitation, &standard).await?.expect("an upgrade");
+
+    // The period ends while the operator is confirming.
+    app.travel_to(noon(2027, 5, 1));
+    let granted = Entitlement::grant_as_quoted(&mut invitation, &standard, 10_000, "x", &confirmed).await?;
+
+    assert_eq!(granted.err(), Some(app::models::GrantRefused::Changed));
+    let ends: Vec<_> = entitlements_of(&invitation)
+        .await?
+        .iter()
+        .map(|entitlement| entitlement.end_reason)
+        .collect();
+    assert_eq!(ends, [None], "the old one is still active");
 
     Ok(())
 }

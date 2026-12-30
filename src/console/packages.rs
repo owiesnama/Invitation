@@ -57,6 +57,17 @@ pub async fn grant_package(
             return Ok(());
         }
     };
+    // A lapse unpublishes it, which guests reaching it at a domain the configuration names don't expect.
+    let lapsed = matches!(quote.replaces, Some((_, EntitlementEnd::Lapsed)));
+    if lapsed && !force && Hosts::current().is_kept(&invitation.slug) {
+        console.error(format!(
+            "`{}` is served at a domain of its own or as the platform's home page, and buying again unpublishes it. \
+             Pass --force to grant it anyway.",
+            invitation.slug
+        ));
+
+        return Ok(());
+    }
     match &quote.replaces {
         Some((_, EntitlementEnd::Upgraded)) => console.info(format!(
             "An upgrade to {}: {} is due, the difference, and the period still counts from the first start.",
@@ -91,7 +102,7 @@ pub async fn grant_package(
         return Ok(());
     }
 
-    if let Err(refused) = Entitlement::grant(&mut invitation, &package, paid, note.trim()).await? {
+    if let Err(refused) = Entitlement::grant_as_quoted(&mut invitation, &package, paid, note.trim(), &quote).await? {
         console.error(refusal(&invitation, &package, refused));
 
         return Ok(());
@@ -134,8 +145,12 @@ fn refusal(invitation: &Invitation, package: &Package, refused: GrantRefused) ->
             invitation.slug
         ),
         GrantRefused::NotAnUpgrade => format!(
-            "`{}`'s package costs as much as {} or more: it can only be upgraded to a pricier one.",
+            "`{}` already has {} or a pricier package; there are no downgrades.",
             invitation.slug, package.name_en
+        ),
+        GrantRefused::Changed => format!(
+            "What is due for `{}` changed while you were confirming; nothing changed. Run the command again.",
+            invitation.slug
         ),
         GrantRefused::Complimentary => format!(
             "`{}` has a complimentary package; end it with `package:end` before granting another.",
@@ -197,10 +212,11 @@ pub async fn end_package(
     if !force
         && !console
             .confirm(format!(
-                "End `{}`'s {}, paid {}? {}",
+                "End `{}`'s {}, paid {} on {}? {}",
                 invitation.slug,
                 active.package().name_en,
                 money::sar(active.paid),
+                active.created_at.strftime("%Y-%m-%d"),
                 if invitation.status == InvitationStatus::Published {
                     "It will be unpublished."
                 } else {
