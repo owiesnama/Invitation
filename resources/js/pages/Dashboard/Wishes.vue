@@ -9,7 +9,7 @@ import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
 import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
-import type { ActivePackage, InvitationSummary, PackageOffer, Wish, WishStatus } from '@/types';
+import type { ActivePackage, InvitationSummary, PricedOffer, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
@@ -26,7 +26,7 @@ const props = defineProps<{
     has_package: boolean;
     publishing_problems: string[];
     package: ActivePackage | null;
-    packages: PackageOffer[];
+    packages: PricedOffer[];
     /** Present while guests can open the invitation. */
     share: { url: string; message: string } | null;
 }>();

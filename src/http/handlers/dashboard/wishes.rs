@@ -7,6 +7,7 @@ use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
 use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
+use crate::support::money;
 
 #[laravel::query]
 pub struct Filters {
@@ -20,6 +21,24 @@ pub struct Filters {
 #[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct Moderation {
     pub status: WishStatus,
+}
+
+/// A package on sale, with its price as the account reads it.
+#[derive(Serialize)]
+struct Priced {
+    #[serde(flatten)]
+    package: Snapshot,
+    price_shown: String,
+}
+
+fn priced(packages: Vec<Snapshot>, also: Option<(&money::Currency, u64)>) -> Vec<Priced> {
+    packages
+        .into_iter()
+        .map(|package| Priced {
+            price_shown: money::price(package.price, also),
+            package,
+        })
+        .collect()
 }
 
 /// The invitation's package, what it includes and when it ends.
@@ -119,7 +138,7 @@ pub async fn index(
                 ends_at: invitation.expires_at,
                 ends_before_wishes_close: invitation.ends_before_wishes_close(),
             }),
-            packages => Package::on_sale().await?,
+            packages => priced(Package::on_sale().await?, money::shown_to(&user).await?),
             share => Share::of(&invitation),
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
