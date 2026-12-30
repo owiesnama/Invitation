@@ -31,6 +31,31 @@ struct Counts {
     private: u64,
 }
 
+/// What the owner sends guests, while guests can open the invitation.
+#[derive(Serialize)]
+struct Share {
+    url: String,
+    /// The invitation's title and couple's names, then its address: the message WhatsApp opens with.
+    message: String,
+}
+
+impl Share {
+    fn of(invitation: &Invitation) -> Option<Self> {
+        if !invitation.is_public() {
+            return None;
+        }
+
+        let url = Hosts::current().invitation_url(invitation);
+        // Until the owner applies details of their own, the names would be the placeholder's, so only the address goes.
+        let message = match invitation.details {
+            Some(_) => format!("{}\n{url}", invitation.wedding().link_preview().title),
+            None => url.clone(),
+        };
+
+        Some(Self { url, message })
+    }
+}
+
 pub async fn index(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
@@ -79,6 +104,7 @@ pub async fn index(
             // And keep their subdomain, which the configuration names.
             can_change_address => !Hosts::current().is_kept(&invitation.slug),
             publishing_problems => invitation.publishing_problems(),
+            share => Share::of(&invitation),
             // Where a copy would be served, and whether the account may have another invitation.
             address => Hosts::current().url_of(invitations::SLUG_MARK),
             can_copy => !Invitation::limit_reached(&user).await?,

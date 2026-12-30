@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
+import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import type { InvitationSummary, Wish, WishStatus } from '@/types';
@@ -22,6 +23,8 @@ const props = defineProps<{
     can_take_offline: boolean;
     can_change_address: boolean;
     publishing_problems: string[];
+    /** Present while guests can open the invitation. */
+    share: { url: string; message: string } | null;
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
@@ -144,6 +147,7 @@ const button =
                 حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
             </p>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
+            <SharePanel v-if="share" :url="share.url" :message="share.message" />
             <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
                 <Link
                     v-for="tab in tabs"
