@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Head } from '@inertiajs/vue3';
+
 import type { Bilingual } from '@/types';
 
 /* What guests find at an invitation once its lifetime is over: whose it was, and that it has ended. */
@@ -9,6 +11,10 @@ defineProps<{
 </script>
 
 <template>
+    <Head>
+        <title>دعوة زفاف {{ groom.ar }} و{{ bride.ar }}</title>
+    </Head>
+
     <div class="flex min-h-screen items-center justify-center bg-paper px-6 py-16 font-sans text-ink">
         <main class="grid max-w-md gap-8 text-center" data-testid="closed">
             <section class="grid gap-3" lang="ar" dir="rtl">

@@ -94,7 +94,7 @@ Plan: [phases/phase-3.md](phases/phase-3.md) (approved; the browser check and wh
 
 ## Phase 4: Publishing and lifecycle
 
-Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: states, publishing and the private preview (P4-2, P4-3, P4-4), invitation subdomains (P4-0), changing the subdomain (P4-1), sharing (P4-5, P4-6), after the event and expiry (P4-7), and the browser check and docs.
+Plan: [phases/phase-4.md](phases/phase-4.md) (approved). Six pull requests: states, publishing and the private preview (P4-2, P4-3, P4-4), invitation subdomains (P4-0), changing the subdomain (P4-1), sharing (P4-5, P4-6), after the event and expiry (P4-7), and the browser check and docs (#43, recorded in the plan).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
