@@ -125,7 +125,7 @@ pub async fn index(
             address => Hosts::current().url_of(invitations::SLUG_MARK),
             can_copy => !Invitation::limit_reached(&user).await?,
             // Deleting it takes its package with it, unrefunded, so the form says so.
-            has_package => allowance.can_publish(),
+            has_package => allowance.package().is_some(),
         },
     ))
 }

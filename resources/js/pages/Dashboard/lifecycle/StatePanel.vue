@@ -26,7 +26,7 @@ const explanations: Record<string, string> = {
 
 const problemMessages: Record<string, string> = {
     package: 'تحتاج الدعوة إلى باقة لتُنشر.',
-    theme: 'التصميم المختار ليس في باقة الدعوة. اختر تصميماً من باقتها في «تصميم الدعوة».',
+    theme: 'المظهر المختار ليس في باقة الدعوة. اختر مظهراً من باقتها في «تصميم الدعوة».',
     details: 'أكمل تفاصيل الدعوة واعتمدها في «تصميم الدعوة» أولاً.',
     expired: 'انتهت مدة الدعوة.',
     archived: 'أعد الدعوة من الأرشيف أولاً.',
@@ -52,6 +52,11 @@ const canPublish = computed(
     () => ['draft', 'unpublished'].includes(props.invitation.state) && props.problems.length === 0,
 );
 const blocked = computed(() => ['draft', 'unpublished'].includes(props.invitation.state) && props.problems.length > 0);
+
+// One published before packages existed stays up, but can't be published again without one.
+function offlineQuestion(question: string) {
+    return props.problems.includes('package') ? `${question} لن تستطيع نشرها من جديد قبل تفعيل باقة لها.` : question;
+}
 
 function visit(method: 'post' | 'delete', path: string, question?: string) {
     if (question && !window.confirm(question)) return;
@@ -101,7 +106,7 @@ const button =
                     v-if="invitation.state === 'published' || invitation.state === 'expired'"
                     type="button"
                     :class="[button, 'text-gold']"
-                    @click="visit('delete', 'publication', 'إيقاف الدعوة عن الضيوف؟ تبقى رسائلهم محفوظة.')"
+                    @click="visit('delete', 'publication', offlineQuestion('إيقاف الدعوة عن الضيوف؟ تبقى رسائلهم محفوظة.'))"
                 >
                     إيقاف النشر
                 </button>
@@ -109,7 +114,7 @@ const button =
                     v-if="invitation.state !== 'archived'"
                     type="button"
                     :class="[button, 'text-muted border-line']"
-                    @click="visit('post', 'archive', 'أرشفة الدعوة؟ لن يفتحها الضيوف، وتبقى رسائلهم محفوظة.')"
+                    @click="visit('post', 'archive', offlineQuestion('أرشفة الدعوة؟ لن يفتحها الضيوف، وتبقى رسائلهم محفوظة.'))"
                 >
                     أرشفة
                 </button>

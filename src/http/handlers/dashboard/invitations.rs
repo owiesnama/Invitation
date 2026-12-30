@@ -116,7 +116,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             active_theme => invitation.active_theme(),
             look => invitation.look(&invitation.active_theme(), &allowance),
             photo => invitation.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
-            music => invitation.music.clone(),
+            // What guests hear: none when the package excludes music, whatever was chosen.
+            music => invitation.music_for_guests(&allowance),
             // What the package includes, or, before there is one, what each would.
             package => allowance.package(),
             packages => Package::on_sale().await?,

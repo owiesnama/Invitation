@@ -7,12 +7,12 @@ export function includes(limits: PackageLimits): string[] {
     const media = limits.wish_media.map((kind) => mediaNames[kind]);
 
     return [
-        limits.themes === null ? 'كل التصاميم' : `${limits.themes.length} تصاميم`,
-        limits.looks ? 'اختيار ألوان التصميم وخطوطه' : 'ألوان التصميم وخطوطه الأصلية',
+        limits.themes === null ? 'كل المظاهر' : `${limits.themes.length} من المظاهر`,
+        limits.looks ? 'اختيار ألوان المظهر وخطوطه' : 'ألوان المظهر وخطوطه الأصلية',
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
-        limits.days === null ? 'بلا مدة تنتهي بها' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`,
+        limits.days === null ? 'لا تنتهي' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`,
     ];
 }
 
@@ -27,10 +27,10 @@ export function packageNote(
     included: (limits: PackageLimits) => boolean,
 ): string | null {
     if (current) {
-        return included(current.limits) ? null : `ليس في باقة ${current.name_ar}`;
+        return included(current.limits) ? null : `ليس في باقتك (${current.name_ar})`;
     }
     // Cheapest first, so the first that includes it is the one to name; the cheapest of all needs no note.
     const first = packages.findIndex((offer) => included(offer.limits));
 
-    return first > 0 ? `في باقة ${packages[first].name_ar}` : null;
+    return first > 0 ? `متاح في باقة ${packages[first].name_ar} وما فوقها` : null;
 }

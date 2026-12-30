@@ -164,7 +164,6 @@ impl Entitlement {
 
 /// What an invitation may use: its package's limits as they were bought, or, before it has one, everything, so the
 /// couple can try it all in the private preview. Only this reads limits; everything else asks it.
-#[derive(Clone, Debug, PartialEq)]
 pub struct Allowance {
     package: Option<Snapshot>,
 }

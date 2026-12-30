@@ -227,7 +227,7 @@ impl Invitation {
         }
     }
 
-    /// What keeps the invitation from being published, as keys the dashboard words. Packages will add theirs here.
+    /// What keeps the invitation from being published, as keys the dashboard words.
     pub fn publishing_problems(&self, allowance: &Allowance) -> Vec<&'static str> {
         let mut problems = Vec::new();
 
@@ -316,7 +316,6 @@ impl Invitation {
         Ok(())
     }
 
-    /// The palette and font in effect in a theme: what the owner picked there, or the theme's defaults.
     /// The palette and font shown in `theme`: the couple's choice, or the theme's own when the package excludes
     /// choosing them, so a choice made before buying never has to be undone.
     pub fn look(&self, theme: &str, allowance: &Allowance) -> Look {

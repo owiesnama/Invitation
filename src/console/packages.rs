@@ -94,6 +94,13 @@ pub async fn grant_package(
             Invitation::WISHES_STAY_OPEN_FOR_DAYS
         ));
     }
+    if !invitation.allowance().await?.allows_theme(&invitation.active_theme()) {
+        console.warn(format!(
+            "Its theme `{}` isn't in {}: it keeps it while published, and can't be published again in it.",
+            invitation.active_theme(),
+            package.name_en
+        ));
+    }
     // The package may show the theme's own look in place of the couple's. Boxed, as drawing it is deep.
     Box::pin(share_card::refresh(&invitation)).await;
 
