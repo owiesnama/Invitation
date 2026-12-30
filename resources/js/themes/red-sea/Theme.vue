@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -96,15 +98,15 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <div :class="wave" aria-hidden="true"></div>
 
-            <section aria-labelledby="red-sea-countdown" class="grid gap-4">
-                <h2 id="red-sea-countdown" :class="heading">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'red-sea-countdown'" class="grid gap-4">
+                <h2 v-if="!dayOver" id="red-sea-countdown" :class="heading">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div v-for="(value, unit) in countdown" :key="unit" class="red-sea-water grid gap-1 rounded-3xl bg-card px-4 pt-4 pb-7 text-center">
                         <dd class="display text-4xl text-gold tabular-nums">{{ value }}</dd>
                         <dt class="text-sm text-rose">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-2xl leading-relaxed text-gold">{{ t.married }}</p>
+                <p v-else class="display text-2xl leading-relaxed text-gold">{{ celebration }}</p>
             </section>
 
             <div :class="wave" aria-hidden="true"></div>

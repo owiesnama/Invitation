@@ -28,6 +28,8 @@ const {
     mapUrl,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -192,8 +194,8 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="reveal mx-auto w-full max-w-xs" />
 
-            <section class="reveal" aria-labelledby="cd-title">
-                <h2 id="cd-title" class="cd-title">{{ t.countdownTitle }}</h2>
+            <section class="reveal" :aria-labelledby="dayOver ? undefined : 'cd-title'">
+                <h2 v-if="!dayOver" id="cd-title" class="cd-title">{{ t.countdownTitle }}</h2>
                 <div v-if="remaining > 0" class="countdown">
                     <div class="unit">
                         <b>{{ countdown.days }}</b><span>{{ t.days }}</span>
@@ -208,7 +210,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                         <b :key="countdown.seconds" class="tick">{{ countdown.seconds }}</b><span>{{ t.seconds }}</span>
                     </div>
                 </div>
-                <p v-else class="cd-done disp">{{ t.married }}</p>
+                <p v-else class="cd-done disp">{{ celebration }}</p>
             </section>
 
             <section class="card reveal" aria-labelledby="det-title">

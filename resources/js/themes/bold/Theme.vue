@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -97,17 +99,17 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section :class="section" aria-labelledby="bold-countdown">
+            <section :class="section" :aria-labelledby="dayOver ? undefined : 'bold-countdown'">
                 <p :class="number" aria-hidden="true">01</p>
                 <div class="grid gap-6">
-                    <h2 id="bold-countdown" :class="heading">{{ t.countdownTitle }}</h2>
+                    <h2 v-if="!dayOver" id="bold-countdown" :class="heading">{{ t.countdownTitle }}</h2>
                     <dl v-if="remaining > 0" class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
                         <div v-for="(value, unit) in countdown" :key="unit" class="grid border-s-4 border-gold-light ps-3 text-start">
                             <dd class="display text-6xl leading-none tabular-nums sm:text-7xl rtl:leading-tight">{{ value }}</dd>
                             <dt class="mt-1 text-xs font-bold tracking-widest uppercase rtl:text-sm rtl:tracking-normal">{{ t[unit] }}</dt>
                         </div>
                     </dl>
-                    <p v-else class="display text-3xl leading-tight uppercase rtl:leading-normal">{{ t.married }}</p>
+                    <p v-else class="display text-3xl leading-tight uppercase rtl:leading-normal">{{ celebration }}</p>
                 </div>
             </section>
 

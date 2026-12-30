@@ -182,6 +182,21 @@ pub struct DateWords {
 }
 
 impl Wedding {
+    /// Whether this many days after the wedding day are over too, counted to midnight where the wedding takes place.
+    /// An unreadable day or time zone counts as not over, so nothing closes by mistake.
+    pub fn days_are_over(&self, days_after: i64) -> bool {
+        let Ok(next_day) = self.day.checked_add((days_after + 1).days()) else {
+            return false;
+        };
+
+        next_day
+            .at(0, 0, 0, 0)
+            .in_tz(&self.time_zone)
+            .is_ok_and(|midnight| laravel::now().timestamp() >= midnight.timestamp())
+    }
+}
+
+impl Wedding {
     pub fn date_in_arabic(&self) -> DateWords {
         DateWords {
             weekday: ARABIC_WEEKDAYS[weekday_index(self.day)].to_string(),

@@ -88,7 +88,7 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 - **After the wedding day**, counted to the end of that day in the invitation's own time zone, the invitation stays readable.
   - Themes already swap the countdown for «اليوم نحتفل…» once the moment passes. From the day after, that line says the wedding took place instead, and the «Counting down» heading goes. This is a change to `useInvitation` and its translations, plus the heading in each theme, not to the countdowns themselves.
   - Guests can still send wishes for **30 days** after the day. The server decides: it works out, in the invitation's time zone, whether wishes are open, and sends that to the page as `wishes_open`, which `WishForm` reads. After that, `WishForm` closes with a note, and `wishes::store`, `wishes::update` and `wish_media::destroy` refuse.
-  - Owies & Israa's invitation keeps its wishes open with no end, as decided on 2026-12-30: it was made before the window existed, and its guests are still writing. A `wishes_close_at` column, empty for no end and set by the migration that adds it to 30 days after each invitation's day, except Owies & Israa's, would carry this; PR 5 settles the exact shape.
+  - Owies & Israa's invitation keeps its wishes open with no end, as decided on 2026-12-30: it was made before the window existed, and its guests are still writing. The window follows the saved day, so a couple who move their day later reopen it; Phase 5 may want a limit there. PR 5 carries Owies & Israa's as a `wishes_stay_open` flag, which its migration sets for Owies & Israa's alone; a stored closing date would fall behind whenever a couple changed their day.
   - Approved wishes stay on show.
 - **After expiry** (`expires_at` passed), guests see a closed page at the invitation's address. It shows the couple's names, says the invitation has ended, and has no wishes, form, photo or music. Attachments, the photo and `/og-card.jpg` answer 404, and the closed page has no `og:image`. The owner still sees everything in the dashboard, and their data is kept. How long it's kept after expiry belongs to Phase 8 (MED-5) and Phase 6's rules (PAY-11).
 - Until packages set `expires_at`, it is empty (never expires) for everyone. The operator can set it on the server with `invitation:expire {slug} --at=YYYY-MM-DD`, or clear it with `--never`; for a kept invitation it asks for confirmation. That way the closed page can be seen, and Phase 5 has the column ready.
@@ -99,8 +99,9 @@ So PUB-3, PUB-5 and most of PUB-6 already work. This phase adds the states that 
 | --- | --- |
 | `2026_12_30_000000_add_status_to_invitations_table` | `status TEXT NOT NULL DEFAULT 'draft'` and `expires_at` nullable; every existing row set to `published` |
 | `2026_12_30_000001_create_slug_redirects_table` | `id`, `invitation_id` (foreign key, cascade on delete), `slug` (unique), `created_at`, `updated_at` |
+| `2026_12_31_000000_add_wishes_stay_open_to_invitations_table` | `wishes_stay_open` boolean, default false; set for Owies & Israa's |
 
-Both migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back keeps the data safe, as in Phase 3. It would not keep drafts private: the old binary serves every invitation. So once the wildcard certificate is on (PR 2), never roll back past PR 1.
+The migrations only add columns or tables. The previous release's binary still serves the migrated database, so rolling back keeps the data safe, as in Phase 3. It would not keep drafts private: the old binary serves every invitation. So once the wildcard certificate is on (PR 2), never roll back past PR 1.
 
 ## Routes
 

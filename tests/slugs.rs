@@ -321,7 +321,6 @@ async fn an_old_address_of_a_hidden_invitation_answers_nothing(app: Application)
         InvitationStatus::Draft,
         InvitationStatus::Unpublished,
         InvitationStatus::Archived,
-        InvitationStatus::Published,
     ]
     .into_iter()
     .enumerate()
@@ -334,23 +333,35 @@ async fn an_old_address_of_a_hidden_invitation_answers_nothing(app: Application)
         rename(&app, &owner, &invitation, &format!("moved-{n}"))
             .await
             .assert_redirect();
-
-        let mut moved = at_slug(&format!("moved-{n}")).await?;
-        if status == InvitationStatus::Published {
-            // Published, but past its lifetime.
-            update!(moved {
-                expires_at: Some(laravel::now().timestamp())
-            })
-            .await?;
-            app.travel(1.hour());
-        } else {
-            moved.move_to(status).await?;
-        }
+        at_slug(&format!("moved-{n}")).await?.move_to(status).await?;
 
         for path in ["/", "/og-card.jpg", "/photo.jpg"] {
             app.get(at(&invitation, path)).await.assert_not_found();
         }
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_old_address_of_an_ended_invitation_leads_to_the_page_saying_so(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("ended-before"))
+        .create()
+        .await?;
+    let owner = owner_of(&invitation).await?;
+    rename(&app, &owner, &invitation, "ended-after").await.assert_redirect();
+    let mut moved = at_slug("ended-after").await?;
+    update!(moved {
+        expires_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.travel(1.hour());
+
+    app.get(at(&invitation, "/")).await.assert_redirect_to(at(&moved, "/"));
+    app.get(at(&moved, "/")).await.assert_inertia().component("Closed");
+    // What the page held is gone at either address.
+    app.get(at(&moved, "/og-card.jpg")).await.assert_not_found();
 
     Ok(())
 }

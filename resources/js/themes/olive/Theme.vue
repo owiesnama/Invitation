@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -154,8 +156,8 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="olive-countdown" class="mx-auto grid w-full max-w-xl gap-4 rounded-lg bg-gold px-4 py-6 text-card">
-                <h2 id="olive-countdown" class="display text-center text-xl rtl:leading-relaxed">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'olive-countdown'" class="mx-auto grid w-full max-w-xl gap-4 rounded-lg bg-gold px-4 py-6 text-card">
+                <h2 v-if="!dayOver" id="olive-countdown" class="display text-center text-xl rtl:leading-relaxed">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4">
                     <div v-for="(value, unit, index) in countdown" :key="unit" class="relative grid text-center">
                         <svg v-if="index" viewBox="0 0 24 24" class="absolute -start-2 top-3 size-4 text-gold-light sm:top-4" aria-hidden="true">
@@ -165,7 +167,7 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                         <dt class="text-xs opacity-90">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl leading-relaxed">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl leading-relaxed">{{ celebration }}</p>
             </section>
 
             <svg viewBox="0 0 124 40" class="olive-sway mx-auto w-full max-w-44" aria-hidden="true"><use href="#olive-sprig" /></svg>

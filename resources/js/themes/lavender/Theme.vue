@@ -24,6 +24,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -118,8 +120,8 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="lavender-countdown" class="grid gap-4">
-                <h2 id="lavender-countdown" class="display text-center text-2xl text-gold">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'lavender-countdown'" class="grid gap-4">
+                <h2 v-if="!dayOver" id="lavender-countdown" class="display text-center text-2xl text-gold">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-4 items-center rounded-full bg-card/75 px-2 py-4 shadow-[0_20px_40px_-30px_rgba(122,94,168,0.7)] backdrop-blur-md">
                     <div v-for="(value, unit, index) in countdown" :key="unit" class="relative grid text-center">
                         <span v-if="index > 0" class="absolute top-1/2 -start-1 size-1.5 -translate-y-1/2 rounded-full bg-gold-light" aria-hidden="true"></span>
@@ -127,7 +129,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                         <dt class="text-xs text-muted">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display rounded-[2rem] bg-card/75 px-6 py-5 text-center text-2xl text-gold backdrop-blur-md">{{ t.married }}</p>
+                <p v-else class="display rounded-[2rem] bg-card/75 px-6 py-5 text-center text-2xl text-gold backdrop-blur-md">{{ celebration }}</p>
             </section>
 
             <section :class="bubble" aria-labelledby="lavender-details">

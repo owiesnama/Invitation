@@ -25,6 +25,8 @@ const {
     notes,
     calendarUrl,
     remaining,
+    dayOver,
+    celebration,
     countdown,
     hasMusic,
     playing,
@@ -137,8 +139,8 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
 
             <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
 
-            <section aria-labelledby="celestial-countdown" class="grid gap-5">
-                <h2 id="celestial-countdown" :class="heading">{{ t.countdownTitle }}</h2>
+            <section :aria-labelledby="dayOver ? undefined : 'celestial-countdown'" class="grid gap-5">
+                <h2 v-if="!dayOver" id="celestial-countdown" :class="heading">{{ t.countdownTitle }}</h2>
                 <dl v-if="remaining > 0" class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div v-for="(value, unit) in countdown" :key="unit" class="relative grid aspect-square place-content-center text-center">
                         <svg viewBox="0 0 100 100" class="absolute inset-0 size-full overflow-visible text-gold" aria-hidden="true">
@@ -150,7 +152,7 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                         <dt class="relative text-xs tracking-widest text-muted uppercase rtl:tracking-normal">{{ t[unit] }}</dt>
                     </div>
                 </dl>
-                <p v-else class="display text-center text-2xl text-gold">{{ t.married }}</p>
+                <p v-else class="display text-center text-2xl text-gold">{{ celebration }}</p>
             </section>
 
             <section :class="panel" aria-labelledby="celestial-details">
