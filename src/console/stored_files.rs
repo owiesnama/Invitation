@@ -7,7 +7,7 @@ use laravel::time::civil::Date;
 
 use super::packages::size;
 use crate::models::{Invitation, Wish};
-use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, SETTLE_DAYS, Survey};
+use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, Quarantine, SETTLE_DAYS, Survey};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -239,14 +239,32 @@ pub async fn prune(
     console: &mut Console,
 ) -> laravel::Result<()> {
     if let Some(date) = restore {
-        let (restored, stayed) = orphans::restore(date).await?;
-        console.info(format!("Moved {restored} files back from `{QUARANTINE}/{date}/`."));
-        if !stayed.is_empty() {
+        let quarantine = Quarantine::of(date).await?;
+        let restored = quarantine.restore().await?;
+        console.info(format!(
+            "Moved {} files back from `{}/`.",
+            restored.files,
+            quarantine.folder()
+        ));
+        if !restored.taken.is_empty() {
             console.warn(format!(
                 "{} files stay in the quarantine, since a file has taken their place:",
-                stayed.len()
+                restored.taken.len()
             ));
-            console.table(["File"], stayed.into_iter().map(|path| [path]));
+            console.table(["File"], restored.taken.into_iter().map(|path| [path]));
+        }
+        if !restored.gone.is_empty() {
+            console.warn(format!(
+                "{} files stay in the quarantine, since their invitation no longer exists:",
+                restored.gone.len()
+            ));
+            console.table(["File"], restored.gone.into_iter().map(|path| [path]));
+        }
+        if restored.failed > 0 {
+            return Err(laravel::Error::msg(format!(
+                "{} files could not be moved back; see the log, and run it again for them.",
+                restored.failed
+            )));
         }
 
         return Ok(());
@@ -257,13 +275,16 @@ pub async fn prune(
     let survey = Survey::take().await?;
 
     if !survey.protected.is_empty() {
-        console.info("Never moved, being kept by the configuration or complimentary:");
+        console.info("Never moved:");
         console.table(
-            ["Invitation", "Files"],
-            survey
-                .protected
-                .iter()
-                .map(|(slug, files)| [slug.clone(), files.to_string()]),
+            ["Invitation", "Why", "Files"],
+            survey.protected.iter().map(|protected| {
+                [
+                    protected.slug.clone(),
+                    protected.why.clone(),
+                    protected.files.to_string(),
+                ]
+            }),
         );
     }
     console.info(format!(
@@ -294,30 +315,33 @@ pub async fn prune(
         console.table(["Folder"], survey.expired.iter().map(|folder| [folder.clone()]));
     }
 
-    if let Some(refusal) = survey.refusal(force) {
-        return Err(laravel::Error::msg(format!("{refusal}\nNothing was moved.")));
-    }
     if !quarantine {
+        if let Some(refusal) = survey.refusal(force) {
+            return Err(laravel::Error::msg(refusal));
+        }
         console.info("Nothing was moved; run it with --move to quarantine them.");
 
         return Ok(());
     }
 
-    let moved = survey.quarantine().await?;
-    survey.purge().await?;
+    let moved = survey.quarantine(force).await?;
     console.info(format!(
-        "Quarantined {} files in `{QUARANTINE}/{}/`; {} had changed or come into use since the listing. Deleted {} quarantines.",
+        "Quarantined {} files in `{QUARANTINE}/{}/`; {} had changed or come into use since the listing.",
         moved.files,
         laravel::time::today(),
         moved.kept,
-        survey.expired.len()
     ));
+    let purged = survey.purge(force).await;
+    if let Ok(deleted) = purged {
+        console.info(format!("Deleted {deleted} quarantines."));
+    }
     if moved.failed > 0 {
         return Err(laravel::Error::msg(format!(
             "{} files could not be quarantined; see the log.",
             moved.failed
         )));
     }
+    purged?;
 
     Ok(())
 }

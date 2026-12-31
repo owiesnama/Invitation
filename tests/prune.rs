@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
 use app::models::{Entitlement, EntitlementSource, Invitation, MediaKind, Wish};
-use app::support::orphans::{self, Survey};
+use app::support::orphans::{self, Quarantine, Survey};
 use app::support::share_card::ShareCard;
 use laravel::model::{create, update};
 use laravel::storage::{self, FakeDisk};
@@ -11,6 +11,12 @@ use laravel::time::ToSpan;
 fn with_its_own_domain() -> Application {
     app::testing::configure()
         .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+fn with_a_home_invitation() -> Application {
+    app::testing::configure()
+        .with_env("PLATFORM_HOME_INVITATION", "sara-omar")
         .create()
 }
 
@@ -211,6 +217,8 @@ async fn kept_and_complimentary_invitations_are_never_touched(app: Application) 
     run.assert_successful()
         .assert_error_output_contains("Never moved")
         .assert_output_contains("owies-israa")
+        .assert_output_contains("kept by the configuration")
+        .assert_output_contains("complimentary")
         .assert_output_contains(&gift.slug)
         .assert_error_output_contains("0 of the 4 files looked at");
     for path in &unused {
@@ -301,7 +309,9 @@ async fn more_than_a_quarter_moves_only_with_force(app: Application) -> laravel:
         app.command(command)
             .await
             .assert_failed()
-            .assert_error_output_contains("1 of the 3 files looked at would move, more than a quarter")
+            .assert_error_output_contains(
+                "1 of the 3 files in existing invitations' folders would move, more than a quarter",
+            )
             .assert_error_output_contains("Nothing was moved");
         disk.assert_exists(&unused).await;
     }
@@ -358,7 +368,7 @@ async fn a_file_that_comes_into_use_after_the_listing_stays(_app: Application) -
         .await?;
     disk.put(&uploaded_again, "a new upload").await?;
 
-    let moved = survey.quarantine().await?;
+    let moved = survey.quarantine(false).await?;
     assert_eq!((moved.files, moved.kept, moved.failed), (1, 2, 0));
     disk.assert_exists(&attached_since).await;
     disk.assert_contents(&uploaded_again, "a new upload").await;
@@ -458,6 +468,295 @@ async fn a_quarantine_is_restored(app: Application) -> laravel::Result<()> {
     app.command("storage:prune --restore=../invitations")
         .await
         .assert_failed();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_file_added_to_the_quarantine_after_the_restores_listing_stays(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 8).await?;
+    let unused = format!("invitations/{}/wishes/unused.png", invitation.id);
+    stored(&disk, &unused, 30).await?;
+    app.command("storage:prune --move").await.assert_successful();
+
+    let quarantine = Quarantine::of(laravel::time::today()).await?;
+    let late = quarantined(&format!("invitations/{}/wishes/late.png", invitation.id));
+    disk.put(&late, "moved in by another run").await?;
+    let restored = quarantine.restore().await?;
+
+    assert_eq!(restored.files, 1);
+    disk.assert_exists(&unused).await;
+    disk.assert_contents(&late, "moved in by another run").await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn files_of_a_deleted_invitation_stay_in_the_quarantine(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 8).await?;
+    let deleted = Invitation::factory().create().await?;
+    let theirs = format!("invitations/{}/wishes/theirs.png", deleted.id);
+    stored(&disk, &theirs, 30).await?;
+    app.command("storage:prune --move").await.assert_successful();
+    Invitation::delete_rows(&[deleted.id]).await?;
+
+    app.command(&format!("storage:prune --restore={}", laravel::time::today()))
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Moved 0 files back")
+        .assert_error_output_contains("1 files stay in the quarantine, since their invitation no longer exists")
+        .assert_output_contains(&theirs);
+    disk.assert_missing(&theirs).await;
+    disk.assert_exists(&quarantined(&theirs)).await;
+
+    Ok(())
+}
+
+/// Columns whose names say they hold a storage key, and the ones among them prune reads in `orphans::named_keys`.
+/// A new one must be read there, or its files would be taken for orphans, and then added here.
+#[laravel::test]
+async fn prune_reads_every_column_that_holds_a_file(_app: Application) -> laravel::Result<()> {
+    const READ_BY_PRUNE: [&str; 2] = ["invitations.photo", "wishes.media_path"];
+    let tables = laravel::db::query!(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    )
+    .select_as::<(String,)>()
+    .await?;
+
+    let mut holding_files = Vec::new();
+    for (table,) in tables {
+        let columns = laravel::db::query!("SELECT name FROM pragma_table_info({table})")
+            .select_as::<(String,)>()
+            .await?;
+        for (column,) in columns {
+            let name = column.to_ascii_lowercase();
+            if [
+                "path",
+                "photo",
+                "file",
+                "media",
+                "image",
+                "picture",
+                "attachment",
+                "_key",
+                "card",
+            ]
+            .iter()
+            .any(|word| name.contains(word))
+                && !name.ends_with("_bytes")
+                && !name.ends_with("_at")
+                && !name.ends_with("_kind")
+                && !name.ends_with("_status")
+                && !name.ends_with("_is_public")
+            {
+                holding_files.push(format!("{table}.{column}"));
+            }
+        }
+    }
+    holding_files.sort();
+
+    assert_eq!(
+        holding_files, READ_BY_PRUNE,
+        "a column that holds a storage key must be read by `orphans::named_keys`"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn every_protected_invitation_is_listed_and_a_kept_one_must_exist(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let other = Invitation::factory().create().await?;
+    in_use(&disk, &other, 4).await?;
+
+    app.command("storage:prune --move --force")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("The configuration keeps `owies-israa`, but no invitation has that address")
+        .assert_error_output_contains("Nothing was moved");
+
+    Invitation::factory()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+    app.command("storage:prune")
+        .await
+        .assert_successful()
+        .assert_output_contains("owies-israa")
+        .assert_output_contains("kept by the configuration");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_a_home_invitation)]
+async fn the_home_invitation_is_never_touched(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let home = Invitation::factory()
+        .state(|invitation, _| invitation.slug("sara-omar"))
+        .create()
+        .await?;
+    let other = Invitation::factory().create().await?;
+    in_use(&disk, &other, 4).await?;
+    let unused = format!("invitations/{}/wishes/unused.png", home.id);
+    stored(&disk, &unused, 30).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_output_contains("sara-omar")
+        .assert_output_missing(&unused);
+    disk.assert_exists(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_ended_complimentary_package_still_protects(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let gift = Invitation::factory().create().await?;
+    complimentary(&gift).await?;
+    laravel::db::query!("UPDATE entitlements SET ended_at = CURRENT_TIMESTAMP, end_reason = 'cancelled'")
+        .update()
+        .await?;
+    let other = Invitation::factory().create().await?;
+    in_use(&disk, &other, 4).await?;
+    let unused = format!("invitations/{}/wishes/unused.png", gift.id);
+    stored(&disk, &unused, 30).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_output_contains(&gift.slug);
+    disk.assert_exists(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn nothing_moves_when_no_row_names_a_file(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    let unused = format!("invitations/{}/wishes/photo.png", invitation.id);
+    stored(&disk, &unused, 30).await?;
+    // The first wedding's early attachments name no file in an invitation's folder.
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/legacy.png")
+        .create()
+        .await?;
+
+    app.command("storage:prune --move --force")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("Invitations' folders hold 1 files, but no row names any file in them");
+    disk.assert_exists(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn nothing_moves_with_a_share_card_folder_above_the_highest_id(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 8).await?;
+    let card = format!("share-cards/{}/gold-0123.jpg", invitation.id + 1);
+    stored(&disk, &card, 30).await?;
+
+    app.command("storage:prune --move --force")
+        .await
+        .assert_failed()
+        .assert_error_output_contains(&format!(
+            "`share-cards/{}/` is above the highest invitation id",
+            invitation.id + 1
+        ));
+    disk.assert_exists(&card).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_deleted_accounts_folders_dont_count_toward_the_quarter(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 4).await?;
+    let deleted = Invitation::factory().create().await?;
+    for n in 0..10 {
+        stored(&disk, &format!("invitations/{}/wishes/{n}.png", deleted.id), 30).await?;
+    }
+    Invitation::delete_rows(&[deleted.id]).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("10 of the 14 files looked at")
+        .assert_error_output_contains("Quarantined 10 files");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn exactly_a_quarter_moves(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 3).await?;
+    let unused = format!("invitations/{}/wishes/unused.png", invitation.id);
+    stored(&disk, &unused, 30).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Quarantined 1 files");
+    disk.assert_missing(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_move_that_fails_fails_the_run(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 8).await?;
+    let unused = format!("invitations/{}/wishes/unused.png", invitation.id);
+    stored(&disk, &unused, 30).await?;
+    // A file where the quarantine needs a folder.
+    disk.put(
+        &quarantined(&format!("invitations/{}/wishes", invitation.id)),
+        "in the way",
+    )
+    .await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("Quarantined 0 files")
+        .assert_error_output_contains("1 files could not be quarantined");
+    disk.assert_exists(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_wish_deleted_during_the_listing_neither_refuses_nor_moves(_app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    in_use(&disk, &invitation, 8).await?;
+    let path = format!("invitations/{}/wishes/deleted.png", invitation.id);
+    let wish = attached(&disk, &invitation, path.clone()).await?;
+
+    let survey = Survey::take_around(async || {
+        laravel::db::query!("DELETE FROM wishes WHERE id = {wish.id}")
+            .statement()
+            .await?;
+        storage::delete(&path).await
+    })
+    .await?;
+
+    assert!(survey.refusal(false).is_none());
+    assert!(survey.orphans.iter().all(|orphan| orphan.path != path));
 
     Ok(())
 }

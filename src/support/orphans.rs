@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::path::Path;
 use std::time::SystemTime;
 
 use laravel::config::filesystems::Filesystems;
@@ -66,6 +67,12 @@ pub enum Refusal {
     },
     /// Keys the database names that the listing lacks: it is incomplete or of the wrong bucket.
     MissingKeys(Vec<String>),
+    /// Invitations' folders hold files but no row names one: the database is of another site, or empty of rows.
+    NoNamedKeys {
+        files: usize,
+    },
+    /// The configuration keeps a slug no invitation has, so the database may not be the one it was written for.
+    KeptWithoutInvitation(String),
 }
 
 impl fmt::Display for Refusal {
@@ -82,8 +89,25 @@ impl fmt::Display for Refusal {
                 keys.len(),
                 keys[0]
             ),
+            Self::NoNamedKeys { files } => write!(
+                f,
+                "Invitations' folders hold {files} files, but no row names any file in them: the database is not the one these files belong to."
+            ),
+            Self::KeptWithoutInvitation(slug) => write!(
+                f,
+                "The configuration keeps `{slug}`, but no invitation has that address: check the database and INVITATION_DOMAINS."
+            ),
         }
     }
+}
+
+/// An invitation whose files are never moved, listed for a person to check.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Protected {
+    pub slug: String,
+    /// Why: kept by the configuration, complimentary, or both.
+    pub why: String,
+    pub files: usize,
 }
 
 /// A listing of invitations' own folders against the database: what would move, what is kept and why, and
@@ -93,11 +117,13 @@ pub struct Survey {
     disk: Disk,
     /// Files listed outside the protected invitations' folders.
     pub looked_at: usize,
+    /// Of those, the files in folders of invitations that exist, which the quarter rule counts.
+    pub in_existing_folders: usize,
     pub orphans: Vec<Orphan>,
     /// Orphans kept because they changed within [`SETTLE_DAYS`] or their time can't be read.
     pub unsettled: Vec<String>,
-    /// Invitations whose files are never moved, with how many files they hold, for a person to check.
-    pub protected: Vec<(String, usize)>,
+    /// Every invitation whose files are never moved, those with no files included.
+    pub protected: Vec<Protected>,
     pub refusals: Vec<Refusal>,
     /// Quarantines older than [`QUARANTINE_DAYS`].
     pub expired: Vec<String>,
@@ -118,6 +144,12 @@ pub fn disk() -> laravel::Result<(String, Disk)> {
 
 impl Survey {
     pub async fn take() -> laravel::Result<Self> {
+        Self::take_around(async || Ok(())).await
+    }
+
+    /// [`Survey::take`], running `meanwhile` between the listing and the second read of the rows, as a guest's
+    /// change during a listing would.
+    pub async fn take_around(meanwhile: impl AsyncFnOnce() -> laravel::Result<()>) -> laravel::Result<Self> {
         let (_, disk) = disk()?;
         // Rows are read on both sides of the listing, so a row added or removed meanwhile neither moves its file
         // nor looks missing.
@@ -127,11 +159,15 @@ impl Survey {
             let paths: Vec<String> = disk.all_files(folder).try_collect().await?;
             listed.extend(paths);
         }
+        meanwhile().await?;
         let named_after = named_keys().await?;
+        // An invitation made during the listing may already have a folder.
+        let highest_id = holdings.highest_id.max(highest_id().await?);
 
         let mut survey = Self {
             disk,
             looked_at: 0,
+            in_existing_folders: 0,
             orphans: Vec::new(),
             unsettled: Vec::new(),
             protected: Vec::new(),
@@ -142,22 +178,33 @@ impl Survey {
         if holdings.invitations.is_empty() {
             survey.refusals.push(Refusal::NoInvitations);
         }
+        let slugs: HashSet<&str> = holdings
+            .invitations
+            .values()
+            .map(|holder| holder.slug.as_str())
+            .collect();
+        for slug in Hosts::current().kept_slugs() {
+            if !slugs.contains(slug.as_str()) {
+                survey.refusals.push(Refusal::KeptWithoutInvitation(slug));
+            }
+        }
         if let Some(folder) = listed
             .iter()
             .filter_map(|path| owner_of(path).map(|id| (id, path)))
-            .find(|(id, _)| *id > holdings.highest_id)
+            .find(|(id, _)| *id > highest_id)
             .and_then(|(id, path)| path.split_once('/').map(|(folder, _)| format!("{folder}/{id}/")))
         {
             survey.refusals.push(Refusal::FolderAboveHighestId {
                 folder,
-                highest: holdings.highest_id,
+                highest: highest_id,
             });
         }
+        let in_folders = |key: &&String| FOLDERS.iter().any(|folder| key.starts_with(&format!("{folder}/")));
         let present: HashSet<&str> = listed.iter().map(String::as_str).collect();
         let mut missing: Vec<String> = holdings
             .named
             .intersection(&named_after)
-            .filter(|key| FOLDERS.iter().any(|folder| key.starts_with(&format!("{folder}/"))))
+            .filter(in_folders)
             .filter(|key| !present.contains(key.as_str()))
             .cloned()
             .collect();
@@ -165,21 +212,33 @@ impl Survey {
             missing.sort();
             survey.refusals.push(Refusal::MissingKeys(missing));
         }
+        let unnamed_files = listed
+            .iter()
+            .filter(|path| path.starts_with("invitations/"))
+            .filter(|path| owner_of(path).is_some_and(|id| holdings.invitations.contains_key(&id)))
+            .count();
+        if unnamed_files > 0 && !holdings.named.iter().chain(&named_after).any(|key| in_folders(&key)) {
+            survey.refusals.push(Refusal::NoNamedKeys { files: unnamed_files });
+        }
 
         let mut protected: HashMap<u64, usize> = HashMap::new();
         for path in &listed {
             let Some(id) = owner_of(path) else {
                 continue;
             };
-            if holdings.invitations.get(&id).is_some_and(|holder| holder.protected) {
+            let holder = holdings.invitations.get(&id);
+            if holder.is_some_and(Holder::protected) {
                 *protected.entry(id).or_default() += 1;
                 continue;
             }
             survey.looked_at += 1;
+            if holder.is_some() {
+                survey.in_existing_folders += 1;
+            }
             if holdings.named.contains(path) || named_after.contains(path) {
                 continue;
             }
-            let Some(why) = why_orphaned(path, id, holdings.invitations.get(&id)) else {
+            let Some(why) = why_orphaned(path, id, holder) else {
                 continue;
             };
             let metadata = match survey.disk.metadata(path).await {
@@ -198,9 +257,15 @@ impl Survey {
                 bytes: metadata.size,
             });
         }
-        let mut protected: Vec<(String, usize)> = protected
-            .into_iter()
-            .map(|(id, files)| (holdings.invitations[&id].slug.clone(), files))
+        let mut protected: Vec<Protected> = holdings
+            .invitations
+            .iter()
+            .filter(|(_, holder)| holder.protected())
+            .map(|(id, holder)| Protected {
+                slug: holder.slug.clone(),
+                why: holder.why_protected(),
+                files: protected.get(id).copied().unwrap_or(0),
+            })
             .collect();
         protected.sort();
         survey.protected = protected;
@@ -210,18 +275,27 @@ impl Survey {
         Ok(survey)
     }
 
+    /// The orphans in folders of invitations that exist, which the quarter rule counts. Folders of invitations
+    /// deleted since are guarded by the highest id, the missing keys and the named keys instead.
+    fn moving_from_existing_folders(&self) -> usize {
+        self.orphans
+            .iter()
+            .filter(|orphan| orphan.why != Why::NoInvitation)
+            .count()
+    }
+
     /// Why this run may not move anything, if it may not. `force` passes the quarter rule alone.
     pub fn refusal(&self, force: bool) -> Option<String> {
         let mut reasons: Vec<String> = self.refusals.iter().map(ToString::to_string).collect();
-        if !force && self.orphans.len() * 4 > self.looked_at {
+        let moving = self.moving_from_existing_folders();
+        if !force && moving * 4 > self.in_existing_folders {
             reasons.push(format!(
-                "{} of the {} files looked at would move, more than a quarter; check the list, then pass --force to move them.",
-                self.orphans.len(),
-                self.looked_at
+                "{moving} of the {} files in existing invitations' folders would move, more than a quarter; check the list, then pass --force to move them.",
+                self.in_existing_folders
             ));
         }
 
-        (!reasons.is_empty()).then(|| reasons.join("\n"))
+        (!reasons.is_empty()).then(|| format!("{}\nNothing was moved.", reasons.join("\n")))
     }
 
     pub fn bytes(&self) -> u64 {
@@ -229,8 +303,12 @@ impl Survey {
     }
 
     /// Moves each orphan into today's quarantine, after reading its row and its time again, so one a row has come
-    /// to name since the listing, or uploaded again since, stays where it is. Returns how many moved.
-    pub async fn quarantine(&self) -> laravel::Result<Moved> {
+    /// to name since the listing, or uploaded again since, stays where it is; one a row names by the time it has
+    /// moved goes back. Fails without moving anything when the survey refuses.
+    pub async fn quarantine(&self, force: bool) -> laravel::Result<Moved> {
+        if let Some(refusal) = self.refusal(force) {
+            return Err(laravel::Error::msg(refusal));
+        }
         let folder = format!("{QUARANTINE}/{}", laravel::time::today());
         let mut moved = Moved::default();
         for orphan in &self.orphans {
@@ -240,6 +318,11 @@ impl Survey {
                 }
                 let to = format!("{folder}/{}", orphan.path);
                 self.disk.move_to(&orphan.path, &to).await?;
+                if is_named(&orphan.path).await? {
+                    self.disk.move_to(&to, &orphan.path).await?;
+                    tracing::info!("Moved `{}` back: a row came to name it as it moved.", orphan.path);
+                    return Ok(false);
+                }
                 tracing::info!("Quarantined `{}` at `{to}`: {}.", orphan.path, orphan.why);
 
                 Ok::<bool, laravel::Error>(true)
@@ -258,14 +341,17 @@ impl Survey {
         Ok(moved)
     }
 
-    /// Deletes the quarantines older than [`QUARANTINE_DAYS`].
-    pub async fn purge(&self) -> laravel::Result<()> {
+    /// Deletes the quarantines older than [`QUARANTINE_DAYS`], unless the survey refuses.
+    pub async fn purge(&self, force: bool) -> laravel::Result<usize> {
+        if let Some(refusal) = self.refusal(force) {
+            return Err(laravel::Error::msg(refusal));
+        }
         for folder in &self.expired {
             self.disk.delete_directory(folder).await?;
             tracing::info!("Deleted the quarantine `{folder}`.");
         }
 
-        Ok(())
+        Ok(self.expired.len())
     }
 }
 
@@ -278,32 +364,91 @@ pub struct Moved {
     pub failed: usize,
 }
 
-/// Moves a quarantine back where its files were. A file whose place has been taken since stays in the quarantine.
-/// Returns how many moved back and how many stayed.
-pub async fn restore(date: Date) -> laravel::Result<(usize, Vec<String>)> {
-    let (_, disk) = disk()?;
-    let folder = format!("{QUARANTINE}/{date}");
-    let held: Vec<String> = disk.all_files(&folder).try_collect().await?;
-    if held.is_empty() {
-        return Err(laravel::Error::msg(format!("There is no quarantine at `{folder}/`.")));
-    }
+/// One day's quarantine, as listed before moving it back.
+pub struct Quarantine {
+    disk: Disk,
+    folder: String,
+    held: Vec<String>,
+}
 
-    let (mut restored, mut stayed) = (0, Vec::new());
-    for path in &held {
-        let original = &path[folder.len() + 1..];
-        if disk.exists(original).await? {
-            stayed.push(original.to_string());
-            continue;
+/// What [`Quarantine::restore`] did.
+#[derive(Debug, Default)]
+pub struct Restored {
+    pub files: usize,
+    /// Files whose place has been taken since, left in the quarantine.
+    pub taken: Vec<String>,
+    /// Files of invitations that no longer exist, left in the quarantine.
+    pub gone: Vec<String>,
+    pub failed: usize,
+}
+
+impl Quarantine {
+    pub async fn of(date: Date) -> laravel::Result<Self> {
+        let (_, disk) = disk()?;
+        let folder = format!("{QUARANTINE}/{date}");
+        let held: Vec<String> = disk.all_files(&folder).try_collect().await?;
+        if held.is_empty() {
+            return Err(laravel::Error::msg(format!("There is no quarantine at `{folder}/`.")));
         }
-        disk.move_to(path, original).await?;
-        tracing::info!("Restored `{original}` from `{folder}/`.");
-        restored += 1;
-    }
-    if stayed.is_empty() {
-        disk.delete_directory(&folder).await?;
+
+        Ok(Self { disk, folder, held })
     }
 
-    Ok((restored, stayed))
+    pub fn folder(&self) -> &str {
+        &self.folder
+    }
+
+    /// Moves the files listed back where they were. A file whose place has been taken, or whose invitation is gone,
+    /// stays; a failure is logged and the rest still move. Files added to the quarantine since the listing stay too.
+    pub async fn restore(&self) -> laravel::Result<Restored> {
+        let mut restored = Restored::default();
+        for path in &self.held {
+            let original = &path[self.folder.len() + 1..];
+            let result = async {
+                let Some(id) = owner_of(original) else {
+                    return Ok(Some(false));
+                };
+                if Invitation::find(id).await?.is_none() {
+                    return Ok(Some(false));
+                }
+                if self.disk.exists(original).await? {
+                    return Ok(None);
+                }
+                self.disk.move_to(path, original).await?;
+                tracing::info!("Restored `{original}` from `{}/`.", self.folder);
+
+                Ok::<Option<bool>, laravel::Error>(Some(true))
+            };
+            match Box::pin(result).await {
+                Ok(Some(true)) => restored.files += 1,
+                Ok(Some(false)) => restored.gone.push(original.to_string()),
+                Ok(None) => restored.taken.push(original.to_string()),
+                Err(error) => {
+                    tracing::warn!("`{path}` could not be restored ({error}).");
+                    restored.failed += 1;
+                }
+            }
+        }
+        // A bucket has no folders; on the server's disk only the empty ones go, never a file moved in since.
+        if let Some(root) = self.disk.path(&self.folder)? {
+            remove_empty_directories(&root);
+        }
+
+        Ok(restored)
+    }
+}
+
+fn remove_empty_directories(directory: &Path) {
+    let Ok(entries) = std::fs::read_dir(directory) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            remove_empty_directories(&entry.path());
+        }
+    }
+    // Fails, as it should, while anything is left in it.
+    let _ = std::fs::remove_dir(directory);
 }
 
 /// The id of the invitation whose own folder holds this file, if it is in one.
@@ -352,20 +497,26 @@ pub fn settled(last_modified: Option<SystemTime>) -> bool {
 /// a row has come to name it.
 async fn still_orphaned(orphan: &Orphan) -> laravel::Result<bool> {
     let path = orphan.path.as_str();
-    let named = Wish::query().filter(Wish::media_path.eq(path)).count().await?
-        + Invitation::query().filter(Invitation::photo.eq(path)).count().await?;
-    if named > 0 {
+    if is_named(path).await? {
         return Ok(false);
     }
     let holder = match Invitation::find(orphan.invitation_id).await? {
         Some(invitation) => Some(Holder::of(&invitation, &complimentary().await?).await),
         None => None,
     };
-    if holder.as_ref().is_some_and(|holder| holder.protected) {
+    if holder.as_ref().is_some_and(Holder::protected) {
         return Ok(false);
     }
 
     Ok(why_orphaned(path, orphan.invitation_id, holder.as_ref()).is_some())
+}
+
+/// Whether a row names this key now.
+async fn is_named(path: &str) -> laravel::Result<bool> {
+    let named = Wish::query().filter(Wish::media_path.eq(path)).count().await?
+        + Invitation::query().filter(Invitation::photo.eq(path)).count().await?;
+
+    Ok(named > 0)
 }
 
 /// The `pruned/{date}/` folders older than [`QUARANTINE_DAYS`]. A folder not named by a date is left alone.
@@ -395,8 +546,10 @@ struct Holdings {
 
 struct Holder {
     slug: String,
-    /// Kept by the configuration or complimentary: its files are never moved.
-    protected: bool,
+    /// Kept by the configuration: its guests reach it at a domain of its own or the platform's home page.
+    kept: bool,
+    /// With a complimentary package, ended or not.
+    complimentary: bool,
     /// The share card its links show now, if it could be worked out.
     card: Option<String>,
 }
@@ -416,9 +569,24 @@ impl Holder {
 
         Self {
             slug: invitation.slug.clone(),
-            protected: Hosts::current().is_kept(&invitation.slug) || complimentary.contains(&invitation.id),
+            kept: Hosts::current().is_kept(&invitation.slug),
+            complimentary: complimentary.contains(&invitation.id),
             card,
         }
+    }
+
+    /// Whether its files are never moved.
+    fn protected(&self) -> bool {
+        self.kept || self.complimentary
+    }
+
+    fn why_protected(&self) -> String {
+        match (self.kept, self.complimentary) {
+            (true, true) => "kept by the configuration, complimentary",
+            (true, false) => "kept by the configuration",
+            _ => "complimentary",
+        }
+        .to_string()
     }
 }
 
@@ -430,25 +598,32 @@ impl Holdings {
         for invitation in Invitation::query().get().await? {
             invitations.insert(invitation.id, Holder::of(&invitation, &complimentary).await);
         }
-        let highest_id = db::query!(
-            "SELECT MAX(
-                COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'invitations'), 0),
-                COALESCE((SELECT MAX(id) FROM invitations), 0)
-            )"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
 
         Ok(Self {
             named,
             invitations,
-            highest_id: u64::try_from(highest_id)?,
+            highest_id: highest_id().await?,
         })
     }
 }
 
-/// Every key a row names: guests' attachments and the couple's photos.
+/// The highest invitation id the database has given, deleted ones included.
+async fn highest_id() -> laravel::Result<u64> {
+    let highest = db::query!(
+        "SELECT MAX(
+            COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'invitations'), 0),
+            COALESCE((SELECT MAX(id) FROM invitations), 0)
+        )"
+    )
+    .scalar::<i64>()
+    .await?
+    .unwrap_or(0);
+
+    Ok(u64::try_from(highest)?)
+}
+
+/// Every key a row names: guests' attachments and the couple's photos. Every column that holds a storage key must
+/// be read here, or prune would take its files for orphans; `tests/prune.rs` checks the schema for new ones.
 async fn named_keys() -> laravel::Result<HashSet<String>> {
     let keys = db::query!(
         "SELECT media_path FROM wishes WHERE media_path IS NOT NULL
