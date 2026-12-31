@@ -198,7 +198,7 @@ Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built
 - One editing model: the design, photo, music and details wait in a draft until the couple publish or update (M-08).
 - Sample details that look like samples and can't be published (M-09).
 - Guests must choose whether their message and attachment are public before sending, nothing preselected, on every invitation, and a review queue the couple see first (M-11).
-- Time zones by city and a choice of guest languages (M-13); a clearer RSVP page (M-14) and guests' lists (M-15).
+- Time zones by city, and a choice of guest languages if not deferred (P9b-12) (M-13); a clearer RSVP page (M-14) and guests' lists (M-15).
 - A keepsake after the wedding that leads with the guestbook, Owies & Israa's page included once the owner has seen it, their guestbook kept open (M-10), and a first screen with names, date and the way to answer in every theme (M-16).
 - An end-to-end gate on staging with a disposable account, paying through Phase 6's sandbox.
 

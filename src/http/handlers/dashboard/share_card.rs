@@ -1,6 +1,7 @@
 use laravel::prelude::*;
-use laravel::storage::{self, FileResponse};
+use laravel::storage;
 
+use crate::http::cache;
 use crate::http::handlers::dashboard;
 use crate::http::handlers::dashboard::preview::Preview;
 use crate::models::{Invitation, User};
@@ -12,7 +13,7 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
     Query(preview): Query<Preview>,
-) -> laravel::Result<FileResponse> {
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
     let theme = preview
@@ -29,5 +30,5 @@ pub async fn show(
     .store(&wedding)
     .await?;
 
-    storage::response(&path)
+    Ok(storage::response(&path)?.with_header("cache-control", cache::NO_STORE))
 }

@@ -1,6 +1,6 @@
 # Phase 9b plan: guided builder and guest journey
 
-Status: proposed on 2027-01-01 and revised after its review (#70) with your decisions of the same day; awaiting approval. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-8, and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
+Status: proposed on 2027-01-01 and revised after its review (#70) with your decisions of the same day; awaiting approval. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages only if Arabic-only, P9b-12, isn't deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
 
 The goal is that a couple build, review and publish an invitation without guessing, that nothing reaches their guests until they say so, and that guests know what they share and find what they came for:
 - **Publish deliberately:** one editing model, in which the design, the photo, the music and the details all wait in a draft until the couple publish or update.
@@ -48,13 +48,14 @@ The audit's M-03 copy and the «في 0 من الردود» wording of M-14 were 
 
 ### One editing model (P9b-3, UX-4, M-08)
 
-- **Everything guests see waits in the draft:** the theme, its palette and font, the photo, the music and the details. Guests see what was last published until the couple publish (a draft or unpublished invitation) or press **حدّث الدعوة للضيوف** (a published one).
+- **Everything guests see waits in the draft:** the theme, its palette and font, the photo, the music and the details. For an invitation that has been published, guests see what was last published until the couple press **حدّث الدعوة للضيوف**, or publish again if it is offline; an invitation never published applies as today (below).
 - **Stored beside the draft:** `invitations` gains `draft_theme`, `draft_theme_settings`, `draft_music` and `draft_photo` (nullable), `draft_photo_bytes` (nullable) and `draft_photo_removed` (boolean, default false). `NULL` and `false` mean no pending change, so every existing row reads as having none. The existing routes write them instead of the live columns.
   - `draft_music` stores the chosen piece by name, the first piece as `nahawand`, since `NULL` means unchanged; applying turns `nahawand` into today's `NULL`, as `music.rs` does.
   - `theme_settings::update` validates the palette and font against the draft's theme, `draft_theme` or else `active_theme()`.
   - A pending photo is stored as a file like today's, at its own versioned path; replacing a pending photo deletes the pending one it replaces.
 - **Package limits:** staging takes any theme, look and music the theme offers, so a couple can try before buying; applying and publishing refuse what the package doesn't include, naming it (see [Decisions](#decisions-to-confirm)).
 - **One action applies them all:** `POST /update` (`dashboard::updates::store`) reads the stored draft, not the request. The builder first waits for its pending debounced save to finish, then posts, so what was typed last is applied. It validates the details as applying does today, checks the package, moves every pending value into place in one transaction, deletes the photo it replaced after the commit, redraws the share card and clears the draft. `publication::store` applies the draft first, so publishing a new invitation is one step. `DELETE /draft` discards all of it, the pending photo's file included.
+- **Never-published invitations still apply as today.** Until an invitation is first published, nothing it holds reaches guests, so its details draft can still be applied with «احفظ التفاصيل» as now: the applied details are what `InvitationSummary::of`, `/share-card`, the list's cards, `InvitationLayout`'s header and `publishing_problems` read, so they show the couple's names, not the placeholder's. Its theme, look, photo and music may apply at once as today. The one editing model, everything waiting for **حدّث الدعوة للضيوف**, applies to an invitation that has been published at least once (published, unpublished, archived or expired since).
 - **Storage:** a pending photo counts in addition to the live one, since both files are kept until applying; replacing a pending photo counts the new one less the pending one it replaces (P8-2's rule, applied to the pending slot); a pending removal frees nothing until it is applied, when the live photo's bytes go. `storage_used` adds `draft_photo_bytes`.
 - **Every file is accounted for:** `copy_for` copies the pending columns and the pending photo's file, as it copies the photo; `Invitation::delete_files` and account deletion delete the pending photo too (NFR-7); the orphan cleanup (P8-5) counts `draft_photo` as referenced.
 - **"Details never applied" becomes "never published and the draft incomplete"** in Phase 9's lifecycle rule (`invitations::show`, `invitations::destroy`), the Overview's next step and the list card's next action.
@@ -85,8 +86,8 @@ The audit's M-03 copy and the «في 0 من الردود» wording of M-14 were 
 
 ### Review (P9b-3, M-08)
 
-- **A checklist:** required fields, a picture of the first screen at phone and desktop width, the address and whether it is public, the share card, the package and what it allows, and what will change for guests (each pending part named).
-- **One button** for the state: «انشر الدعوة» (with a package), «حدّث الدعوة للضيوف» (published), or «اختر باقة» to the Package tab (without one), which by then has Phase 6's checkout. After publishing: the exact address, copy and WhatsApp, and when it was published.
+- **A checklist:** required fields, the preview frame at phone and desktop width (the first screen as guests will see it, not a separate picture), the address and whether it is public, the share card, the package and what it allows, and what will change for guests (each pending part named).
+- **One button** for the state: «انشر الدعوة» (with a package), «حدّث الدعوة للضيوف» (published), or «اختر باقة» to the Package tab (without one), which by then has Phase 6's checkout. After publishing: the exact address, copy and WhatsApp, and when it was published. Publishing from the review stays in place: the review shows the published state where the button was. This replaces Phase 9's "publishing lands on Overview" for publishing from the builder; publishing from the Overview still returns there.
 
 ### Themes in the builder (P9b-2, UX-3, M-07)
 
@@ -100,7 +101,9 @@ The audit's M-03 copy and the «في 0 من الردود» wording of M-14 were 
 ### Guest options and consent (P9b-4, P9b-6, UX-7, M-09, M-11)
 
 - **Guest options step:** the RSVP switch (live, as above), with the preview showing the RSVP form on and off; what the map link is for and what the guest count means; and, shown only, which attachments guests may send under the package, with a link to the Package tab (see [Decisions](#decisions-to-confirm)).
-- **Guests must choose what is public** (decided by you on 2027-01-01). The wish form asks, separately for the message and for an attachment: «على حائط التهاني» or «للعروسين فقط», with nothing preselected, and can't be sent until each shown choice is made. The server takes the fields without a default: a new wish without `message_is_public`, or with an attachment and without `media_is_public`, is refused at that field in both languages, instead of being taken as public. Editing a wish prefills the guest's own earlier choices. Existing wishes keep their choices.
+- **Guests must choose what is public** (decided by you on 2027-01-01). The wish form asks, separately for the message and for an attachment: «على حائط التهاني» or «للعروسين فقط», with nothing preselected, and can't be sent until each shown choice is made, each missing one with its own message in `formFeedback` (today's fallback, `t.needBoth`, doesn't name it). The server takes the fields without a default: a new wish without `message_is_public`, or with an attachment and without `media_is_public`, is refused at that field in both languages, and so is a null or empty value, instead of being taken as public. Existing wishes keep their choices.
+  - **Editing:** the form prefills the message's choice from the guest's own wish, and the attachment's only when that wish already has one. `wishes.media_is_public` is `NOT NULL` with a default of true, so every wish sent without an attachment holds a true nobody chose: from this phase a wish sent without an attachment stores false, and `PATCH /wishes/mine` requires `media_is_public` whenever a file arrives on a wish that had none, so a first attachment added later is never public without a choice.
+  - **A tab opened before the release** still runs today's form, which sends both fields as true (`WishForm.vue`), and is accepted until the page is reloaded; the next load brings the new form.
   - **Consequence:** every guest of every invitation, Owies & Israa's live guestbook included, has one more required step before sending.
   - Below the choices, one sentence: everything public waits for the couple's approval first. After sending, the guest's notice says which parts are public and pending.
 - **Words:** "after the couple see it" becomes "after the couple approve it", in both languages; text and attachment are always named apart.
@@ -169,14 +172,14 @@ Under `/dashboard/invitations/{invitation}`:
 | --- | --- |
 | `GET /edit?step=` | The builder's step |
 | `POST /update` | New: `dashboard::updates::store`, applying the stored draft for guests |
-| `PATCH /details` | Removed: applying is `POST /update`, or publishing |
+| `PATCH /details` | Kept for an invitation never published, applying its details as today; refused for one that has been published, which applies with `POST /update` |
 | `PATCH /theme`, `PATCH /theme-settings`, `PATCH /music`, `POST /photo`, `DELETE /photo` | Write the draft |
 | `DELETE /draft` | Discards the whole draft, the pending photo included |
 | `POST /publication` | Applies the draft, then publishes |
 | `GET /preview?published=1` | What guests see; without it, the draft |
 | `GET /wishes?media=pending` | The attachments waiting (TD-8) |
 
-At an invitation's host, `POST /wishes` requires `message_is_public`, and `media_is_public` with an attachment; `PATCH /wishes/mine` keeps the wish's choices unless they are sent.
+At an invitation's host, `POST /wishes` requires `message_is_public`, and `media_is_public` with an attachment, refusing a missing, null or empty value; without an attachment `media_is_public` is stored as false. `PATCH /wishes/mine` keeps the wish's choices unless they are sent, and requires `media_is_public` when it brings the first file to a wish that had none.
 
 ## Affected files
 
@@ -184,7 +187,7 @@ At an invitation's host, `POST /wishes` requires `message_is_public`, and `media
 | --- | --- |
 | `database/migrations/` | The draft revision |
 | `src/models/invitation.rs` | The draft columns, `apply_draft`, `storage_used`, `copy_for`, `delete_files`, `publishing_problems` reading the draft |
-| `src/http/handlers/dashboard/` (`updates.rs` new, `details.rs` removed, `drafts.rs`, `theme.rs`, `theme_settings.rs`, `music.rs`, `photos.rs`, `publication.rs`, `preview.rs`, `invitations.rs`, `overviews.rs`, `wishes.rs`, `rsvps.rs`, `slugs.rs`) | The draft revision, applying, the preview of either, the lifecycle rule and next step on the draft, the pending-attachment filter, the kept address |
+| `src/http/handlers/dashboard/` (`updates.rs` new, `details.rs` only before the first publication, `drafts.rs`, `theme.rs`, `theme_settings.rs`, `music.rs`, `photos.rs`, `publication.rs`, `preview.rs`, `invitations.rs`, `overviews.rs`, `wishes.rs`, `rsvps.rs`, `slugs.rs`) | The draft revision, applying, the preview of either, the lifecycle rule and next step on the draft, the pending-attachment filter, the kept address |
 | `src/http/handlers/account/` | Account deletion deletes pending photos |
 | `src/console/` (the prune command from P8-5) | `draft_photo` counted as referenced |
 | `src/support/wedding.rs` | `is_placeholder` |
@@ -231,6 +234,8 @@ Each is a feature test, a text guard in a Rust test that reads source files (as 
 - Feature test: the create page's suggestion; the Settings tab of a kept invitation without the address form.
 - Text guard (`tests/themes.rs`): every `theme.json` has a known tag; every theme places `<GuestShortcuts>` and orders its sections on `dayOver`.
 - Feature test: `POST /wishes` without `message_is_public`: refused at that field, in both languages; with an attachment and without `media_is_public`: refused; with both: stored as chosen. Editing an existing wish keeps its choices. A public attachment made private after approval is no longer served to guests.
+- Feature test: a wish sent without an attachment stores `media_is_public` false; `PATCH /wishes/mine` adding the first file without `media_is_public`: refused; with it: stored as chosen; replacing an existing file keeps the earlier choice unless one is sent.
+- Feature test: a never-published invitation applies its details draft as today, and its summary, share card, list card and `publishing_problems` read the applied names; once published, `PATCH /details` is refused, and guests' page stays unchanged until `POST /update`.
 - Browser check: the wish form with nothing preselected, editing prefilled from the guest's own wish, in both languages.
 - Feature test: `GET /wishes?media=pending` lists public attachments waiting on private or approved wishes, and nothing of another invitation.
 - Browser check: the keepsake from the day after where the wedding takes place, not before; no calendar or map link; Owies & Israa's form still open in their real theme with their wishes.
@@ -239,10 +244,10 @@ Each is a feature test, a text guard in a Rust test that reads source files (as 
 
 ## Pull requests
 
-1. **The editing model on the server** (P9b-3, M-08; audit PR 4): the migration, the routes writing the draft, `POST /update`, publishing that applies, `DELETE /draft`, the preview of either, the package checks at applying, storage, `copy_for`, deletions and prune, the lifecycle rule on the draft. The builder's existing controls keep working, with their words changed to say a change waits. Delivers: nothing reaches guests without an explicit publish or update.
-2. **The editing model in the builder, the steps and the review** (P9b-1, P9b-3, P9b-4, P9b-13, M-06, M-08, M-09, M-03; audit PR 3 and 4): the flush before updating, the pending badges, live actions labelled, the navigation guard; the steps, marks and errors by the field, the draft's state in the step bar, resuming; empty fields with hints, placeholder names refused, the labelled preview, the English title; the review step; the suggested and kept address. Delivers: a guided builder over the same fields.
+1. **The editing model on the server, with the builder's update action** (P9b-3, M-08; audit PR 4): the migration, the routes writing the draft, `POST /update`, publishing that applies, `DELETE /draft`, the preview of either, the package checks at applying, storage, `copy_for`, deletions and prune, the lifecycle rule on the draft, never-published invitations applying as today. In the builder: `apply()` waits for the pending debounced save, then posts to `POST /update` instead of `PATCH /details` once the invitation has been published; a published invitation with only a pending theme, look, photo or music shows «حدّث الدعوة للضيوف» and what is pending; the existing controls' words say a change waits. Delivers: nothing reaches a published invitation's guests without an explicit update.
+2. **The editing model in the builder, the steps and the review** (P9b-1, P9b-3, P9b-4, P9b-13, M-06, M-08, M-09, M-03; audit PR 3 and 4): the pending badges, live actions labelled, the navigation guard; the steps, marks and errors by the field, the draft's state in the step bar, resuming; empty fields with hints, placeholder names refused, the labelled preview, the English title; the guest options step with the RSVP switch, so it isn't empty; the review step; the suggested and kept address. Delivers: a guided builder over the same fields.
 3. **Themes in the builder** (P9b-2, M-07; audit PR 3): pictures from Phase 9's cards, tags and filters, the «في المسودة» badge, the single package note, `Skeleton` and the frames' skeleton, error and retry, the share card's caption. Delivers: choosing a design by its picture.
-4. **Guest options and consent** (P9b-4, P9b-6, M-09, M-11; audit PR 4): the guest options step with the RSVP preview, the wish form's required choice and its words, the review queue and the pending-attachment filter (TD-8). Delivers: guests choose what is public, the couple see what waits.
+4. **Guest options and consent** (P9b-4, P9b-6, M-09, M-11; audit PR 4): the rest of the guest options step (the RSVP preview, the map link and guest count help, the attachments shown), the wish form's required choice, its messages and words, `media_is_public` false without an attachment and required on a first attachment, the review queue and the pending-attachment filter (TD-8). Delivers: guests choose what is public, the couple see what waits.
 5. **Time zones** (P9b-7, M-13): cities, the suggestion, the copy review. Delivers: a quicker essentials step. Arabic-only invitations (P9b-12) follow as their own pull request only if you don't defer them.
 6. **The RSVP page and the guests' lists** (P9b-8, P9b-9, M-14, M-15; audit PR 5): the RSVP states and empty state, the shared toolbar and words, storage left. Delivers: the two lists read alike and explain themselves.
 7. **The keepsake after the wedding** (P9b-5, M-10; audit PR 5): `useInvitation` on `dayOver` and all 20 themes. Delivers: a memory-first page after the day, Owies & Israa's guestbook kept.

@@ -66,7 +66,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | PUB-5 | Changes to a published invitation reach guests once the customer saves them for guests: today by saving the details or choosing a theme, photo or music, and from Phase 9b by updating the invitation (UX-4). | Must |
 | PUB-6 | Each invitation has its own Open Graph tags and share card. | Must |
 | PUB-7 | The customer can share the link to WhatsApp and copy it. | Must |
-| PUB-8 | After the event and after expiry, guests see a defined page (to be decided: read-only invitation or a closed notice). | Must |
+| PUB-8 | After the event guests see the invitation with its wishes, and after expiry a closed notice (`Closed.vue`), as decided in Phase 4 (P4-7). | Must |
 
 ### Packages and payments (Phases 5 and 6)
 
@@ -131,7 +131,7 @@ From the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 January 2027.
 | UX-5 | Sample details look like samples and can't be published. | Must |
 | UX-6 | After the event, guests see a keepsake that leads with the guestbook. | Should |
 | UX-7 | Guests choose explicitly, for their message and their attachment apart, whether it is public, with nothing preselected, before sending (decided 2027-01-01). | Must |
-| UX-8 | The customer picks the time zone by city and the guests' languages. | Should |
+| UX-8 | The customer picks the time zone by city, and, if Arabic-only invitations are not deferred (P9b-12), the guests' languages. | Should |
 
 ### Administration (Phase 10)
 
