@@ -287,7 +287,7 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
 
 /// A size as the operator reads it, in binary megabytes: kilobytes below a tenth of one, so a few files never read
 /// as nothing, and gigabytes from a thousand.
-fn size(bytes: u64) -> String {
+pub(super) fn size(bytes: u64) -> String {
     let megabytes = bytes as f64 / (1024.0 * 1024.0);
 
     if bytes > 0 && megabytes < 0.1 {

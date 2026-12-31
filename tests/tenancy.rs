@@ -1030,3 +1030,68 @@ async fn one_invitations_full_storage_never_refuses_anothers_upload(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn pruning_one_invitations_unused_files_leaves_anothers_alone(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let ours = Invitation::factory().create().await?;
+    let mut theirs = Invitation::factory().create().await?;
+    let month_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 24 * 60 * 60);
+    let mut paths = Vec::new();
+    // The same names in both folders: only ours are unused.
+    for invitation in [&ours, &theirs] {
+        for name in [
+            "wishes/photo.png",
+            "photo-01.jpg",
+            "wishes/in-use-0.png",
+            "wishes/in-use-1.png",
+        ] {
+            paths.push(format!("invitations/{}/{name}", invitation.id));
+        }
+    }
+    for path in &paths {
+        disk.put(path, "a file").await?;
+        let file = disk.path(path)?.expect("a fake disk is local");
+        std::fs::File::options()
+            .write(true)
+            .open(file)?
+            .set_modified(month_ago)?;
+    }
+    for (invitation, names) in [
+        (&ours, &["wishes/in-use-0.png", "wishes/in-use-1.png"][..]),
+        (
+            &theirs,
+            &["wishes/photo.png", "wishes/in-use-0.png", "wishes/in-use-1.png"][..],
+        ),
+    ] {
+        for name in names {
+            let path = format!("invitations/{}/{name}", invitation.id);
+            Wish::factory()
+                .for_(Wish::invitation, invitation)
+                .state(move |wish, _| wish.media_kind(Some(MediaKind::Photo)).media_path(Some(path.clone())))
+                .create()
+                .await?;
+        }
+    }
+    let photo = format!("invitations/{}/photo-01.jpg", theirs.id);
+    laravel::model::update!(theirs { photo: Some(photo) }).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Quarantined 2 files");
+
+    for path in &paths[..4] {
+        let unused = path.ends_with("/wishes/photo.png") || path.ends_with("/photo-01.jpg");
+        if unused {
+            disk.assert_missing(path).await;
+        } else {
+            disk.assert_exists(path).await;
+        }
+    }
+    for path in &paths[4..] {
+        disk.assert_exists(path).await;
+    }
+
+    Ok(())
+}

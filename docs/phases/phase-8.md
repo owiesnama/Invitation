@@ -124,6 +124,15 @@ The first bytes are already read; this phase checks that the rest is what they c
 - **Before each move** it reads the row again and asks the bucket for that file's `last_modified`, so an upload made since the listing is never moved. Only candidates are asked, not every file.
 - Each move is logged. The dated backups also hold every file for `KEEP_DAYS`, so a mistake has two ways back.
 - **Deleting an invitation or account (TD-7)** still deletes its rows in the request, then its files for at most 10 seconds. What is left is a folder of an invitation that no longer exists, which the next prune quarantines. A deleted account's files are thus gone at once in the usual case, and within 7 plus 30 days at worst, which the privacy policy states.
+- **As built (PR 6)**, where the plan left a choice open or the code differs:
+  - The highest id is the highest the database has *given* (SQLite's sequence for `invitations`, or the highest row if higher), not the highest row: otherwise the folder TD-7 leaves behind when the newest invitation is deleted would refuse every run. A restored old database has an older sequence too, so it is still refused. A folder above it under `share-cards/` refuses as well as one under `invitations/`.
+  - A named key counts as missing only if a row names it both before and after the listing, and a file named either time is never a candidate, so a wish added or deleted during the listing neither refuses the run nor moves its file. Only keys under the two folders are checked; Owies & Israa's early attachment at `wishes/` is never looked for.
+  - A refusal fails the run without `--move` too, after printing the list, so the production dry run shows it. `--force` passes the quarter rule alone; at exactly a quarter nothing is refused.
+  - Quarantines are deleted only with `--move` and only by a run that isn't refused; a dry run lists them. A quarantine's age is read from its folder's date, not from its files, and a folder under `pruned/` not named by a date is left alone.
+  - `--restore=DATE` takes a calendar date only, refuses on `media` like the rest, and leaves in the quarantine any file whose original place has been taken since; the folder goes once it is empty. A file moved back on the server's disk keeps its old time, so it is quarantined again by the next `--move` unless a row has come to name it.
+  - Complimentary means any complimentary entitlement, ended or not; kept means `Hosts::is_kept`. Their files are counted by invitation and never listed one by one, and are not among the files a quarter is taken of.
+  - Only recognised orphans move: a file in an existing invitation's folder that is neither under `wishes/`, a `photo-*.jpg` nor a share card stays, as do hidden files and any folder not named by a number. An invitation whose current card can't be worked out keeps all its cards.
+  - The listing and the move are two steps of `Survey` in `src/support/orphans.rs`, so the test for a row added between them runs them apart. A local disk always reports a time, so "an unknown `last_modified` keeps the file" is tested on `orphans::settled` directly.
 
 ### Retention after the period (P8-5, MED-5, NFR-7)
 
@@ -184,6 +193,7 @@ They only add nullable columns, so the previous release's binary still runs on t
 | `src/http/handlers/dashboard/wishes.rs` | The `storage` prop |
 | `src/support/photos.rs` | Reading the bytes after the permit; the wait bound |
 | `src/support/media.rs` | New: the container checks |
+| `src/support/orphans.rs`, `src/support/share_card.rs` | New: prune's listing, guards, quarantine and restore, which `storage:prune` runs; `ShareCard::current`, the card an invitation's links show |
 | `src/console/stored_files.rs`, `src/console/packages.rs`, `src/console/expire_invitation.rs`, `src/console/mod.rs` | `storage:measure`, `storage:prune`, `storage:expire`; usage in `package:list`; `set_expiry`; the scheduled tasks |
 | `src/config/services.rs` | `STORAGE_PRUNE`, `STORAGE_EXPIRE` |
 | `src/mail.rs`, `resources/views/mail/` | The 14-day notice |
