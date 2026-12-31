@@ -406,6 +406,8 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         "/preview",
         "/share-card",
         "/rsvps",
+        "/rsvps/export",
+        "/wishes/export",
         media.as_str(),
     ] {
         app.get(dashboard(&theirs, page))
@@ -851,6 +853,35 @@ async fn searching_answers_by_their_note_stays_within_the_invitation(app: Applic
         .await
         .assert_inertia()
         .equals("rsvps.total", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_owners_downloads_hold_only_the_invitations_own_rows(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let our_other = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let theirs = Invitation::factory().create().await?;
+    for (invitation, name) in [(&ours, "Ours"), (&our_other, "Our other"), (&theirs, "Theirs")] {
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(move |wish, _| wish.name(name))
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(move |rsvp, _| rsvp.name(name))
+            .create()
+            .await?;
+    }
+
+    for export in ["/rsvps/export", "/wishes/export"] {
+        let file = app.get(dashboard(&ours, export)).acting_as(&owner).await.text();
+        let rows: Vec<&str> = file.trim_end().split("\r\n").skip(1).collect();
+        assert_eq!(rows.len(), 1, "{export}");
+        assert!(rows[0].starts_with("\"Ours\","), "{export}: {}", rows[0]);
+    }
 
     Ok(())
 }

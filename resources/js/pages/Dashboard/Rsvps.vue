@@ -167,6 +167,16 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
             <RsvpLimitNotice :statistics="statistics" :package-href="`${base}#package`" />
 
             <section id="rsvp-answers" class="grid scroll-mt-4 gap-3" aria-label="الردود">
+                <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <!-- A plain link, so the browser downloads the file rather than Inertia fetching it. -->
+                    <a
+                        :href="`${base}/rsvps/export`"
+                        class="inline-flex min-h-11 items-center justify-center rounded-full border border-gold px-4.5 text-sm font-medium whitespace-nowrap text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        data-testid="export-rsvps"
+                        >تنزيل الردود (CSV)</a
+                    >
+                    <span class="text-xs text-muted">يضم الملف كل الردود، مهما كانت التصفية أو البحث.</span>
+                </p>
                 <SearchBox
                     :href="`${base}/rsvps`"
                     :q="q"

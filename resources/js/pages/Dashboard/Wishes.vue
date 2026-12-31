@@ -205,6 +205,16 @@ const button =
             </section>
 
             <section id="wishes" class="grid scroll-mt-4 gap-3" aria-label="رسائل الضيوف">
+                <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <!-- A plain link, so the browser downloads the file rather than Inertia fetching it. -->
+                    <a
+                        :href="`${base}/wishes/export`"
+                        class="inline-flex min-h-11 items-center justify-center rounded-full border border-gold px-4.5 text-sm font-medium whitespace-nowrap text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        data-testid="export-wishes"
+                        >تنزيل التهاني (CSV)</a
+                    >
+                    <span class="text-xs text-muted">يضم الملف كل التهاني، مهما كانت التصفية أو البحث.</span>
+                </p>
                 <SearchBox
                     :href="base"
                     :q="q"

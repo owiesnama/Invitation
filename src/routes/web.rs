@@ -148,6 +148,12 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.patch("/music", dashboard::music::update);
                     route.patch("/rsvp-settings", dashboard::rsvp_settings::update);
                     route.get("/rsvps", dashboard::rsvps::index);
+                    route
+                        .get("/rsvps/export", dashboard::rsvp_exports::show)
+                        .middleware(Throttle::per_minute(10).bucket("exports"));
+                    route
+                        .get("/wishes/export", dashboard::wish_exports::show)
+                        .middleware(Throttle::per_minute(10).bucket("exports"));
                     route.delete("/rsvps/{rsvp}", dashboard::rsvps::destroy);
                     route.patch("/wishes/{wish}", dashboard::wishes::update);
                     route.delete("/wishes/{wish}", dashboard::wishes::destroy);
