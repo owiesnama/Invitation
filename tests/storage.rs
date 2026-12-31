@@ -210,16 +210,110 @@ async fn measuring_fills_only_the_sizes_missing_and_lists_missing_files(app: App
     assert_eq!(measured_invitation.updated_at, invitation.updated_at);
     assert_eq!(measured_invitation.photo.as_deref(), Some(photo.as_str()));
 
-    // Run again, it measures nothing more and still lists what is missing.
+    // Run again, it measures nothing more and still lists what is missing; with only missing files left to
+    // measure, it fails as it would on the wrong disk.
     app.command("storage:measure")
         .await
-        .assert_successful()
+        .assert_failed()
         .assert_error_output_contains("Measured 0 attachments and 0 photos")
-        .assert_error_output_contains("1 files are missing");
+        .assert_error_output_contains("1 files are missing")
+        .assert_error_output_contains("None of the 1 files");
     assert_eq!(
         Wish::find_or_fail(early.id).await?.media_bytes,
         Some("an early photo".len() as u64)
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn measuring_fails_when_every_file_is_missing(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    for path in ["wishes/one.png", "wishes/two.png"] {
+        Wish::factory()
+            .for_(Wish::invitation, &invitation)
+            .with_photo(path)
+            .create()
+            .await?;
+    }
+
+    app.command("storage:measure")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("Reading sizes from the `local` disk")
+        .assert_error_output_contains("None of the 2 files is on the `local` disk");
+
+    // With nothing left to measure there is nothing to miss.
+    laravel::db::query!("DELETE FROM wishes").statement().await?;
+    app.command("storage:measure")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Measured 0 attachments and 0 photos");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn measuring_fails_on_a_size_that_cant_be_read(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    storage::put("wishes/fine.png", "a photo").await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/fine.png")
+        .create()
+        .await?;
+    let unreadable = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("../outside.png")
+        .create()
+        .await?;
+
+    app.command("storage:measure")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("Measured 1 attachments")
+        .assert_error_output_contains("1 sizes could not be read");
+    assert_eq!(Wish::find_or_fail(unreadable.id).await?.media_bytes, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn measuring_everything_again_corrects_stale_sizes(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    storage::put("wishes/replaced.mp4", "a video replaced under the old release").await?;
+    let stale = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Video, "wishes/replaced.mp4", 3)
+        .create()
+        .await?;
+    let lost = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Photo, "wishes/lost.png", 99)
+        .create()
+        .await?;
+
+    app.command("storage:measure")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Measured 0 attachments");
+    assert_eq!(Wish::find_or_fail(stale.id).await?.media_bytes, Some(3));
+
+    app.command("storage:measure --all")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Measured 1 attachments")
+        .assert_output_contains("wishes/lost.png");
+    let measured = Wish::find_or_fail(stale.id).await?;
+    assert_eq!(
+        measured.media_bytes,
+        Some("a video replaced under the old release".len() as u64)
+    );
+    assert_eq!(measured.updated_at, stale.updated_at);
+    assert_eq!(Wish::find_or_fail(lost.id).await?.media_bytes, Some(99));
 
     Ok(())
 }

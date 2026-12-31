@@ -1,4 +1,4 @@
-use laravel::config::filesystems::LocalDisk;
+use laravel::config::filesystems::{Filesystems, LocalDisk};
 use laravel::console::{Console, command};
 use laravel::db;
 use laravel::storage::{self, Disk, NotFound};
@@ -100,14 +100,23 @@ async fn copy_missing(from: &Disk, to: &Disk) -> laravel::Result<(usize, usize)>
 }
 
 /// Record the size of every stored file whose row has none yet: guests' attachments, wherever their rows point (the
-/// first wedding's early ones at `wishes/` included), and the couple's photos. Only empty sizes are written, and
-/// nothing else, so it can be run again; rows whose file is missing are listed, not changed.
+/// first wedding's early ones at `wishes/` included), and the couple's photos. Only sizes are written, never
+/// `updated_at`, so it can be run again; rows whose file is missing are listed, not changed. It fails when every file
+/// it looked for is missing, as when it reads the wrong disk.
 #[command("storage:measure")]
-pub async fn measure(console: &mut Console) -> laravel::Result<()> {
+pub async fn measure(
+    /// Read every row's size again, not only the empty ones, as after a rollback during which files were replaced.
+    #[arg(long)]
+    all: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let disk = laravel::config().section::<Filesystems>().default.clone();
+    console.info(format!("Reading sizes from the `{disk}` disk."));
     let mut sizes = Sizes::default();
 
     let wishes = Wish::query()
-        .filter(Wish::media_path.is_not_null() & Wish::media_bytes.is_null())
+        .filter(Wish::media_path.is_not_null())
+        .filter((!all).then(|| Wish::media_bytes.is_null()))
         .order_by(Wish::id.asc())
         .get()
         .await?;
@@ -120,16 +129,17 @@ pub async fn measure(console: &mut Console) -> laravel::Result<()> {
             continue;
         };
         // Guarded by the path, so an attachment replaced meanwhile keeps the size written with it...
-        db::query!(
-            "UPDATE wishes SET media_bytes = {bytes} WHERE id = {id} AND media_path = {path} AND media_bytes IS NULL"
+        attachments += db::query!(
+            "UPDATE wishes SET media_bytes = {bytes}
+             WHERE id = {id} AND media_path = {path} AND ({all} OR media_bytes IS NULL)"
         )
-        .statement()
+        .update()
         .await?;
-        attachments += 1;
     }
 
     let invitations = Invitation::query()
-        .filter(Invitation::photo.is_not_null() & Invitation::photo_bytes.is_null())
+        .filter(Invitation::photo.is_not_null())
+        .filter((!all).then(|| Invitation::photo_bytes.is_null()))
         .order_by(Invitation::id.asc())
         .get()
         .await?;
@@ -141,21 +151,25 @@ pub async fn measure(console: &mut Console) -> laravel::Result<()> {
         let Some(bytes) = sizes.read(path, || format!("invitation `{}`", invitation.slug)).await? else {
             continue;
         };
-        db::query!(
-            "UPDATE invitations SET photo_bytes = {bytes} WHERE id = {id} AND photo = {path} AND photo_bytes IS NULL"
+        photos += db::query!(
+            "UPDATE invitations SET photo_bytes = {bytes}
+             WHERE id = {id} AND photo = {path} AND ({all} OR photo_bytes IS NULL)"
         )
-        .statement()
+        .update()
         .await?;
-        photos += 1;
     }
 
     console.info(format!("Measured {attachments} attachments and {photos} photos."));
-    if !sizes.missing.is_empty() {
-        console.warn(format!(
-            "{} files are missing; their rows are left as they are:",
-            sizes.missing.len()
-        ));
+    let looked_for = wishes.len() + invitations.len();
+    let missing = sizes.missing.len();
+    if missing > 0 {
+        console.warn(format!("{missing} files are missing; their rows are left as they are:"));
         console.table(["Row", "File"], sizes.missing);
+    }
+    if looked_for > 0 && missing == looked_for {
+        return Err(laravel::Error::msg(format!(
+            "None of the {looked_for} files is on the `{disk}` disk; check that FILESYSTEM_DISK names the disk that holds them."
+        )));
     }
     if sizes.failed > 0 {
         return Err(laravel::Error::msg(format!(

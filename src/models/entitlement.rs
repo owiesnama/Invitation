@@ -309,11 +309,14 @@ pub struct Allowance {
 
 impl Allowance {
     pub async fn of(invitation: &Invitation) -> laravel::Result<Self> {
-        Ok(Self {
-            package: Entitlement::active_for(invitation)
-                .await?
-                .map(|entitlement| entitlement.package()),
-        })
+        Ok(Self::from_active(Entitlement::active_for(invitation).await?.as_ref()))
+    }
+
+    /// The allowance of an invitation whose entitlement that hasn't ended is `active`, already read.
+    pub fn from_active(active: Option<&Entitlement>) -> Self {
+        Self {
+            package: active.map(Entitlement::package),
+        }
     }
 
     /// The package it was bought with, if it has one.

@@ -14,24 +14,40 @@ const MEGABYTE = 1024 * 1024;
 // Latin digits, as the rest of the dashboard writes its numbers and dates.
 const number = new Intl.NumberFormat('ar-SA-u-nu-latn', { maximumFractionDigits: 1 });
 
-/** Megabytes, with a decimal below ten, or gigabytes from a thousand megabytes. */
+/** Megabytes, with a decimal below ten; kilobytes below a tenth of one, so a few files never read as nothing; or
+ * gigabytes from a thousand megabytes. */
 function size(bytes: number): string {
     const megabytes = bytes / MEGABYTE;
+    if (bytes > 0 && megabytes < 0.1) return `${number.format(Math.ceil(bytes / 1024))} ك.ب`;
     if (megabytes >= 1000) return `${number.format(megabytes / 1024)} غ.ب`;
 
     return `${number.format(megabytes < 10 ? megabytes : Math.round(megabytes))} م.ب`;
 }
 
+// The whole bar is the limit, or the usage once it is past the limit, so the segments always fit.
+const scale = computed(() => Math.max(props.storage.limit ?? 0, props.storage.used, 1));
+
+// The couple's photo is always counted; a kind the package excludes shows only if it holds files from before.
 const kinds = computed(() =>
     [
-        { key: 'photos', label: 'الصور', bytes: props.storage.by_kind.photos, colour: 'bg-gold' },
-        { key: 'audio', label: 'الرسائل الصوتية', bytes: props.storage.by_kind.audio, colour: 'bg-sage' },
-        { key: 'video', label: 'الفيديو', bytes: props.storage.by_kind.video, colour: 'bg-rose' },
-    ].map((kind) => ({
-        ...kind,
-        // A share of the limit, or of the usage itself without one; never past the end of the bar.
-        width: `${Math.min(100, (kind.bytes / (props.storage.limit || props.storage.used || 1)) * 100)}%`,
-    })),
+        { key: 'photos', label: 'الصور', bytes: props.storage.by_kind.photos, colour: 'bg-gold', shown: true },
+        {
+            key: 'audio',
+            label: 'الرسائل الصوتية',
+            bytes: props.storage.by_kind.audio,
+            colour: 'bg-sage',
+            shown: props.storage.allowed_media.includes('audio'),
+        },
+        {
+            key: 'video',
+            label: 'الفيديو',
+            bytes: props.storage.by_kind.video,
+            colour: 'bg-rose',
+            shown: props.storage.allowed_media.includes('video'),
+        },
+    ]
+        .filter((kind) => kind.shown || kind.bytes > 0)
+        .map((kind) => ({ ...kind, width: `${(kind.bytes / scale.value) * 100}%` })),
 );
 
 const summary = computed(() =>
@@ -49,7 +65,7 @@ const summary = computed(() =>
             v-if="storage.limit !== null"
             class="flex h-3 overflow-hidden rounded-full bg-paper ring-1 ring-line"
             role="meter"
-            :aria-valuenow="storage.used"
+            :aria-valuenow="Math.min(storage.used, storage.limit)"
             aria-valuemin="0"
             :aria-valuemax="storage.limit"
             :aria-valuetext="summary"
@@ -63,7 +79,7 @@ const summary = computed(() =>
                 {{ kind.label }} <b class="font-medium text-ink tabular-nums">{{ size(kind.bytes) }}</b>
             </li>
         </ul>
-        <p class="text-xs text-muted">تحسب صورة الدعوة ومرفقات الضيوف من صور ورسائل صوتية وفيديو.</p>
+        <p class="text-xs text-muted">تُحسب صورة الدعوة ومرفقات الضيوف.</p>
         <p v-if="storage.full" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
             امتلأت مساحة باقتك.
             <template v-if="canUpgrade"><a href="#package" class="font-medium text-gold underline underline-offset-2">رقِّ باقتك</a> لمساحة أكبر.</template>

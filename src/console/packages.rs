@@ -1,6 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::models::{Entitlement, EntitlementEnd, GrantRefused, Invitation, InvitationStatus, Package};
+use crate::models::{Allowance, Entitlement, EntitlementEnd, GrantRefused, Invitation, InvitationStatus, Package};
 use crate::support::hosts::Hosts;
 use crate::support::{money, share_card};
 
@@ -265,7 +265,7 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
         };
         let package = entitlement.package();
         let used = invitation.storage_used().await?.total();
-        let storage = match invitation.allowance().await?.storage_limit() {
+        let storage = match Allowance::from_active(Some(&entitlement)).storage_limit() {
             Some(limit) => format!("{} of {}", size(used), size(limit)),
             None => size(used),
         };
@@ -285,11 +285,14 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
     Ok(())
 }
 
-/// A size as the operator reads it, in binary megabytes, or gigabytes from a thousand of them.
+/// A size as the operator reads it, in binary megabytes: kilobytes below a tenth of one, so a few files never read
+/// as nothing, and gigabytes from a thousand.
 fn size(bytes: u64) -> String {
     let megabytes = bytes as f64 / (1024.0 * 1024.0);
 
-    if megabytes >= 1000.0 {
+    if bytes > 0 && megabytes < 0.1 {
+        format!("{} KB", bytes.div_ceil(1024))
+    } else if megabytes >= 1000.0 {
         format!("{:.1} GB", megabytes / 1024.0).replace(".0 ", " ")
     } else if megabytes < 10.0 && bytes > 0 {
         format!("{megabytes:.1} MB")

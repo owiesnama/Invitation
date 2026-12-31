@@ -6,7 +6,9 @@ use serde::Serialize;
 use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
-use crate::models::{Allowance, Invitation, InvitationPolicy, Package, Snapshot, StorageUsed, User, Wish, WishStatus};
+use crate::models::{
+    Allowance, Invitation, InvitationPolicy, MediaKind, Package, Snapshot, StorageUsed, User, Wish, WishStatus,
+};
 use crate::support::hosts::Hosts;
 use crate::support::money;
 
@@ -76,6 +78,8 @@ struct Storage {
     by_kind: StorageUsed,
     /// None for no limit.
     limit: Option<u64>,
+    /// The attachments guests may send, so a kind the package excludes isn't shown at nothing.
+    allowed_media: Vec<MediaKind>,
     near_limit: bool,
     full: bool,
 }
@@ -89,6 +93,7 @@ impl Storage {
             used,
             by_kind,
             limit: allowance.storage_limit(),
+            allowed_media: allowance.media(),
             near_limit: allowance.storage_near_limit(used),
             full: allowance.is_storage_full(used),
         })

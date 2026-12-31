@@ -156,6 +156,15 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
     assert_eq!(granted.limits, app::models::Limits::default());
 
     assert_eq!(wishes_now().await?, before);
+    // The storage columns arrive empty, for `storage:measure` to fill.
+    let unmeasured = db::query!("SELECT COUNT(*) FROM wishes WHERE media_bytes IS NULL")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(unmeasured, Some(3));
+    let storage = db::query!("SELECT photo_bytes, files_notice_sent_at, files_removed_at FROM invitations")
+        .select_one_as::<(Option<i64>, Option<String>, Option<String>)>()
+        .await?;
+    assert_eq!(storage, Some((None, None, None)));
     let unowned = db::query!("SELECT COUNT(*) FROM wishes WHERE invitation_id IS NOT 1")
         .scalar::<i64>()
         .await?;

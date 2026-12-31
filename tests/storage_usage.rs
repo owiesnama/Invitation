@@ -1,9 +1,9 @@
-use app::models::{Invitation, MediaKind, StorageUsed, User, Wish};
+use app::models::{Entitlement, EntitlementSource, Invitation, MediaKind, StorageUsed, User, Wish};
 use app::support::photos::Photo;
 use app::testing::{at, dashboard, guest_session};
 use laravel::db;
 use laravel::http::client::Attachment;
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -242,6 +242,7 @@ async fn the_couple_see_their_usage_against_the_packages_storage(app: Applicatio
                 "used": 100 * MEGABYTE,
                 "by_kind": { "photos": 2 * MEGABYTE, "audio": 3 * MEGABYTE, "video": 95 * MEGABYTE },
                 "limit": BASIC,
+                "allowed_media": ["photo"],
                 "near_limit": false,
                 "full": false,
             }),
@@ -311,6 +312,72 @@ async fn the_operator_sees_each_invitations_usage(app: Application) -> laravel::
         .assert_successful()
         .assert_output_contains(&invitation.slug)
         .assert_output_contains("312 MB of 2 GB");
+
+    // A few small files never read as nothing.
+    let small = Invitation::factory().with_package("basic").create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &small)
+        .with_media(MediaKind::Photo, "invitations/1/wishes/small.png", 3000)
+        .create()
+        .await?;
+    app.command("package:list")
+        .await
+        .assert_successful()
+        .assert_output_contains("3 KB of 500 MB");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_a_wish_from_the_dashboard_frees_its_storage(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let wish = send(&app, &invitation, "photo", a_photo()).await;
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("storage.used", 3000);
+
+    app.delete(dashboard(&invitation, &format!("/wishes/{}", wish.id)))
+        .acting_as(&owner)
+        .await
+        .assert_redirect();
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("storage.used", 0)
+        .equals("storage.by_kind.photos", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    create!(Entitlement {
+        invitation_id: invitation.id,
+        package_id: None::<u64>,
+        snapshot: r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{"themes":null,"looks":true,"music":true,"wish_media":["photo","audio","video"],"wishes":null,"rsvps":null,"storage_megabytes":null,"days":null}}"#,
+        paid: 0_u64,
+        source: EntitlementSource::Complimentary,
+        note: "The wedding the platform began with",
+        started_at: laravel::now().timestamp(),
+    })
+    .await?;
+    with_videos_of(6000, &invitation).await?;
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("storage.limit", json!(null))
+        .equals("storage.full", false)
+        .equals("storage.allowed_media", json!(["photo", "audio", "video"]));
 
     Ok(())
 }
