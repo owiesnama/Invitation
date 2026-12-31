@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use app::models::{Invitation, MediaKind};
 use app::support::media::{self, Problem, Verdict};
-use app::testing::{Mp4, WebM, at, mp3, ogg, ogg_opus};
+use app::testing::{Mp4, WebM, at, id3, mp3, mp3_frames, ogg, ogg_opus, ogg_streams};
 use laravel::http::client::Attachment;
 use laravel::rate_limit::{self, Limit};
 use laravel::storage;
@@ -151,17 +151,131 @@ fn ogg_files_name_their_codec_in_their_first_packet() {
         Verdict::Passes
     );
 
-    assert!(malformed(verdict(ogg(b"\x01unknown"), "audio/ogg", MediaKind::Audio)));
+    // FLAC's first Ogg mapping, and a Skeleton stream describing the others.
+    assert_eq!(
+        verdict(ogg(b"fLaC\x00\x00"), "audio/ogg", MediaKind::Audio),
+        Verdict::Passes
+    );
+    let opus = b"OpusHead\x01\x01\x38\x01\x80\xBB\x00\x00\x00\x00\x00";
+    assert_eq!(
+        verdict(
+            ogg_streams(&[b"fishead\0\x03\x00", opus]),
+            "audio/ogg",
+            MediaKind::Audio
+        ),
+        Verdict::Passes
+    );
+    assert_eq!(
+        verdict(
+            ogg_streams(&[b"fishead\0\x03\x00", b"\x80theora\x03"]),
+            "audio/ogg",
+            MediaKind::Audio
+        ),
+        Verdict::Fails(Problem::VideoAsVoiceNote)
+    );
+
+    assert_eq!(
+        verdict(ogg(b"\x01unknown"), "audio/ogg", MediaKind::Audio),
+        Verdict::Unsure("a stream's codec, `\\x01unknown`, isn't one it knows".into())
+    );
     let mut not_first = ogg_opus();
     not_first[5] = 0;
     assert!(malformed(verdict(not_first, "audio/opus", MediaKind::Audio)));
 }
 
 #[test]
-fn an_mp3_has_a_frame_where_its_id3_tag_ends() {
+fn an_mp3_has_frames_after_its_id3_tags() {
     assert_eq!(verdict(mp3(0, true), "audio/mpeg", MediaKind::Audio), Verdict::Passes);
     assert_eq!(verdict(mp3(300, true), "audio/mpeg", MediaKind::Audio), Verdict::Passes);
-    assert!(malformed(verdict(mp3(300, false), "audio/mpeg", MediaKind::Audio)));
+    assert_eq!(verdict(mp3_frames(3), "audio/mpeg", MediaKind::Audio), Verdict::Passes);
+
+    // Zeros after the tag, a second tag after the first, and a tag that understates its size.
+    let padded = [id3(64), vec![0; 700], mp3_frames(3)].concat();
+    assert_eq!(verdict(padded, "audio/mpeg", MediaKind::Audio), Verdict::Passes);
+    let stacked = [id3(64), id3(128), mp3_frames(3)].concat();
+    assert_eq!(verdict(stacked, "audio/mpeg", MediaKind::Audio), Verdict::Passes);
+    let mut understated = [id3(500), mp3_frames(3)].concat();
+    understated[6..10].copy_from_slice(&[0, 0, 0, 100]);
+    assert_eq!(verdict(understated, "audio/mpeg", MediaKind::Audio), Verdict::Passes);
+
+    // A lone frame sync, with no frame where it would end, is no frame.
+    let lone = [id3(16), vec![0xFF, 0xFB, 0x90, 0x64], vec![0x55; 1200]].concat();
+    assert!(matches!(
+        verdict(lone, "audio/mpeg", MediaKind::Audio),
+        Verdict::Unsure(_)
+    ));
+    assert!(matches!(
+        verdict(mp3(300, false), "audio/mpeg", MediaKind::Audio),
+        Verdict::Unsure(_)
+    ));
+}
+
+#[test]
+fn bytes_after_the_last_box_are_padding() {
+    for trailing in [&[0u8; 4][..], b"\n"] {
+        let mut mp4 = Mp4::voice_note().moov_last().bytes();
+        mp4.extend_from_slice(trailing);
+        assert_eq!(verdict(mp4, "video/mp4", MediaKind::Video), Verdict::Passes);
+    }
+    // Zeros enough for a header read as a box of size 0, which runs to the end.
+    let mut mp4 = Mp4::voice_note().bytes();
+    mp4.extend_from_slice(&[0; 64]);
+    assert_eq!(verdict(mp4, "video/mp4", MediaKind::Video), Verdict::Passes);
+}
+
+#[test]
+fn sizes_too_large_for_any_file_give_a_verdict() {
+    let largest = |kind: &[u8; 4]| [&1u32.to_be_bytes()[..], kind, &u64::MAX.to_be_bytes()].concat();
+    let ftyp = [&20u32.to_be_bytes()[..], b"ftypisom\x00\x00\x02\x00isom"].concat();
+
+    // Inside the `moov`, read for a voice note's tracks.
+    let inner = largest(b"trak");
+    let moov = [&(8 + inner.len() as u32).to_be_bytes()[..], b"moov", &inner].concat();
+    let nested = [ftyp.clone(), moov.clone()].concat();
+    assert_eq!(verdict(nested, "video/mp4", MediaKind::Audio), Verdict::Passes);
+
+    let top_level = [ftyp, moov, largest(b"mdat")].concat();
+    let at = top_level.len() - 16;
+    assert_eq!(
+        verdict(top_level, "video/mp4", MediaKind::Video),
+        Verdict::Fails(Problem::Malformed(format!(
+            "the box at byte {at} states a 64-bit size larger than any file"
+        )))
+    );
+
+    let mut webm = WebM::voice_note().bytes();
+    let segment = webm
+        .windows(4)
+        .position(|window| window == [0x18, 0x53, 0x80, 0x67])
+        .expect("a segment");
+    webm.truncate(segment + 12);
+    webm.extend_from_slice(&[0xEC, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFE, 0x00]);
+    // Skipped past the end of the file, so its tracks are never met.
+    assert!(matches!(
+        verdict(webm, "video/webm", MediaKind::Audio),
+        Verdict::Unsure(_)
+    ));
+}
+
+#[test]
+fn quicktime_files_start_with_a_box_they_may_start_with() {
+    assert_eq!(
+        verdict(
+            Mp4::quicktime().with_video(30).bytes(),
+            "video/quicktime",
+            MediaKind::Video
+        ),
+        Verdict::Passes
+    );
+
+    let mut odd = Mp4::quicktime_without_ftyp().with_video(30).bytes();
+    odd[4..8].copy_from_slice(b"\x01\x02ab");
+    assert_eq!(
+        verdict(odd, "video/quicktime", MediaKind::Video),
+        Verdict::Fails(Problem::Malformed(
+            "a QuickTime file doesn't start with a `\\x01\\x02ab` box".into()
+        ))
+    );
 }
 
 #[test]
@@ -208,7 +322,9 @@ fn a_file_whose_tracks_lie_past_what_is_read_is_unsure() {
     ));
 }
 
-/// The events logged on this thread while it is set, as their messages.
+/// The events logged on this thread while it is set, as their messages. `set_default` makes it this thread's
+/// subscriber only, which is enough: a `#[laravel::test]` runs on a current-thread runtime, and the request is handled
+/// on its task, where `log_media_check` logs once the check's blocking task is done.
 #[derive(Clone, Default)]
 struct Logged(Arc<Mutex<Vec<String>>>);
 
@@ -366,6 +482,37 @@ async fn an_upload_refused_on_cheaper_grounds_is_never_checked(app: Application)
     .await
     .equals("errors.wish", "throttled");
     assert!(!logged.lines().iter().any(|line| line.starts_with("Media check")));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_file_the_checks_cannot_tell_is_logged_at_info(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let logged = Logged::default();
+    let _logging = tracing::subscriber::set_default(logged.clone());
+    let invitation = Invitation::factory().create().await?;
+    let mut webm = WebM::voice_note().bytes();
+    let segment = webm
+        .windows(4)
+        .position(|window| window == [0x18, 0x53, 0x80, 0x67])
+        .expect("a segment");
+    webm.truncate(segment + 12);
+    webm.extend_from_slice(&[0x1F, 0x43, 0xB6, 0x75, 0x81, 0x00]);
+
+    send(&app, &invitation, "audio", Attachment::from_data(webm, "note.webm"))
+        .await
+        .equals("errors", json!({}));
+
+    assert_eq!(invitation.wishes().count().await?, 1);
+    let lines = logged.lines();
+    assert!(
+        lines.iter().any(
+            |line| line.starts_with("Media check could not tell a voice note (video/webm,")
+                && line.ends_with("its tracks weren't found before its first cluster.")
+        ),
+        "{lines:?}"
+    );
 
     Ok(())
 }

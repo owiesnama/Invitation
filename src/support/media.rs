@@ -1,10 +1,12 @@
 //! Checks that a voice note or video is the container its first bytes claim, and that a voice note holds no video.
 //! Only the containers are read, never the sound or pictures, and only their headers: a box or element is skipped by
-//! its stated size, so a 50 MB video costs a few kilobytes of reads.
+//! its stated size, so a 50 MB video costs a few kilobytes of reads. Every size is the file's word, so arithmetic on
+//! one is checked.
 
 use std::fmt;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use laravel::http::UploadedFile;
 
@@ -18,7 +20,7 @@ pub enum Verdict {
     Passes,
     Fails(Problem),
     /// The answer lies beyond what a check reads, or in a part it doesn't read.
-    Unsure(&'static str),
+    Unsure(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,12 +42,17 @@ fn malformed(reason: impl Into<String>) -> Result<Verdict, Stop> {
     Ok(Verdict::Fails(Problem::Malformed(reason.into())))
 }
 
-/// The containers checked; any other accepted type passes unchecked.
+fn unsure(reason: impl Into<String>) -> Result<Verdict, Stop> {
+    Ok(Verdict::Unsure(reason.into()))
+}
+
+/// The containers checked; any other accepted type passes unchecked. Only the types `MediaKind::accepts` lets
+/// through are named.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Container {
     Mp4,
     QuickTime,
-    Matroska,
+    WebM,
     Ogg,
     Mp3,
 }
@@ -53,14 +60,22 @@ enum Container {
 impl Container {
     fn of(content_type: &str) -> Option<Self> {
         match content_type {
-            "video/mp4" | "audio/m4a" | "video/x-m4v" => Some(Self::Mp4),
+            "video/mp4" | "audio/m4a" => Some(Self::Mp4),
             "video/quicktime" => Some(Self::QuickTime),
-            "video/webm" | "video/x-matroska" => Some(Self::Matroska),
+            "video/webm" => Some(Self::WebM),
             "audio/ogg" | "audio/opus" => Some(Self::Ogg),
             "audio/mpeg" => Some(Self::Mp3),
             _ => None,
         }
     }
+}
+
+static FAILING: AtomicBool = AtomicBool::new(false);
+
+/// Makes every check fail as a file that can't be read would, so a test can see an upload survive one.
+#[doc(hidden)]
+pub fn fail_every_check(failing: bool) {
+    FAILING.store(failing, Ordering::SeqCst);
 }
 
 /// The upload's verdict, read from its temporary file off the request's thread.
@@ -71,6 +86,9 @@ pub async fn check_upload(upload: &UploadedFile, kind: MediaKind) -> laravel::Re
     let upload = upload.clone();
 
     let verdict = tokio::task::spawn_blocking(move || {
+        if FAILING.load(Ordering::SeqCst) {
+            return Err(io::Error::other("checks are made to fail"));
+        }
         let mut file = File::open(upload.path())?;
         check(&mut file, &content_type, kind)
     })
@@ -95,14 +113,16 @@ pub fn check(file: &mut (impl Read + Seek), content_type: &str, kind: MediaKind)
 
     let verdict = match container {
         Container::Mp4 | Container::QuickTime => iso_media(&mut reader, container, voice_note),
-        Container::Matroska => matroska(&mut reader, voice_note),
+        Container::WebM => webm(&mut reader, voice_note),
         Container::Ogg => ogg(&mut reader, voice_note),
         Container::Mp3 => mp3(&mut reader),
     };
 
     match verdict {
         Ok(verdict) => Ok(verdict),
-        Err(Stop::Budget) => Ok(Verdict::Unsure("its structure runs past the bytes a check reads")),
+        Err(Stop::Budget) => Ok(Verdict::Unsure(
+            "its structure runs past the bytes a check reads".into(),
+        )),
         Err(Stop::Io(error)) => Err(error),
     }
 }
@@ -125,7 +145,8 @@ struct Reader<'a, R> {
 }
 
 impl<R: Read + Seek> Reader<'_, R> {
-    /// Up to `count` bytes at `at`, fewer at the end of the file.
+    /// Up to `count` bytes at `at`, fewer at the end of the file; never more than the budget left, so `count` fits
+    /// in memory.
     fn read(&mut self, at: u64, count: u64) -> Result<Vec<u8>, Stop> {
         let count = count.min(self.length.saturating_sub(at));
         if count > self.budget {
@@ -140,6 +161,10 @@ impl<R: Read + Seek> Reader<'_, R> {
     }
 }
 
+fn escaped(bytes: &[u8]) -> String {
+    bytes.escape_ascii().to_string()
+}
+
 /// A box of an ISO media file (MP4, M4A, MOV): its type, where its contents start and where it ends.
 struct IsoBox {
     kind: [u8; 4],
@@ -152,13 +177,16 @@ const MOV_FIRST_BOXES: [&[u8; 4]; 6] = [b"ftyp", b"wide", b"free", b"skip", b"md
 fn iso_media(reader: &mut Reader<impl Read + Seek>, container: Container, voice_note: bool) -> Result<Verdict, Stop> {
     let mut boxes = Vec::new();
     let mut at = 0;
-    while at < reader.length {
+    // A few bytes past the last box, as some writers leave (a newline), are no box at all; zeros past it read as a
+    // box of size 0, which runs to the end.
+    while reader.length - at >= 8 {
         let header = reader.read(at, 16)?;
-        let Some(found) = iso_box(&header, at, reader.length) else {
-            return malformed(format!("the box at byte {at} has no complete header"));
+        let found = match iso_box(&header, at, reader.length) {
+            Ok(found) => found,
+            Err(problem) => return malformed(format!("the box at byte {at} {problem}")),
         };
         if found.end > reader.length {
-            let kind = String::from_utf8_lossy(&found.kind);
+            let kind = escaped(&found.kind);
             return malformed(format!("the `{kind}` box at byte {at} runs past the end of the file"));
         }
         at = found.end;
@@ -170,7 +198,8 @@ fn iso_media(reader: &mut Reader<impl Read + Seek>, container: Container, voice_
     };
     match container {
         Container::QuickTime if !MOV_FIRST_BOXES.contains(&&first.kind) => {
-            return malformed("a QuickTime file starts with a box it never starts with");
+            let kind = escaped(&first.kind);
+            return malformed(format!("a QuickTime file doesn't start with a `{kind}` box"));
         }
         Container::Mp4 if &first.kind != b"ftyp" => return malformed("it doesn't start with `ftyp`"),
         _ => {}
@@ -199,7 +228,7 @@ fn iso_media(reader: &mut Reader<impl Read + Seek>, container: Container, voice_
             .try_fold(media, |inner, kind| child(inner, kind))
             .and_then(|table| child(table, b"stsz").or_else(|| child(table, b"stz2")))
             .and_then(|sizes| sizes.get(8..12))
-            .map_or(0, |count| u32::from_be_bytes(count.try_into().expect("four bytes")));
+            .map_or(0, be_u32);
         if samples > 1 {
             return Ok(Verdict::Fails(Problem::VideoAsVoiceNote));
         }
@@ -228,7 +257,7 @@ fn fragmented_samples(
             }
             for (kind, run) in children(track) {
                 if &kind == b"trun" {
-                    samples += u64::from(run.get(4..8).map_or(0, be_u32));
+                    samples = samples.saturating_add(u64::from(run.get(4..8).map_or(0, be_u32)));
                 }
             }
         }
@@ -250,23 +279,32 @@ fn be_u32(bytes: &[u8]) -> u32 {
     u32::from_be_bytes(bytes.try_into().expect("four bytes"))
 }
 
-/// The box whose header is at `at`, read from `header`, its first 16 bytes; a size of 0 runs to `length`.
-fn iso_box(header: &[u8], at: u64, length: u64) -> Option<IsoBox> {
-    let size = u64::from(be_u32(header.get(0..4)?));
-    let kind = header.get(4..8)?.try_into().ok()?;
+/// The box whose header is at `at` of a file or box of `length` bytes, read from `header`, its first 16 bytes; a
+/// size of 0 runs to the end.
+fn iso_box(header: &[u8], at: u64, length: u64) -> Result<IsoBox, &'static str> {
+    const INCOMPLETE: &str = "has no complete header";
+
+    let size = u64::from(be_u32(header.get(0..4).ok_or(INCOMPLETE)?));
+    let kind = header.get(4..8).ok_or(INCOMPLETE)?.try_into().map_err(|_| INCOMPLETE)?;
     let (size, header_length) = match size {
-        0 => (length - at, 8),
-        1 => (u64::from_be_bytes(header.get(8..16)?.try_into().ok()?), 16),
+        0 => (length.saturating_sub(at), 8),
+        1 => {
+            let largesize = header.get(8..16).ok_or(INCOMPLETE)?;
+            (u64::from_be_bytes(largesize.try_into().map_err(|_| INCOMPLETE)?), 16)
+        }
         size => (size, 8),
     };
     if size < header_length {
-        return None;
+        return Err("states a size smaller than its header");
     }
+    let end = at
+        .checked_add(size)
+        .ok_or("states a 64-bit size larger than any file")?;
 
-    Some(IsoBox {
+    Ok(IsoBox {
         kind,
         contents: at + header_length,
-        end: at.checked_add(size)?,
+        end,
     })
 }
 
@@ -274,9 +312,10 @@ fn iso_box(header: &[u8], at: u64, length: u64) -> Option<IsoBox> {
 fn children(contents: &[u8]) -> impl Iterator<Item = ([u8; 4], &[u8])> {
     let mut at = 0usize;
     std::iter::from_fn(move || {
-        let found = iso_box(contents.get(at..)?, 0, (contents.len() - at) as u64)?;
-        let start = at + found.contents as usize;
-        let end = at + usize::try_from(found.end).ok()?;
+        let rest = contents.get(at..)?;
+        let found = iso_box(rest, 0, rest.len() as u64).ok()?;
+        let start = at.checked_add(usize::try_from(found.contents).ok()?)?;
+        let end = at.checked_add(usize::try_from(found.end).ok()?)?;
         let inner = contents.get(start..end)?;
         at = end;
         Some((found.kind, inner))
@@ -298,12 +337,12 @@ const TRACK_TYPE: u64 = 0x83;
 const CLUSTER: u64 = 0x1F43_B675;
 const VIDEO_TRACK: u8 = 1;
 
-/// An element's id, the length of its contents (none when unknown, as a recording's live segment is) and where its
-/// contents start.
+/// An element's id, the length of its contents (none when unknown, as a recording's live segment is) and how many
+/// bytes its header takes.
 struct Element {
     id: u64,
     size: Option<u64>,
-    contents: usize,
+    header: u64,
 }
 
 /// A variable-length integer: its value, with the length marker kept for ids, and its length in bytes.
@@ -332,7 +371,7 @@ fn element(bytes: &[u8]) -> Option<Element> {
     Some(Element {
         id,
         size: (!unknown).then_some(size),
-        contents: id_length + size_length,
+        header: (id_length + size_length) as u64,
     })
 }
 
@@ -341,7 +380,7 @@ fn elements(contents: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
     let mut at = 0usize;
     std::iter::from_fn(move || {
         let found = element(contents.get(at..)?)?;
-        let start = at + found.contents;
+        let start = at.checked_add(usize::try_from(found.header).ok()?)?;
         let end = start.checked_add(usize::try_from(found.size?).ok()?)?;
         let inner = contents.get(start..end)?;
         at = end;
@@ -349,7 +388,7 @@ fn elements(contents: &[u8]) -> impl Iterator<Item = (u64, &[u8])> {
     })
 }
 
-fn matroska(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<Verdict, Stop> {
+fn webm(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<Verdict, Stop> {
     let start = reader.read(0, 12)?;
     let Some(header) = element(&start).filter(|header| header.id == EBML) else {
         return malformed("it doesn't start with an EBML header");
@@ -357,18 +396,21 @@ fn matroska(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<V
     let Some(size) = header.size else {
         return malformed("its EBML header has no size");
     };
-    let contents = reader.read(header.contents as u64, size)?;
+    let contents = reader.read(header.header, size)?;
     if contents.len() as u64 != size {
         return malformed("its EBML header runs past the end of the file");
     }
     let doc_type = elements(&contents)
         .find(|(id, _)| *id == DOC_TYPE)
         .map(|(_, value)| value);
-    if !matches!(doc_type, Some(b"webm" | b"matroska")) {
-        return malformed("its DocType is neither `webm` nor `matroska`");
+    match doc_type {
+        Some(b"webm" | b"matroska") => {}
+        Some(other) => return malformed(format!("its DocType is `{}`, not `webm`", escaped(other))),
+        None => return malformed("its EBML header has no DocType"),
     }
 
-    let segment_at = header.contents as u64 + size;
+    // The header was read whole above, so its size is within the file and this can't overflow.
+    let segment_at = header.header + size;
     let Some(segment) = element(&reader.read(segment_at, 12)?).filter(|segment| segment.id == SEGMENT) else {
         return malformed("no Segment follows its EBML header");
     };
@@ -377,15 +419,16 @@ fn matroska(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<V
     }
 
     // The tracks come before the first cluster; a segment of unknown size, as a recording's, runs to the end.
-    let mut at = segment_at + segment.contents as u64;
+    let mut at = segment_at + segment.header;
     let end = segment
         .size
-        .map_or(reader.length, |size| (at + size).min(reader.length));
+        .and_then(|size| at.checked_add(size))
+        .map_or(reader.length, |end| end.min(reader.length));
     while at < end {
         let Some(found) = element(&reader.read(at, 12)?) else {
             return malformed(format!("the element at byte {at} has no complete header"));
         };
-        let contents_at = at + found.contents as u64;
+        let contents_at = at + found.header;
         match (found.id, found.size) {
             (TRACKS, Some(size)) => {
                 let tracks = reader.read(contents_at, size)?;
@@ -399,78 +442,143 @@ fn matroska(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<V
                 });
             }
             (CLUSTER, _) | (_, None) => break,
-            (_, Some(size)) => at = contents_at + size,
+            (_, Some(size)) => match contents_at.checked_add(size) {
+                Some(next) => at = next,
+                None => return malformed(format!("the element at byte {at} states a size larger than any file")),
+            },
         }
     }
 
-    Ok(Verdict::Unsure("its tracks weren't found before its first cluster"))
+    unsure("its tracks weren't found before its first cluster")
 }
 
 const BEGINNING_OF_STREAM: u8 = 0x02;
 
+/// The first packets an Ogg stream of sound may begin with: Opus, Vorbis, FLAC (and its first mapping), Speex.
+const SOUND_CODECS: [&[u8]; 5] = [b"OpusHead", b"\x01vorbis", b"\x7FFLAC", b"fLaC", b"Speex   "];
+const THEORA: &[u8] = b"\x80theora";
+/// Skeleton describes the other streams and holds none of its own.
+const SKELETON: &[u8] = b"fishead\0";
+
 fn ogg(reader: &mut Reader<impl Read + Seek>, voice_note: bool) -> Result<Verdict, Stop> {
-    let mut at = 0;
-    let mut codecs = Vec::new();
+    let mut at = 0u64;
+    let mut first_packets = Vec::new();
 
     // A file of several streams starts with each one's first page, so every first packet names its codec.
     loop {
         let header = reader.read(at, 27)?;
-        if header.len() < 27 || &header[..4] != b"OggS" {
-            break;
-        }
-        if header[5] & BEGINNING_OF_STREAM == 0 {
+        if header.len() < 27 || &header[..4] != b"OggS" || header[5] & BEGINNING_OF_STREAM == 0 {
             break;
         }
         let segments = u64::from(header[26]);
         let lacing = reader.read(at + 27, segments)?;
         let body = lacing.iter().map(|&length| u64::from(length)).sum::<u64>();
-        let first_packet = reader.read(at + 27 + segments, body.min(8))?;
-        codecs.push(first_packet);
+        first_packets.push(reader.read(at + 27 + segments, body.min(8))?);
         at += 27 + segments + body;
     }
 
-    if codecs.is_empty() {
+    if first_packets.is_empty() {
         return malformed("its first page isn't the beginning of a stream");
     }
-    if !codecs.iter().all(|packet| known_codec(packet)) {
-        return malformed("a stream's first packet names no codec a voice note is recorded in");
+    for packet in first_packets.iter().filter(|packet| !packet.starts_with(SKELETON)) {
+        if packet.starts_with(THEORA) {
+            if voice_note {
+                return Ok(Verdict::Fails(Problem::VideoAsVoiceNote));
+            }
+        } else if !SOUND_CODECS.iter().any(|codec| packet.starts_with(codec)) {
+            return unsure(format!("a stream's codec, `{}`, isn't one it knows", escaped(packet)));
+        }
     }
-    if voice_note && codecs.iter().any(|packet| packet.starts_with(b"\x80theora")) {
-        return Ok(Verdict::Fails(Problem::VideoAsVoiceNote));
-    }
+
     Ok(Verdict::Passes)
 }
 
-fn known_codec(first_packet: &[u8]) -> bool {
-    [
-        b"OpusHead".as_slice(),
-        b"\x01vorbis",
-        b"\x7FFLAC",
-        b"Speex   ",
-        b"\x80theora",
-    ]
-    .iter()
-    .any(|codec| first_packet.starts_with(codec))
-}
+/// How far past its tags an MP3's first frame is looked for.
+const MP3_WINDOW: u64 = 64 * 1024;
+const MOST_ID3_TAGS: usize = 8;
 
 fn mp3(reader: &mut Reader<impl Read + Seek>) -> Result<Verdict, Stop> {
-    let header = reader.read(0, 10)?;
-    let mut at = 0;
-    if header.starts_with(b"ID3") {
-        if header.len() < 10 {
-            return malformed("its ID3 tag has no complete header");
+    // Tags may be stacked, one after another, before the first frame.
+    let mut at = 0u64;
+    for _ in 0..MOST_ID3_TAGS {
+        let header = reader.read(at, 10)?;
+        if header.len() < 10 || !header.starts_with(b"ID3") {
+            break;
         }
         let size = header[6..10]
             .iter()
             .fold(0u64, |size, byte| (size << 7) | u64::from(byte & 0x7F));
         let footer = if header[5] & 0x10 != 0 { 10 } else { 0 };
-        at = 10 + size + footer;
+        at += 10 + size + footer;
     }
 
-    let sync = reader.read(at, 2)?;
-    if sync.len() == 2 && sync[0] == 0xFF && sync[1] & 0xE0 == 0xE0 {
-        Ok(Verdict::Passes)
-    } else {
-        malformed(format!("no MPEG frame begins at byte {at}"))
+    // A tag may understate its size or be followed by padding, so the first frame is looked for, and taken only
+    // when another frame's header starts where it ends.
+    let window = reader.read(at, MP3_WINDOW + 4)?;
+    for (offset, candidate) in window.windows(4).enumerate() {
+        let Some(length) = frame_length(candidate) else {
+            continue;
+        };
+        let next_offset = offset + length as usize;
+        let next = match window.get(next_offset..next_offset + 4) {
+            Some(next) => next.to_vec(),
+            None => reader.read(at + next_offset as u64, 4)?,
+        };
+        if frame_length(&next).is_some() {
+            return Ok(Verdict::Passes);
+        }
     }
+
+    unsure(format!(
+        "no MPEG frame begins within {} KB after byte {at}",
+        MP3_WINDOW / 1024
+    ))
+}
+
+/// The length of the MPEG audio frame whose header starts `header`, or none if it isn't one.
+fn frame_length(header: &[u8]) -> Option<u64> {
+    const MPEG1: [[u64; 14]; 3] = [
+        [32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+        [32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+        [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+    ];
+    const MPEG2: [[u64; 14]; 2] = [
+        [32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+        [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+    ];
+    const RATES: [[u64; 3]; 3] = [[11025, 12000, 8000], [22050, 24000, 16000], [44100, 48000, 32000]];
+
+    let &[0xFF, second, third, _] = header else {
+        return None;
+    };
+    // Version bits: 3 is MPEG-1, 2 MPEG-2, 0 MPEG-2.5. Layer bits: 3 is layer I, 2 layer II, 1 layer III.
+    let version = (second >> 3) & 0b11;
+    let layer = (second >> 1) & 0b11;
+    let bitrate_index = usize::from(third >> 4);
+    let rate_index = usize::from((third >> 2) & 0b11);
+    let padding = u64::from((third >> 1) & 1);
+    if second & 0xE0 != 0xE0
+        || version == 1
+        || layer == 0
+        || bitrate_index == 0
+        || bitrate_index == 15
+        || rate_index == 3
+    {
+        return None;
+    }
+
+    let mpeg1 = version == 3;
+    let kilobits = if mpeg1 {
+        MPEG1[usize::from(3 - layer)][bitrate_index - 1]
+    } else {
+        MPEG2[usize::from(layer != 3)][bitrate_index - 1]
+    };
+    let bitrate = kilobits * 1000;
+    let rate = RATES[usize::from(version.saturating_sub(1))][rate_index];
+
+    Some(match layer {
+        3 => (12 * bitrate / rate + padding) * 4,
+        1 if !mpeg1 => 72 * bitrate / rate + padding,
+        _ => 144 * bitrate / rate + padding,
+    })
 }

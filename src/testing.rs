@@ -149,6 +149,14 @@ impl Mp4 {
         }
     }
 
+    /// A QuickTime file as an iPhone's camera writes one, with a `ftyp` of brand `qt  `.
+    pub fn quicktime() -> Self {
+        Self {
+            brand: Some(*b"qt  "),
+            ..Self::default()
+        }
+    }
+
     /// A QuickTime file that starts with `wide` and `mdat` rather than a `ftyp`, as older cameras write one.
     pub fn quicktime_without_ftyp() -> Self {
         Self::default()
@@ -363,7 +371,17 @@ fn ebml(id: &[u8], contents: &[u8]) -> Vec<u8> {
 /// An Ogg file of one stream whose first packet is `first_packet`, such as `OpusHead…` or `\x80theora…`, then a
 /// page of sound.
 pub fn ogg(first_packet: &[u8]) -> Vec<u8> {
-    [ogg_page(0x02, 0, first_packet), ogg_page(0x00, 1, &[9; 120])].concat()
+    ogg_streams(&[first_packet])
+}
+
+/// An Ogg file of several streams: each one's first page, in order, then a page of the last.
+pub fn ogg_streams(first_packets: &[&[u8]]) -> Vec<u8> {
+    let mut file: Vec<u8> = first_packets
+        .iter()
+        .flat_map(|packet| ogg_page(0x02, 0, packet))
+        .collect();
+    file.extend(ogg_page(0x00, 1, &[9; 120]));
+    file
 }
 
 pub fn ogg_opus() -> Vec<u8> {
@@ -383,15 +401,29 @@ fn ogg_page(flags: u8, sequence: u32, packet: &[u8]) -> Vec<u8> {
     page
 }
 
-/// An MP3 after an ID3v2 tag of `padding` bytes, with or without an MPEG frame where the tag ends.
-pub fn mp3(padding: u32, frame: bool) -> Vec<u8> {
+/// An ID3v2 tag of `padding` bytes, all zeros, as a tagged MP3 starts.
+pub fn id3(padding: u32) -> Vec<u8> {
     let syncsafe = [21, 14, 7, 0].map(|shift| ((padding >> shift) & 0x7F) as u8);
-    let mut file = b"ID3\x04\x00\x00".to_vec();
-    file.extend_from_slice(&syncsafe);
-    file.resize(10 + padding as usize, 0);
-    if frame {
-        file.extend_from_slice(&[0xFF, 0xFB, 0x90, 0x64]);
+    let mut tag = b"ID3\x04\x00\x00".to_vec();
+    tag.extend_from_slice(&syncsafe);
+    tag.resize(10 + padding as usize, 0);
+    tag
+}
+
+/// `count` MPEG-1 layer III frames at 128 kbit/s and 44.1 kHz, 417 bytes each.
+pub fn mp3_frames(count: usize) -> Vec<u8> {
+    let mut frame = vec![0xFF, 0xFB, 0x90, 0x64];
+    frame.resize(417, 0x55);
+    frame.repeat(count)
+}
+
+/// An MP3 after an ID3v2 tag of `padding` bytes, with frames where the tag ends or, without, bytes that are none.
+pub fn mp3(padding: u32, frames: bool) -> Vec<u8> {
+    let mut file = id3(padding);
+    if frames {
+        file.extend(mp3_frames(3));
+    } else {
+        file.resize(file.len() + 1200, 0x55);
     }
-    file.resize(file.len() + 400, 0x55);
     file
 }
