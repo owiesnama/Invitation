@@ -299,6 +299,8 @@ impl Entitlement {
     }
 }
 
+const MEGABYTE: u64 = 1024 * 1024;
+
 /// What an invitation may use: its package's limits as they were bought, or, before it has one, everything, so the
 /// couple can try it all in the private preview. Only this reads limits; everything else asks it.
 pub struct Allowance {
@@ -307,11 +309,14 @@ pub struct Allowance {
 
 impl Allowance {
     pub async fn of(invitation: &Invitation) -> laravel::Result<Self> {
-        Ok(Self {
-            package: Entitlement::active_for(invitation)
-                .await?
-                .map(|entitlement| entitlement.package()),
-        })
+        Ok(Self::from_active(Entitlement::active_for(invitation).await?.as_ref()))
+    }
+
+    /// The allowance of an invitation whose entitlement that hasn't ended is `active`, already read.
+    pub fn from_active(active: Option<&Entitlement>) -> Self {
+        Self {
+            package: active.map(Entitlement::package),
+        }
     }
 
     /// The package it was bought with, if it has one.
@@ -376,5 +381,24 @@ impl Allowance {
     pub fn rsvps_near_limit(&self, answers: u64) -> bool {
         self.rsvp_limit()
             .is_some_and(|most| answers < most && answers * 10 >= most * 9)
+    }
+
+    /// How many bytes the invitation's files may take, or none for no limit.
+    pub fn storage_limit(&self) -> Option<u64> {
+        self.limits()
+            .and_then(|limits| limits.storage_megabytes)
+            .map(|megabytes| megabytes * MEGABYTE)
+    }
+
+    /// Whether an invitation whose files take `used` bytes is full: less than a megabyte is left.
+    pub fn is_storage_full(&self, used: u64) -> bool {
+        self.storage_limit()
+            .is_some_and(|most| most.saturating_sub(used) < MEGABYTE)
+    }
+
+    /// Whether an invitation whose files take `used` bytes has reached 80% of its storage without filling it.
+    pub fn storage_near_limit(&self, used: u64) -> bool {
+        self.storage_limit()
+            .is_some_and(|most| !self.is_storage_full(used) && used * 10 >= most * 8)
     }
 }

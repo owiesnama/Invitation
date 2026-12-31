@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { includes } from '@/pages/Dashboard/packages';
+import { canUpgrade as upgradable, includes } from '@/pages/Dashboard/packages';
 import type { ActivePackage, PricedOffer } from '@/types';
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const endsAt = computed(() =>
         : null,
 );
 const paidFor = computed(() => (props.package?.price ?? 1) > 0);
-const canUpgrade = computed(() => props.package !== null && paidFor.value && props.packages.some((offer) => offer.price > props.package!.price));
+const canUpgrade = computed(() => upgradable(props.package, props.packages));
 const ended = computed(() => props.package?.ends_at != null && new Date(props.package.ends_at) <= new Date());
 </script>
 

@@ -145,7 +145,7 @@ An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its
 
 ### Usage for the couple (P8-6, MED-6)
 
-- **The invitation's page in the dashboard** shows the storage used, in the reader's digits, as a bar against the package's limit («٣١٢ م.ب من ٢ غ.ب»), split into photos, voice notes and videos. Without a limit it shows the usage alone.
+- **The invitation's page in the dashboard** shows the storage used, in Latin digits as the rest of the dashboard writes its numbers, as a bar against the package's limit («312 م.ب من 2 غ.ب»), split into photos, voice notes and videos; below a tenth of a megabyte in kilobytes, so a few files never read as nothing. A kind the package doesn't allow is left out while it holds nothing. Without a limit it shows the usage alone.
 - **Near the limit:** from 80% it says so; when full, it says guests can no longer attach files and points to an upgrade in the package panel.
 - **`package:list`** shows each invitation's usage for the operator.
 - At 360 px the bar and its labels fit without horizontal scrolling (NFR-4).
@@ -153,7 +153,7 @@ An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its
 ### Production, step by step
 
 1. Run `deploy/backup.sh` and check that `bucket.tar.gz` holds as many files as the bucket.
-2. Deploy the sizes pull request and run `storage:measure`. It writes only sizes; the previous binary ignores the columns.
+2. Deploy the sizes pull request and run `storage:measure` by hand. It writes only sizes; the previous binary ignores the columns. It first names the disk it reads: expect `s3`, "Measured N attachments" with N close to the number of wishes with an attachment, and no table of missing files. It fails when the disk holds none of the files, as on the wrong disk: every row it looked for is missing and no row has a size yet (with `--all`, every row is missing). A run again after a few missing files succeeds and lists them.
 3. Deploy the quarantine and run `storage:prune` without `--move`. Compare its list with the backup: no file of `owies-israa` may be listed, and `wishes/` must not appear at all.
 4. Only then run it with `--move`, check the invitations still show every attachment, and turn on `STORAGE_PRUNE`.
 
@@ -164,7 +164,7 @@ An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its
 | `add_media_bytes_to_wishes_table` | `wishes.media_bytes`, a nullable integer |
 | `add_storage_columns_to_invitations_table` | `invitations.photo_bytes`, nullable; `files_notice_sent_at` and `files_removed_at`, nullable timestamps |
 
-They only add nullable columns, so the previous release's binary still runs on the migrated database, and rolling back loses nothing but the sizes.
+They only add nullable columns, so the previous release's binary still runs on the migrated database, and rolling back loses nothing but the sizes. A wish whose attachment a guest replaced while the previous binary ran keeps the old file's size, so after a rollback run `storage:measure --all`, which reads every row's size again and still writes only sizes.
 
 ## Routes
 

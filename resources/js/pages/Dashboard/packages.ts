@@ -1,4 +1,4 @@
-import type { MediaKind, PackageLimits, PackageOffer } from '@/types';
+import type { MediaKind, PackageLimits, PackageOffer, PricedOffer } from '@/types';
 
 const mediaNames: Record<MediaKind, string> = { photo: 'الصور', audio: 'الرسائل الصوتية', video: 'الفيديو' };
 
@@ -35,4 +35,9 @@ export function packageNote(
     const first = packages.findIndex((offer) => included(offer.limits));
 
     return first > 0 ? `متاح في باقة ${packages[first].name_ar} وما فوقها` : null;
+}
+
+/** Whether a paid package can be upgraded to a pricier one on sale. */
+export function canUpgrade(current: PackageOffer | null, packages: PricedOffer[]): boolean {
+    return current !== null && current.price > 0 && packages.some((offer) => offer.price > current.price);
 }

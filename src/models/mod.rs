@@ -9,7 +9,7 @@ mod wish;
 
 pub use entitlement::{Allowance, Entitlement, EntitlementEnd, EntitlementSource, GrantRefused};
 pub use exchange_rate::ExchangeRate;
-pub use invitation::{Invitation, InvitationFactory, InvitationPolicy, InvitationStatus};
+pub use invitation::{Invitation, InvitationFactory, InvitationPolicy, InvitationStatus, StorageUsed};
 pub use package::{Limits, Package, Snapshot};
 pub use rsvp::{Rsvp, RsvpFactory};
 pub use slug_redirect::SlugRedirect;

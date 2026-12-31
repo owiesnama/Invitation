@@ -1,6 +1,6 @@
 use laravel::console::{Console, command};
 
-use crate::models::{Entitlement, EntitlementEnd, GrantRefused, Invitation, InvitationStatus, Package};
+use crate::models::{Allowance, Entitlement, EntitlementEnd, GrantRefused, Invitation, InvitationStatus, Package};
 use crate::support::hosts::Hosts;
 use crate::support::{money, share_card};
 
@@ -237,7 +237,7 @@ pub async fn end_package(
     Ok(())
 }
 
-/// List the packages, and each invitation's package and when it ends.
+/// List the packages, and each invitation's package, when it ends and the storage its files take.
 #[command("package:list")]
 pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
     let packages = Package::in_order().await?;
@@ -264,6 +264,11 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
             continue;
         };
         let package = entitlement.package();
+        let used = invitation.storage_used().await?.total();
+        let storage = match Allowance::from_active(Some(&entitlement)).storage_limit() {
+            Some(limit) => format!("{} of {}", size(used), size(limit)),
+            None => size(used),
+        };
 
         rows.push([
             invitation.slug.clone(),
@@ -272,9 +277,26 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
             invitation
                 .expires_at
                 .map_or("no end".to_string(), |ends| ends.strftime("%Y-%m-%d").to_string()),
+            storage,
         ]);
     }
-    console.table(["Invitation", "Package", "Paid", "Ends"], rows);
+    console.table(["Invitation", "Package", "Paid", "Ends", "Storage"], rows);
 
     Ok(())
+}
+
+/// A size as the operator reads it, in binary megabytes: kilobytes below a tenth of one, so a few files never read
+/// as nothing, and gigabytes from a thousand.
+fn size(bytes: u64) -> String {
+    let megabytes = bytes as f64 / (1024.0 * 1024.0);
+
+    if bytes > 0 && megabytes < 0.1 {
+        format!("{} KB", bytes.div_ceil(1024))
+    } else if megabytes >= 1000.0 {
+        format!("{:.1} GB", megabytes / 1024.0).replace(".0 ", " ")
+    } else if megabytes < 10.0 && bytes > 0 {
+        format!("{megabytes:.1} MB")
+    } else {
+        format!("{megabytes:.0} MB")
+    }
 }

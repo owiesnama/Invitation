@@ -9,10 +9,12 @@ import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
+import StoragePanel from '@/pages/Dashboard/lifecycle/StoragePanel.vue';
+import { canUpgrade } from '@/pages/Dashboard/packages';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
 import SearchBox from '@/pages/Dashboard/SearchBox.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
-import type { ActivePackage, InvitationSummary, Paginated, PricedOffer, RsvpStatistics, Wish, WishStatus } from '@/types';
+import type { ActivePackage, InvitationSummary, Paginated, PricedOffer, RsvpStatistics, StorageUsage, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
@@ -21,6 +23,8 @@ const props = defineProps<{
     counts: Record<'all' | 'private' | 'with_media' | WishStatus, number>;
     /** The guests' answers, once the couple take RSVPs or have any. */
     rsvps: RsvpStatistics | null;
+    /** What the invitation's files take, against the package's storage. */
+    storage: StorageUsage;
     /** The wedding's time zone, or UTC when it doesn't read. */
     time_zone: string;
     status: WishStatus | null;
@@ -184,6 +188,7 @@ const button =
             </p>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
             <PackagePanel :package="package" :packages="packages" />
+            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
             <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
                 <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
