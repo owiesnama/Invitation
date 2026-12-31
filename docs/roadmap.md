@@ -43,7 +43,7 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 5 | Packages and entitlements | Paid packages decide what each invitation may use, enforced in one place | Done ([plan](phases/phase-5.md)) |
 | 6 | Payments and checkout | Customers pay once and their package activates only after verified payment | Not started |
 | 7 | Guests and event management | RSVPs, guest counts, statistics and exports on top of today's wishes | Done ([plan](phases/phase-7.md)) |
-| 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | In progress ([plan](phases/phase-8.md)) |
+| 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | All done but enforcing the audio and video checks, which waits for the owner's phone recordings and a release's logs ([plan](phases/phase-8.md)) |
 | 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Not started ([plan](phases/phase-9.md), revised for the audit and approved 2027-01-01) |
 | 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), approved 2027-01-01) |
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |

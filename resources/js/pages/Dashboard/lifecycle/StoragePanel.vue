@@ -92,10 +92,17 @@ const summary = computed(() =>
         <p v-else-if="removedFrom" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-removal">
             انتهت مدة الدعوة، وستُحذف مرفقات الضيوف ابتداءً من {{ removedFrom }}. نزّل ما تريد الاحتفاظ به من رسائل الضيوف قبل ذلك؛ وتبقى أسماؤهم ورسائلهم وصورة الدعوة.
         </p>
-        <p v-if="storage.full" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
-            امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.
-            <template v-if="canUpgrade"><a href="#package" class="font-medium text-gold underline underline-offset-2">رقِّ باقتك</a> لمساحة أكبر.</template>
-        </p>
+        <div v-if="storage.full" class="grid gap-1 rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
+            <p>امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.</p>
+            <a
+                v-if="canUpgrade"
+                href="#package"
+                class="inline-flex min-h-11 items-center justify-self-start font-medium text-gold underline underline-offset-2"
+                data-testid="storage-upgrade"
+            >
+                رقِّ باقتك لمساحة أكبر
+            </a>
+        </div>
         <p v-else-if="storage.near_limit" class="rounded-xl border border-line bg-gold-wash p-3 text-sm text-ink" role="status" data-testid="storage-near-limit">
             اقتربت الملفات من حدّ مساحة باقتك.
         </p>
