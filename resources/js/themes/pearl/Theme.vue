@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -177,6 +179,14 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 <polyline :points="thread" fill="none" stroke="#c9c6d4" stroke-width="0.6" />
                 <circle v-for="(bead, index) in beads" :key="index" class="pearl-bead-glint" :cx="bead.x" :cy="bead.y" :r="bead.r" fill="url(#pearl-gloss)" />
             </svg>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="[shell, 'grid gap-8']" aria-labelledby="pearl-rsvp">
+                <div>
+                    <h2 id="pearl-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                    <p class="mx-auto mt-3 max-w-[44ch] text-center leading-relaxed text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
+            </section>
 
             <section id="wishes" :class="[shell, 'grid gap-8']" aria-labelledby="pearl-wishes">
                 <div>

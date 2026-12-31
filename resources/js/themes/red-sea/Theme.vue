@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -131,6 +133,14 @@ const wave = 'red-sea-wave h-5 w-full';
             </section>
 
             <div :class="wave" aria-hidden="true"></div>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="[card, 'grid gap-6']" aria-labelledby="red-sea-rsvp">
+                <div>
+                    <h2 id="red-sea-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                    <p class="mt-2 max-w-[46ch] text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
+            </section>
 
             <section id="wishes" :class="[card, 'grid gap-6']" aria-labelledby="red-sea-wishes">
                 <div>

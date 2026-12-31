@@ -3,7 +3,18 @@ import { Head } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
 
 import { fitNames } from '@/invitation/fitNames';
-import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
+import {
+    OWN_RSVP,
+    OWN_WISH_NAME,
+    PREVIEW_DRAFT,
+    PREVIEW_READY,
+    PREVIEWING,
+    RSVPS_FULL,
+    RSVPS_OPEN,
+    WISH_MEDIA,
+    WISHES_FULL,
+    WISHES_OPEN,
+} from '@/invitation/preview';
 import { themeComponent } from '@/themes';
 import type { Look, MediaKind, OwnRsvp, ThemeProps, Wedding } from '@/types';
 
@@ -11,11 +22,15 @@ const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: 
 
 const Theme = computed(() => themeComponent(props.theme));
 
-// Every theme's wish form reads this, so none of them has to pass it along.
+// Every theme's wish and RSVP forms read these, so none of them has to pass them along.
 provide(PREVIEWING, props.previewing);
 provide(WISHES_OPEN, props.wishes_open);
 provide(WISHES_FULL, props.wishes_full);
 provide(WISH_MEDIA, props.wish_media);
+provide(RSVPS_OPEN, computed(() => props.rsvps_open));
+provide(RSVPS_FULL, computed(() => props.rsvps_full));
+provide(OWN_RSVP, computed(() => props.own_rsvp));
+provide(OWN_WISH_NAME, computed(() => props.own_wish?.name ?? null));
 
 /* While the couple edit their details in the dashboard, this page sits in a frame there and shows what they have
    typed before they save it. Guests never get a draft: only a signed-in preview listens for one. */

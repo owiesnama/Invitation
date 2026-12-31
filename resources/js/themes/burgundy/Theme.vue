@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -154,6 +156,15 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                 <div class="mt-7 flex justify-center">
                     <a :class="[button, 'bg-gold text-paper']" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                 </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="[panel, 'grid gap-6']" aria-labelledby="burgundy-rsvp">
+                <div>
+                    <h2 id="burgundy-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                    <svg class="mx-auto mt-3 w-full max-w-40 text-gold-light" aria-hidden="true" viewBox="0 0 220 24"><use href="#burgundy-flourish" /></svg>
+                    <p class="mx-auto mt-3 max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
             </section>
 
             <section id="wishes" :class="[panel, 'grid gap-6']" aria-labelledby="burgundy-wishes">

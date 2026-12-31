@@ -6,6 +6,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { startGoldDust } from '@/invitation/goldDust';
 import { revealOnScroll } from '@/invitation/revealOnScroll';
@@ -25,6 +26,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     mapUrl,
     calendarUrl,
     remaining,
@@ -234,6 +236,13 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 <div class="actions">
                     <a class="btn solid" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                 </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" class="card reveal" aria-labelledby="r-title">
+                <h2 id="r-title" class="disp">{{ t.rsvp }}</h2>
+                <p class="lede">{{ t.rsvpLede }}</p>
+
+                <RsvpForm :t="t" />
             </section>
 
             <section id="wishes" ref="wishes" class="card reveal" aria-labelledby="w-title">

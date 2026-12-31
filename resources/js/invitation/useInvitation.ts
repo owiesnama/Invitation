@@ -1,6 +1,7 @@
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from 'vue';
 
 import { createMusic, pieceFor } from '@/invitation/music';
+import { RSVPS_OPEN } from '@/invitation/preview';
 import { translations } from '@/invitation/translations';
 import type { Lang, ThemeProps } from '@/types';
 
@@ -87,6 +88,9 @@ export function useInvitation(props: ThemeProps) {
             { label: t.value.rsvp, text: wedding.value.rsvp_by[lang.value] },
         ].filter((note) => note.text),
     );
+
+    /** Whether the theme shows its RSVP section: only once the couple take answers, and until the day ends. */
+    const rsvpsOpen = inject(RSVPS_OPEN, ref(false));
 
     const mapUrl = computed(() => wedding.value.agenda.find((item) => item.map)?.map ?? undefined);
 
@@ -202,6 +206,7 @@ export function useInvitation(props: ThemeProps) {
         copy,
         agenda,
         notes,
+        rsvpsOpen,
         mapUrl,
         calendarUrl,
         remaining,

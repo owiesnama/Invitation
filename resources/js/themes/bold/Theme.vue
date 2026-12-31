@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -142,8 +144,21 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                 </div>
             </section>
 
-            <section id="wishes" :class="section" aria-labelledby="bold-wishes">
+            <section v-if="rsvpsOpen" id="rsvp" :class="section" aria-labelledby="bold-rsvp">
                 <p :class="number" aria-hidden="true">03</p>
+                <div class="grid min-w-0 gap-6">
+                    <div class="grid gap-3 text-start">
+                        <h2 id="bold-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                        <p class="max-w-[50ch] text-muted">{{ t.rsvpLede }}</p>
+                    </div>
+                    <div class="border-2 border-ink bg-card p-5 sm:p-7">
+                        <RsvpForm :t="t" />
+                    </div>
+                </div>
+            </section>
+
+            <section id="wishes" :class="section" aria-labelledby="bold-wishes">
+                <p :class="number" aria-hidden="true">{{ rsvpsOpen ? '04' : '03' }}</p>
                 <div class="grid min-w-0 gap-6">
                     <div class="grid gap-3 text-start">
                         <h2 id="bold-wishes" :class="heading">{{ t.wishesTitle }}</h2>

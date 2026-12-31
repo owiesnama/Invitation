@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -199,6 +201,15 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
             </section>
 
             <svg viewBox="0 0 124 40" class="olive-sway mx-auto w-full max-w-44 -scale-x-100" aria-hidden="true"><use href="#olive-sprig" /></svg>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="[card, 'mx-auto grid w-full max-w-xl gap-6']" aria-labelledby="olive-rsvp">
+                <svg viewBox="0 0 124 40" class="absolute -top-4 start-5 w-20 bg-paper px-1 rtl:-scale-x-100" aria-hidden="true"><use href="#olive-sprig" /></svg>
+                <div>
+                    <h2 id="olive-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                    <p class="mx-auto mt-2 max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
+            </section>
 
             <section id="wishes" :class="[card, 'mx-auto grid w-full max-w-xl gap-6']" aria-labelledby="olive-wishes">
                 <svg viewBox="0 0 124 40" class="absolute -top-4 start-5 w-20 bg-paper px-1 rtl:-scale-x-100" aria-hidden="true"><use href="#olive-sprig" /></svg>
