@@ -1,71 +1,59 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import PlatformLayout from '@/layouts/PlatformLayout.vue';
-import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
+import Badge from '@/platform/Badge.vue';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import EmptyState from '@/platform/EmptyState.vue';
+import Notice from '@/platform/Notice.vue';
 import type { InvitationSummary } from '@/types';
 
 defineProps<{ invitations: InvitationSummary[]; customer: string }>();
 
 const deleted = computed(() => usePage().flash?.invitation === 'deleted');
-
-const button =
-    'rounded-full border border-line bg-card px-4 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>
-    <PlatformLayout bare title="دعواتي">
-        <header class="border-b border-line bg-card">
-            <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
-                <h1 class="font-display-ar text-3xl leading-snug text-gold">دعواتي</h1>
-                <div class="flex flex-wrap gap-2">
-                    <Link :class="[button, 'text-gold']" href="/dashboard/invitations/create">دعوة جديدة</Link>
-                    <Link :class="[button, 'text-gold']" href="/account">حسابي</Link>
-                    <Link :class="[button, 'text-gold']" href="/session" method="delete" as="button">خروج</Link>
-                </div>
+    <PlatformLayout title="دعواتي" :customer="customer">
+        <main class="mx-auto grid max-w-3xl gap-4 px-4 pt-6 pb-16">
+            <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+                <h1 class="text-3xl leading-snug font-bold">دعواتي</h1>
+                <Button v-if="invitations.length" variant="secondary" href="/dashboard/invitations/create">دعوة جديدة</Button>
             </div>
-        </header>
 
-        <main class="mx-auto grid max-w-3xl gap-3 px-4 pt-5 pb-16">
-            <p v-if="deleted" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">حُذفت الدعوة.</p>
-            <section v-if="invitations.length === 0" class="grid gap-3 rounded-xl border border-line bg-card p-6 text-center">
-                <h2 class="font-display-ar text-2xl text-gold">أهلاً {{ customer }}</h2>
-                <p class="text-muted">حسابك جاهز. أنشئ دعوتك الأولى، ثم اختر مظهرها واكتب تفاصيل حفلك وشارك رابطها مع ضيوفك.</p>
-                <Link
-                    href="/dashboard/invitations/create"
-                    class="justify-self-center rounded-full border border-gold bg-gold px-5 py-2 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                >
-                    أنشئ دعوتك الأولى
-                </Link>
-            </section>
+            <Notice v-if="deleted" tone="success">حُذفت الدعوة.</Notice>
 
-            <article
-                v-for="invitation in invitations"
-                :key="invitation.slug"
-                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4"
-            >
-                <div>
+            <EmptyState v-if="invitations.length === 0" :title="`أهلاً ${customer}`">
+                حسابك جاهز. أنشئ دعوتك الأولى، ثم اختر مظهرها واكتب تفاصيل حفلك وشارك رابطها مع ضيوفك.
+                <template #action>
+                    <Button href="/dashboard/invitations/create">أنشئ دعوتك الأولى</Button>
+                </template>
+            </EmptyState>
+
+            <Card v-for="invitation in invitations" :key="invitation.slug" as="article">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="grid min-w-0 gap-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="font-display-ar text-2xl text-gold">
-                            {{ invitation.groom }} <span class="text-lg text-rose">و</span> {{ invitation.bride }}
-                        </h2>
-                        <StateBadge :state="invitation.state" />
+                        <h2 class="text-xl leading-snug font-bold wrap-anywhere">{{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}</h2>
+                        <Badge :state="invitation.state" />
                     </div>
                     <a
                         v-if="invitation.state === 'published'"
                         :href="invitation.url"
                         dir="ltr"
-                        class="text-sm text-muted underline"
+                        class="inline-flex min-h-11 items-center justify-self-start rounded-lg text-sm text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                         target="_blank"
                         rel="noopener"
                     >
                         {{ invitation.url.replace(/^https?:\/\//, '') }}
                     </a>
-                    <p v-else dir="ltr" class="text-sm text-muted">{{ invitation.url.replace(/^https?:\/\//, '') }}</p>
+                    <p v-else dir="ltr" class="justify-self-start text-sm text-ui-muted">{{ invitation.url.replace(/^https?:\/\//, '') }}</p>
                 </div>
-                <Link :class="[button, 'text-gold']" :href="`/dashboard/invitations/${invitation.slug}`">إدارة الدعوة</Link>
-            </article>
+                <Button :href="`/dashboard/invitations/${invitation.slug}`">إدارة الدعوة</Button>
+                </div>
+            </Card>
         </main>
     </PlatformLayout>
 </template>

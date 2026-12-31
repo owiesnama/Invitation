@@ -1,4 +1,4 @@
-use laravel::inertia::Page;
+use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
@@ -17,13 +17,24 @@ pub async fn show(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
     Query(preview): Query<Preview>,
-) -> laravel::Result<Page> {
+    request: Request,
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
+
+    // Only a full load draws the root view, which links the themes' faces; an Inertia visit, such as the one signing
+    // in makes to the preview it was asked for, comes from a platform page, which has none...
+    if request.header("X-Inertia").is_some() {
+        return Ok(inertia::location(request.full_url())?.into_response());
+    }
 
     let theme = preview
         .theme
         .filter(|slug| themes::exists(slug))
         .unwrap_or_else(|| invitation.active_theme());
 
-    invitation::render(&invitation, theme, invitation.wedding(), None, None, true).await
+    Ok(
+        invitation::render(&invitation, theme, invitation.wedding(), None, None, true)
+            .await?
+            .into_response(),
+    )
 }

@@ -64,6 +64,11 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("ui-accent", "ui-primary-wash", TEXT),
     ("ui-danger", "ui-surface", TEXT),
     ("ui-success", "ui-surface", TEXT),
+    // The builder's and the share panel's confirmations, on a card.
+    ("ui-success", "ui-raised", TEXT),
+    // A state's colour on a hovered option or secondary button, such as a theme's package note.
+    ("ui-danger", "ui-primary-wash", TEXT),
+    ("ui-success", "ui-primary-wash", TEXT),
     ("ui-warning", "ui-surface", TEXT),
     // A field's error and the danger zone's heading, inside a card.
     ("ui-danger", "ui-raised", TEXT),
@@ -100,9 +105,6 @@ const RENDERS_A_THEME: &[&str] = &[
     "resources/js/pages/Invitation.vue",
     "resources/js/pages/Marketing/Demo.vue",
 ];
-
-/// The dashboard keeps the default look until it moves to the platform's (Phase 9, PR 2), which removes this.
-const NOT_YET_MOVED: &str = "resources/js/pages/Dashboard/";
 
 const THEME_COLOURS: &[&str] = &[
     "paper",
@@ -298,7 +300,7 @@ async fn platform_pages_use_no_theme_token(_app: Application) -> laravel::Result
     let mut found = Vec::new();
     for file in platform_files() {
         let path = file.to_string_lossy().replace('\\', "/");
-        if RENDERS_A_THEME.contains(&path.as_str()) || path.starts_with(NOT_YET_MOVED) {
+        if RENDERS_A_THEME.contains(&path.as_str()) {
             continue;
         }
         let source = fs::read_to_string(&file)?;
@@ -347,7 +349,7 @@ async fn platform_pages_colour_only_with_the_platforms_tokens(_app: Application)
     let mut found = Vec::new();
     for file in platform_files() {
         let path = file.to_string_lossy().replace('\\', "/");
-        if RENDERS_A_THEME.contains(&path.as_str()) || path.starts_with(NOT_YET_MOVED) {
+        if RENDERS_A_THEME.contains(&path.as_str()) {
             continue;
         }
         let source = fs::read_to_string(&file)?;
@@ -400,13 +402,13 @@ async fn only_the_wordmark_draws_in_the_wordmark_face(_app: Application) -> lara
     Ok(())
 }
 
-/// The platform's `.vue` files, and the `.ts` beside its layouts and components.
+/// The platform's `.vue` files, and the `.ts` beside its pages, layouts and components.
 fn platform_files() -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = PLATFORM
         .iter()
         .flat_map(|folder| vue_files(Path::new(folder)))
         .collect();
-    for folder in ["resources/js/layouts", "resources/js/platform"] {
+    for folder in PLATFORM {
         files.extend(files_with(Path::new(folder), "ts"));
     }
     files

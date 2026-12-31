@@ -85,7 +85,7 @@ const title = computed(() => {
 
     <p
         v-if="standalonePreview"
-        class="sticky top-0 z-50 bg-ink px-4 py-2 text-center font-sans text-sm text-paper"
+        class="sticky top-0 z-50 bg-ui-primary px-4 py-2 text-center font-ui text-sm text-ui-on-primary"
         dir="rtl"
         lang="ar"
         role="status"

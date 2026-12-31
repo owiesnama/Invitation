@@ -89,6 +89,8 @@ impl Media {
     }
 }
 
+/// Reached by an Inertia visit only from itself, once a guest sends a wish or an answer, so unlike the preview it never
+/// needs a full load to link the themes' faces; forcing one would lose the notice the visit brings.
 pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<Page> {
     let invitation = match visit {
         InvitationVisit::Open(invitation) => invitation,

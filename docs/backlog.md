@@ -19,7 +19,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 6. Payments and checkout | 9 | 0 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
-| 9. Platform identity, dashboard and marketing site | 11 | 0 |
+| 9. Platform identity, dashboard and marketing site | 11 | 1 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 10 | 0 |
@@ -167,7 +167,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | In progress (part 1 of 2): the `ui` tokens and the self-hosted faces, `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState`, `BilingualInput` moved there), `PlatformLayout` in place of `AdminLayout`, the sign-in, sign-up, verification and password pages, the account, `Error.vue`, `Home.vue`, `Admin/Home.vue` and `Closed.vue` in the new look, and `tests/identity.rs`; the 20 themes identical to their screenshots from before. To come, in PR 2: the dashboard, the builder and the owner's bar, the shell's full header, `StateBadge` on `Badge` |
+| P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | Done: the `ui` tokens and the self-hosted faces, `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState`, `BilingualInput` moved there), `PlatformLayout` in place of `AdminLayout`, the sign-in, sign-up, verification and password pages, the account, `Error.vue`, `Home.vue`, `Admin/Home.vue` and `Closed.vue` (PR 1, #78); every page under `Dashboard/`, its `builder/` and `lifecycle/`, the owner's bar, the shell's full header, `StateBadge` replaced by `Badge`, the dashboard's controls at 44 px and the themes' Google Fonts only on the pages that draw a theme (PR 2); `tests/identity.rs` with no exemption but the pages that render a theme; the 20 themes and the invitation under the owner's bar identical to their screenshots from before |
 | P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | To do |
 | P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
 | P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
@@ -221,7 +221,7 @@ Plan: [phases/phase-9b.md](phases/phase-9b.md) (approved on 2027-01-01; after Ph
 | P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
 | P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15); once mail goes out, the scheduled storage tasks notify the operator when they fail (`on_failure`), which until then only `/home/forge/logs/schedule.log` shows (review of #75) | | To do |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
-| P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link; the `/dashboard` header and «إدارة الدعوة» buttons and the builder's buttons move to P9-7 | NFR-4, NFR-8 | To do |
+| P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link (the `/dashboard` header and «إدارة الدعوة» buttons and the builder's buttons were done in P9-7) | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review; before `STORAGE_EXPIRE` is switched on, consider clearing a retention notice's stamp from the mail provider's bounce webhook, since `storage:expire` counts a notice the provider accepted as delivered (Phase 8) | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
 | P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
@@ -243,7 +243,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | M-09 Placeholder details look real and can be applied | P1 | 9b | P9b-4 | To do |
 | M-10 After the event, calendar and directions remain; invitation-first layout | P1 | 9b | P9b-5 | To do |
 | M-11 Public display ticked by default; waiting items hard to find | P1 | 9b | P9b-6 | To do |
-| M-12 Gold controls fail contrast; the platform borrows a theme's look | P1 | 9 | P9-7; a table, toasts, a wizard and mobile bottom navigation not yet | To do |
+| M-12 Gold controls fail contrast; the platform borrows a theme's look | P1 | 9 | P9-7; a table, toasts, a wizard and mobile bottom navigation not yet | In progress: P9-7 done; the rest waits for a page that needs it |
 | M-13 Raw time-zone list; every field in both languages | P2 | 9b | P9b-7 (cities), P9b-12 (Arabic-only) | To do |
 | M-14 RSVP page's empty tools, faint switch and «في 0 من الردود» | P2 | 9b | The wording (#69); the rest P9b-8 | Wording done (#69); rest to do |
 | M-15 Account a stack of forms; reports without plan context | P2 | 9, 9b | P9-11 (account), P9b-9 (reports) | To do |

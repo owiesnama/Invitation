@@ -3,6 +3,10 @@ import { useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
+import { fieldClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import Notice from '@/platform/Notice.vue';
 import type { InvitationSummary } from '@/types';
 
 const props = defineProps<{
@@ -28,18 +32,18 @@ function submit() {
 </script>
 
 <template>
-    <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" data-testid="address-form" @submit.prevent="submit">
-        <h2 class="font-display-ar text-2xl leading-snug text-gold">عنوان الدعوة</h2>
-        <p v-if="changed" class="text-sm text-sage" role="status">تغيّر عنوان الدعوة. الروابط القديمة توصل الضيوف إلى العنوان الجديد.</p>
-        <p class="text-sm text-ink">
+    <Card as="form" class="mt-8" data-testid="address-form" @submit.prevent="submit">
+        <h2 class="text-xl leading-snug font-bold">عنوان الدعوة</h2>
+        <Notice v-if="changed" tone="success">تغيّر عنوان الدعوة. الروابط القديمة توصل الضيوف إلى العنوان الجديد.</Notice>
+        <p>
             عنوانها الآن:
             <span dir="ltr" class="font-medium">{{ invitation.url.replace(/^https?:\/\//, '') }}</span>
         </p>
-        <p class="text-sm text-muted">
+        <p class="text-sm text-ui-muted">
             يبقى العنوان القديم محجوزاً لدعوتك، وتوصل روابطه إلى العنوان الجديد، ويمكنك العودة إليه.
             <template v-if="seenByGuests">من أرسل رسالة من العنوان القديم لن يستطيع تعديلها من الجديد.</template>
         </p>
-        <label class="grid gap-1 text-sm text-muted" for="new_slug">
+        <label class="grid gap-1.5 text-sm font-medium" for="new_slug">
             العنوان الجديد
             <input
                 id="new_slug"
@@ -51,24 +55,25 @@ function submit() {
                 maxlength="63"
                 required
                 :aria-invalid="error ? 'true' : undefined"
-                class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
+                :class="fieldClass"
                 @input="(form.slug = form.slug.toLowerCase()), form.clearErrors('slug')"
             />
         </label>
-        <p class="text-sm text-muted">
+        <p class="text-sm text-ui-muted">
             الرابط الجديد:
-            <span dir="ltr" class="text-ink">{{ newAddress }}</span>
+            <span dir="ltr" class="text-ui-text">{{ newAddress }}</span>
         </p>
-        <p v-if="form.slug && !wellFormedSlug(form.slug)" class="-mt-1 text-sm text-rose" role="alert">
+        <p v-if="form.slug && !wellFormedSlug(form.slug)" class="-mt-1 text-sm text-ui-danger" role="alert">
             استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط، من ٣ إلى ٦٣ حرفاً.
         </p>
-        <p v-if="error" class="-mt-1 text-sm text-rose" role="alert">{{ error }}</p>
-        <button
+        <p v-if="error" class="-mt-1 text-sm text-ui-danger" role="alert">{{ error }}</p>
+        <Button
             type="submit"
+            variant="secondary"
+            class="justify-self-start"
             :disabled="form.processing || !wellFormedSlug(form.slug) || form.slug === invitation.slug"
-            class="min-h-11 cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
         >
             غيّر العنوان
-        </button>
-    </form>
+        </Button>
+    </Card>
 </template>

@@ -2,6 +2,8 @@
 import { router } from '@inertiajs/vue3';
 import { ref, useId, watch } from 'vue';
 
+import Button from '@/platform/Button.vue';
+
 /* A list's search. Searching or clearing starts again at the first page, keeping the list's other filters. */
 const props = defineProps<{
     /** The list's address, without its query. */
@@ -35,7 +37,7 @@ const id = useId();
 
 <template>
     <form role="search" class="grid gap-1" @submit.prevent="search(term)">
-        <label :for="id" class="text-sm text-muted">{{ label }}</label>
+        <label :for="id" class="text-sm font-medium">{{ label }}</label>
         <div class="flex gap-2">
             <div class="relative min-w-0 flex-1">
                 <input
@@ -47,14 +49,14 @@ const id = useId();
                     enterkeyhint="search"
                     autocomplete="off"
                     :placeholder="placeholder"
-                    class="min-h-11 w-full rounded-md border border-field bg-paper py-2.5 pr-3 pl-11 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light [&::-webkit-search-cancel-button]:hidden"
+                    class="min-h-11 w-full rounded-lg border border-ui-control bg-ui-raised py-2 pr-3 pl-11 text-base text-ui-text placeholder:text-ui-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary [&::-webkit-search-cancel-button]:hidden"
                     data-testid="search-input"
                 />
                 <!-- The dashboard is right to left; the field takes its direction from the text, so the button and its room are placed on the left whichever way the text runs. -->
                 <button
                     v-if="term"
                     type="button"
-                    class="absolute inset-y-0 left-0 inline-flex w-11 cursor-pointer items-center justify-center text-xl text-muted hover:text-gold focus-visible:outline-2 focus-visible:outline-gold"
+                    class="absolute inset-y-0 left-0 inline-flex w-11 cursor-pointer items-center justify-center rounded-lg text-xl text-ui-muted hover:text-ui-primary focus-visible:outline-2 focus-visible:outline-ui-primary"
                     aria-label="مسح البحث"
                     data-testid="search-clear"
                     @click="clear"
@@ -62,12 +64,7 @@ const id = useId();
                     ×
                 </button>
             </div>
-            <button
-                type="submit"
-                class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold bg-gold px-5 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-            >
-                بحث
-            </button>
+            <Button type="submit">بحث</Button>
         </div>
     </form>
 </template>

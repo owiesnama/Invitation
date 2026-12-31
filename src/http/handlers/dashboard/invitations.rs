@@ -61,6 +61,7 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result
     Ok(inertia::render(
         "Dashboard/CreateInvitation",
         props! {
+            customer => &user.name,
             address => Hosts::current().url_of(SLUG_MARK),
             limit_reached => Invitation::limit_reached(&user).await?,
         },
@@ -111,6 +112,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
     Ok(inertia::render(
         "Dashboard/Builder",
         props! {
+            customer => &user.name,
             invitation => InvitationSummary::of(&invitation),
             themes => themes::library(),
             active_theme => invitation.active_theme(),

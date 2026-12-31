@@ -192,6 +192,7 @@ pub async fn index(
     Ok(inertia::render(
         "Dashboard/Wishes",
         props! {
+            customer => &user.name,
             invitation => InvitationSummary::of(&invitation),
             wishes,
             counts,
