@@ -40,21 +40,37 @@ impl RsvpStatistics {
     }
 }
 
+/// Which answers the couple look at; a value that doesn't read shows them all.
+#[laravel::query]
+pub struct Filters {
+    /// Those coming, or those who declined.
+    pub attending: Option<bool>,
+    /// A part of the name or the note.
+    #[validate(max_length(100))]
+    pub q: Option<String>,
+}
+
 /// The couple's answers, newest change first, in every state of the invitation.
-pub async fn index(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Response> {
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    Query(filters): Query<Filters>,
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
+    let q = dashboard::search_term(&filters.q);
     let rsvps = invitation
         .rsvps()
+        .filter(filters.attending.map(|attending| Rsvp::attending.eq(attending)))
+        .filter(q.map(|q| Rsvp::name.contains(q) | Rsvp::note.contains(q)))
         .order_by(Rsvp::updated_at.desc())
         .order_by(Rsvp::id.desc())
         .paginate(25)
         .await?
         .with_query_string()
         .on_each_side(1);
-    // A page past the last, such as after deleting the only answer on it, would show none while there are some.
-    if rsvps.total() > 0 && rsvps.current_page() > rsvps.last_page() {
-        return Ok(Redirect::to(rsvps.url(rsvps.last_page())).into_response());
+    if let Some(last) = dashboard::past_the_last(&rsvps) {
+        return Ok(last.into_response());
     }
 
     let allowance = invitation.allowance().await?;
@@ -65,6 +81,8 @@ pub async fn index(Authenticated(user): Authenticated<User>, invitation: Invitat
         props! {
             invitation => InvitationSummary::of(&invitation),
             rsvps,
+            attending => filters.attending,
+            q => q.unwrap_or_default(),
             statistics => RsvpStatistics::of(&invitation, &allowance).await?,
             takes_rsvps => invitation.takes_rsvps,
             rsvps_open => invitation.rsvps_open(),

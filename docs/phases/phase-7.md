@@ -103,11 +103,12 @@ So GST-1 and GST-6 already hold for wishes. This phase keeps them holding as the
 
 - **Wishes** keep their tabs and gain:
   - `q`, a search over the name and the message, with `contains` (`queries.md`, which escapes `%` and `_`), trimmed;
+  - `with_media=true`, «بمرفق فقط», for wishes with an attachment, combining with any tab and the search; the strip's «بمرفق» links to it;
   - pages of 20, with `paginate(20)`, `with_query_string()` so a page keeps its tab and search, and `on_each_side(1)` to fit a phone (`pagination.md`).
 - **RSVPs** filter by all, attending and declined (`attending=true|false`) and search the name and the note the same way.
 - **Both are fields of the handler's `#[laravel::query]` struct**, which is lenient (`requests.md`, Query string input): `q: Option<String>` with `#[validate(max_length(100))]`, and an unknown status, a non-boolean `attending` or an over-long `q` is dropped, so the page falls back to the whole list rather than failing.
 - Ordering stays a unique pair (`updated_at desc, id desc`), so rows don't repeat across pages. Moderating a wish still moves it to the top, as today.
-- **The pages:** a shared `Dashboard/Pagination.vue` draws the paginator's `links` with `<Link>`. It labels the first and last link «السابق» and «التالي» itself rather than rendering the framework's English labels as HTML. A page past the last, after deleting, says so and links to the first.
+- **The pages:** a shared `Dashboard/Pagination.vue` draws the paginator's `links` with `<Link>`. It labels the first and last link «السابق» and «التالي» itself rather than rendering the framework's English labels as HTML. A page past the last, such as after deleting or moderating away the only row on it, redirects to the last page, keeping the filters, on both lists. While searching, a status line says how many were found.
 - **What stays the same (GST-1):** sending, editing, attachments, privacy and moderation are untouched. Private wishes stay in «الكل» and «الخاصة» and never in the status tabs, also when searching. Searching or paging never reaches another invitation's wishes, and the counts cover the whole invitation, not the page. Tests guard each.
 - Search is by substring: SQLite's `LIKE` ignores case for Latin letters only, and Arabic letter forms (أ and ا, ة and ه) aren't treated as the same.
 
@@ -206,7 +207,7 @@ Both only add, so the previous release still runs on the migrated database. No m
 - Rate limits: a seventh try in a minute across `store` and `update` refused, and a busy invitation not using up a guest's tries on another.
 - In `tests/tenancy.rs`: a session holding an RSVP id from another invitation, at a subdomain and at a domain of its own; a forged `DELETE /rsvps/{id}` and export for another owner's invitation; one owner's statistics and downloads never counting another's rows.
 - The RSVPs page and the strip with no answers (0 people, no error), and an invitation with RSVPs off and no answers showing no RSVP half.
-- Wishes: search by name and by message, with `%` and `_` in the term, inside a tab; page 2 keeping the tab and the search; a page past the last; private wishes appearing in All and Private, never in the status tabs, and a search inside a status tab never returning a private message; counts covering the whole invitation.
+- Wishes: search by name and by message, with `%`, `_` and `\` in the term, inside a tab; the attachment filter alone and with a tab; page 2 keeping the tab and the search; a page past the last redirecting to the last with its filters, also after deleting an answer from the last filtered page of RSVPs; private wishes appearing in All and Private, never in the status tabs, and a search inside a status tab never returning a private message; counts covering the whole invitation.
 - RSVP filters (attending, declined) with a search; a non-boolean `attending`, an unknown status and a 101-character `q` each falling back to the whole list.
 - CSV: headings, the BOM, CRLF, quotes and commas and new lines inside a message, cells starting with `=`, `+`, `-`, `@` and a tab, «—» for a private message's status and a wish without an attachment, an invitation with no rows, times and the file name's date in the wedding's time zone and in UTC when it doesn't read; a download from an expired invitation.
 - Deleting an invitation and an account with answers; copying an invitation with answers and RSVPs on.

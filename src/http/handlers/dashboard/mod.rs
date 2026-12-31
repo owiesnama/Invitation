@@ -16,6 +16,7 @@ pub mod theme_settings;
 pub mod wish_media;
 pub mod wishes;
 
+use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use serde::Serialize;
 
@@ -47,6 +48,17 @@ impl InvitationSummary {
             state: invitation.state(),
         }
     }
+}
+
+/// The search the couple typed, trimmed, or none for an empty box.
+pub fn search_term(q: &Option<String>) -> Option<&str> {
+    q.as_deref().map(str::trim).filter(|q| !q.is_empty())
+}
+
+/// The last page, for a page past it, such as after deleting or moderating away the only row on it, which would show
+/// none while there are some.
+pub fn past_the_last<T>(page: &Paginator<T>) -> Option<Redirect> {
+    (page.total() > 0 && page.current_page() > page.last_page()).then(|| Redirect::to(page.url(page.last_page())))
 }
 
 /// Only the invitation's owner may see or change anything of it.

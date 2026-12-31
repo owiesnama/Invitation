@@ -3,12 +3,18 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import Pagination from '@/pages/Dashboard/Pagination.vue';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
+import SearchBox from '@/pages/Dashboard/SearchBox.vue';
 import type { InvitationSummary, Paginated, Rsvp, RsvpStatistics } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
     rsvps: Paginated<Rsvp>;
+    /** The filter shown: those coming, those who declined, or `null` for all. */
+    attending: boolean | null;
+    /** The search shown, or an empty string. */
+    q: string;
     statistics: RsvpStatistics;
     takes_rsvps: boolean;
     rsvps_open: boolean;
@@ -21,6 +27,26 @@ const props = defineProps<{
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
+
+function listHref(query: Record<string, string | undefined>) {
+    const search = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
+
+    return search.size ? `${base.value}/rsvps?${search}` : `${base.value}/rsvps`;
+}
+
+const attendingParam = computed(() => (props.attending === null ? undefined : String(props.attending)));
+
+// Each filter keeps the search and starts again at the first page.
+const filters = computed(() =>
+    [
+        { label: 'الكل', value: null, total: props.statistics.answers },
+        { label: 'سيحضرون', value: true, total: props.statistics.attending },
+        { label: 'اعتذروا', value: false, total: props.statistics.declined },
+    ].map((filter) => ({
+        ...filter,
+        href: listHref({ attending: filter.value === null ? undefined : String(filter.value), q: props.q || undefined }),
+    })),
+);
 
 const flash = computed(() => {
     const { rsvp, rsvps } = usePage().flash ?? {};
@@ -140,8 +166,37 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
 
             <RsvpLimitNotice :statistics="statistics" :package-href="`${base}#package`" />
 
-            <p v-if="!rsvps.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted">
-                لا توجد ردود بعد.
+            <section id="rsvp-answers" class="grid scroll-mt-4 gap-3" aria-label="الردود">
+                <SearchBox
+                    :href="`${base}/rsvps`"
+                    :q="q"
+                    :keep="{ attending: attendingParam }"
+                    label="ابحث في الأسماء والملاحظات"
+                    placeholder="اسم أو جزء من ملاحظة"
+                />
+                <nav class="flex flex-wrap gap-2" aria-label="تصفية الردود">
+                    <Link
+                        v-for="filter in filters"
+                        :key="filter.label"
+                        :href="filter.href"
+                        preserve-scroll
+                        :aria-current="attending === filter.value ? 'page' : undefined"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        :class="attending === filter.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
+                    >
+                        {{ filter.label }}
+                        <b class="font-bold tabular-nums" :class="attending === filter.value ? 'text-card' : 'text-ink'">{{ filter.total }}</b>
+                    </Link>
+                </nav>
+            </section>
+
+            <p v-if="q && rsvps.total" role="status" class="text-sm text-muted" data-testid="search-results">
+                النتائج: <span class="tabular-nums">{{ rsvps.total }}</span>
+            </p>
+            <p v-if="!rsvps.data.length" role="status" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
+                <template v-if="q">لا توجد ردود فيها «<span dir="auto">{{ q }}</span>».</template>
+                <template v-else-if="attending !== null">لا توجد ردود هنا.</template>
+                <template v-else>لا توجد ردود بعد.</template>
             </p>
 
             <div class="grid gap-3" data-testid="rsvp-list">
@@ -184,15 +239,7 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                 </article>
             </div>
 
-            <nav v-if="rsvps.last_page > 1" class="flex flex-wrap items-center justify-between gap-3" aria-label="صفحات الردود">
-                <Link v-if="rsvps.prev_page_url" :class="[button, 'text-gold']" :href="rsvps.prev_page_url" rel="prev">السابق</Link>
-                <span v-else></span>
-                <span class="text-sm text-muted">
-                    صفحة <span class="tabular-nums">{{ rsvps.current_page }}</span> من <span class="tabular-nums">{{ rsvps.last_page }}</span>
-                </span>
-                <Link v-if="rsvps.next_page_url" :class="[button, 'text-gold']" :href="rsvps.next_page_url" rel="next">التالي</Link>
-                <span v-else></span>
-            </nav>
+            <Pagination :page="rsvps" label="صفحات الردود" scroll-to="rsvp-answers" />
         </main>
     </AdminLayout>
 </template>

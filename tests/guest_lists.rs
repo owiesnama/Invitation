@@ -1,4 +1,4 @@
-use app::models::{Invitation, InvitationStatus, Package, Rsvp, User, Wish};
+use app::models::{Invitation, InvitationStatus, Package, Rsvp, User, Wish, WishStatus};
 use app::testing::{at, dashboard};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -532,6 +532,412 @@ async fn the_strip_shows_the_packages_limit(app: Application) -> laravel::Result
         .equals("rsvps.answers", 0)
         .equals("rsvps.limit", 150)
         .equals("rsvps.full", false);
+
+    Ok(())
+}
+
+async fn wish(invitation: &Invitation, name: &'static str, message: &'static str) -> laravel::Result<Wish> {
+    Wish::factory()
+        .for_(Wish::invitation, invitation)
+        .state(move |wish, _| wish.name(name).message(message))
+        .create()
+        .await
+}
+
+fn messages(response: &laravel::testing::TestResponse) -> Vec<String> {
+    let page = response.assert_inertia();
+    let mut messages: Vec<String> = page
+        .prop("wishes.data")
+        .and_then(|wishes| wishes.as_array())
+        .expect("the wishes are listed")
+        .iter()
+        .map(|wish| wish["message"].as_str().unwrap_or_default().to_string())
+        .collect();
+    messages.sort();
+
+    messages
+}
+
+#[laravel::test]
+async fn the_couple_search_wishes_by_name_and_message(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = owner_of(&invitation).await?;
+    wish(&invitation, "Khalid", "Mabrouk!").await?;
+    wish(&invitation, "Sara", "With love from Khalid's family").await?;
+    wish(&invitation, "Mona", "100% happy for you").await?;
+    wish(&invitation, "Omar", "100 times congratulations").await?;
+    wish(&invitation, "Laila", "under_score").await?;
+    wish(&invitation, "Hana", r"back\slash").await?;
+    wish(&invitation, "أحمد", "ألف مبروك").await?;
+
+    for (q, found) in [
+        ("khalid", vec!["Mabrouk!", "With love from Khalid's family"]),
+        ("  Mabrouk  ", vec!["Mabrouk!"]),
+        // `%` and `_` are the letters typed, not patterns.
+        ("100%", vec!["100% happy for you"]),
+        ("_", vec!["under_score"]),
+        ("\\", vec![r"back\slash"]),
+        ("k\\s", vec![r"back\slash"]),
+        ("أحمد", vec!["ألف مبروك"]),
+        // Arabic letter forms aren't folded.
+        ("احمد", vec![]),
+    ] {
+        let response = app
+            .get(dashboard(&invitation, &format!("?q={}", urlencoding(q))))
+            .acting_as(&owner)
+            .await;
+        assert_eq!(messages(&response), found, "searching {q:?}");
+        // The tabs count the whole invitation, whatever the search.
+        response
+            .assert_inertia()
+            .equals("q", q.trim())
+            .equals("counts.all", 7)
+            .equals("wishes.total", found.len());
+    }
+
+    Ok(())
+}
+
+fn urlencoding(q: &str) -> String {
+    q.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => (byte as char).to_string(),
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
+#[laravel::test]
+async fn private_wishes_stay_out_of_the_status_tabs_also_when_searching(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = owner_of(&invitation).await?;
+    wish(&invitation, "Khalid", "Mabrouk, public").await?;
+    for status in [WishStatus::Pending, WishStatus::Approved, WishStatus::Rejected] {
+        Wish::factory()
+            .for_(Wish::invitation, &invitation)
+            .with_private_message()
+            .state(move |wish, _| wish.message("Mabrouk, private").status(status))
+            .create()
+            .await?;
+    }
+
+    for (filters, found) in [
+        (
+            "?q=Mabrouk",
+            vec![
+                "Mabrouk, private",
+                "Mabrouk, private",
+                "Mabrouk, private",
+                "Mabrouk, public",
+            ],
+        ),
+        (
+            "?private=true&q=Mabrouk",
+            vec!["Mabrouk, private", "Mabrouk, private", "Mabrouk, private"],
+        ),
+        ("?status=pending&q=Mabrouk", vec!["Mabrouk, public"]),
+        ("?status=approved&q=Mabrouk", vec![]),
+        ("?status=rejected&q=private", vec![]),
+        ("?status=pending&q=private", vec![]),
+        // The private tab wins over a status sent with it.
+        (
+            "?private=true&status=pending",
+            vec!["Mabrouk, private", "Mabrouk, private", "Mabrouk, private"],
+        ),
+    ] {
+        let response = app.get(dashboard(&invitation, filters)).acting_as(&owner).await;
+        assert_eq!(messages(&response), found, "{filters}");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn wishes_come_in_pages_of_twenty_that_keep_their_filters(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = owner_of(&invitation).await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .state(|wish, _| wish.message("Mabrouk"))
+        .count(45)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .approved()
+        .count(3)
+        .create()
+        .await?;
+
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .has_count("wishes.data", 20)
+        .equals("wishes.total", 48)
+        .equals("wishes.last_page", 3);
+
+    let response = app
+        .get(dashboard(&invitation, "?status=pending&q=Mabrouk&page=2"))
+        .acting_as(&owner)
+        .await;
+    response
+        .assert_inertia()
+        .has_count("wishes.data", 20)
+        .equals("wishes.current_page", 2)
+        .equals("wishes.total", 45)
+        .equals("status", "pending")
+        .equals("q", "Mabrouk");
+    let page = response.assert_inertia();
+    for link in ["next_page_url", "prev_page_url"] {
+        let url = page
+            .prop(&format!("wishes.{link}"))
+            .and_then(|url| url.as_str())
+            .expect("there is one");
+        assert!(url.contains("status=pending") && url.contains("q=Mabrouk"), "{url}");
+    }
+
+    // Past the last page is the last page, keeping the filters.
+    let response = app
+        .get(dashboard(&invitation, "?status=pending&q=Mabrouk&page=9"))
+        .acting_as(&owner)
+        .await;
+    response.assert_redirect();
+    let location = response.header("location").expect("it redirects");
+    assert!(
+        location.contains("page=3") && location.contains("status=pending") && location.contains("q=Mabrouk"),
+        "{location}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_couple_filter_wishes_with_an_attachment(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = owner_of(&invitation).await?;
+    wish(&invitation, "Khalid", "Words only").await?;
+    for (message, approved) in [("A photo", false), ("An approved photo", true)] {
+        Wish::factory()
+            .for_(Wish::invitation, &invitation)
+            .with_photo("wishes/photo.png")
+            .state(move |wish, _| {
+                wish.message(message).status(if approved {
+                    WishStatus::Approved
+                } else {
+                    WishStatus::Pending
+                })
+            })
+            .create()
+            .await?;
+    }
+
+    let response = app
+        .get(dashboard(&invitation, "?with_media=true"))
+        .acting_as(&owner)
+        .await;
+    assert_eq!(messages(&response), ["A photo", "An approved photo"]);
+    response
+        .assert_inertia()
+        .equals("with_media", true)
+        .equals("counts.with_media", 2);
+    let response = app
+        .get(dashboard(&invitation, "?with_media=true&status=approved"))
+        .acting_as(&owner)
+        .await;
+    assert_eq!(messages(&response), ["An approved photo"]);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn filters_that_do_not_read_show_the_whole_list(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+    let owner = owner_of(&invitation).await?;
+    wish(&invitation, "Khalid", "Mabrouk").await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_private_message()
+        .create()
+        .await?;
+    Rsvp::factory().for_(Rsvp::invitation, &invitation).create().await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .declined()
+        .create()
+        .await?;
+    let too_long = "k".repeat(101);
+
+    for filters in [
+        "?status=deleted".to_string(),
+        "?private=maybe".to_string(),
+        "?with_media=sometimes".to_string(),
+        format!("?q={too_long}"),
+        "?q=".to_string(),
+        "?page=abc".to_string(),
+    ] {
+        app.get(dashboard(&invitation, &filters))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .has_count("wishes.data", 2)
+            .equals("q", "");
+    }
+    for filters in ["?attending=perhaps".to_string(), format!("?q={too_long}")] {
+        app.get(dashboard(&invitation, &format!("/rsvps{filters}")))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .has_count("rsvps.data", 2)
+            .equals("attending", json!(null))
+            .equals("q", "");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moderating_from_a_filtered_page_returns_to_it(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = owner_of(&invitation).await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/photo.png")
+        .state(|wish, _| wish.message("Mabrouk"))
+        .count(22)
+        .create()
+        .await?;
+    let wishes = invitation.wishes().order_by(Wish::id).get().await?;
+    let view = dashboard(&invitation, "?status=pending&q=Mabrouk&page=2");
+
+    app.patch(dashboard(&invitation, &format!("/wishes/{}", wishes[0].id)))
+        .acting_as(&owner)
+        .from(&view)
+        .form([("status", "approved")])
+        .await
+        .assert_redirect_to(&view);
+    app.patch(dashboard(&invitation, &format!("/wishes/{}/media", wishes[1].id)))
+        .acting_as(&owner)
+        .from(&view)
+        .form([("status", "approved")])
+        .await
+        .assert_redirect_to(&view);
+    app.delete(dashboard(&invitation, &format!("/wishes/{}", wishes[2].id)))
+        .acting_as(&owner)
+        .from(&view)
+        .await
+        .assert_redirect_to(&view);
+
+    // The approved wish left the tab and the deleted one the invitation, so the tab fits on page 1 again.
+    app.get(view.clone())
+        .acting_as(&owner)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("wishes.current_page", 1)
+        .has_count("wishes.data", 20);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_couple_filter_answers_and_search_names_and_notes(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+    let owner = owner_of(&invitation).await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .state(|rsvp, _| rsvp.name("Khalid"))
+        .count(27)
+        .create()
+        .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .state(|rsvp, _| rsvp.name("Sara").note(Some("Khalid's sister".to_string())))
+        .create()
+        .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .declined()
+        .state(|rsvp, _| rsvp.name("Mona").note(Some("Travelling, sorry".to_string())))
+        .create()
+        .await?;
+
+    for (filters, total) in [
+        ("?attending=true", 28),
+        ("?attending=false", 1),
+        ("?q=khalid", 28),
+        ("?q=sister", 1),
+        ("?attending=false&q=khalid", 0),
+        ("?attending=false&q=travelling", 1),
+    ] {
+        app.get(dashboard(&invitation, &format!("/rsvps{filters}")))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("rsvps.total", total)
+            // The numbers are the invitation's, whatever the filter.
+            .equals("statistics.answers", 29);
+    }
+
+    let response = app
+        .get(dashboard(&invitation, "/rsvps?attending=true&q=khalid&page=2"))
+        .acting_as(&owner)
+        .await;
+    let page = response.assert_inertia();
+    page.has_count("rsvps.data", 3)
+        .equals("attending", true)
+        .equals("q", "khalid");
+    let previous = page
+        .prop("rsvps.prev_page_url")
+        .and_then(|url| url.as_str())
+        .expect("there is one");
+    assert!(
+        previous.contains("attending=true") && previous.contains("q=khalid"),
+        "{previous}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_last_answer_on_a_filtered_page_keeps_the_filter(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+    let owner = owner_of(&invitation).await?;
+    let coming = Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .count(26)
+        .create()
+        .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .declined()
+        .count(5)
+        .create()
+        .await?;
+    let oldest = coming.iter().map(|rsvp| rsvp.id).min().expect("there are answers");
+    let view = dashboard(&invitation, "/rsvps?attending=true&page=2");
+
+    let response = app
+        .delete(dashboard(&invitation, &format!("/rsvps/{oldest}")))
+        .acting_as(&owner)
+        .from(&view)
+        .await;
+    response.assert_redirect_to(&view);
+    let response = app.get(view.clone()).acting_as(&owner).await;
+    let location = response.header("location").expect("page 2 is past the last");
+    assert!(
+        location.contains("attending=true") && location.contains("page=1"),
+        "{location}"
+    );
+
+    app.get(view)
+        .acting_as(&owner)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("attending", true)
+        .equals("rsvps.current_page", 1)
+        .has_count("rsvps.data", 25);
 
     Ok(())
 }

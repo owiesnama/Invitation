@@ -784,3 +784,73 @@ async fn an_owners_numbers_count_only_their_own_invitations_answers(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn searching_finds_only_the_invitations_own_wishes_and_answers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let our_other = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let theirs = Invitation::factory().create().await?;
+    for invitation in [&ours, &our_other, &theirs] {
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(|wish, _| wish.message("Mabrouk from Khalid"))
+            .count(25)
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(|rsvp, _| rsvp.name("Khalid"))
+            .count(30)
+            .create()
+            .await?;
+    }
+    Wish::factory()
+        .for_(Wish::invitation, &ours)
+        .state(|wish, _| wish.message("Mabrouk from Khalid"))
+        .create()
+        .await?;
+
+    app.get(dashboard(&ours, "?q=Khalid&page=2"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("wishes.total", 26)
+        .has_count("wishes.data", 6)
+        .equals("counts.all", 26);
+    app.get(dashboard(&ours, "/rsvps?q=Khalid&attending=true&page=2"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 30)
+        .has_count("rsvps.data", 5);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn searching_answers_by_their_note_stays_within_the_invitation(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    for (invitation, name) in [(&ours, "Sara"), (&theirs, "Mallory")] {
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(move |rsvp, _| rsvp.name(name).note(Some("Khalid's sister".to_string())))
+            .create()
+            .await?;
+    }
+
+    app.get(dashboard(&ours, "/rsvps?q=sister"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1)
+        .equals("rsvps.data.0.name", "Sara");
+    app.get(dashboard(&ours, "/rsvps?q=sister&attending=true"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1);
+
+    Ok(())
+}
