@@ -1,4 +1,4 @@
-import { answersCount, spoken } from '@/pages/Dashboard/counts';
+import { answersLimit, spoken } from '@/pages/Dashboard/counts';
 import type { MediaKind, PackageLimits, PackageOffer, PricedOffer } from '@/types';
 
 const mediaNames: Record<MediaKind, string> = { photo: 'الصور', audio: 'الرسائل الصوتية', video: 'الفيديو' };
@@ -14,7 +14,7 @@ export function includes(limits: PackageLimits, withPeriod = true): string[] {
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
-        limits.rsvps === null ? 'ردود الحضور بلا حد' : `حتى ${spoken(answersCount(limits.rsvps))} على الحضور`,
+        rsvpLimit(limits.rsvps),
         ...(withPeriod ? [limits.days === null ? 'تبقى الدعوة بلا نهاية' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`] : []),
     ];
 }
@@ -41,4 +41,11 @@ export function packageNote(
 /** Whether a paid package can be upgraded to a pricier one on sale. */
 export function canUpgrade(current: PackageOffer | null, packages: PricedOffer[]): boolean {
     return current !== null && current.price > 0 && packages.some((offer) => offer.price > current.price);
+}
+
+function rsvpLimit(most: number | null): string {
+    if (most === null) return 'ردود الحضور بلا حد';
+    if (most === 0) return 'بلا ردود على الحضور';
+
+    return `حتى ${spoken(answersLimit(most))} على الحضور`;
 }
