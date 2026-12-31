@@ -885,3 +885,26 @@ async fn an_owners_downloads_hold_only_the_invitations_own_rows(app: Application
 
     Ok(())
 }
+
+#[laravel::test(app = with_its_own_domain)]
+async fn the_downloads_are_not_at_an_invitations_own_domain(app: Application) -> laravel::Result<()> {
+    let invitation = named("owies-israa").await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+
+    for export in ["/rsvps/export", "/wishes/export"] {
+        app.get(format!("http://owies-israa.test{export}"))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+        app.get(at(&invitation, export))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+        app.get(format!("http://owies-israa.test{}", dashboard(&invitation, export)))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+    }
+
+    Ok(())
+}

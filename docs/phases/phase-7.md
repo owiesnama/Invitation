@@ -221,7 +221,7 @@ Both only add, so the previous release still runs on the migrated database. No m
 3. **The couple's RSVPs page and statistics** (P7-2, P7-3): `Rsvps.vue` with its answers in pages of 25, the switch and its closed notice, the statistics, deleting an answer, the limit notices, the strip on the invitation's page, the wedding's time zone on both lists.
 4. **Filters, search and pagination** (P7-4, P7-1): the filters and search on both lists, `Pagination.vue`, pages of wishes, and the tests that wishes keep their privacy and moderation.
 5. **CSV export** (P7-5): `csv.rs` and the two downloads.
-6. **Phones, browser check and docs** (P7-6): all 20 themes at 360 px with RSVPs on and the other widths, and the fixes; the README and the phase's notes.
+6. **Phones, browser check and docs** (P7-6): all 20 themes at 360 px with RSVPs on and the other widths, and the fixes; the README and the phase's notes. A manual check for the owner: open both CSV files by double-click in Windows Excel with an Arabic regional format, whose list separator may be `;` (TD-9).
 
 Each pull request updates its own backlog rows, and `AGENTS.md` and the themes README for what it adds. Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval.
 

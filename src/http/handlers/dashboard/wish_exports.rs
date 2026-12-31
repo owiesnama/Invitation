@@ -14,7 +14,9 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
     dashboard::authorize(&user, &invitation).await?;
 
     let wedding = invitation.wedding();
-    let time_zone = wedding.shown_time_zone();
+    let time_zone = wedding.shown_tz();
+    // Couples abroad read the times, so the headings say where they are kept.
+    let zone = format!("({})", wedding.shown_time_zone());
     let wishes = invitation
         .wishes()
         .order_by(Wish::created_at)
@@ -22,16 +24,16 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
         .get()
         .await?;
 
-    let mut file = Csv::with_headings(&[
-        "الاسم",
-        "الرسالة",
-        "ظهور الرسالة",
-        "حالة الرسالة",
-        "نوع المرفق",
-        "ظهور المرفق",
-        "حالة المرفق",
-        "وقت الإرسال",
-        "آخر تعديل",
+    let mut file = Csv::with_headings([
+        "الاسم".to_string(),
+        "الرسالة".to_string(),
+        "ظهور الرسالة".to_string(),
+        "حالة الرسالة".to_string(),
+        "نوع المرفق".to_string(),
+        "ظهور المرفق".to_string(),
+        "حالة المرفق".to_string(),
+        format!("وقت الإرسال {zone}"),
+        format!("آخر تعديل {zone}"),
     ]);
     for wish in wishes {
         let media = wish
@@ -53,14 +55,16 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
                 NONE,
                 |(_, public, media_status)| if public { status(media_status) } else { NONE },
             ),
-            &csv::time(wish.created_at, time_zone),
-            &csv::time(wish.updated_at, time_zone),
+            &csv::time(wish.created_at, &time_zone),
+            &csv::time(wish.updated_at, &time_zone),
         ]);
     }
 
-    let name = format!("{}-wishes-{}.csv", invitation.slug, csv::today(time_zone));
+    let name = format!("{}-wishes-{}.csv", invitation.slug, csv::today(&time_zone));
 
-    Ok(Download::new(name, file.into_string()).content_type("text/csv; charset=utf-8"))
+    Ok(Download::new(name, file.into_string())
+        .content_type("text/csv; charset=utf-8")
+        .with_headers(dashboard::KEEP_OUT_OF_CACHES))
 }
 
 fn visibility(public: bool) -> &'static str {

@@ -52,6 +52,9 @@ impl InvitationSummary {
     }
 }
 
+/// Guests' names and words, which no shared cache or browser history should keep.
+pub const KEEP_OUT_OF_CACHES: [(&str, &str); 1] = [("cache-control", "private, no-store")];
+
 /// The search the couple typed, trimmed, or none for an empty box.
 pub fn search_term(q: &Option<String>) -> Option<&str> {
     q.as_deref().map(str::trim).filter(|q| !q.is_empty())

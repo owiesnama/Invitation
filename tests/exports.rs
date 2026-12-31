@@ -5,9 +5,6 @@ use laravel::model::update;
 use laravel::testing::prelude::*;
 use laravel::time::{Timestamp, civil};
 
-const RSVP_HEADINGS: &str = "\"الاسم\",\"الحضور\",\"العدد\",\"ملاحظة\",\"وقت الرد\",\"آخر تعديل\"";
-const WISH_HEADINGS: &str = "\"الاسم\",\"الرسالة\",\"ظهور الرسالة\",\"حالة الرسالة\",\"نوع المرفق\",\"ظهور المرفق\",\"حالة المرفق\",\"وقت الإرسال\",\"آخر تعديل\"";
-
 async fn owner_of(invitation: &Invitation) -> laravel::Result<User> {
     User::find_or_fail(invitation.user_id).await
 }
@@ -33,26 +30,54 @@ async fn in_tokyos_time_zone(slug: &'static str) -> laravel::Result<Invitation> 
     Ok(invitation)
 }
 
-/// The file's lines, after its byte order mark, which it must start with.
+/// The file's records as written, split at the CRLFs outside quotes, after the byte order mark it must start with.
+/// A line break inside a quoted cell stays in its record.
 fn lines(file: &str) -> Vec<&str> {
     let rows = file
         .strip_prefix('\u{feff}')
         .expect("the file starts with a byte order mark");
-    assert!(rows.ends_with("\r\n"), "every line ends with CRLF");
-    assert!(!rows.replace("\r\n", "").contains('\r'), "no line ends otherwise");
+    let mut records = Vec::new();
+    let (mut start, mut quoted) = (0, false);
+    let bytes = rows.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        match bytes[at] {
+            b'"' => quoted = !quoted,
+            b'\r' if !quoted => {
+                assert_eq!(bytes.get(at + 1), Some(&b'\n'), "a record ends with CRLF");
+                records.push(&rows[start..at]);
+                at += 1;
+                start = at + 1;
+            }
+            b'\n' if !quoted => panic!("a bare LF ends a record"),
+            _ => {}
+        }
+        at += 1;
+    }
+    assert!(!quoted && start == rows.len(), "the last record ends with CRLF");
 
-    rows.strip_suffix("\r\n")
-        .expect("there is a heading")
-        .split("\r\n")
-        .collect()
+    records
+}
+
+fn rsvp_headings(zone: &str) -> String {
+    format!("\"الاسم\",\"الحضور\",\"العدد\",\"ملاحظة\",\"وقت الرد ({zone})\",\"آخر تعديل ({zone})\"")
+}
+
+fn wish_headings(zone: &str) -> String {
+    format!(
+        "\"الاسم\",\"الرسالة\",\"ظهور الرسالة\",\"حالة الرسالة\",\"نوع المرفق\",\"ظهور المرفق\",\"حالة المرفق\",\"وقت الإرسال ({zone})\",\"آخر تعديل ({zone})\""
+    )
 }
 
 #[test]
 fn every_cell_is_quoted_and_none_reads_as_a_formula() {
-    let mut file = Csv::with_headings(&["a", "b"]);
+    let mut file = Csv::with_headings(["a", "b"]);
     file.row(["Khalid, Sara", "She said \"Mabrouk\""]);
     file.row(["one\nline after another", "plain"]);
     for formula in ["=1+1", "+1", "-1", "@SUM(A1)", "\tTAB", "\rCR"] {
+        file.row([formula, "ok"]);
+    }
+    for formula in [" =1+1", "\n=2+2", "＝1+1", "＋1", "－1", "＠A1"] {
         file.row([formula, "ok"]);
     }
     file.row(["1-1=0", "a+b"]);
@@ -68,6 +93,12 @@ fn every_cell_is_quoted_and_none_reads_as_a_formula() {
          \"'@SUM(A1)\",\"ok\"\r\n\
          \"'\tTAB\",\"ok\"\r\n\
          \"'\rCR\",\"ok\"\r\n\
+         \"' =1+1\",\"ok\"\r\n\
+         \"'\n=2+2\",\"ok\"\r\n\
+         \"'＝1+1\",\"ok\"\r\n\
+         \"'＋1\",\"ok\"\r\n\
+         \"'－1\",\"ok\"\r\n\
+         \"'＠A1\",\"ok\"\r\n\
          \"1-1=0\",\"a+b\"\r\n"
     );
 }
@@ -107,13 +138,14 @@ async fn the_couple_download_every_answer_in_the_weddings_time_zone(app: Applica
     response
         .assert_ok()
         .assert_download("in-tokyo-rsvps-2027-03-17.csv")
-        .assert_header("content-type", "text/csv; charset=utf-8");
+        .assert_header("content-type", "text/csv; charset=utf-8")
+        .assert_header("cache-control", "private, no-store");
 
     // Every answer, whatever the page's filters.
     assert_eq!(
         lines(&response.text()),
         [
-            RSVP_HEADINGS,
+            rsvp_headings("Asia/Tokyo").as_str(),
             "\"خالد\",\"نعم\",\"3\",\"'=HYPERLINK(\"\"http://example.com\"\")\",\"2027-03-14 21:05\",\"2027-03-14 21:05\"",
             "\"Sara, \"\"the cousin\"\"\",\"لا\",\"0\",\"Travelling\nsorry\",\"2027-03-15 08:30\",\"2027-03-16 23:59\"",
         ]
@@ -158,7 +190,7 @@ async fn the_couple_download_every_wish_with_private_ones_marked(app: Applicatio
     assert_eq!(
         lines(&response.text()),
         [
-            WISH_HEADINGS,
+            wish_headings("Asia/Tokyo").as_str(),
             "\"Khalid\",\"Mabrouk, both of you!\",\"عامة\",\"معروضة\",\"—\",\"—\",\"—\",\"2027-03-14 21:05\",\"2027-03-14 21:05\"",
             // A private message is the couple's to read, marked as private and not moderated.
             "\"Sara\",\"'-just for you\",\"خاصة\",\"—\",\"صورة\",\"عامة\",\"معروضة\",\"2027-03-14 21:05\",\"2027-03-14 21:05\"",
@@ -178,10 +210,14 @@ async fn an_empty_list_downloads_its_headings_alone(app: Application) -> laravel
     let invitation = Invitation::factory().create().await?;
     let owner = owner_of(&invitation).await?;
 
-    for (export, headings) in [("/rsvps/export", RSVP_HEADINGS), ("/wishes/export", WISH_HEADINGS)] {
+    let zone = invitation.wedding().shown_time_zone().to_string();
+    for (export, headings) in [
+        ("/rsvps/export", rsvp_headings(&zone)),
+        ("/wishes/export", wish_headings(&zone)),
+    ] {
         let response = app.get(dashboard(&invitation, export)).acting_as(&owner).await;
         response.assert_ok();
-        assert_eq!(lines(&response.text()), [headings]);
+        assert_eq!(lines(&response.text()), [headings.as_str()]);
     }
 
     Ok(())
@@ -195,15 +231,25 @@ async fn times_are_in_utc_when_the_time_zone_does_not_read(app: Application) -> 
     invitation.save_wedding(&wedding).await?;
     app.travel_to(in_tokyo(2027, 3, 15, 8, 30));
     Rsvp::factory().for_(Rsvp::invitation, &invitation).create().await?;
+    Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+    let owner = owner_of(&invitation).await?;
 
-    let response = app
-        .get(dashboard(&invitation, "/rsvps/export"))
-        .acting_as(&owner_of(&invitation).await?)
-        .await;
-    response
-        .assert_ok()
-        .assert_download(&format!("{}-rsvps-2027-03-14.csv", invitation.slug));
-    assert!(lines(&response.text())[1].ends_with("\"2027-03-14 23:30\",\"2027-03-14 23:30\""));
+    for (list, headings) in [("rsvps", rsvp_headings("UTC")), ("wishes", wish_headings("UTC"))] {
+        let response = app
+            .get(dashboard(&invitation, &format!("/{list}/export")))
+            .acting_as(&owner)
+            .await;
+        response
+            .assert_ok()
+            .assert_download(&format!("{}-{list}-2027-03-14.csv", invitation.slug));
+        let file = response.text();
+        let records = lines(&file);
+        assert_eq!(records[0], headings);
+        assert!(
+            records[1].ends_with("\"2027-03-14 23:30\",\"2027-03-14 23:30\""),
+            "{list}"
+        );
+    }
 
     Ok(())
 }
@@ -257,10 +303,12 @@ async fn guests_cannot_download_the_couples_lists(app: Application) -> laravel::
         app.get(at(&invitation, export)).await.assert_not_found();
     }
     let admin = User::factory().admin().create().await?;
-    app.get(dashboard(&invitation, "/rsvps/export"))
-        .acting_as(&admin)
-        .await
-        .assert_status(403);
+    for export in ["/rsvps/export", "/wishes/export"] {
+        app.get(dashboard(&invitation, export))
+            .acting_as(&admin)
+            .await
+            .assert_status(403);
+    }
 
     Ok(())
 }
@@ -280,6 +328,38 @@ async fn downloads_are_throttled(app: Application) -> laravel::Result<()> {
         .acting_as(&owner)
         .await
         .assert_status(429);
+
+    // Another couple downloading at the same time keep their own count.
+    let another = Invitation::factory().create().await?;
+    app.get(dashboard(&another, "/wishes/export"))
+        .acting_as(&owner_of(&another).await?)
+        .await
+        .assert_ok();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_line_break_inside_a_message_stays_in_its_cell(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .state(|wish, _| wish.name("Khalid").message("First line\r\nsecond line\rthird"))
+        .create()
+        .await?;
+
+    let response = app
+        .get(dashboard(&invitation, "/wishes/export"))
+        .acting_as(&owner_of(&invitation).await?)
+        .await;
+    let file = response.text();
+    let records = lines(&file);
+    assert_eq!(records.len(), 2);
+    assert!(
+        records[1].starts_with("\"Khalid\",\"First line\r\nsecond line\rthird\","),
+        "{}",
+        records[1]
+    );
 
     Ok(())
 }
