@@ -238,10 +238,11 @@ async fn a_guest_without_an_answer_has_nothing_to_change(app: Application) -> la
 async fn a_guest_whose_answer_the_couple_deleted_answers_anew(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().taking_rsvps().create().await?;
     let rsvp = Rsvp::factory().for_(Rsvp::invitation, &invitation).create().await?;
-    let id = rsvp.id;
-    laravel::db::query!("DELETE FROM rsvps WHERE id = {id}")
-        .statement()
-        .await?;
+    app.delete(dashboard(&invitation, &format!("/rsvps/{}", rsvp.id)))
+        .acting_as(&owner_of(&invitation).await?)
+        .await
+        .assert_redirect();
+    assert!(Rsvp::find(rsvp.id).await?.is_none());
 
     change(&app, &invitation, &rsvp, &COMING_WITH_THREE)
         .await
@@ -565,10 +566,10 @@ async fn new_answers_stop_at_the_packages_limit(app: Application) -> laravel::Re
     assert_eq!(Rsvp::find_or_fail(declined.id).await?.guests, 3);
 
     // An answer the couple delete frees its place.
-    let id = declined.id;
-    laravel::db::query!("DELETE FROM rsvps WHERE id = {id}")
-        .statement()
-        .await?;
+    app.delete(dashboard(&invitation, &format!("/rsvps/{}", declined.id)))
+        .acting_as(&owner_of(&invitation).await?)
+        .await
+        .assert_redirect();
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()

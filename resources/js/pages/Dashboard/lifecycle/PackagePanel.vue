@@ -22,7 +22,7 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
 </script>
 
 <template>
-    <section class="grid gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="package-heading" data-testid="package-panel">
+    <section id="package" class="grid scroll-mt-4 gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="package-heading" data-testid="package-panel">
         <template v-if="package">
             <h2 id="package-heading" class="font-display-ar text-2xl leading-snug text-gold">باقة {{ package.name_ar || 'الدعوة' }}</h2>
             <ul class="grid gap-1 text-sm text-ink">

@@ -147,6 +147,8 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.delete("/photo", dashboard::photos::destroy);
                     route.patch("/music", dashboard::music::update);
                     route.patch("/rsvp-settings", dashboard::rsvp_settings::update);
+                    route.get("/rsvps", dashboard::rsvps::index);
+                    route.delete("/rsvps/{rsvp}", dashboard::rsvps::destroy);
                     route.patch("/wishes/{wish}", dashboard::wishes::update);
                     route.delete("/wishes/{wish}", dashboard::wishes::destroy);
                     route.get("/wishes/{wish}/media", dashboard::wish_media::show);

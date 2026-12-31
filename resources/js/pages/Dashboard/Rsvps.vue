@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+
+import AdminLayout from '@/layouts/AdminLayout.vue';
+import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
+import type { InvitationSummary, Paginated, Rsvp, RsvpStatistics } from '@/types';
+
+const props = defineProps<{
+    invitation: InvitationSummary;
+    rsvps: Paginated<Rsvp>;
+    statistics: RsvpStatistics;
+    takes_rsvps: boolean;
+    rsvps_open: boolean;
+    /** The midnight that ends the wedding day where it takes place, or `null` when the day doesn't read. */
+    closes_at: string | null;
+    /** The wedding's time zone, or UTC when it doesn't read. */
+    time_zone: string;
+}>();
+
+const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
+
+const flash = computed(() => {
+    const { rsvp, rsvps } = usePage().flash ?? {};
+    if (rsvp === 'deleted') return 'حُذف الرد.';
+    if (rsvps === 'on') return 'شُغّلت الردود: يرى الضيوف نموذج تأكيد الحضور في دعوتهم.';
+    if (rsvps === 'off') return 'أُوقفت الردود: لم يعد الضيوف يرون نموذج تأكيد الحضور.';
+
+    return null;
+});
+
+const answeredAt = computed(
+    () =>
+        new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: props.time_zone,
+        }),
+);
+
+// The wedding day itself, which ends at `closes_at`.
+const weddingDay = computed(() => {
+    if (!props.closes_at) return null;
+    const lastMoment = new Date(new Date(props.closes_at).getTime() - 1000);
+
+    return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'long', timeZone: props.time_zone }).format(lastMoment);
+});
+
+function toggle() {
+    router.patch(`${base.value}/rsvp-settings`, { takes_rsvps: !props.takes_rsvps }, { preserveScroll: true });
+}
+
+function deleteRsvp(rsvp: Rsvp) {
+    if (window.confirm(`حذف ردّ «${rsvp.name}» نهائياً؟`)) {
+        router.delete(`${base.value}/rsvps/${rsvp.id}`, { preserveScroll: true });
+    }
+}
+
+const button =
+    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line bg-card p-3 sm:p-4';
+</script>
+
+<template>
+    <AdminLayout title="الحضور">
+        <header class="border-b border-line bg-card">
+            <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
+                <div>
+                    <h1 class="font-display-ar text-3xl leading-snug text-gold">
+                        {{ invitation.groom }} <span class="text-xl text-rose">و</span> {{ invitation.bride }}
+                    </h1>
+                    <p class="text-sm text-muted">ردود الضيوف على الحضور</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <Link :class="[button, 'text-gold']" :href="base">رسائل الضيوف</Link>
+                    <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
+                    <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
+                </div>
+            </div>
+        </header>
+
+        <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
+            <p v-if="flash" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status" data-testid="rsvps-flash">
+                {{ flash }}
+            </p>
+
+            <section class="grid gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="rsvp-switch-heading">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="rsvp-switch-heading" class="font-display-ar text-2xl leading-snug text-gold">تأكيد الحضور</h2>
+                    <button
+                        type="button"
+                        role="switch"
+                        :aria-checked="takes_rsvps"
+                        aria-labelledby="rsvp-switch-heading"
+                        data-testid="rsvp-switch"
+                        class="relative inline-flex h-8 w-14 flex-none cursor-pointer items-center rounded-full border border-gold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        :class="takes_rsvps ? 'bg-gold' : 'bg-paper'"
+                        @click="toggle"
+                    >
+                        <span
+                            class="absolute top-1/2 size-6 -translate-y-1/2 rounded-full transition-[inset-inline-start]"
+                            :class="takes_rsvps ? 'start-7 bg-card' : 'start-1 bg-gold'"
+                            aria-hidden="true"
+                        ></span>
+                    </button>
+                </div>
+                <p class="text-sm text-ink" data-testid="rsvp-state">
+                    <template v-if="!takes_rsvps">الردود متوقفة. شغّلها ليرى الضيوف نموذج تأكيد الحضور في دعوتهم.</template>
+                    <template v-else-if="!rsvps_open">أُغلقت الردود بنهاية يوم الزفاف.</template>
+                    <template v-else-if="weddingDay">تُغلق الردود بنهاية يوم الزفاف، {{ weddingDay }}.</template>
+                    <template v-else>الردود مفتوحة.</template>
+                </p>
+                <p class="text-xs text-muted">يُطلب من الضيوف الاسم والحضور أو الاعتذار وعدد الحاضرين، ولا يرى أحد منهم ردود غيره.</p>
+            </section>
+
+            <section class="grid grid-cols-3 gap-2 sm:gap-3" aria-label="إحصاءات الردود" data-testid="rsvp-statistics">
+                <div :class="tile">
+                    <span class="text-sm text-muted">الردود</span>
+                    <b class="text-2xl text-ink tabular-nums" data-testid="stat-answers">{{ statistics.answers }}</b>
+                    <span v-if="statistics.limit !== null" class="text-xs text-muted">من <span class="tabular-nums">{{ statistics.limit }}</span> في باقتك</span>
+                </div>
+                <div :class="tile">
+                    <span class="text-sm text-muted">سيحضرون</span>
+                    <b class="text-2xl text-sage tabular-nums" data-testid="stat-people">{{ statistics.people }}</b>
+                    <span class="text-xs text-muted">في <span class="tabular-nums">{{ statistics.attending }}</span> من الردود</span>
+                </div>
+                <div :class="tile">
+                    <span class="text-sm text-muted">اعتذروا</span>
+                    <b class="text-2xl text-rose tabular-nums" data-testid="stat-declined">{{ statistics.declined }}</b>
+                </div>
+            </section>
+
+            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}#package`" />
+
+            <p v-if="!rsvps.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted">
+                لا توجد ردود بعد.
+            </p>
+
+            <div class="grid gap-3" data-testid="rsvp-list">
+                <article
+                    v-for="rsvp in rsvps.data"
+                    :key="rsvp.id"
+                    class="grid min-w-0 gap-2 rounded-lg border border-s-[3px] border-line bg-card px-4.5 py-4"
+                    :class="rsvp.attending ? 'border-s-sage' : 'border-s-rose'"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                            <b class="font-bold wrap-anywhere text-gold" dir="auto">{{ rsvp.name }}</b>
+                            <span
+                                class="rounded-full px-2.5 py-px text-xs"
+                                :class="rsvp.attending ? 'bg-sage-wash text-sage' : 'bg-rose-wash text-rose'"
+                            >
+                                <template v-if="rsvp.attending">سيحضر · <span class="tabular-nums">{{ rsvp.guests }}</span></template>
+                                <template v-else>اعتذر</template>
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            class="cursor-pointer rounded-full px-2 py-1.5 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                            @click="deleteRsvp(rsvp)"
+                        >
+                            حذف
+                        </button>
+                    </div>
+                    <p v-if="rsvp.note" class="wrap-anywhere whitespace-pre-wrap" dir="auto">{{ rsvp.note }}</p>
+                    <p class="flex flex-wrap gap-x-3 text-sm text-muted">
+                        <span>
+                            ردّ في
+                            <time :datetime="rsvp.created_at" class="tabular-nums">{{ answeredAt.format(new Date(rsvp.created_at)) }}</time>
+                        </span>
+                        <span v-if="rsvp.updated_at !== rsvp.created_at">
+                            وعدّله في
+                            <time :datetime="rsvp.updated_at" class="tabular-nums">{{ answeredAt.format(new Date(rsvp.updated_at)) }}</time>
+                        </span>
+                    </p>
+                </article>
+            </div>
+
+            <nav v-if="rsvps.last_page > 1" class="flex flex-wrap items-center justify-between gap-3" aria-label="صفحات الردود">
+                <Link v-if="rsvps.prev_page_url" :class="[button, 'text-gold']" :href="rsvps.prev_page_url" rel="prev">السابق</Link>
+                <span v-else></span>
+                <span class="text-sm text-muted">
+                    صفحة <span class="tabular-nums">{{ rsvps.current_page }}</span> من <span class="tabular-nums">{{ rsvps.last_page }}</span>
+                </span>
+                <Link v-if="rsvps.next_page_url" :class="[button, 'text-gold']" :href="rsvps.next_page_url" rel="next">التالي</Link>
+                <span v-else></span>
+            </nav>
+        </main>
+    </AdminLayout>
+</template>
