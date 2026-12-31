@@ -135,6 +135,8 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 7: Guests and event management
 
+Plan: [phases/phase-7.md](phases/phase-7.md) (proposed). Six pull requests: RSVPs (P7-2), the RSVP form in every theme (P7-2), the couple's RSVPs page and statistics (P7-2, P7-3), filters, search and pagination (P7-4, P7-1), CSV export (P7-5), and phones, the browser check and docs (P7-6).
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | To do |
