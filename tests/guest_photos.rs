@@ -1,7 +1,8 @@
 use std::io::Cursor;
 
 use app::models::{Invitation, MediaKind, User, Wish};
-use app::testing::{at, dashboard, guest_session, sideways_jpeg};
+use app::support::photos::Photo;
+use app::testing::{at, dashboard, guest_session, sideways, sideways_jpeg};
 use image::{ImageFormat, RgbImage};
 use laravel::http::client::Attachment;
 use laravel::rate_limit::{self, Limit};
@@ -51,7 +52,7 @@ async fn a_guests_photo_is_stored_upright_scaled_and_without_where_it_was_taken(
 ) -> laravel::Result<()> {
     storage::fake("local")?;
     let invitation = Invitation::factory().create().await?;
-    let sent = sideways_jpeg(4000, 3000);
+    let sent = sideways_jpeg(2400, 1800);
 
     send(&app, &invitation, Attachment::from_data(sent.clone(), "IMG_0001.JPG"))
         .await
@@ -68,15 +69,48 @@ async fn a_guests_photo_is_stored_upright_scaled_and_without_where_it_was_taken(
     );
     assert!(bytes.len() < sent.len());
 
-    // Turned a quarter clockwise and scaled to 2000 px: the dark left half is now on top.
-    let upright = image::load_from_memory_with_format(&bytes, ImageFormat::Jpeg)
-        .expect("the stored photo is a JPEG")
-        .to_luma8();
-    assert_eq!((upright.width(), upright.height()), (1500, 2000));
-    assert!(upright.get_pixel(750, 100).0[0] < 100 && upright.get_pixel(750, 1900).0[0] > 150);
-
+    assert_upright(&bytes);
     assert_eq!(wish.media_bytes, Some(bytes.len() as u64));
     assert_eq!(invitation.storage_used().await?.photos, bytes.len() as u64);
+
+    Ok(())
+}
+
+/// Turned a quarter clockwise and scaled to 2000 px: the dark left half of a 2400 by 1800 photo is now on top.
+fn assert_upright(jpeg: &[u8]) {
+    let upright = image::load_from_memory_with_format(jpeg, ImageFormat::Jpeg)
+        .expect("the stored photo is a JPEG")
+        .to_luma8();
+
+    assert_eq!((upright.width(), upright.height()), (1500, 2000));
+    assert!(upright.get_pixel(750, 100).0[0] < 100 && upright.get_pixel(750, 1900).0[0] > 150);
+}
+
+#[laravel::test]
+async fn a_guests_webp_and_png_are_turned_upright_too(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    for (format, name) in [(ImageFormat::WebP, "photo.webp"), (ImageFormat::Png, "photo.png")] {
+        let invitation = Invitation::factory().create().await?;
+        send(
+            &app,
+            &invitation,
+            Attachment::from_data(sideways(format, 2400, 1800), name),
+        )
+        .await
+        .equals("errors", json!({}));
+
+        let path = invitation
+            .wishes()
+            .first()
+            .await?
+            .and_then(|wish| wish.media_path)
+            .expect("the photo was stored");
+        assert!(path.ends_with(".jpg"));
+        let bytes = storage::get(&path).await?;
+        assert!(!bytes.windows(6).any(|window| window == b"15.500"));
+        assert_upright(&bytes);
+    }
 
     Ok(())
 }
@@ -181,6 +215,109 @@ async fn voice_notes_and_videos_are_still_stored_as_sent(app: Application) -> la
         .expect("the voice note was stored");
     assert!(path.ends_with(".mp3"));
     assert_eq!(storage::get(&path).await?.to_vec(), voice);
+
+    Ok(())
+}
+
+/// A flat PNG is tiny, while its JPEG is not.
+fn flat_png() -> Vec<u8> {
+    let mut bytes = Vec::new();
+    RgbImage::from_pixel(2000, 2000, [200, 120, 90].into())
+        .write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+        .expect("a PNG is written");
+    bytes
+}
+
+#[laravel::test]
+async fn a_photo_whose_jpeg_outgrows_the_room_left_is_refused(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let sent = flat_png();
+    let jpeg = Photo::prepare(&sent).expect("the PNG decodes").jpeg.len() as u64;
+    assert!(jpeg > sent.len() as u64 + 1024, "the JPEG is the larger");
+
+    // Room for the PNG as sent, but not for the JPEG it becomes.
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(
+            MediaKind::Video,
+            "invitations/1/wishes/earlier.mp4",
+            500 * MEGABYTE as u64 - sent.len() as u64 - 512,
+        )
+        .create()
+        .await?;
+
+    send(&app, &invitation, Attachment::from_data(sent, "flat.png"))
+        .await
+        .equals("errors.media", "storage_full");
+    assert_eq!(invitation.wishes().count().await?, 1);
+    assert!(stored(&invitation).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_voice_note_replaced_by_a_photo_is_deleted_and_the_jpeg_counted(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    let voice_note = "invitations/1/wishes/voice.mp3";
+    storage::put(voice_note, b"ID3 a voice note".as_slice()).await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Audio, voice_note, 16)
+        .create()
+        .await?;
+
+    let edit = |media: Attachment| {
+        app.patch(at(&invitation, "/wishes/mine"))
+            .from(&at(&invitation, "/"))
+            .with_session(guest_session(&invitation, wish.id))
+            .form([("name", "Khalid"), ("message", "Edited"), ("media_kind", "photo")])
+            .attach("media", media)
+            .follow_redirects()
+    };
+
+    edit(Attachment::from_data(png(300, 200), "photo.png"))
+        .await
+        .assert_inertia()
+        .equals("errors", json!({}));
+    let edited = Wish::find_or_fail(wish.id).await?;
+    let photo = edited.media_path.clone().expect("the photo was stored");
+    assert!(photo.ends_with(".jpg"));
+    assert_eq!(edited.media_kind, Some(MediaKind::Photo));
+    assert_eq!(edited.media_bytes, Some(storage::get(&photo).await?.len() as u64));
+    disk.assert_missing(voice_note).await;
+
+    // A photo that fails to decode leaves the one before it in place.
+    edit(not_a_photo(4096))
+        .await
+        .assert_inertia()
+        .equals("errors.media", "unreadable");
+    let kept = Wish::find_or_fail(wish.id).await?;
+    assert_eq!(kept.media_path.as_deref(), Some(photo.as_str()));
+    assert_eq!(kept.media_bytes, edited.media_bytes);
+    disk.assert_exists(&photo).await;
+    assert_eq!(stored(&invitation).await?.len(), 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_photo_with_more_pixels_than_are_decoded_is_refused_for_its_dimensions(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().create().await?;
+    // A flat picture compresses to almost nothing, whatever it claims to measure.
+    let mut huge = Vec::new();
+    image::GrayImage::new(21_000, 400)
+        .write_to(&mut Cursor::new(&mut huge), ImageFormat::Png)
+        .expect("a PNG is written");
+
+    send(&app, &invitation, Attachment::from_data(huge, "panorama.png"))
+        .await
+        .equals("errors.media", "too_many_pixels");
+    assert_eq!(invitation.wishes().count().await?, 0);
 
     Ok(())
 }

@@ -289,22 +289,32 @@ async fn store_media(
     }
 
     let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
-
-    if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
-        invalid!(wish => "throttled");
-    }
-
     let directory = format!("invitations/{}/wishes", invitation.id);
+
     if kind != MediaKind::Photo {
+        if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
+            invalid!(wish => "throttled");
+        }
         let path = file.store(directory).await?;
         return Ok(Some(StoredMedia { kind, path, bytes }));
     }
 
+    // Counted once the photo has its turn, so a guest asked to try again because others were being decoded has
+    // spent no upload; checked before as well, so a guest out of uploads doesn't wait for a turn first.
+    if rate_limit::check(&uploads, Limit::per_hour(30)).await?.is_err() {
+        invalid!(wish => "throttled");
+    }
+    let Some(turn) = Photo::take_turn().await? else {
+        invalid!(media => "busy");
+    };
+    if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
+        invalid!(wish => "throttled");
+    }
+
     // Stored as the couple's photo is: upright, scaled down and without its metadata, the guest's location included.
-    let photo = match Photo::from_upload(&file).await? {
+    let photo = match Photo::from_upload(turn, &file).await? {
         Ok(photo) => photo,
-        Err(PhotoError::Busy) => invalid!(media => "busy"),
-        Err(PhotoError::TooLarge) => invalid!(media => "too_large"),
+        Err(PhotoError::TooLarge) => invalid!(media => "too_many_pixels"),
         Err(_) => invalid!(media => "unreadable"),
     };
     let stored = photo.jpeg.len() as u64;

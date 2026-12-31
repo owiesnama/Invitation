@@ -263,7 +263,7 @@ Approved on 2026-12-31 as below, revised after the review.
 - **The safety net depends on backups.** The quarantine and the backups are the way back from a mistake; if `deploy/backup.sh` stops, prune must be switched off until it runs again.
 - **A size missing or wrong.** Usage is summed from rows, so a failed write can't leave a counter behind; `storage:measure` fills and reports what's missing.
 - **Real recordings refused.** The checks log only until the owner's recordings and a release's logs pass, and the "video as voice note" check is best-effort.
-- **Decoding guests' photos under load.** One at a time, with no memory held while waiting, and refused as `busy` after 10 seconds rather than exhausting memory.
+- **Decoding guests' photos under load.** One at a time, with no memory held while waiting and the turn held until a decoding ends even when its guest has left, and refused as `busy` after 10 seconds rather than exhausting memory.
 - **Removing attachments couples didn't know about.** Removal needs a delivered notice for the current period, and is off until real email exists.
 - **Backups growing with storage.** Each day's `bucket.tar.gz` holds the whole bucket, which with many 2 to 5 GB invitations becomes costly; Phase 11 revisits it (NFR-6).
 - **A limit enforced only in the browser.** The checks are in `Allowance`, on the server, with tests that send the request directly.

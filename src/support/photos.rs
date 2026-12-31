@@ -2,7 +2,7 @@ use std::io::Cursor;
 use std::time::Duration;
 
 use image::codecs::jpeg::JpegEncoder;
-use image::{DynamicImage, ImageDecoder, ImageReader, Limits, Rgb, RgbImage};
+use image::{DynamicImage, ImageDecoder, ImageError, ImageFormat, ImageReader, Limits, Rgb, RgbImage};
 use laravel::http::UploadedFile;
 use sha2::{Digest, Sha256};
 use tokio::sync::SemaphorePermit;
@@ -14,15 +14,18 @@ pub const LONGEST_SIDE: u32 = 2000;
 
 const JPEG_QUALITY: u8 = 85;
 
-/// More than a 48-megapixel camera takes. A file a few kilobytes long can claim any size, so the size is checked
-/// before anything is decoded.
-const MOST_PIXELS: u64 = 50_000_000;
-const MOST_PIXELS_ACROSS: u32 = 12_000;
+/// More than a 48-megapixel camera takes and as much as a phone's panorama. A file a few kilobytes long can claim any
+/// size, so the size is checked before anything is decoded.
+const MOST_PIXELS: u64 = 64_000_000;
+const MOST_PIXELS_ACROSS: u32 = 20_000;
 /// Room for the decoded picture itself; scaling and turning it need less, since they work on the smaller copy.
 const MOST_DECODING_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Photos are decoded one at a time, so a few uploads at once can't take the server's memory between them.
 static DECODING: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+
+/// The one turn to decode a photo; held until its decoding is done.
+pub type Turn = SemaphorePermit<'static>;
 
 /// A photo made safe to serve: decoded, turned upright, scaled down and encoded again as JPEG, so nothing of the
 /// file as sent survives, its metadata and location included.
@@ -35,37 +38,49 @@ pub struct Photo {
 #[derive(Debug, thiserror::Error)]
 pub enum PhotoError {
     #[error("the file is not a photo that can be read: {0}")]
-    Unreadable(#[from] image::ImageError),
+    Unreadable(image::ImageError),
     #[error("the photo could not be read: {0}")]
     Io(#[from] std::io::Error),
-    #[error("the photo has more pixels than any camera takes")]
+    #[error("the photo has more pixels than a photo is decoded with")]
     TooLarge,
-    #[error("other photos were being decoded for longer than a photo waits")]
-    Busy,
+}
+
+impl From<ImageError> for PhotoError {
+    fn from(error: ImageError) -> Self {
+        match error {
+            ImageError::Limits(_) => Self::TooLarge,
+            error => Self::Unreadable(error),
+        }
+    }
 }
 
 impl Photo {
-    /// Decoding a large photo takes a while, so it is done off the request's thread. The upload's bytes are read only
-    /// once its turn has come, so photos waiting for one hold nothing in memory but their temporary file.
-    pub async fn from_upload(upload: &UploadedFile) -> laravel::Result<Result<Self, PhotoError>> {
-        let Some(_turn) = Self::take_turn().await? else {
-            return Ok(Err(PhotoError::Busy));
-        };
-        let bytes = upload.bytes().await?;
-
-        tokio::task::spawn_blocking(move || Self::prepare(&bytes))
-            .await
-            .map_err(laravel::Error::from)
-    }
-
-    /// The one turn to decode, or none once the photo has waited as long as it may.
-    pub async fn take_turn() -> laravel::Result<Option<SemaphorePermit<'static>>> {
+    /// The one turn to decode, or none once the photo has waited as long as it may. Taken before the upload is read,
+    /// so photos waiting for one hold nothing in memory but their temporary file.
+    pub async fn take_turn() -> laravel::Result<Option<Turn>> {
         let wait = Duration::from_secs(laravel::config().section::<Photos>().decoding_wait_seconds);
 
         match tokio::time::timeout(wait, DECODING.acquire()).await {
             Ok(turn) => Ok(Some(turn.map_err(laravel::Error::from)?)),
             Err(_) => Ok(None),
         }
+    }
+
+    pub async fn from_upload(turn: Turn, upload: &UploadedFile) -> laravel::Result<Result<Self, PhotoError>> {
+        let bytes = upload.bytes().await?;
+
+        Self::decode(turn, bytes).await
+    }
+
+    /// Decoding a large photo takes a while, so it is done off the request's thread. The turn goes with it: a guest
+    /// who leaves stops waiting for the decode, not the decode itself, which keeps its memory until it is done.
+    pub async fn decode(turn: Turn, bytes: Vec<u8>) -> laravel::Result<Result<Self, PhotoError>> {
+        tokio::task::spawn_blocking(move || {
+            let _turn = turn;
+            Self::prepare(&bytes)
+        })
+        .await
+        .map_err(laravel::Error::from)
     }
 
     pub fn prepare(bytes: &[u8]) -> Result<Self, PhotoError> {
@@ -76,14 +91,20 @@ impl Photo {
 
         let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
         reader.limits(limits.clone());
+        let webp = reader.format() == Some(ImageFormat::WebP);
         let mut decoder = reader.into_decoder()?;
 
         // `into_decoder` checks only the width and the height; the whole picture is reserved here.
         let (width, height) = decoder.dimensions();
-        if u64::from(width) * u64::from(height) > MOST_PIXELS {
+        let pixels = u64::from(width) * u64::from(height);
+        if pixels > MOST_PIXELS {
             return Err(PhotoError::TooLarge);
         }
         limits.reserve(decoder.total_bytes())?;
+        // A WebP decodes through a picture of its own, four bytes a pixel, before the one it hands over.
+        if webp {
+            limits.reserve(pixels * 4)?;
+        }
 
         let orientation = decoder.orientation()?;
         let mut image = DynamicImage::from_decoder(decoder)?;

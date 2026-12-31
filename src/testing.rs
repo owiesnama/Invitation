@@ -59,9 +59,37 @@ pub fn rsvp_session(invitation: &crate::models::Invitation, rsvp_id: u64) -> ser
     serde_json::json!({ crate::http::handlers::rsvps::own_rsvp_key(invitation): rsvp_id })
 }
 
-/// A JPEG as a phone takes it: stored sideways, with an EXIF note to turn it and the phone's own description of where
-/// it was taken. Its left half is dark, so a turn shows in where the dark half ends up.
+/// A photo as a phone takes it: stored sideways, with an EXIF note to turn it and the phone's own description of
+/// where it was taken. Its left half is dark, so a turn shows in where the dark half ends up.
+pub fn sideways(format: image::ImageFormat, width: u32, height: u32) -> Vec<u8> {
+    use image::codecs::{jpeg::JpegEncoder, png::PngEncoder, webp::WebPEncoder};
+    use image::{ExtendedColorType, ImageEncoder, ImageFormat};
+
+    fn write(mut encoder: impl ImageEncoder, width: u32, height: u32) {
+        encoder
+            .set_exif_metadata(sideways_exif())
+            .expect("the format takes EXIF");
+        encoder
+            .write_image(&half_dark(width, height), width, height, ExtendedColorType::Rgb8)
+            .expect("the photo is written");
+    }
+
+    let mut bytes = Vec::new();
+    match format {
+        ImageFormat::Jpeg => write(JpegEncoder::new_with_quality(&mut bytes, 90), width, height),
+        ImageFormat::Png => write(PngEncoder::new(&mut bytes), width, height),
+        ImageFormat::WebP => write(WebPEncoder::new_lossless(&mut bytes), width, height),
+        format => panic!("no sideways {format:?}"),
+    }
+    bytes
+}
+
 pub fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
+    sideways(image::ImageFormat::Jpeg, width, height)
+}
+
+/// Orientation 6, turn a quarter clockwise to see it upright, and a description naming where it was taken.
+fn sideways_exif() -> Vec<u8> {
     let description = b"Taken at 15.5007N 32.5599E\0";
     let mut exif = Vec::new();
     exif.extend_from_slice(b"II\x2a\x00\x08\x00\x00\x00");
@@ -71,7 +99,6 @@ pub fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
     exif.extend_from_slice(&2u16.to_le_bytes());
     exif.extend_from_slice(&(description.len() as u32).to_le_bytes());
     exif.extend_from_slice(&38u32.to_le_bytes());
-    // Orientation 6: turn a quarter clockwise to see it upright.
     exif.extend_from_slice(&0x0112u16.to_le_bytes());
     exif.extend_from_slice(&3u16.to_le_bytes());
     exif.extend_from_slice(&1u32.to_le_bytes());
@@ -79,16 +106,7 @@ pub fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
     exif.extend_from_slice(&[0, 0]);
     exif.extend_from_slice(&0u32.to_le_bytes());
     exif.extend_from_slice(description);
-
-    let mut bytes = Vec::new();
-    use image::ImageEncoder;
-
-    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 90);
-    encoder.set_exif_metadata(exif).expect("JPEG takes EXIF");
-    encoder
-        .write_image(&half_dark(width, height), width, height, image::ExtendedColorType::Rgb8)
-        .expect("a JPEG is written");
-    bytes
+    exif
 }
 
 fn half_dark(width: u32, height: u32) -> image::RgbImage {

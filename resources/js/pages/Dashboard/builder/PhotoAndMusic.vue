@@ -132,7 +132,7 @@ const option =
                 <template v-else-if="problem === 'size'">الصورة أكبر من {{ MOST_MEGABYTES }} ميغابايت. اختر صورة أصغر.</template>
                 <template v-else-if="problem === 'busy'">تُعالَج صور كثيرة الآن. حاول مجدداً بعد قليل.</template>
                 <template v-else-if="problem === 'storage'">لا تتسع مساحة باقتك لهذه الصورة. اختر صورة أصغر، أو رقِّ باقتك من صفحة الدعوة.</template>
-                <template v-else-if="problem === 'pixels'">أبعاد الصورة أكبر مما تلتقطه أي كاميرا. اختر صورة أصغر.</template>
+                <template v-else-if="problem === 'pixels'">هذه الصورة كبيرة الأبعاد. اختر صورة أصغر.</template>
                 <template v-else>تعذّرت قراءة الصورة. اختر صورة أخرى بصيغة JPEG أو PNG أو WebP.</template>
             </p>
         </div>
