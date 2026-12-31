@@ -240,7 +240,10 @@ const button =
                 </nav>
             </section>
 
-            <p v-if="!wishes.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
+            <p v-if="q && wishes.total" role="status" class="text-sm text-muted" data-testid="search-results">
+                النتائج: <span class="tabular-nums">{{ wishes.total }}</span>
+            </p>
+            <p v-if="!wishes.data.length" role="status" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
                 <template v-if="q">لا توجد رسائل فيها «<span dir="auto">{{ q }}</span>».</template>
                 <template v-else-if="filtered">لا توجد رسائل هنا.</template>
                 <template v-else>لا توجد رسائل هنا بعد.</template>

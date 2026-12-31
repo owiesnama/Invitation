@@ -190,7 +190,10 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                 </nav>
             </section>
 
-            <p v-if="!rsvps.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
+            <p v-if="q && rsvps.total" role="status" class="text-sm text-muted" data-testid="search-results">
+                النتائج: <span class="tabular-nums">{{ rsvps.total }}</span>
+            </p>
+            <p v-if="!rsvps.data.length" role="status" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
                 <template v-if="q">لا توجد ردود فيها «<span dir="auto">{{ q }}</span>».</template>
                 <template v-else-if="attending !== null">لا توجد ردود هنا.</template>
                 <template v-else>لا توجد ردود بعد.</template>

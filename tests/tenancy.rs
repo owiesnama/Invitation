@@ -827,3 +827,30 @@ async fn searching_finds_only_the_invitations_own_wishes_and_answers(app: Applic
 
     Ok(())
 }
+
+#[laravel::test]
+async fn searching_answers_by_their_note_stays_within_the_invitation(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    for (invitation, name) in [(&ours, "Sara"), (&theirs, "Mallory")] {
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(move |rsvp, _| rsvp.name(name).note(Some("Khalid's sister".to_string())))
+            .create()
+            .await?;
+    }
+
+    app.get(dashboard(&ours, "/rsvps?q=sister"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1)
+        .equals("rsvps.data.0.name", "Sara");
+    app.get(dashboard(&ours, "/rsvps?q=sister&attending=true"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1);
+
+    Ok(())
+}

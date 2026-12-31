@@ -567,6 +567,7 @@ async fn the_couple_search_wishes_by_name_and_message(app: Application) -> larav
     wish(&invitation, "Mona", "100% happy for you").await?;
     wish(&invitation, "Omar", "100 times congratulations").await?;
     wish(&invitation, "Laila", "under_score").await?;
+    wish(&invitation, "Hana", r"back\slash").await?;
     wish(&invitation, "أحمد", "ألف مبروك").await?;
 
     for (q, found) in [
@@ -575,6 +576,8 @@ async fn the_couple_search_wishes_by_name_and_message(app: Application) -> larav
         // `%` and `_` are the letters typed, not patterns.
         ("100%", vec!["100% happy for you"]),
         ("_", vec!["under_score"]),
+        ("\\", vec![r"back\slash"]),
+        ("k\\s", vec![r"back\slash"]),
         ("أحمد", vec!["ألف مبروك"]),
         // Arabic letter forms aren't folded.
         ("احمد", vec![]),
@@ -588,7 +591,7 @@ async fn the_couple_search_wishes_by_name_and_message(app: Application) -> larav
         response
             .assert_inertia()
             .equals("q", q.trim())
-            .equals("counts.all", 6)
+            .equals("counts.all", 7)
             .equals("wishes.total", found.len());
     }
 
@@ -636,6 +639,11 @@ async fn private_wishes_stay_out_of_the_status_tabs_also_when_searching(app: App
         ("?status=approved&q=Mabrouk", vec![]),
         ("?status=rejected&q=private", vec![]),
         ("?status=pending&q=private", vec![]),
+        // The private tab wins over a status sent with it.
+        (
+            "?private=true&status=pending",
+            vec!["Mabrouk, private", "Mabrouk, private", "Mabrouk, private"],
+        ),
     ] {
         let response = app.get(dashboard(&invitation, filters)).acting_as(&owner).await;
         assert_eq!(messages(&response), found, "{filters}");
@@ -887,6 +895,49 @@ async fn the_couple_filter_answers_and_search_names_and_notes(app: Application) 
         previous.contains("attending=true") && previous.contains("q=khalid"),
         "{previous}"
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_last_answer_on_a_filtered_page_keeps_the_filter(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+    let owner = owner_of(&invitation).await?;
+    let coming = Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .count(26)
+        .create()
+        .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .declined()
+        .count(5)
+        .create()
+        .await?;
+    let oldest = coming.iter().map(|rsvp| rsvp.id).min().expect("there are answers");
+    let view = dashboard(&invitation, "/rsvps?attending=true&page=2");
+
+    let response = app
+        .delete(dashboard(&invitation, &format!("/rsvps/{oldest}")))
+        .acting_as(&owner)
+        .from(&view)
+        .await;
+    response.assert_redirect_to(&view);
+    let response = app.get(view.clone()).acting_as(&owner).await;
+    let location = response.header("location").expect("page 2 is past the last");
+    assert!(
+        location.contains("attending=true") && location.contains("page=1"),
+        "{location}"
+    );
+
+    app.get(view)
+        .acting_as(&owner)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("attending", true)
+        .equals("rsvps.current_page", 1)
+        .has_count("rsvps.data", 25);
 
     Ok(())
 }
