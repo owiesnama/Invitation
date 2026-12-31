@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { attendingAnswersCount } from '@/pages/Dashboard/counts';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
 import SearchBox from '@/pages/Dashboard/SearchBox.vue';
@@ -34,6 +35,7 @@ function listHref(query: Record<string, string | undefined>) {
     return search.size ? `${base.value}/rsvps?${search}` : `${base.value}/rsvps`;
 }
 
+const attendingAnswers = computed(() => attendingAnswersCount(props.statistics.attending));
 const attendingParam = computed(() => (props.attending === null ? undefined : String(props.attending)));
 
 // Each filter keeps the search and starts again at the first page.
@@ -156,7 +158,10 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                 <div :class="tile">
                     <span class="text-sm text-muted">سيحضرون</span>
                     <b class="text-2xl text-sage tabular-nums" data-testid="stat-people">{{ statistics.people }}</b>
-                    <span class="text-xs text-muted">في <span class="tabular-nums">{{ statistics.attending }}</span> من الردود</span>
+                    <span class="text-xs text-muted" data-testid="stat-attending-answers"
+                        >{{ attendingAnswers.before }}<span v-if="attendingAnswers.count !== null" class="tabular-nums">{{ attendingAnswers.count }}</span
+                        >{{ attendingAnswers.after }}</span
+                    >
                 </div>
                 <div :class="tile">
                     <span class="text-sm text-muted">اعتذروا</span>
