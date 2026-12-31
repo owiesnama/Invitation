@@ -1,6 +1,7 @@
 use laravel::http::Download;
 use laravel::prelude::*;
 
+use crate::http::cache;
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, Rsvp, User};
 use crate::support::csv::{self, Csv};
@@ -43,5 +44,5 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
 
     Ok(Download::new(name, file.into_string())
         .content_type("text/csv; charset=utf-8")
-        .with_headers(dashboard::KEEP_OUT_OF_CACHES))
+        .with_header("cache-control", cache::NO_STORE))
 }

@@ -3,14 +3,17 @@
 use laravel::prelude::*;
 use laravel::storage::FileResponse;
 
-/// Never kept: what only the couple or the guest who sent it may see, which a moderation change must reach at once.
-pub const NO_STORE: &str = "no-store";
+/// Never kept: what only the couple or the guest who sent it may see, which a moderation change must reach at once,
+/// and guests' names and words in the couple's downloads, which no browser history should keep.
+pub const NO_STORE: &str = "private, no-store";
 
 /// Kept briefly by the guest's own browser alone, since the couple can still reject it.
 pub const PRIVATE_BRIEFLY: &str = "private, max-age=300";
 
-/// Kept for a year by anyone: a file whose URL names its version, so a new one has a new URL.
-pub const IMMUTABLE: &str = "public, max-age=31536000, immutable";
+/// Kept for a year by a browser: a file whose URL names its version, so a new one has a new URL. A shared cache, such
+/// as a CDN in front of the app, keeps it only five minutes, so unpublishing, removing the photo or deleting the
+/// account reaches it within that.
+pub const IMMUTABLE: &str = "public, max-age=31536000, s-maxage=300, immutable";
 
 #[laravel::query]
 pub struct Version {

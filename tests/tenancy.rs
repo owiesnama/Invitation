@@ -81,6 +81,13 @@ async fn an_invitation_with_a_domain_of_its_own_sends_its_subdomain_there(app: A
             .assert_status(302)
             .assert_redirect_to(format!("http://owies-israa.test{path}"));
     }
+    for path in ["/og-card.jpg", "/photo.jpg"] {
+        app.get(at(&invitation, path))
+            .await
+            .assert_status(302)
+            .assert_header("cache-control", "private, no-store")
+            .assert_header_missing("set-cookie");
+    }
 
     // ...and a form sent to the subdomain isn't redirected, as it would arrive as a GET without its wish.
     app.post(at(&invitation, "/wishes"))
