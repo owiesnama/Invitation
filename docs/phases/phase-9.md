@@ -1,13 +1,19 @@
-# Phase 9 plan: marketing site
+# Phase 9 plan: platform identity, dashboard and marketing site
 
-Status: approved on 2026-12-31, with the decisions as revised after its review (see [Review of #56](#review-of-56)). Covers backlog items P9-1 to P9-6 and requirements MKT-1 to MKT-6. The owner approved planning Phase 9 ahead of Phase 6; it is built after Phases 7 and 8.
+Status: approved on 2026-12-31, with the decisions as revised after its review (see [Review of #56](#review-of-56)); revised on 2027-01-01 to fold in the [UX and identity audit](../audits/2027-01-ux-audit.md), and revised again after its reviews (#70) with your decisions of the same day; the revision approved on 2027-01-01 (see [Revision of 2027-01-01](#revision-of-2027-01-01)). Phase 6 follows this phase, then Phase 9b. Covers backlog items P9-1 to P9-11, requirements MKT-1 to MKT-6, UX-1, UX-2 and PAY-12, and audit findings M-01, M-04, M-05, M-12, the account half of M-15 and the closed-beta half of M-02. The owner approved planning Phase 9 ahead of Phase 6; it is built after Phases 7 and 8.
 
-The goal is that a visitor can find the product, understand it and buy it without help. The site is a few public pages at the platform's host, `marhab.app`, in Arabic and English:
+The goal is that the platform looks like itself, that a couple find their way around their invitation, and that a visitor can find the product, understand it and buy it without help:
+- **Look like Marhab:** a platform identity of its own (tokens, type, components and a shell), apart from the 20 invitation themes, which stay exactly as they are.
+- **Find their way:** each invitation's dashboard arranged in tabs that open on what its state calls for, a real list of invitations, and an account page in sections.
 - **Show:** a landing page, a gallery of the 20 themes, and a live demo of each one with made-up details.
-- **Sell:** a pricing page comparing the three packages, help with a FAQ and contact details, and the terms, privacy and refund policies.
+- **Sell:** a pricing page comparing the three packages, a clear way to ask for one, help with a FAQ and contact details, and the terms, privacy and refund policies.
 - **Be found and measured:** search tags, a sitemap and conversion counts kept by the app itself, with no third-party script.
 
+The site, the dashboard and the identity are a few public pages at the platform's host, `marhab.app`, in Arabic and English, and the dashboard behind them, in Arabic.
+
 There is no checkout yet: that is Phase 6, and its provider isn't chosen. So "buy" here means: sign up, design the invitation for free, then ask for a package, which the operator activates with `package:grant` after a payment made another way, as Phase 5 left it. The pages are written so that only the last step changes when checkout arrives.
+
+The guided builder, one editing model, guests' consent, the keepsake after the event and the rest of the audit's guest journey are [Phase 9b](phase-9b.md). The audit's M-03 copy (the create page said the address can't be changed) and the «في 0 من الردود» wording of M-14 were fixed in #69.
 
 ## What exists today
 
@@ -26,10 +32,124 @@ There is no checkout yet: that is Phase 6, and its provider isn't chosen. So "bu
 | Every web route starts a session; production's cookie is still called `owies_israa_session`. The root view loads Google Fonts | `deploy/production.env.example`, `resources/views/app.html` |
 | No invitation records when it was first published | `src/models/invitation.rs` |
 | `RESERVED` keeps 11 subdomains, `help` among them | `src/support/hosts.rs` |
+| One set of tokens in `app.css` serves the platform and the invitations: `paper` #FAF7F1, `card` #FFFDF9, `gold` #A9853A, `ink`, `muted` #7D7266 and the rest, with Tajawal, Amiri, Aref Ruqaa, Marcellus and Jost. Nineteen themes override twelve of the colour tokens on their root class; the Gold theme overrides none and draws with the defaults ("the palette and typefaces are the defaults in app.css"), as do the shared guest components, the owner's bar and `Closed.vue` | `resources/css/app.css`, `resources/js/themes/gold/theme.css` |
+| The audit's contrast numbers are right: gold on `card` 3.39:1 and on `paper` 3.22:1, `muted` on `paper` 4.39:1, below 4.5:1 for text. Every platform page uses gold for headings, links and primary buttons, and Aref Ruqaa (`font-display-ar`) for page titles, 23 pages and parts in all | `resources/js/pages/` |
+| Every platform page, the dashboard and the auth pages included, wraps itself in `AdminLayout`, which only sets the title, `lang` and `dir`; each page draws its own header | `resources/js/layouts/AdminLayout.vue` |
+| An invitation's dashboard page is `dashboard::wishes::index` at `/dashboard/invitations/{invitation}`, titled «رسائل الضيوف», holding the state and publishing, package, storage and share panels, the wish and RSVP strip, the wishes, the address, the copy form and deletion. The builder is `/edit`, the RSVPs `/rsvps` | `src/routes/web.rs`, `resources/js/pages/Dashboard/Wishes.vue` |
+| `/dashboard` redirects a customer with one invitation straight into it; with none or several it lists names, state badge and address, with «إدارة الدعوة» and a «دعوة جديدة» button styled like «حسابي» and «خروج». Each invitation's share card is already drawn on demand in any theme at `/share-card` | `dashboard/invitations.rs`, `Dashboard/Invitations.vue`, `dashboard/share_card.rs` |
+| The account page stacks six forms: name, currency, email, password, other devices and deletion | `resources/js/pages/Account.vue` |
+| The package panel says the platform activates a package after payment, with no way to ask for one | `Dashboard/lifecycle/PackagePanel.vue` |
+| Controls under 44 px that Phase 7 left for P11-7: the `/dashboard` header and «إدارة الدعوة» buttons and the builder's buttons, besides the themes' own | `docs/backlog.md` |
 
 There is no sitemap, `robots.txt`, canonical link, analytics or contact address anywhere in the app.
 
+## Not in this phase
+
+- **The builder's structure, editing model, guests' consent and the after-event view** are Phase 9b. This phase restyles the builder with the new tokens and puts it in the Design tab, and changes nothing about how it works.
+- **The invitations' themes** change in nothing: no token they read changes value, and their own controls under 44 px stay with P11-7.
+- **Checkout** stays Phase 6; this phase only lets a couple ask for a package, so M-02's P0 stays open until then.
+- **A table, toasts, a wizard and a mobile bottom navigation** from the audit's component list (M-12).
+- **The dashboard and sign-in in English**, as already decided; the audit's host-language preference (M-13) is left for when English customers are targeted.
+- **A dark mode** and an illustration set: the tokens leave room for them, nothing more.
+
 ## Design
+
+### Platform identity (P9-7, UX-1, NFR-4, M-12)
+
+The audit's Direction A, "modern Arabic hospitality": a calm workspace, with the couple's invitation as the only ceremonial thing on screen. The name Marhab and its Arabic wordmark stay.
+
+- **Platform tokens are new names, so no theme moves.** `app.css` gains a `ui` set in `@theme`. The existing tokens keep their names and values: every `--color-*` that themes override, the six `--font-*` and the three `--radius-*`, since the Gold theme, the shared guest components and the owner's bar draw with them. Themes override only the old names on their root class, so they can't reach the new ones.
+- **The values, each pair measured** (WCAG 2.2: 4.5:1 for text, 3:1 for a control's boundary and the focus ring). `ui-muted` is darker than the audit's #746C63, which falls to 4.40:1 on `ui-primary-wash`:
+
+  | Token | Value | Use |
+  | --- | --- | --- |
+  | `ui-surface`, `ui-raised` | #FAF7F1, #FFFFFF | the page; cards and fields |
+  | `ui-text` | #263D37 | text |
+  | `ui-muted` | #6B635A | secondary text |
+  | `ui-primary`, `ui-on-primary` | #20564A, #FFFDF9 | primary buttons, links, the focus ring |
+  | `ui-primary-wash` | #E6EFE9 | a selected tab or row, always with a non-colour sign too (a 3 px `ui-primary` underline or edge and `aria-current`), since the wash itself is 1.10:1 against `ui-surface`; the information notice |
+  | `ui-accent` | #A64A36 | celebratory accents, never the main call to action |
+  | `ui-danger`, `ui-success`, `ui-warning` | #B3261E, #2F6B3A, #8A5A00 | states and their text |
+  | `ui-danger-wash`, `ui-success-wash`, `ui-warning-wash` | #F8E4E1, #E5F0E7, #FBF0DB | notices and badges |
+  | `ui-control` | #8A8279 | a field's or secondary button's border; disabled text |
+  | `ui-divider` | #E4DED3 | decorative lines only, never a control's only boundary |
+  | `--font-ui`, `--font-ui-wordmark` | Tajawal; Aref Ruqaa | the interface; the wordmark alone |
+
+  The pairs `tests/identity.rs` checks:
+
+  | Pair | Ratio | Needs |
+  | --- | --- | --- |
+  | `ui-text` on `ui-surface`, `ui-raised`, `ui-primary-wash` | 10.88, 11.63, 9.91 | 4.5 |
+  | `ui-muted` on `ui-surface`, `ui-raised`, `ui-primary-wash` | 5.52, 5.90, 5.03 | 4.5 |
+  | `ui-primary` as text on `ui-surface`, `ui-raised`, `ui-primary-wash` | 7.88, 8.43, 7.18 | 4.5 |
+  | `ui-on-primary` on `ui-primary` (primary button), on `ui-danger` (danger button) | 8.30, 6.43 | 4.5 |
+  | `ui-accent` on `ui-surface`, `ui-raised`, `ui-primary-wash` | 5.37, 5.75, 4.90 | 4.5 |
+  | `ui-danger`, `ui-success`, `ui-warning` on `ui-surface` | 6.11, 5.98, 5.54 | 4.5 |
+  | Notices and badges: `ui-text` and the state's colour on its wash (danger, success, warning) | 9.52 and 5.35, 9.94 and 5.46, 10.30 and 5.25 | 4.5 |
+  | `ui-control` on `ui-surface`, `ui-raised` (borders; disabled text) | 3.54, 3.78 | 3 (disabled text is exempt from 4.5, kept at 3) |
+  | The focus ring, `ui-primary` 2 px with a 2 px gap, on `ui-surface` and `ui-raised` | 7.88, 8.43 | 3 |
+
+  Badges: published in success, unpublished in warning, expired in danger, draft and archived in `ui-text` on `ui-raised` with a `ui-control` border. Any pair a component uses that isn't in the table is added to it with the component. Gold stays available as an ornament (a short rule, an underline), never as text or a control's colour.
+- **Type:** Tajawal (`--font-ui`), already loaded, for every platform text and heading, its weight and size making the hierarchy; its Latin glyphs serve English. Aref Ruqaa only in the wordmark («مرحب»), through `--font-ui-wordmark`, never in a page title. No new font is loaded. Long Arabic names, Arabic and Latin digits and mixed strings are checked at 320 px.
+- **Components** in `resources/js/platform/`, beside `resources/js/invitation/`: `Wordmark`, `Button` (primary, secondary, tertiary and danger, at least 44 px high, a visible focus ring), `Field` (label, hint and error tied with `aria-describedby`), `Notice` (information, success, warning, error, as `status` or `alert`), `Badge` (the invitation states, replacing `StateBadge`'s colours), `Card` and `EmptyState`. `Tabs` comes with the tabs (PR 3). Motion is limited to short transitions, none under `prefers-reduced-motion`.
+- **Shared components the platform uses:** `BilingualInput.vue`, used only by the builder, moves from `resources/js/components/` to `resources/js/platform/` and takes the `ui` tokens. `WishMedia.vue` draws both the guests' wall and the couple's wishes, so it keeps the theme tokens, and the dashboard's wish list sets those tokens to `ui` values on its own element (`--color-gold: var(--color-ui-primary)` and the rest), which `WishMedia` inherits there and nowhere else.
+- **Checked, not trusted:** `tests/identity.rs` reads `app.css` and fails if a pair above falls below its ratio, or if a theme-facing token (`--color-*`, `--font-*`, `--radius-*`) changes value. It also reads every `.vue` file in `resources/js/pages/`, `resources/js/layouts/` and `resources/js/platform/` and fails on a theme token's class (`text-gold`, `bg-paper`, `font-display-ar` and the rest), except `Invitation.vue` and `Marketing/Demo.vue`; `Closed.vue` is checked like any platform page. So the two looks can't drift back together.
+- **No invitation-rendering regression,** a merge condition of every pull request that touches `Invitation.vue`, `app.css` or `resources/js/components/` (PRs 1 and 2 at least): the 20 themes are screenshotted at 390 and 1280 px, in both languages, with RSVPs on and with wishes, before and after; any difference blocks the merge. The final browser check repeats it. The owner's bar inside a preview moves to the `ui` tokens, which themes don't override, in PR 2, whose check covers it.
+- **`Closed.vue`**, what guests see once an invitation has ended, is written by the platform, not a theme. Its gold on `paper` is 3.22:1: enough for the 30 px Arabic names as large text, not for the 20 px English names; its `text-muted` sentences are 4.39:1, also below 4.5. It moves to the `ui` tokens in PR 1, and the identity check covers it (decided 2027-01-01).
+- **Not in this phase,** of the audit's component list: a table, toasts, a wizard and a mobile bottom navigation. Phase 9b's steps may bring the wizard; the rest wait for a page that needs them, so M-12 stays open for them.
+
+### The platform shell (P9-7, P9-8)
+
+- **`PlatformLayout.vue`** replaces `AdminLayout.vue` for the dashboard, the account and the auth pages: the wordmark, the customer's name, «دعواتي», «حسابي» and «خروج» in one header, the title through `<Head>` as `AdminLayout` sets it today, `lang` and `dir`. The auth pages take a slim version, the wordmark alone. `MarketingLayout` (below) shares its components but has its own header. `Admin/Home.vue` moves to it too and waits for Phase 10.
+- Pages keep their content in PRs 1 and 2; only their chrome and colours change, so their review is about looks.
+
+### Each invitation's dashboard (P9-8, UX-2, M-04)
+
+- **`InvitationLayout.vue`**, inside the shell: the couple's names, the state badge, the address, and six tabs. On a phone the tabs scroll sideways under the header.
+
+  | Tab | Address under `/dashboard/invitations/{invitation}` | What it holds |
+  | --- | --- | --- |
+  | نظرة عامة / Overview | `/overview` | the state and its next step, publishing and its problems, sharing, the wish and RSVP numbers, the latest wishes waiting |
+  | التصميم / Design | `/edit` | the builder, as it is |
+  | الضيوف / Guests | `/wishes` | the wishes and their moderation, search and export |
+  | الحضور / RSVP | `/rsvps` | as today |
+  | الباقة / Package | `/package` | the package panel, the storage panel, asking for a package |
+  | الإعدادات / Settings | `/settings` | the address, copying, archiving and deleting |
+
+- **The invitation's bare address opens the tab its state calls for.** `GET /dashboard/invitations/{invitation}` becomes `dashboard::invitations::show`, which redirects (Phase 9b re-keys "details never applied" on the draft's completeness):
+
+  | State, the first that matches | Opens |
+  | --- | --- |
+  | Draft or unpublished, details never applied | Design |
+  | Any state once the wedding day is over | Guests, the guestbook first |
+  | Any other | Overview |
+
+  So Owies & Israa's dashboard opens on their wishes, as it does today. Old links and bookmarks to the bare address keep working through it.
+- **Actions redirect straight to their tab, never through `show`:** a flash is spent on a redirect in between, as `invitations::destroy` already notes. A changed address (`slugs::update`, flash `address`) returns to Settings; archiving and restoring to Settings; publishing and taking offline to Overview; a wish's moderation and deletion stay on Guests (`Redirect::back`). Deleting an invitation (flash `invitation`) goes to the list, or, until PR 5 makes the list always shown, with one invitation left to that one's lifecycle tab, computed in the handler by the same rule as `show` (one function both call), not by redirecting to `show`; from PR 5 it always lands on the list. Phase 9b's review step publishes in place, and that wins for publishing from the builder.
+- **The Overview** names one next step from what blocks it: apply the details, choose a package, publish, share, or look at the wishes waiting. It reads only what the page already reads (`publishing_problems`, the counts, the share panel's data).
+- **Panels move, they don't change.** `StatePanel`, `PackagePanel`, `StoragePanel`, `SharePanel` and `AddressForm` move to their tab as they are. `Wishes.vue` keeps only the wishes; its title becomes «الضيوف». `RsvpLimitNotice`'s link to `#package` points to the Package tab. The create page's sentence, «يمكنك تغييره لاحقاً من صفحة الدعوة» since #69, names the Settings tab.
+- **Handlers:** `dashboard::overviews::show`, `dashboard::packages::show` and `dashboard::settings::show` are new, each behind `InvitationPolicy` like their siblings, reading what `wishes::index` reads today for their panels; `wishes::index` moves to `/wishes` and reads only the wishes.
+
+### The list of invitations (P9-10, ACC-5, M-05)
+
+- **Always a list.** `/dashboard` no longer redirects a customer with one invitation: the shell's «دعواتي» must lead somewhere, and the list is where a second invitation starts. The cost: a couple with one invitation, Owies & Israa among them, take one more click after signing in, unless they followed a link to the invitation, since signing in still returns to the intended address (see [Decisions](#decisions-to-confirm)).
+- **Each card:** the invitation's share card as its picture (`/share-card`, already drawn on demand and versioned, lazy-loaded), the names, the wedding day, the state badge, when it was last changed, and one action from its state: «أكمل التصميم», «إدارة الدعوة» or «انسخ الرابط» for a published one. Archived ones stay last.
+- **«أنشئ دعوة»** is the page's one primary button. The empty state keeps its welcome, in the new components.
+- `InvitationSummary` gains `day`, `updated_at`, `card_url` and `next`.
+
+### Account (P9-11, ACC-3, M-15)
+
+- The six forms are grouped in four sections, with links to each at the top: **الملف الشخصي** (name, currency), **الأمان** (email, password, other devices), **الباقات والمدفوعات** (for now a line pointing to each invitation's Package tab; Phase 6 puts the purchases here) and **منطقة الخطر** (deleting the account), last, apart.
+- One page, the same forms and routes: nothing about how they work changes.
+
+### Asking for a package (P9-9, PAY-12, M-02)
+
+Moved here from the pricing pull request into a small pull request of its own (PR 4), so a couple can ask for a package as soon as the dashboard has a Package tab, before the marketing site is out (see [Decisions](#decisions-to-confirm)).
+
+- Under each package, **اطلب هذه الباقة**: a WhatsApp link with the message filled in from `Hosts::invitation_url` and the package's name («أرغب في الباقة المميّزة لدعوة https://…»), and the email address beside it, from the `Support` settings, which this pull request brings with their startup warning. **At its release production needs `SUPPORT_WHATSAPP` or `SUPPORT_EMAIL` set**, a step for you.
+- Above the packages, what happens next, in plain words: you send the request, we reply with how to pay, and once paid the platform activates the package and you can publish. No turnaround is promised, and nothing says the payment is automatic.
+- Nothing is stored: the request is a message. The operator grants with `package:grant` as today. With neither contact setting set, the button isn't shown and the panel says how to reach the platform is coming soon.
+- Once a package is active, the tab says which, until when, what it includes and the storage used, as the panels already do.
 
 ### Pages and languages (MKT-5)
 
@@ -50,16 +170,18 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
   - Nothing redirects by `Accept-Language`: crawlers would only ever see one language. A visitor switches with a plain `<a>` in the header to the same page in the other language, a full load, so the server's head and `<html lang dir>` are fresh.
 - **Nothing redirects to a marketing handler by name.** `sessions::destroy` and `account::destroy` become `Redirect::to("/")`, and no marketing handler appears in `redirect!` or `route()`, as the same handler serves two addresses.
 - **The root view gets the language** with `with_view_data("lang", …)`, so `<html lang dir>` are right in the HTML a crawler reads. `MarketingLayout` also sets them in a `watchEffect`, for client-side visits between pages. Pages without it stay `ar`/`rtl`.
-- **The head is the server's.** `createInertiaApp` gets `serverHead: true` (`head.md`, In Inertia pages), so the server's title and tags follow client-side visits. `AdminLayout`'s `<Head><title>` stays, and overrides the title after hydration on the dashboard's pages as today; marketing pages set no `<Head>` title.
-- **A `MarketingLayout.vue`** holds the header (name, the sections that exist, the language link, and Sign in or Dashboard), the footer (the legal pages and contact, once they exist) and the `dir`. Its text and each page's are in the page, in `{ ar, en }` objects, as the themes' translations are. No i18n library.
+- **The head is the server's.** `createInertiaApp` gets `serverHead: true` (`head.md`, In Inertia pages), so the server's title and tags follow client-side visits. `PlatformLayout`'s `<Head><title>`, carried over from `AdminLayout`, overrides the title after hydration on the dashboard's pages as today; marketing pages set no `<Head>` title.
+- **A `MarketingLayout.vue`**, built from the platform's components, holds the header (the wordmark, the sections that exist, the language link, and Sign in or Dashboard), the footer (the legal pages and contact, once they exist) and the `dir`. Its text and each page's are in the page, in `{ ar, en }` objects, as the themes' translations are. No i18n library.
 - **`Home.vue` goes**; the landing page takes `/`, with the dashboard link for a signed-in visitor, as Phase 1 promised.
 - **With `PLATFORM_HOME_INVITATION` set** (not in production), the marketing routes are still registered and `/` alone redirects. The Arabic landing page then has no address, so it is left out of the sitemap, and the landing page's alternates name only `/en`, which is also its `x-default`: `hreflang` must point at pages that answer 200. Every other page keeps `x-default` on its Arabic address.
 - Sign-up, sign-in and the dashboard stay Arabic in this phase (see [Decisions](#decisions-to-confirm)).
 
 ### Landing page (P9-1, MKT-1)
 
-- **PR 1's landing page** is the hero (the name, one sentence and the call to action), how it works in three steps (choose a design, write your details, share one link on WhatsApp), and what guests can do. It needs only the contact settings and the call-to-action rule below.
-- **Each later pull request adds its own section and link:** six themes and a static picture of a demo that opens it (PR 2), the packages' prices (PR 3), the FAQ's first questions and the footer's legal links (PR 4). No page links to one that doesn't exist yet.
+- **Built in the new look,** with the platform's components, after PRs 1 to 5.
+- **The first landing page** is the hero (the wordmark, one sentence and the call to action), how it works in three steps (choose a design, write your details, share one link on WhatsApp), how the private preview works, what guests can do, and how to reach the platform. It needs only the contact settings and the call-to-action rule below.
+- **Honest about the closed beta.** While `REGISTRATION_OPEN=false`, the hero says so: «مرحب في مرحلة تجريبية: نفتح الحسابات بدعوة» / "Marhab is in a closed beta: accounts are opened by invitation", and the call to action is **اطلب الانضمام** / **Ask to join**, leading through `/start` to the page's own **join** section with the WhatsApp and email links. With sign-up open, it is **ابدأ مجاناً** / **Start free** and leads to sign-up. Nothing on the page claims checkout.
+- **Each later pull request adds its own section and link:** six themes and a static picture of a demo that opens it (gallery), the packages' prices (pricing), the FAQ's first questions and the footer's legal links (help and legal). No page links to one that doesn't exist yet.
 - No iframe, and no customer quotes or counts until there are real ones.
 
 ### Gallery and live demos (P9-2, MKT-1)
@@ -82,11 +204,11 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
 
 ### Pricing (P9-3, MKT-2)
 
-- **One table** comparing the packages sold now, from `Package::on_sale()`, with the rows the dashboard's `includes` already writes: themes, palette and font, music, guests' attachments, wishes, how long it stays up. RSVPs and storage are shown only once Phases 7 and 8 enforce them. `includes` moves from `Dashboard/packages.ts` to `resources/js/packages.ts` and learns English.
+- **One table** comparing the packages sold now, from `Package::on_sale()`, with the rows the dashboard's `includes` already writes: themes, palette and font, music, guests' attachments, wishes, how long it stays up. RSVPs and storage are rows, as Phases 7 and 8 enforce them. Their English counts need English forms beside `Dashboard/counts.ts`'s Arabic plurals. `includes` moves from `Dashboard/packages.ts` to `resources/js/packages.ts` and learns English.
 - **Prices in English.** `money::price` takes the language; its two callers, the package panel and `currency:rate`, pass Arabic. Arabic is unchanged («99 ر.س (تقريباً 96 ر.ق)»). English reuses `money::sar` for "99 SAR" and adds "(approx. 96 QAR)" with the currency's `code`. `money.rs` stays the only code that turns halalas into text, and gains `sar_decimal` ("99.00") for structured data.
 - **The visitor's currency:** SAR alone by default. A select under the table offers the shown currencies and reloads with `?currency=QAR`; a signed-in visitor starts with their account's currency. The canonical link leaves the query out. No cookie is added.
 - **The call to action, until Phase 6:** **ابدأ مجاناً، وادفع عند النشر** / **Start free, pay when you publish**. Under the table it says how buying works now: design and preview for free, then ask for a package from the invitation's page, pay by the means the reply gives, and the platform activates it. No turnaround is promised.
-- **In the dashboard**, the package panel gains a **اطلب هذه الباقة** button under each package: a WhatsApp link with the message filled in from `Hosts::invitation_url` («أرغب في باقة مميّزة لدعوة https://…»), so an invitation with a domain of its own is named by it, and the email address beside it. The operator then grants it with `package:grant` as today.
+- **In the dashboard**, the Package tab's **اطلب هذه الباقة** is already there ([Asking for a package](#asking-for-a-package-p9-9-pay-12-m-02)); the pricing page's sentence matches its words.
 - **When checkout arrives (Phase 6),** the panel's button becomes the checkout and the sentence under the pricing table changes. The pages, the table and `/start` stay as they are.
 
 ### Starting: one door for every call to action
@@ -100,7 +222,7 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
     | Signed in, a customer | `/dashboard/invitations/create?theme=…` |
     | Signed in, an administrator | `/dashboard`, since administrators can't create invitations |
     | Signed out, sign-up open | the create page, which `Authenticate` turns into the sign-in page with the create page kept as the intended address (`authentication.md`, Redirecting guests); the sign-in page offers sign-up, and signing up and verifying in that browser return to it |
-    | Signed out, sign-up closed (`REGISTRATION_OPEN=false`) | the help page's contact section, «سجّل اهتمامك» / "Ask to join" |
+    | Signed out, sign-up closed (`REGISTRATION_OPEN=false`) | the landing page's join section, in the page's language, «اطلب الانضمام» / "Ask to join" |
 
 - So the site can go live before sign-up opens, and no page links to `/register` while it is closed. `/start` sets no session key of its own: the intended address is the framework's, through `Authenticate`.
 
@@ -108,9 +230,9 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
 
 - **`/help`** has the FAQ and, below it, how to reach the platform.
 - **The FAQ** is written from what the app does: what an invitation is and how guests open it, languages, how long it stays up, what each package includes, changing details after sharing, the subdomain, how paying works now, refunds, guests' privacy and the wishes' moderation, and what happens after the wedding. Each answer comes from the README, so they can't promise what the app doesn't do. The owner approves the text.
-- **Contact:** a WhatsApp link (`https://wa.me/{number}`) and an email address, from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL` in a `Support` section of `src/config/services.rs`, added in PR 1.
+- **Contact:** a WhatsApp link (`https://wa.me/{number}`) and an email address, from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL` in a `Support` section of `src/config/services.rs`, added with asking for a package (PR 4). The landing page's join section uses the same.
   - At least one is required in production: `deploy/production.env.example` and the README say so, and the app logs a warning at startup with `APP_ENV=production` and neither set.
-  - With one unset, its line isn't shown. With both unset, the contact section says «سنضيف وسيلة التواصل قريباً» / "Contact details are coming soon", and the closed-sign-up call to action still lands there.
+  - With one unset, its line isn't shown. With both unset, the contact and join sections say «سنضيف وسيلة التواصل قريباً» / "Contact details are coming soon", and the closed-sign-up call to action still lands there.
   - There is no contact form, so nothing is stored and there is nothing to spam.
 
 ### Legal pages (P9-5, MKT-4)
@@ -126,7 +248,7 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
 
 ### Search and link previews (P9-6, MKT-6)
 
-- **The head is drawn on the server** with `laravel::head` (`head.md`), since crawlers and link previews read it before JavaScript runs. PR 1 brings the title, description, `canonical()` and the alternates; PR 5 the rest:
+- **The head is drawn on the server** with `laravel::head` (`head.md`), since crawlers and link previews read it before JavaScript runs. The landing page's pull request (PR 6) brings the title, description, `canonical()` and the alternates; search and counts (PR 10) the rest:
   - a title and description per page and language;
   - `canonical()` for the page's own address, without its query;
   - `alternate("ar", …)`, `alternate("en", …)` and `x-default`, from `Lang::path`;
@@ -157,11 +279,23 @@ There is no sitemap, `robots.txt`, canonical link, analytics or contact address 
 | --- | --- |
 | `create_site_counts_table` | `site_counts`: `day`, `event`, `page`, `lang`, `source` (empty, not null, so the unique index holds), `count`; a unique index over the first five |
 
-It only adds a table, so the previous release still runs on the migrated database, and rolling back loses only counts.
+It only adds a table, so the previous release still runs on the migrated database, and rolling back loses only counts. The identity, the dashboard's tabs and asking for a package change no table.
 
 ## Routes
 
-At the platform's host, each also under `/en`:
+The dashboard, under `/dashboard/invitations/{invitation}`, each behind `InvitationPolicy`:
+
+| Route | Handler |
+| --- | --- |
+| `GET /` | `dashboard::invitations::show`, redirecting bare links to the tab the state calls for (was `wishes::index`); actions never redirect here |
+| `GET /overview` | `dashboard::overviews::show` (new) |
+| `GET /wishes` | `dashboard::wishes::index` (moved from `/`) |
+| `GET /package` | `dashboard::packages::show` (new) |
+| `GET /settings` | `dashboard::settings::show` (new) |
+
+`/edit`, `/rsvps` and every action route stay where they are. `GET /dashboard` no longer redirects to a lone invitation.
+
+The marketing site, at the platform's host, each also under `/en`:
 
 | Route | Handler |
 | --- | --- |
@@ -183,7 +317,17 @@ Once, without a language, at the platform's host:
 
 | File | Change |
 | --- | --- |
-| `src/routes/web.rs` | The marketing routes, twice; `/`; `/start` and the files |
+| `src/routes/web.rs` | The dashboard's tabs; the marketing routes, twice; `/`; `/start` and the files |
+| `resources/css/app.css` | The `ui` tokens; the theme-facing tokens unchanged |
+| `resources/js/platform/` (`Wordmark.vue`, `Button.vue`, `Field.vue`, `Notice.vue`, `Badge.vue`, `Card.vue`, `EmptyState.vue`; `Tabs.vue` in PR 3), `BilingualInput.vue` moved from `resources/js/components/` | New: the platform's components |
+| `resources/js/pages/Closed.vue` | The `ui` tokens |
+| `resources/js/layouts/AdminLayout.vue` → `PlatformLayout.vue`, `resources/js/layouts/InvitationLayout.vue` | The shell; the invitation's header and tabs |
+| `resources/js/pages/` (`Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Error.vue`, `Account.vue`, `Admin/Home.vue`, `Dashboard/` and its `builder/` and `lifecycle/`), `resources/js/pages/Invitation.vue` (the owner's bar only) | Moved to the platform's tokens and components |
+| `resources/js/pages/Dashboard/` (`Overview.vue`, `Package.vue`, `Settings.vue`) | New: the tabs; `Wishes.vue` keeps only the wishes |
+| `resources/js/pages/Dashboard/Invitations.vue`, `resources/js/types.ts` | The cards; `InvitationSummary`'s new fields |
+| `src/http/handlers/dashboard/` (`overviews.rs`, `packages.rs`, `settings.rs`, `invitations.rs`, `wishes.rs`, `slugs.rs`, `archive.rs`, `publication.rs`) | New tabs; `show`, its lifecycle rule and `destroy` using the same rule; the list without the lone redirect; each action redirecting straight to its tab |
+| `resources/js/pages/Dashboard/CreateInvitation.vue` | The address sentence names the Settings tab |
+| `tests/identity.rs` | New: the contrast pairs, the frozen theme tokens, fonts and radii, no theme token in `pages/`, `layouts/` or `platform/` |
 | `src/http/lang.rs`, `src/http/mod.rs` | New: the `Lang` extractor and `Lang::path` |
 | `src/http/handlers/marketing/` (`landing.rs`, `templates.rs`, `template_cards.rs`, `starts.rs`, `pricing.rs`, `help.rs`, `legal.rs`, `sitemap.rs`, `robots.rs`, `mod.rs`) | New: the pages, with their heads and counts |
 | `src/http/handlers/home.rs`, `resources/js/pages/Home.vue` | Removed |
@@ -204,11 +348,11 @@ Once, without a language, at the platform's host:
 | `resources/js/layouts/MarketingLayout.vue` | New |
 | `resources/js/pages/Marketing/` (`Landing.vue`, `Templates.vue`, `Demo.vue`, `Pricing.vue`, `Help.vue`, `Legal.vue`) | New |
 | `resources/js/invitation/useInvitation.ts`, `preview.ts`, `translations.ts`, `resources/js/components/WishForm.vue` | The starting language; `DEMO` and its note |
-| `resources/js/packages.ts`, `resources/js/pages/Dashboard/lifecycle/PackagePanel.vue` | `includes` moved and bilingual; the request button |
+| `resources/js/packages.ts`, `resources/js/pages/Dashboard/lifecycle/PackagePanel.vue` | `includes` moved and bilingual; the request button and the next step |
 | `resources/js/pages/Register.vue` | Links to the terms and privacy policy |
 | `public/og.jpg`, `resources/og/marhab.svg` | New: the site's link preview picture |
 | `.github/workflows/ci.yml`, `deploy/forge-deploy.sh`, `deploy/production.env.example` | `legal:check`; the support settings; the session cookie's name |
-| `tests/marketing.rs`, `tests/dashboard.rs`, `tests/tenancy.rs`, `tests/accounts.rs` | The scenarios below; `Home` becomes `Marketing/Landing` |
+| `tests/marketing.rs`, `tests/dashboard.rs`, `tests/tenancy.rs`, `tests/accounts.rs` and every test that opens `dashboard(&invitation, "/")` | The scenarios below; `Home` becomes `Marketing/Landing`; the invitation's page becomes its tabs |
 | `README.md`, `AGENTS.md`, `docs/backlog.md`, this file | The site, its settings and commands |
 
 ## Acceptance criteria
@@ -225,46 +369,69 @@ Once, without a language, at the platform's host:
 - `/sitemap.xml` lists every indexable marketing page in both languages; `/robots.txt` keeps crawlers out of the dashboard and `/start`; every non-marketing platform page stays `noindex`; none of the three files starts a session.
 - Views, starts and first publications are counted per day with no additional cookie and nothing identifying a person; a failed count fails nothing; `site:stats` prints the funnel.
 - Signing out and deleting an account land on `/`.
-- Owies & Israa's invitation and every invitation's page are unchanged.
+- Owies & Israa's invitation and every invitation's page are unchanged, except `Closed.vue`, which moves to the platform's look.
 - Every page works at 360px with no horizontal scrolling.
+- Every text and control on a platform page meets the measured contrast (4.5:1 for text, 3:1 for a control's boundary and focus), every control is at least 44 px high, and focus is visible; the check runs in CI.
+- No theme token, font or radius changes value, and the 20 themes look the same before and after PR 1, in both languages, at 390 and 1280 px.
+- Each invitation's dashboard has its six tabs, opens on the one its state calls for, and every panel works as before in its tab; old links to the invitation still arrive, and every action's notice is shown on the tab it returns to.
+- `/dashboard` lists every invitation with its picture, day, state, last change and next step.
+- A couple can ask for a package from the Package tab, told what happens next, without any claim of automatic payment.
 
 ## Test scenarios
 
-- Each page in each language: the component, `lang`, `dir`, title, canonical, the alternates and `x-default`; an unknown path under `/en` is a 404.
-- Marketing paths, `/sitemap.xml` and `/robots.txt` at an own domain and at an invitation's subdomain: 404. At `www.`: the permanent redirect to the platform.
-- The landing page signed in and out; with `PLATFORM_HOME_INVITATION` set, `/` redirects, `/en` answers, and the landing page's alternates name only `/en`.
-- Signing out and deleting an account redirect to `/`.
-- The gallery lists every theme with the packages that include it; a theme only in Standard and Premium says so.
-- A demo for each theme in each language renders `Marketing/Demo` with the sample details. With a distinctive invitation, wish and entitlement seeded, none of their text appears. It sets only the session cookie, and counts one view. An unknown theme is a 404.
-- A demo opened in English after a real invitation saved `wedding-lang=ar` (component test of `useInvitation`): it starts in English and leaves `ar` saved.
-- `card.jpg`: drawn once and served again from storage, both sizes, the old files removed after a redraw, no session row, and an unknown theme a 404.
-- `wedding::sample()` passes the wedding's validation, and its day is more than a year away.
-- Pricing in each language, with no currency, with `?currency=QAR`, with an unknown currency, with an operator rate 31 days old, and signed in with an account's currency; a package not on sale isn't listed; one `Product` per package with its decimal SAR price.
-- `money::price` in English, with and without a converted price, and KWD to one decimal; the Arabic output unchanged for both callers.
-- `/start` signed in as a customer and as an administrator, and signed out with sign-up open and closed; an unknown `from` and theme dropped; one `start` counted.
-- Signed out from `/start`: the sign-in page, then sign up, verify, and land on the create page with the theme preselected; `store` starts the invitation in it; an unknown theme falls back to the default.
-- Counts: a page view counted; a partial reload and a prefetch not; user agents with `Googlebot`, `facebookexternalhit` and `WhatsApp`, and an empty one, not counted. Sources from `utm_source`, a referrer with `www.` and upper case, the platform's host (blank), an invitation's subdomain and own domain (`invitation`), cut to 64 characters, and the 101st source of a day (`other`).
-- A count whose insert fails (the table dropped in the test) still serves the page and the redirect, and logs the error.
-- A first publication counts one `publish`; publishing again after unpublishing doesn't.
-- The package panel's request link names the invitation's address, including one with its own domain; with and without `SUPPORT_WHATSAPP`; the help page with neither contact set; the startup warning in production with neither.
-- `/sitemap.xml`'s content type and entries, without unapproved legal pages; `/robots.txt`'s rules.
-- A legal page with a marker: `noindex`, the draft note, not in the sitemap. `legal:check` fails while a marker remains and passes once none does.
-- A new invitation can't take any of the new reserved subdomains.
-- `site:stats` over days with and without counts.
-- The isolation tests: no marketing page or demo reads any invitation's data.
+Each scenario is a feature test (a request to the app with `app.get`, `app.post` and the rest), a text guard in a Rust test that reads source files (as `tests/themes.rs` does), or a browser check; there is no JavaScript test runner, and none is added.
+
+- Text guard (`tests/identity.rs`): each pair in the table at or above its ratio; the theme-facing colours, fonts and radii at their values; no theme token's class in `pages/`, `layouts/` or `platform/` outside the exemptions; a deliberately weakened pair fails.
+- Browser check, before PR 1 merges: the 20 themes before and after, both languages, 390 and 1280 px.
+- Feature test: `GET /dashboard/invitations/{invitation}` for a new draft (Design), a draft with details, a published one, an unpublished one and an archived one (Overview), and one past its wedding day, Owies & Israa's fixture included (Guests).
+- Feature test: each tab for the owner, another customer (403 or 404, as the policy answers today) and a signed-out visitor; each tab's props hold what its panels need and nothing of another invitation (`tests/tenancy.rs`).
+- Feature test: changing the address lands on Settings with the `address` flash; archiving and restoring on Settings, publishing and taking offline on Overview, each with its flash; deleting an invitation lands, with the `invitation` flash, on the other's lifecycle tab when one is left (PRs 3 and 4) and on the list from PR 5.
+- Feature test: `/dashboard` with none, one and several invitations: the list, with each card's next step for a draft without details, a published and an archived invitation.
+- Feature test: the Package tab's request link names the package and the invitation's address, including one with its own domain; with and without `SUPPORT_WHATSAPP`; with neither contact set, no link and the note; the startup warning in production with neither.
+- Feature test: the account page's sections hold the same forms, each still working.
+- Feature test: each page in each language: the component, `lang`, `dir`, title, canonical, the alternates and `x-default`; an unknown path under `/en` is a 404.
+- Feature test: marketing paths, `/sitemap.xml` and `/robots.txt` at an own domain and at an invitation's subdomain: 404. At `www.`: the permanent redirect to the platform.
+- Feature test: the landing page signed in and out, with sign-up open and closed (the closed-beta words and the join section); with `PLATFORM_HOME_INVITATION` set, `/` redirects, `/en` answers, and the landing page's alternates name only `/en`.
+- Feature test: signing out and deleting an account redirect to `/`.
+- Feature test: the gallery lists every theme with the packages that include it; a theme only in Standard and Premium says so.
+- Feature test: a demo for each theme in each language renders `Marketing/Demo` with the sample details. With a distinctive invitation, wish and entitlement seeded, none of their text appears. It sets only the session cookie, and counts one view. An unknown theme is a 404.
+- Text guard and browser check: `useInvitation` given a starting language neither reads nor writes `wedding-lang` (the guard reads the source; the browser check opens a demo in English after a real invitation saved `ar`, and `ar` stays saved).
+- Feature test: `card.jpg` drawn once and served again from storage, both sizes, the old files removed after a redraw, no session row, and an unknown theme a 404.
+- Feature test: `wedding::sample()` passes the wedding's validation, and its day is more than a year away.
+- Feature test: pricing in each language, with no currency, with `?currency=QAR`, with an unknown currency, with an operator rate 31 days old, and signed in with an account's currency; a package not on sale isn't listed; one `Product` per package with its decimal SAR price.
+- Feature test: `money::price` in English, with and without a converted price, and KWD to one decimal; the Arabic output unchanged for both callers.
+- Feature test: `/start` signed in as a customer and as an administrator, and signed out with sign-up open and closed (the join section); an unknown `from` and theme dropped; one `start` counted.
+- Feature test: signed out from `/start`: the sign-in page, then sign up, verify, and land on the create page with the theme preselected; `store` starts the invitation in it; an unknown theme falls back to the default.
+- Feature test: counts: a page view counted; a partial reload and a prefetch not; user agents with `Googlebot`, `facebookexternalhit` and `WhatsApp`, and an empty one, not counted. Sources from `utm_source`, a referrer with `www.` and upper case, the platform's host (blank), an invitation's subdomain and own domain (`invitation`), cut to 64 characters, and the 101st source of a day (`other`).
+- Feature test: a count whose insert fails (the table dropped in the test) still serves the page and the redirect, and logs the error.
+- Feature test: a first publication counts one `publish`; publishing again after unpublishing doesn't.
+- Feature test: the help page with neither contact set.
+- Feature test: `/sitemap.xml`'s content type and entries, without unapproved legal pages; `/robots.txt`'s rules.
+- Feature test: a legal page with a marker: `noindex`, the draft note, not in the sitemap. `legal:check` fails while a marker remains and passes once none does.
+- Feature test: a new invitation can't take any of the new reserved subdomains.
+- Feature test: `site:stats` over days with and without counts.
+- Feature test: the isolation tests: no marketing page or demo reads any invitation's data.
+- Browser check: keyboard, focus and 200% zoom on the platform's pages; contrast of real component states (hover, focus, disabled, errors).
 
 ## Pull requests
 
-1. **Languages, the layout and a first landing page** (P9-1, MKT-5): `Lang` and `Lang::path`, the routes under `/` and `/en`, `MarketingLayout`, `serverHead`, the root view's language and indexing, canonical and alternates, the landing page's hero, steps and call to action, `/start` with the open and closed rule, the `Support` settings and their warning, the redirects after signing out and deleting an account, `Home` removed.
-2. **Gallery and live demos** (P9-2): `wedding::sample()`, `Demo.vue`, the gallery and its cards, the create page's theme picker, the landing page's themes and demo picture, the header's link.
-3. **Pricing** (P9-3): the comparison, English prices, the visitor's currency, the package panel's request button, the landing page's prices, the header's link.
-4. **Help and legal pages** (P9-4, P9-5): the FAQ, contact, the three policies as JSON with their placeholders and draft state, `legal:check` in CI and the deploy script, the links from sign-up, the landing page's FAQ and the footer's links.
-5. **Search, counts and reserved names** (P9-6): structured data, the site picture, the sitemap and `robots.txt` without sessions, `site_counts` with its rules, the `publish` count, `site:stats`, the new reserved subdomains.
-6. **Browser check and docs**, in Arabic and English at 320, 390 and 1280 px, with the funnel walked from the landing page to a granted package.
+1. **Platform identity: tokens, components and shell** (P9-7, M-12): the `ui` tokens and fonts, the components, `BilingualInput` moved, `PlatformLayout` in place of `AdminLayout`, the auth pages, the account, `Error.vue`, `Home.vue` and `Closed.vue` moved onto them with their structure unchanged, and `tests/identity.rs`. Merged only once the 20 themes match their screenshots from before it. Delivers: the identity, proven not to touch an invitation.
+2. **The dashboard and the builder in the new look** (P9-7): every page under `Dashboard/`, `builder/` and `lifecycle/`, the owner's bar, `WishMedia`'s inherited tokens on the dashboard, 44 px controls (the dashboard's from P11-7), structure unchanged, merged only once the 20 themes and the owner's bar match their screenshots from before it. Delivers: the whole platform on the identity.
+3. **Each invitation's tabs** (P9-8, M-04): `Tabs`, `InvitationLayout`, `invitations::show` and its lifecycle rule, the Overview with its next step, the Package and Settings tabs, `Wishes.vue` reduced to the wishes, every action redirecting straight to its tab, the create page's sentence naming the Settings tab. Delivers: a couple land where their invitation's state needs them.
+4. **Asking for a package** (P9-9, M-02): the request button and its next step, the `Support` settings and their startup warning. Released with `SUPPORT_WHATSAPP` or `SUPPORT_EMAIL` set in production. Delivers: a way to ask for a package during the closed beta.
+5. **The list of invitations and the account** (P9-10, P9-11, M-05, M-15): the list without the lone redirect, its cards with picture, day, state, last change and next step, the primary «أنشئ دعوة», the account's four sections. Delivers: the dashboard's front door and a readable account page.
+6. **Languages, the marketing layout and the landing page** (P9-1, MKT-5, M-01): `Lang` and `Lang::path`, the routes under `/` and `/en`, `MarketingLayout`, `serverHead`, the root view's language and indexing, canonical and alternates, the landing page in the new look with its hero, steps, preview, guests, join section and the closed-beta state, `/start` with the open and closed rule, the redirects after signing out and deleting an account, `Home` removed. Delivers: a public front page that says honestly how to join.
+7. **Gallery and live demos** (P9-2): `wedding::sample()`, `Demo.vue`, the gallery and its cards, the create page's theme picker, the landing page's themes and demo picture, the header's link.
+8. **Pricing** (P9-3): the comparison, English prices, the visitor's currency, the sentence matching the Package tab, the landing page's prices, the header's link.
+9. **Help and legal pages** (P9-4, P9-5): the FAQ, contact, the three policies as JSON with their placeholders and draft state, `legal:check` in CI and the deploy script, the links from sign-up, the landing page's FAQ and the footer's links.
+10. **Search, counts and reserved names** (P9-6): structured data, the site picture, the sitemap and `robots.txt` without sessions, `site_counts` with its rules, the `publish` count, `site:stats`, the new reserved subdomains.
+11. **Browser check and docs**, in Arabic and English at 320, 390 and 1280 px, with the funnel walked from the landing page to a granted package, the dashboard's tabs for each state, keyboard, focus and 200% zoom on the platform's pages, and the 20 themes against the screenshots taken before PR 1.
 
-Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval, and not before the legal text is approved. At that release, production's `SESSION_COOKIE` is renamed from `owies_israa_session` to `marhab_session`; this signs everyone out once, guests included, who then can't edit a wish sent before. It is an environment change for you to approve at release.
+Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. PRs 1 to 5 are released to `main` before the marketing pages, each with your approval. What they change outside the dashboard, exactly: the look of `/` (`Home.vue`, until PR 6 replaces it), of sign-in, sign-up, email verification and password reset, and of the error pages; `Closed.vue`, the page guests of an ended invitation see; and the owner's bar, seen only in the couple's private preview. No invitation's page changes. At PR 4's release, `SUPPORT_WHATSAPP` is set in Forge, with the number you give then. The marketing pages are released with your approval, and not before the legal text is approved. At that release, production's `SESSION_COOKIE` is renamed from `owies_israa_session` to `marhab_session`; this signs everyone out once, guests included, who then can't edit a wish sent before. It is an environment change for you to approve at release.
 
 ## Decisions to confirm
+
+Approved on 2027-01-01 as below, the revision's rows included.
 
 | Decision | Proposed |
 | --- | --- |
@@ -284,6 +451,15 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 | Server-side rendering | Not in this phase; the head is server-rendered, and SSR is revisited if pages go unindexed |
 | Sign-up and sign-in in English | Not in this phase; they and the dashboard stay Arabic |
 | The session cookie's name | Renamed to `marhab_session` at release, signing everyone out once |
+| Order of the phase (revision) | The identity and the dashboard first (PRs 1 to 5), then the landing page in the new look and the rest of the site |
+| `Closed.vue` (revision) | Decided: it moves to the `ui` tokens in PR 1, as the platform writes it and it fails contrast (3.22:1 for its 20 px English names, 4.39:1 for its sentences); the identity check covers it |
+| The invitation's dashboard (revision) | Six tabs: Overview, Design, Guests, RSVP, Package, Settings; the bare address opens Design for a draft without details, Guests after the wedding day, Overview otherwise; actions return straight to their tab |
+| A lone invitation (revision) | Decided: `/dashboard` always shows the list. Consequence: a couple with one invitation, Owies & Israa among them, take one more click after signing in, unless a link took them to the invitation itself |
+| Asking for a package (revision) | Brought forward from pricing into its own small pull request (PR 4): a WhatsApp or email message with the package and the address, and the next step said; nothing stored, granted by `package:grant`. A request kept as a record waits for Phase 6's orders |
+| Releasing the dashboard early, and the support contact (revision) | Decided: PRs 1 to 5 released before the marketing pages, changing the look of the auth and error pages, `Closed.vue` and today's `/`; at PR 4's release `SUPPORT_WHATSAPP` is set in Forge, with the number you give then; the cookie rename stays with the site's release |
+| `/start` with sign-up closed (revision) | The landing page's join section, which exists from the landing page's pull request, instead of the help page's contact section, which comes three pull requests later |
+
+Decided by you on 2027-01-01: the platform's look is the audit's Direction A (forest green #20564A, deep green-charcoal text on cream, terracotta for accents), with Tajawal for every platform text and heading, Aref Ruqaa only in the wordmark through `--font-ui-wordmark`, and gold only inside invitation themes. The token values are those in the table (`ui-muted` darkened to #6B635A to pass on every surface it meets), final once `tests/identity.rs` passes. Platform tokens are new `ui-*` names, so the theme tokens, fonts and radii keep their values. The order of phases is 9, then 6, then 9b.
 
 ## Risks
 
@@ -299,6 +475,11 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 - **Signing everyone out at release.** The cookie rename is done once, with your approval, at the release that brings the site.
 - **A heavy gallery on a phone.** Half-size cards, lazy-loaded and cached; the landing page shows a picture, not a frame.
 - **The manual step not scaling.** The request reaches the operator by WhatsApp or email and is granted by hand until Phase 6, which replaces only that button.
+- **Restyling the platform changing an invitation.** The theme tokens keep their names and values, a test pins them, platform pages may not use them, and the 20 themes are compared before and after.
+- **Moving the dashboard breaking old links and redirects.** The invitation's address stays and redirects to a tab; each action's redirect is tested.
+- **A large first pull request.** The restyle is split: PR 1 the tokens, components, shell and the few pages outside the dashboard, PR 2 the dashboard and builder; both change chrome and colours only, with no change of structure or behaviour, so they are reviewed by screenshot.
+- **A notice lost on the way to a tab.** Actions redirect straight to their tab; only bare links go through `show`; each action's flash is tested where it lands.
+- **Contrast passing in tokens and failing on screen,** where a token is used on the wrong surface. The browser check measures the real component states, hover, focus, disabled and errors included.
 
 ## Review of #56
 
@@ -331,3 +512,21 @@ A Fable review of the plan, before any code, found these; the decisions approved
 | No funnel step for publishing, and no column to read it from | A `publish` count on the first publication |
 | The backlog didn't say MKT-5 leaves sign-in, sign-up and the dashboard Arabic | Said in the backlog's plan line |
 | Missing tests: own domains and `www`, the demo's cookie and count, a failing count, sources, the card's unknown theme, a saved `wedding-lang` | In the test scenarios |
+
+## Revision of 2027-01-01
+
+The [UX and identity audit](../audits/2027-01-ux-audit.md) of the live product was folded in at the owner's choice: the identity and the dashboard's structure come first, and the landing page is built in the new look. The approved decisions stand, except:
+
+| Changed | Why |
+| --- | --- |
+| Five pull requests before the site: the identity in two, each invitation's tabs, asking for a package, the list and account | Audit §2 and §4 PR 1 and 2, M-12, M-04, M-05, M-15; a site in the old look would be redone |
+| The landing page says the platform is in a closed beta and asks to join while sign-up is closed | Audit M-01: an honest invitation-only state |
+| `/start` with sign-up closed goes to the landing page's join section | The help page comes three pull requests after the landing page, and no page links to one that doesn't exist |
+| The request button moved from pricing into its own pull request, with the next step said | Audit M-02: a clearly labelled request path, available before the site |
+| The `Support` settings come with the request button | They are needed there first |
+| Requirements UX-1, UX-2 and PAY-12 added | The audit's findings in the product requirements |
+
+A review of the revision (#70) then found: actions sent through `show` would lose their flash; the identity check missed `BilingualInput`, `WishMedia`, the wordmark's font and the fonts and radii; `ui-muted` failed on `ui-primary-wash` (4.40:1) and the notice, badge, danger and focus pairs were unlisted; `Closed.vue` fails contrast; PR 1 was too large; the theme comparison came only at the end; "no public page" was loose; the request button and its production setting deserved their own pull request; and the cost of always listing was unstated. Each is fixed above.
+
+The audit's guided builder and guest journey are [Phase 9b](phase-9b.md); its checkout states are Phase 6's.
+
