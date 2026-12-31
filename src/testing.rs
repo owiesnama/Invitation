@@ -1,5 +1,10 @@
+use std::sync::{Arc, Mutex};
+
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
+use tracing::field::{Field, Visit};
+use tracing::span::{Attributes, Id, Record};
+use tracing::{Event, Metadata, Subscriber};
 
 /// Create a fresh application for tests, reading `.env.testing` or `.env` with the overrides below.
 pub fn create() -> Application {
@@ -426,4 +431,50 @@ pub fn mp3(padding: u32, frames: bool) -> Vec<u8> {
         file.resize(file.len() + 1200, 0x55);
     }
     file
+}
+
+/// The events logged on this thread while it is set, as their messages. `tracing::subscriber::set_default` makes it
+/// this thread's subscriber only, which is enough: a `#[laravel::test]` runs on a current-thread runtime, and the
+/// request is handled on its task.
+#[derive(Clone, Default)]
+pub struct Logged(Arc<Mutex<Vec<String>>>);
+
+impl Logged {
+    pub fn lines(&self) -> Vec<String> {
+        self.0.lock().expect("the log is readable").clone()
+    }
+}
+
+struct Message<'a>(&'a mut String);
+
+impl Visit for Message<'_> {
+    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
+        if field.name() == "message" {
+            self.0.push_str(&format!("{value:?}"));
+        }
+    }
+}
+
+impl Subscriber for Logged {
+    fn enabled(&self, _: &Metadata<'_>) -> bool {
+        true
+    }
+
+    fn new_span(&self, _: &Attributes<'_>) -> Id {
+        Id::from_u64(1)
+    }
+
+    fn record(&self, _: &Id, _: &Record<'_>) {}
+
+    fn record_follows_from(&self, _: &Id, _: &Id) {}
+
+    fn event(&self, event: &Event<'_>) {
+        let mut message = String::new();
+        event.record(&mut Message(&mut message));
+        self.0.lock().expect("the log is writable").push(message);
+    }
+
+    fn enter(&self, _: &Id) {}
+
+    fn exit(&self, _: &Id) {}
 }

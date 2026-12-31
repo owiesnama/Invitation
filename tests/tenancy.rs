@@ -1095,3 +1095,52 @@ async fn pruning_one_invitations_unused_files_leaves_anothers_alone(app: Applica
 
     Ok(())
 }
+
+#[laravel::test]
+async fn deleting_an_invitation_never_touches_anothers_files(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    // Theirs at an id that begins with ours, so a folder matched by prefix alone would take its files.
+    let mut theirs = Invitation::factory().create().await?;
+    while theirs.id < ours.id * 10 + 1 {
+        theirs = Invitation::factory().create().await?;
+    }
+    assert_eq!(theirs.id, ours.id * 10 + 1);
+    let mut paths = Vec::new();
+    for invitation in [&ours, &theirs] {
+        let attachment = format!("invitations/{}/wishes/photo.png", invitation.id);
+        for path in [
+            attachment.clone(),
+            format!("invitations/{}/photo-01.jpg", invitation.id),
+            format!("share-cards/{}/card.jpg", invitation.id),
+        ] {
+            disk.put(&path, "a file").await?;
+            paths.push(path);
+        }
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(move |wish, _| {
+                wish.media_kind(Some(MediaKind::Photo))
+                    .media_path(Some(attachment.clone()))
+            })
+            .create()
+            .await?;
+    }
+
+    app.delete(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .form([("slug", ours.slug.as_str())])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    for path in &paths[..3] {
+        disk.assert_missing(path).await;
+    }
+    for path in &paths[3..] {
+        disk.assert_exists(path).await;
+    }
+    assert!(theirs.wishes().first().await?.is_some());
+
+    Ok(())
+}

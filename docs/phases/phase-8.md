@@ -217,6 +217,12 @@ They only add nullable columns, so the previous release's binary still runs on t
 - Private and unapproved media are served only to the couple and the sender, with `no-store`, and never from another invitation's host; the photo and share card are cached for a year by browsers and five minutes by shared caches, and nothing but the file itself is cached.
 - `storage:prune` without `--move` changes nothing; with it, it quarantines only orphans older than 7 days in invitations' own folders, and refuses in each case listed above. Nothing leaves the quarantine for 30 days, and `--restore` brings it back.
 - `storage:expire` removes nothing while the mailer is `log` or its setting is off; once on, it removes attachments only after a delivered notice for the current period, at least 14 days old.
+- **As built (PR 7)**, where the plan left a choice open or the code differs:
+  - No queue: `Invitation::delete_files` runs after the rows are committed, inside `tokio::time::timeout` of `FILE_DELETION_BOUND` (10 seconds, a constant; the plan names no setting). A timeout or a failed delete is logged at `warn` and never fails the request or touches the rows. The log names the ids of the invitations whose folders weren't finished, and nothing about their guests.
+  - An account's invitations share the one bound, deleted in turn.
+  - Each invitation's two folders are deleted whole with `delete_directory`, which on the bucket is a listing of up to 1,000 keys and one batch delete per page in laravel-rust 0.7, so the usual invitation takes a few calls. Attachments in an invitation's folder are no longer deleted one by one; only those stored elsewhere (root `wishes/`, which prune never looks at) are deleted by name, in one batch and first.
+  - A delete already handed to the server's disk when the bound ends may still finish; whatever it leaves is the same orphaned folder.
+  - Tests stall the file step with a test-only switch (`Invitation::stall_file_deletes`, per thread, as a `#[laravel::test]` handles its requests on its own thread), which also shortens the bound to 100 ms so the suite doesn't wait 10 seconds.
 - The couple see their usage against the limit, in Arabic and English, at 360 px.
 - Owies & Israa's invitation keeps every wish and every file, has no limit, and is never touched by prune or expiry.
 

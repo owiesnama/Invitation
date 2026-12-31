@@ -1,4 +1,7 @@
+use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use laravel::auth::policy;
 use laravel::db;
@@ -563,24 +566,70 @@ impl Invitation {
         .await
     }
 
-    /// Deletes the files of invitations whose rows are gone. Run only after the rows are committed, so a failure
-    /// leaves an unused file behind, never a wish without its file; failures are logged, since the deletion has
-    /// already happened.
+    /// Deletes the files of invitations whose rows are gone, for at most [`FILE_DELETION_BOUND`]. Run only after the
+    /// rows are committed, so a failure leaves an unused file behind, never a wish without its file. Nothing here fails
+    /// the deletion, which has already happened: a failure is logged, and the folders of invitations not finished in
+    /// time are logged by id and left to the next `storage:prune`, which quarantines a folder whose invitation no
+    /// longer exists.
     pub async fn delete_files(ids: &[u64], attachments: &[String]) {
-        for path in attachments {
-            if let Err(error) = storage::delete(path).await {
-                tracing::warn!("The attachment `{path}` of a deleted invitation could not be deleted ({error}).");
-            }
+        let stall = STALLING.get();
+        let bound = if stall.is_some() {
+            Duration::from_millis(100)
+        } else {
+            FILE_DELETION_BOUND
+        };
+        let finished = AtomicUsize::new(0);
+
+        let deleting = Self::delete_files_in_turn(ids, attachments, &finished, stall);
+        if tokio::time::timeout(bound, deleting).await.is_err() {
+            let left = &ids[finished.load(Ordering::SeqCst)..];
+            tracing::warn!(
+                "Deleting the files of deleted invitations stopped after {bound:?}; the next `storage:prune --move` quarantines what is left of invitations {left:?}."
+            );
+        }
+    }
+
+    async fn delete_files_in_turn(ids: &[u64], attachments: &[String], finished: &AtomicUsize, stall: Option<usize>) {
+        // An attachment in an invitation's folder goes with the folder. Older ones stored elsewhere go first, by
+        // name, since prune never looks outside the invitations' folders.
+        let elsewhere: Vec<&String> = attachments
+            .iter()
+            .filter(|path| !ids.iter().any(|id| path.starts_with(&format!("invitations/{id}/"))))
+            .collect();
+        if !elsewhere.is_empty()
+            && let Err(error) = storage::delete_many(&elsewhere).await
+        {
+            tracing::warn!("Attachments of deleted invitations could not be deleted ({error}).");
         }
 
-        for id in ids {
+        for (done, id) in ids.iter().enumerate() {
+            if stall == Some(done) {
+                std::future::pending::<()>().await;
+            }
             for folder in [format!("invitations/{id}"), format!("share-cards/{id}")] {
                 if let Err(error) = storage::delete_directory(&folder).await {
                     tracing::warn!("The folder `{folder}` of a deleted invitation could not be deleted ({error}).");
                 }
             }
+            finished.store(done + 1, Ordering::SeqCst);
         }
     }
+
+    /// Makes deletions on this thread stall once they have deleted the folders of `after` invitations, and give up
+    /// after a tenth of a second rather than [`FILE_DELETION_BOUND`], so a test sees what the bound leaves without
+    /// waiting for it. A `#[laravel::test]` runs on a current-thread runtime, where the request is handled too.
+    #[doc(hidden)]
+    pub fn stall_file_deletes(after: Option<usize>) {
+        STALLING.set(after);
+    }
+}
+
+/// How long deleting an invitation or an account spends on its files before leaving the rest to `storage:prune`, so
+/// an account with many files never outlasts the proxy's timeout.
+pub const FILE_DELETION_BOUND: Duration = Duration::from_secs(10);
+
+thread_local! {
+    static STALLING: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 /// The bytes an invitation's files take, by kind.
