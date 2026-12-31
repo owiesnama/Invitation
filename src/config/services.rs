@@ -50,3 +50,11 @@ pub struct Retention {
     #[env("STORAGE_EXPIRE", default = false)]
     pub expire: bool,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Backups {
+    /// The folder `deploy/backup.sh` writes its dated backups into. The scheduled prune runs only while it is set, and
+    /// moves nothing unless a backup there is at most a day old.
+    #[env("BACKUP_PATH")]
+    pub path: Option<String>,
+}

@@ -5,9 +5,50 @@ use app::support::orphans;
 use app::testing::Logged;
 use laravel::storage::{self, FakeDisk};
 use laravel::testing::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 
-fn pruning() -> Application {
+/// Where each test's backups are, so tests running at once never share one.
+fn backups(test: &str) -> String {
+    let path = format!("storage/app/testing/backups/{test}");
+    let _ = std::fs::remove_dir_all(&path);
+    std::fs::create_dir_all(&path).expect("the backups folder is made");
+
+    path
+}
+
+fn pruning(test: &str) -> Application {
+    app::testing::configure()
+        .with_envs([("STORAGE_PRUNE", "true"), ("BACKUP_PATH", &backups(test))])
+        .create()
+}
+
+fn pruning_listed() -> Application {
+    pruning("listed")
+}
+
+fn pruning_a_refused_run() -> Application {
+    pruning("refused")
+}
+
+fn pruning_after_a_backup() -> Application {
+    pruning("after-a-backup")
+}
+
+fn pruning_without_a_recent_backup() -> Application {
+    pruning("without-a-recent-backup")
+}
+
+fn pruning_the_bucket() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("STORAGE_PRUNE", "true"),
+            ("BACKUP_PATH", &backups("the-bucket")),
+            ("FILESYSTEM_DISK", "s3"),
+        ])
+        .create()
+}
+
+fn pruning_with_nowhere_for_backups() -> Application {
     app::testing::configure().with_env("STORAGE_PRUNE", "true").create()
 }
 
@@ -17,9 +58,15 @@ fn expiring() -> Application {
 
 fn both() -> Application {
     app::testing::configure()
-        .with_envs([("STORAGE_PRUNE", "true"), ("STORAGE_EXPIRE", "true")])
+        .with_envs([
+            ("STORAGE_PRUNE", "true"),
+            ("STORAGE_EXPIRE", "true"),
+            ("BACKUP_PATH", &backups("both")),
+        ])
         .create()
 }
+
+const PRUNE: &str = "app storage:prune '--move' '--require-backup'";
 
 /// The scheduled tasks as `schedule:list` shows them: each one's cron expression and command line.
 async fn scheduled(app: &Application) -> Vec<(String, String)> {
@@ -43,14 +90,30 @@ const NO_SHARED_LOCKS: &str = "keeps its locks in one process, so `without_overl
 
 /// Tomorrow at `hour:minute` UTC, the minute the scheduler reads a daily task's time in.
 fn tomorrow_at(hour: i8, minute: i8) -> Timestamp {
-    let today = laravel::now().in_tz("UTC").expect("UTC is a time zone").date();
-    today
+    laravel::now()
+        .in_tz("UTC")
+        .expect("UTC is a time zone")
+        .date()
         .tomorrow()
         .expect("a tomorrow")
         .at(hour, minute, 0, 0)
         .in_tz("UTC")
         .expect("UTC is a time zone")
         .timestamp()
+}
+
+/// A backup as `deploy/backup.sh` leaves it, taken at `taken`, holding `files`.
+fn backed_up(test: &str, taken: Timestamp, files: &[&str]) {
+    let name = taken
+        .in_tz("UTC")
+        .expect("UTC is a time zone")
+        .strftime("%Y-%m-%dT%H%M%SZ")
+        .to_string();
+    let folder = format!("storage/app/testing/backups/{test}/{name}");
+    std::fs::create_dir_all(&folder).expect("the backup's folder is made");
+    for file in files {
+        std::fs::write(format!("{folder}/{file}"), "a backup").expect("the backup's file is written");
+    }
 }
 
 /// An orphaned attachment of `invitation`, last changed a month ago.
@@ -81,14 +144,20 @@ async fn in_use(disk: &FakeDisk, invitation: &Invitation) -> laravel::Result<()>
     Ok(())
 }
 
+/// An invitation with files in use and one orphan, on the default disk.
+async fn with_an_orphan(disk: &FakeDisk) -> laravel::Result<String> {
+    let invitation = Invitation::factory().create().await?;
+    in_use(disk, &invitation).await?;
+
+    orphan(disk, invitation.id).await
+}
+
 #[laravel::test]
 async fn nothing_is_scheduled_while_both_settings_are_off(app: Application) -> laravel::Result<()> {
     assert!(scheduled(&app).await.is_empty());
 
     let disk = storage::fake("local")?;
-    let invitation = Invitation::factory().create().await?;
-    in_use(&disk, &invitation).await?;
-    let unused = orphan(&disk, invitation.id).await?;
+    let unused = with_an_orphan(&disk).await?;
 
     app.travel_to(tomorrow_at(1, 0));
     app.command("schedule:run")
@@ -100,12 +169,16 @@ async fn nothing_is_scheduled_while_both_settings_are_off(app: Application) -> l
     Ok(())
 }
 
-#[laravel::test(app = pruning)]
+#[laravel::test(app = pruning_with_nowhere_for_backups)]
+async fn prune_isnt_scheduled_without_a_backup_path(app: Application) -> laravel::Result<()> {
+    assert!(scheduled(&app).await.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test(app = pruning_listed)]
 async fn prune_moves_daily_at_four_in_riyadh_one_run_at_a_time(app: Application) -> laravel::Result<()> {
-    assert_eq!(
-        scheduled(&app).await,
-        [("0 1 * * *".to_owned(), "app storage:prune '--move'".to_owned())]
-    );
+    assert_eq!(scheduled(&app).await, [("0 1 * * *".to_owned(), PRUNE.to_owned())]);
     app.command("schedule:list")
         .await
         .assert_error_output_contains(NO_SHARED_LOCKS);
@@ -133,7 +206,7 @@ async fn both_are_scheduled_apart_and_prune_is_never_forced(app: Application) ->
     assert_eq!(
         tasks,
         [
-            ("0 1 * * *".to_owned(), "app storage:prune '--move'".to_owned()),
+            ("0 1 * * *".to_owned(), PRUNE.to_owned()),
             ("30 1 * * *".to_owned(), "app storage:expire".to_owned()),
         ]
     );
@@ -142,18 +215,18 @@ async fn both_are_scheduled_apart_and_prune_is_never_forced(app: Application) ->
     Ok(())
 }
 
-#[laravel::test(app = pruning)]
-async fn the_scheduled_prune_quarantines_orphans(app: Application) -> laravel::Result<()> {
+#[laravel::test(app = pruning_after_a_backup)]
+async fn the_scheduled_prune_quarantines_orphans_after_a_backup(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
-    let invitation = Invitation::factory().create().await?;
-    in_use(&disk, &invitation).await?;
-    let unused = orphan(&disk, invitation.id).await?;
+    let unused = with_an_orphan(&disk).await?;
+    let run = tomorrow_at(1, 0);
+    backed_up("after-a-backup", run - 1.hours(), &["database.sqlite"]);
 
-    app.travel_to(tomorrow_at(1, 0));
+    app.travel_to(run);
     app.command("schedule:run")
         .await
         .assert_successful()
-        .assert_error_output_contains("storage:prune --move");
+        .assert_error_output_contains("storage:prune --move --require-backup");
     disk.assert_missing(&unused).await;
     disk.assert_exists(&format!("{}/{}/{unused}", orphans::QUARANTINE, laravel::time::today()))
         .await;
@@ -161,19 +234,89 @@ async fn the_scheduled_prune_quarantines_orphans(app: Application) -> laravel::R
     Ok(())
 }
 
-#[laravel::test(app = pruning)]
+#[laravel::test(app = pruning_without_a_recent_backup)]
+async fn the_scheduled_prune_moves_nothing_without_a_recent_backup(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let unused = with_an_orphan(&disk).await?;
+    let run = tomorrow_at(1, 0);
+    let test = "without-a-recent-backup";
+    let logged = Logged::default();
+    let _logging = tracing::subscriber::set_default(logged.clone());
+    app.travel_to(run);
+
+    for backup in [
+        None,
+        Some((run - 27.hours(), ["database.sqlite"].as_slice())),
+        Some((run - 1.hours(), ["private.tar.gz"].as_slice())),
+    ] {
+        if let Some((taken, files)) = backup {
+            backed_up(test, taken, files);
+        }
+        app.command("schedule:run")
+            .await
+            .assert_failed()
+            .assert_error_output_contains("storage:prune --move --require-backup failed");
+        disk.assert_exists(&unused).await;
+    }
+
+    let errors = logged.errors();
+    let refusals = errors
+        .iter()
+        .filter(|error| error.contains("from the last 26 hours holds database.sqlite;"))
+        .count();
+    assert_eq!(refusals, 3, "{errors:?}");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.contains("the process exited with status 1")),
+        "{errors:?}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = pruning_the_bucket)]
+async fn a_backup_of_the_bucket_must_hold_its_files(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("s3")?;
+    let unused = with_an_orphan(&disk).await?;
+    let run = tomorrow_at(1, 0);
+    backed_up("the-bucket", run - 2.hours(), &["database.sqlite"]);
+    let logged = Logged::default();
+    let _logging = tracing::subscriber::set_default(logged.clone());
+    app.travel_to(run);
+
+    app.command("schedule:run").await.assert_failed();
+    disk.assert_exists(&unused).await;
+    let errors = logged.errors();
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.contains("holds database.sqlite and bucket.tar.gz")),
+        "{errors:?}"
+    );
+
+    backed_up("the-bucket", run - 1.hours(), &["database.sqlite", "bucket.tar.gz"]);
+    app.command("schedule:run").await.assert_successful();
+    disk.assert_missing(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test(app = pruning_a_refused_run)]
 async fn a_refused_scheduled_prune_is_reported_as_an_error(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let invitation = Invitation::factory().create().await?;
     let unused = orphan(&disk, invitation.id).await?;
+    let run = tomorrow_at(1, 0);
+    backed_up("refused", run - 1.hours(), &["database.sqlite"]);
     let logged = Logged::default();
     let _logging = tracing::subscriber::set_default(logged.clone());
 
-    app.travel_to(tomorrow_at(1, 0));
+    app.travel_to(run);
     app.command("schedule:run")
         .await
         .assert_failed()
-        .assert_error_output_contains("storage:prune --move failed");
+        .assert_error_output_contains("storage:prune --move --require-backup failed");
 
     disk.assert_exists(&unused).await;
     let errors = logged.errors();
@@ -187,6 +330,18 @@ async fn a_refused_scheduled_prune_is_reported_as_an_error(app: Application) -> 
             .any(|error| error.contains("the process exited with status 1")),
         "{errors:?}"
     );
+
+    Ok(())
+}
+
+#[laravel::test(app = expiring)]
+async fn the_scheduled_expire_only_lists_with_the_log_mailer(app: Application) -> laravel::Result<()> {
+    app.travel_to(tomorrow_at(1, 30));
+
+    app.command("schedule:run")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("storage:expire");
 
     Ok(())
 }

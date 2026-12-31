@@ -1,3 +1,4 @@
+pub mod backups;
 pub mod csv;
 pub mod hosts;
 pub mod media;

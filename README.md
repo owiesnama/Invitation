@@ -166,25 +166,45 @@ An attachment's file is deleted only after the database has let go of it, and a 
 
 `schedule:run` runs the two daily storage tasks, each only while its own setting is on, both off by default:
 
-| Task | Setting | When (UTC) | In Riyadh / Khartoum |
+| Task | Runs while | When (UTC) | In Riyadh / Khartoum |
 | --- | --- | --- | --- |
-| `storage:prune --move` | `STORAGE_PRUNE` | 01:00 | 04:00 / 03:00 |
-| `storage:expire` | `STORAGE_EXPIRE` | 01:30 | 04:30 / 03:30 |
+| `storage:prune --move --require-backup` | `STORAGE_PRUNE` is on and `BACKUP_PATH` is set | 01:00 | 04:00 / 03:00 |
+| `storage:expire` | `STORAGE_EXPIRE` is on | 01:30 | 04:30 / 03:30 |
 
-The scheduler reads every time in UTC. Both run after a nightly backup at midnight, when guests across the Gulf and Sudan have gone home from the night's weddings, and half an hour apart, so they never list the bucket at once. Each is `without_overlapping`: a run still going when the next is due makes it skip, which needs a cache every run of the scheduler shares, as production's `CACHE_STORE=database` is. The schedule never passes `--force`: a refused prune moves nothing and fails, and the scheduler logs it as an error, `the process exited with status 1`, after the prune's own reason; it is refused again every day until a person looks. `schedule:list` shows what is scheduled and when it next runs; `schedule:clear-cache` releases a lock a crashed run left, which otherwise expires after 24 hours.
+The scheduler reads every time in UTC. Both run once guests across the Gulf and Sudan have gone home from the night's weddings, an hour after the backup job below, and half an hour apart, so they never list the bucket at once.
 
-On Forge, add one scheduled job that runs every minute, as the `forge` user:
+There is no backup on the server unless a scheduled job runs `deploy/backup.sh`, so the scheduled prune requires one. `BACKUP_PATH` is the folder the script writes its dated backups into, `/home/forge/backups/invitation` for the `forge` user (the script's default, `~/backups/invitation`). With `--require-backup`, which the schedule always passes, `storage:prune --move` moves nothing and fails unless that folder holds a backup from the last 26 hours with `database.sqlite`, and with the files in the bucket (`FILESYSTEM_DISK=s3`) `bucket.tar.gz`. A backup is read by its folder's name, the time the script started. Without `BACKUP_PATH` the prune isn't scheduled at all. By hand, `storage:prune --move` doesn't check: a person runs it right after taking a backup.
+
+The schedule never passes `--force`. A refused prune moves nothing and fails, and the scheduler reports it as an error (`storage:prune --move --require-backup failed`, `the process exited with status 1`) after the prune's own reason. It is refused again every day until a person looks. A notification when a task fails waits for Phase 11's mailer; until then, the log below is where failures show.
+
+Each task holds a lock for 12 hours while it runs, so a run still going when the next is due is skipped, and a lock a crashed run left has expired before the next day's run. The lock needs a cache every run of the scheduler shares, as production's `CACHE_STORE=database` is. `schedule:list` shows what is scheduled and when it next runs. `schedule:clear-cache` releases a lock a crashed run left, but only for the tasks registered, those whose settings are on.
+
+A setting is read by each minute's `schedule:run`, so no restart is needed: set `STORAGE_PRUNE=false` and nothing more is scheduled from the next minute. A run already going finishes; to stop one, find its `storage:prune` process and stop it.
+
+On Forge, two scheduled jobs run as the `forge` user. First the backup, `0 0 * * *` (each night at midnight UTC):
 
 ```sh
-cd /home/forge/owiesandisraa.space/current && ./target/release/wedding-invitation schedule:run
+cd /home/forge/owiesandisraa.space/current && deploy/backup.sh
 ```
 
-The binary reads `.env` from the directory it runs in, so it must start in `current`. Before turning `STORAGE_PRUNE` on in production:
+Then the scheduler, every minute, writing its output into a file of its own (`mkdir -p /home/forge/logs` first):
 
+```sh
+cd /home/forge/owiesandisraa.space/current && ./target/release/wedding-invitation schedule:run --quiet >> /home/forge/logs/schedule.log 2>&1
+```
+
+The binary reads `.env` from the directory it runs in, so it must start in `current`: from anywhere else it finds no settings and silently schedules nothing. `--quiet` writes nothing in a minute with no task due, and keeps each task's output and failures. Forge keeps only a job's last output, which the next minute's run replaces, hence the file. `/home/forge/logs/schedule.log` is where a failed or refused run shows, with the command's own reason; its lines carry no timestamp, as a command writes its errors to the console rather than as log lines, so read them by their order, one night after another. Check it, and `schedule:list`, after the first nights.
+
+Before turning `STORAGE_PRUNE` on in production:
+
+0. Add the backup job above, and confirm that a dated folder with `database.sqlite` and `bucket.tar.gz` appeared in `/home/forge/backups/invitation` on its own on at least one night.
 1. Run `deploy/backup.sh` and check that `bucket.tar.gz` holds as many files as the bucket.
 2. Run `storage:prune` without `--move` and compare its list with the backup: no file of `owies-israa` may be listed, and `wishes/` must not appear at all.
 3. Run `storage:prune --move` by hand and check that the invitations still show every attachment.
-4. Set `STORAGE_PRUNE=true` and restart. `STORAGE_EXPIRE` stays off until Phase 11 brings a real mailer.
+4. Add the scheduler job above, then set `BACKUP_PATH=/home/forge/backups/invitation` and `STORAGE_PRUNE=true` in `.env`; no restart is needed. From `current`, run `./target/release/wedding-invitation schedule:list` and expect the prune at `0 1 * * *`, next at 01:00 UTC. An empty list means the settings weren't read: check the job's directory and `.env`.
+5. The next morning, check `/home/forge/logs/schedule.log` and that a quarantine of that day exists if anything was listed.
+
+If the backup job fails or is removed, set `STORAGE_PRUNE=false`; it takes effect from the next minute. `STORAGE_EXPIRE` stays off until Phase 11 brings a real mailer.
 
 ### On Laravel Forge
 
@@ -227,11 +247,13 @@ To undo the move, stop the daemon, check out and build the `main` commit from be
 
 `deploy/backup.sh` copies the database and every attachment into a dated folder: the server's own files as `private.tar.gz` and, when a bucket is configured, the bucket's as `bucket.tar.gz`. The bucket's files come from a copy kept in `~/backups/invitation/bucket`, which `storage:download` brings up to date each time, removing files the bucket no longer has. A backup whose bucket download fails still holds the rest, and the script exits with an error under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
 
-On Forge, add a daily scheduled job that runs, as the `forge` user:
+On Forge, add a scheduled job that runs it each night, `0 0 * * *`, as the `forge` user (until one is added, backups are only those taken by hand):
 
 ```sh
 cd /home/forge/<site>/current && deploy/backup.sh
 ```
+
+The scheduled prune requires a backup from it (see [The schedule](#the-schedule)).
 
 The database is copied before the attachments, so a backup taken while guests are writing may hold an attachment uploaded between the two copies that no wish in the copied database points to. That file is harmless. The other order would be worse: a wish in the backup could point to an attachment the backup doesn't hold.
 

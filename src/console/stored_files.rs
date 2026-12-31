@@ -7,6 +7,7 @@ use laravel::time::civil::Date;
 
 use super::packages::size;
 use crate::models::{Invitation, Wish};
+use crate::support::backups;
 use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, Quarantine, SETTLE_DAYS, Survey};
 use crate::support::retention::{self, Expiry};
 
@@ -234,8 +235,11 @@ pub async fn prune(
     /// Move them even when they are more than a quarter of the files looked at. Never from the schedule.
     #[arg(long)]
     force: bool,
+    /// Move nothing unless `BACKUP_PATH` holds a backup from the last 26 hours. The schedule always passes it.
+    #[arg(long)]
+    require_backup: bool,
     /// Move the quarantine of this date, such as 2027-01-31, back where its files were.
-    #[arg(long, value_name = "DATE", conflicts_with_all = ["quarantine", "force"])]
+    #[arg(long, value_name = "DATE", conflicts_with_all = ["quarantine", "force", "require_backup"])]
     restore: Option<Date>,
     console: &mut Console,
 ) -> laravel::Result<()> {
@@ -323,6 +327,9 @@ pub async fn prune(
         console.info("Nothing was moved; run it with --move to quarantine them.");
 
         return Ok(());
+    }
+    if require_backup && let Some(missing) = backups::missing() {
+        return Err(laravel::Error::msg(format!("{missing}\nNothing was moved.")));
     }
 
     let moved = survey.quarantine(force).await?;
