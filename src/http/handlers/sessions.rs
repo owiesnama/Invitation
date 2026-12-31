@@ -39,7 +39,7 @@ pub async fn create() -> Page {
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let from_this_address = (
-        format!("login:{}|{}", login.email, login.request().ip()),
+        format!("login:{}|{}", login.email, login.request().ip_network()),
         Limit::per_minute(5),
     );
     // Wrong passwords from any number of addresses slow down together, except on a device that signed in to the

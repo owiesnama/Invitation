@@ -241,6 +241,40 @@ async fn a_guest_cannot_flood_the_invitation_with_attempts(app: Application) -> 
 }
 
 #[laravel::test]
+async fn a_guest_cannot_dodge_the_limit_by_changing_ipv6_address(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+
+    // One phone's /64 network, a new address each time.
+    for host in 1..=6 {
+        app.patch(at(&invitation, "/wishes/mine"))
+            .from(&at(&invitation, "/"))
+            .with_ip([0x2001, 0xdb8, 0, 1, 0, 0, 0, host])
+            .with_session(guest_session(&invitation, wish.id))
+            .form(KHALIDS_WISH)
+            .await
+            .assert_redirect_back_without_errors();
+    }
+
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_ip([0x2001, 0xdb8, 0, 1, 0, 0, 0, 7])
+        .with_session(guest_session(&invitation, wish.id))
+        .form([("name", "Khalid"), ("message", "One too many")])
+        .await
+        .assert_redirect_back_with_errors(&["wish"]);
+
+    app.post(at(&invitation, "/wishes"))
+        .from(&at(&invitation, "/"))
+        .with_ip([0x2001, 0xdb8, 0, 2, 0, 0, 0, 1])
+        .form(KHALIDS_WISH)
+        .await
+        .assert_redirect_back_without_errors();
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_sent_wish_is_confirmed_to_the_guest(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     app.post(at(&invitation, "/wishes"))
