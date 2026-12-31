@@ -1,4 +1,4 @@
-import type { MediaKind, PackageLimits, PackageOffer } from '@/types';
+import type { MediaKind, PackageLimits, PackageOffer, PricedOffer } from '@/types';
 
 const mediaNames: Record<MediaKind, string> = { photo: 'الصور', audio: 'الرسائل الصوتية', video: 'الفيديو' };
 
@@ -13,6 +13,7 @@ export function includes(limits: PackageLimits, withPeriod = true): string[] {
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
+        limits.rsvps === null ? 'ردود الحضور بلا حد' : `حتى ${limits.rsvps} رداً على الحضور`,
         ...(withPeriod ? [limits.days === null ? 'تبقى الدعوة بلا نهاية' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`] : []),
     ];
 }
@@ -34,4 +35,9 @@ export function packageNote(
     const first = packages.findIndex((offer) => included(offer.limits));
 
     return first > 0 ? `متاح في باقة ${packages[first].name_ar} وما فوقها` : null;
+}
+
+/** Whether a paid package can be upgraded to a pricier one on sale. */
+export function canUpgrade(current: PackageOffer | null, packages: PricedOffer[]): boolean {
+    return current !== null && current.price > 0 && packages.some((offer) => offer.price > current.price);
 }

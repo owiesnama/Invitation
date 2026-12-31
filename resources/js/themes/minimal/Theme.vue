@@ -3,6 +3,7 @@ import './theme.css';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -20,6 +21,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -96,6 +98,12 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                     </template>
                     <a :class="link" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                 </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" class="grid gap-6 border-t border-ink pt-6" aria-labelledby="minimal-rsvp">
+                <h2 id="minimal-rsvp" :class="label">{{ t.rsvp }}</h2>
+                <p class="-mt-2 text-muted">{{ t.rsvpLede }}</p>
+                <RsvpForm :t="t" />
             </section>
 
             <section id="wishes" class="grid gap-6 border-t border-ink pt-6" aria-labelledby="minimal-wishes">

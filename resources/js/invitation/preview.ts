@@ -1,6 +1,6 @@
-import type { InjectionKey } from 'vue';
+import type { InjectionKey, Ref } from 'vue';
 
-import type { MediaKind } from '@/types';
+import type { MediaKind, OwnRsvp } from '@/types';
 
 /* The two messages between the dashboard and the invitation it previews in a frame. */
 
@@ -19,5 +19,20 @@ export const WISHES_OPEN: InjectionKey<boolean> = Symbol('wishes-open');
 /** Whether the invitation has as many wishes as its package allows, so new ones are refused. */
 export const WISHES_FULL: InjectionKey<boolean> = Symbol('wishes-full');
 
-/** The attachments the invitation's package lets guests send. */
-export const WISH_MEDIA: InjectionKey<MediaKind[]> = Symbol('wish-media');
+/** The attachments the guest may send now: the package's, or none once its storage is full. A ref, as a wish refused
+ * for storage reloads the page with what is left. */
+export const WISH_MEDIA: InjectionKey<Readonly<Ref<MediaKind[]>>> = Symbol('wish-media');
+
+/* The RSVP keys follow the page as it reloads after an answer, so they are refs. */
+
+/** Whether guests may answer or change their answer: once the couple turn RSVPs on, until the wedding day ends. */
+export const RSVPS_OPEN: InjectionKey<Readonly<Ref<boolean>>> = Symbol('rsvps-open');
+
+/** Whether the invitation has as many answers as its package allows, so new ones are refused. */
+export const RSVPS_FULL: InjectionKey<Readonly<Ref<boolean>>> = Symbol('rsvps-full');
+
+/** The answer this guest gave, if any. */
+export const OWN_RSVP: InjectionKey<Readonly<Ref<OwnRsvp | null>>> = Symbol('own-rsvp');
+
+/** The name on the guest's own wish, for the RSVP form to start from. */
+export const OWN_WISH_NAME: InjectionKey<Readonly<Ref<string | null>>> = Symbol('own-wish-name');

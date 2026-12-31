@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
-    password_resets, photo, registrations, sessions, share_card, wish_media, wishes,
+    password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
 use crate::support::hosts::Hosts;
 
@@ -48,6 +48,8 @@ fn invitation_routes(route: &mut Router) {
         });
     route.delete("/wishes/mine/media", wish_media::destroy);
     route.get("/wishes/{wish}/media", wish_media::show);
+    route.post("/rsvps", rsvps::store);
+    route.patch("/rsvps/mine", rsvps::update);
 }
 
 /// The platform's own pages, at `APP_URL`'s host.
@@ -144,6 +146,15 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.post("/photo", dashboard::photos::store);
                     route.delete("/photo", dashboard::photos::destroy);
                     route.patch("/music", dashboard::music::update);
+                    route.patch("/rsvp-settings", dashboard::rsvp_settings::update);
+                    route.get("/rsvps", dashboard::rsvps::index);
+                    route
+                        .get("/rsvps/export", dashboard::rsvp_exports::show)
+                        .middleware(Throttle::per_minute(10).bucket("exports"));
+                    route
+                        .get("/wishes/export", dashboard::wish_exports::show)
+                        .middleware(Throttle::per_minute(10).bucket("exports"));
+                    route.delete("/rsvps/{rsvp}", dashboard::rsvps::destroy);
                     route.patch("/wishes/{wish}", dashboard::wishes::update);
                     route.delete("/wishes/{wish}", dashboard::wishes::destroy);
                     route.get("/wishes/{wish}/media", dashboard::wish_media::show);

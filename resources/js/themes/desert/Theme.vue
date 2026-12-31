@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -130,6 +132,19 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                 </div>
                 <div v-if="calendarUrl" class="mt-7 flex justify-center">
                     <a :class="[button, 'border-gold bg-gold text-card']" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
+                </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" aria-labelledby="desert-rsvp">
+                <svg viewBox="0 0 400 40" preserveAspectRatio="none" class="block h-10 w-full text-card" aria-hidden="true">
+                    <path d="M0 40V26C70 6 150 4 210 18S340 30 400 10V40Z" fill="currentColor" />
+                </svg>
+                <div class="grid gap-6 rounded-b-[2rem] bg-card px-6 pb-8 sm:px-8">
+                    <div class="text-center">
+                        <h2 id="desert-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                        <p class="mx-auto mt-2 max-w-[46ch] text-muted">{{ t.rsvpLede }}</p>
+                    </div>
+                    <RsvpForm :t="t" />
                 </div>
             </section>
 

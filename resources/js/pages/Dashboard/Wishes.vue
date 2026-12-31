@@ -6,17 +6,33 @@ import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
+import Pagination from '@/pages/Dashboard/Pagination.vue';
 import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
+import StoragePanel from '@/pages/Dashboard/lifecycle/StoragePanel.vue';
+import { canUpgrade } from '@/pages/Dashboard/packages';
+import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
+import SearchBox from '@/pages/Dashboard/SearchBox.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
-import type { ActivePackage, InvitationSummary, PricedOffer, Wish, WishStatus } from '@/types';
+import type { ActivePackage, InvitationSummary, Paginated, PricedOffer, RsvpStatistics, StorageUsage, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
-    wishes: Wish[];
-    counts: Record<'all' | 'private' | WishStatus, number>;
+    wishes: Paginated<Wish>;
+    /** The invitation's totals, whatever the filters. */
+    counts: Record<'all' | 'private' | 'with_media' | WishStatus, number>;
+    /** The guests' answers, once the couple take RSVPs or have any. */
+    rsvps: RsvpStatistics | null;
+    /** What the invitation's files take, against the package's storage. */
+    storage: StorageUsage;
+    /** The wedding's time zone, or UTC when it doesn't read. */
+    time_zone: string;
     status: WishStatus | null;
     private: boolean;
+    /** Only wishes with a photo, voice note or video. */
+    with_media: boolean;
+    /** The search shown, or an empty string. */
+    q: string;
     can_delete: boolean;
     /** Where a copy would be served, with `{slug}` for its address. */
     address: string;
@@ -41,15 +57,31 @@ const copyError = computed(() => slugErrorMessage(copying.errors.slug));
 
 const anotherDeleted = computed(() => usePage().flash?.invitation === 'deleted');
 
-const tabs = computed(() => [
-    { label: 'الكل', value: null, total: props.counts.all, href: base.value },
-    { label: 'الخاصة', value: 'private', total: props.counts.private, href: `${base.value}?private=true` },
-    { label: 'بانتظار الموافقة', value: 'pending', total: props.counts.pending, href: `${base.value}?status=pending` },
-    { label: 'المعروضة', value: 'approved', total: props.counts.approved, href: `${base.value}?status=approved` },
-    { label: 'المرفوضة', value: 'rejected', total: props.counts.rejected, href: `${base.value}?status=rejected` },
-]);
+function listHref(query: Record<string, string | undefined>) {
+    const search = new URLSearchParams(Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined));
+
+    return search.size ? `${base.value}?${search}` : base.value;
+}
 
 const activeTab = computed(() => (props.private ? 'private' : props.status));
+const tabQuery = (tab: string | null) => (tab === 'private' ? { private: 'true' } : { status: tab ?? undefined });
+const withMediaParam = computed(() => (props.with_media ? 'true' : undefined));
+
+// Each tab keeps the search and the attachment filter, and starts again at the first page.
+const tabs = computed(() =>
+    [
+        { label: 'الكل', value: null, total: props.counts.all },
+        { label: 'الخاصة', value: 'private', total: props.counts.private },
+        { label: 'بانتظار الموافقة', value: 'pending', total: props.counts.pending },
+        { label: 'المعروضة', value: 'approved', total: props.counts.approved },
+        { label: 'المرفوضة', value: 'rejected', total: props.counts.rejected },
+    ].map((tab) => ({ ...tab, href: listHref({ ...tabQuery(tab.value), with_media: withMediaParam.value, q: props.q || undefined }) })),
+);
+
+const mediaToggle = computed(() =>
+    listHref({ ...tabQuery(activeTab.value), with_media: props.with_media ? undefined : 'true', q: props.q || undefined }),
+);
+const filtered = computed(() => Boolean(props.q || props.with_media || activeTab.value));
 
 const PRIVATE_LABEL = 'خاصة · للعروسين فقط';
 const PRIVATE_BADGE = 'bg-paper text-muted border border-line';
@@ -72,11 +104,14 @@ const badges: Record<WishStatus, string> = {
     rejected: 'bg-rose-wash text-rose',
 };
 
-const sentAt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Riyadh',
-});
+const sentAt = computed(
+    () =>
+        new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: props.time_zone,
+        }),
+);
 
 function approveWish(wish: Wish) {
     moderate(wish, 'approved');
@@ -115,7 +150,7 @@ function deleteWish(wish: Wish) {
 }
 
 const button =
-    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>
@@ -130,6 +165,7 @@ const button =
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
+                    <Link :class="[button, 'text-gold']" :href="`${base}/rsvps`">الحضور</Link>
                     <a
                         v-if="invitation.state === 'published'"
                         :class="[button, 'text-gold']"
@@ -152,28 +188,90 @@ const button =
             </p>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
             <PackagePanel :package="package" :packages="packages" />
+            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
-            <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
-                <Link
-                    v-for="tab in tabs"
-                    :key="tab.label"
-                    :href="tab.href"
-                    :aria-current="activeTab === tab.value ? 'page' : undefined"
-                    class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                    :class="activeTab === tab.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
-                >
-                    {{ tab.label }}
-                    <b class="font-bold tabular-nums" :class="activeTab === tab.value ? 'text-card' : 'text-ink'">{{ tab.total }}</b>
-                </Link>
-            </nav>
+            <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                    <Link :href="base" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.all }}</b> تهنئة</Link>
+                    <span aria-hidden="true">·</span>
+                    <Link :href="`${base}?status=pending`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.pending }}</b> بانتظار الموافقة</Link>
+                    <span aria-hidden="true">·</span>
+                    <Link :href="`${base}?with_media=true`" class="hover:text-gold" data-testid="strip-media"
+                        ><b class="text-ink tabular-nums">{{ counts.with_media }}</b> بمرفق</Link
+                    >
+                    <template v-if="rsvps">
+                        <span aria-hidden="true">·</span>
+                        <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"><b class="text-ink tabular-nums">{{ rsvps.answers }}</b> رداً</Link>
+                        <span aria-hidden="true">·</span>
+                        <Link :href="`${base}/rsvps`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ rsvps.people }}</b> سيحضرون</Link>
+                    </template>
+                </p>
+                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" package-href="#package" only-full />
+            </section>
 
-            <p v-if="!wishes.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted">
-                لا توجد رسائل هنا بعد.
+            <section id="wishes" class="grid scroll-mt-4 gap-3" aria-label="رسائل الضيوف">
+                <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                    <!-- A plain link, so the browser downloads the file rather than Inertia fetching it. -->
+                    <a
+                        :href="`${base}/wishes/export`"
+                        class="inline-flex min-h-11 items-center justify-center rounded-full border border-gold px-4.5 text-sm font-medium whitespace-nowrap text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        data-testid="export-wishes"
+                        >تنزيل التهاني (CSV)</a
+                    >
+                    <span class="text-xs text-muted">يضم الملف كل التهاني، مهما كانت التصفية أو البحث.</span>
+                </p>
+                <SearchBox
+                    :href="base"
+                    :q="q"
+                    :keep="{ ...tabQuery(activeTab), with_media: withMediaParam }"
+                    label="ابحث في الأسماء والرسائل"
+                    placeholder="اسم أو جزء من رسالة"
+                />
+                <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
+                    <Link
+                        v-for="tab in tabs"
+                        :key="tab.label"
+                        :href="tab.href"
+                        preserve-scroll
+                        :aria-current="activeTab === tab.value ? 'page' : undefined"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        :class="activeTab === tab.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
+                    >
+                        {{ tab.label }}
+                        <b class="font-bold tabular-nums" :class="activeTab === tab.value ? 'text-card' : 'text-ink'">{{ tab.total }}</b>
+                    </Link>
+                    <Link
+                        :href="mediaToggle"
+                        preserve-scroll
+                        :aria-current="with_media ? 'true' : undefined"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                        :class="with_media ? 'border-gold bg-gold-wash text-gold' : 'border-line bg-card text-muted'"
+                        data-testid="media-filter"
+                    >
+                        <span v-if="with_media" aria-hidden="true">✓</span>
+                        بمرفق فقط
+                        <b class="font-bold text-ink tabular-nums">{{ counts.with_media }}</b>
+                    </Link>
+                </nav>
+            </section>
+
+            <!-- Always there, so screen readers announce the count as it changes; out of sight with no search. -->
+            <!-- The term is in it, so a second search with the same count is still announced; a search that finds nothing
+                 shows only the empty message below. -->
+            <p role="status" class="text-sm text-muted" :class="q && wishes.total ? '' : 'sr-only'" data-testid="search-results">
+                <template v-if="q">
+                    النتائج عن «<span dir="auto">{{ q }}</span>»: <span class="tabular-nums">{{ wishes.total }}</span>
+                </template>
+            </p>
+            <p v-if="!wishes.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
+                <template v-if="q">لا توجد رسائل فيها «<span dir="auto">{{ q }}</span>».</template>
+                <template v-else-if="filtered">لا توجد رسائل هنا.</template>
+                <template v-else>لا توجد رسائل هنا بعد.</template>
             </p>
 
-            <div class="grid gap-3">
+            <div class="grid gap-3" data-testid="wish-list">
                 <article
-                    v-for="wish in wishes"
+                    v-for="wish in wishes.data"
                     :key="wish.id"
                     class="grid min-w-0 gap-3 rounded-lg border border-s-[3px] border-line bg-card px-4.5 py-4"
                     :class="wish.message_is_public ? edges[wish.status] : 'border-s-line'"
@@ -247,7 +345,7 @@ const button =
                             </button>
                             <button
                                 type="button"
-                                class="cursor-pointer rounded-full px-2 py-1.5 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                                class="min-h-11 min-w-11 cursor-pointer rounded-full px-3 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                                 @click="deleteWish(wish)"
                             >
                                 حذف
@@ -256,6 +354,8 @@ const button =
                     </footer>
                 </article>
             </div>
+
+            <Pagination :page="wishes" label="صفحات الرسائل" scroll-to="wishes" />
 
             <AddressForm v-if="can_change_address" :invitation="invitation" :address="address" />
 
@@ -292,7 +392,7 @@ const button =
                     <button
                         type="submit"
                         :disabled="copying.processing || !wellFormedSlug(copying.slug)"
-                        class="cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
+                        class="min-h-11 cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         انسخ الدعوة
                     </button>
@@ -328,7 +428,7 @@ const button =
                 <button
                     type="submit"
                     :disabled="deletion.processing"
-                    class="cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
+                    class="min-h-11 cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     حذف الدعوة نهائياً
                 </button>

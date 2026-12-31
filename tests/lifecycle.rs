@@ -183,7 +183,7 @@ async fn an_expired_invitation_shows_only_that_it_has_ended(app: Application) ->
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
-        .equals("wishes.0.message", wish.message.as_str());
+        .equals("wishes.data.0.message", wish.message.as_str());
 
     Ok(())
 }

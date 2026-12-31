@@ -30,3 +30,10 @@ pub struct Invitations {
     #[env("INVITATIONS_PER_ACCOUNT", default = 5)]
     pub per_account: u64,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Photos {
+    /// How long a photo waits for its turn to be decoded before it is refused as busy, in seconds.
+    #[env("PHOTO_DECODING_WAIT_SECONDS", default = 10)]
+    pub decoding_wait_seconds: u64,
+}

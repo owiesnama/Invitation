@@ -25,5 +25,5 @@ pub async fn show(
         .filter(|slug| themes::exists(slug))
         .unwrap_or_else(|| invitation.active_theme());
 
-    invitation::render(&invitation, theme, invitation.wedding(), None, true).await
+    invitation::render(&invitation, theme, invitation.wedding(), None, None, true).await
 }

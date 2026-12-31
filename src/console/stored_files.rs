@@ -1,7 +1,10 @@
-use laravel::config::filesystems::LocalDisk;
+use laravel::config::filesystems::{Filesystems, LocalDisk};
 use laravel::console::{Console, command};
+use laravel::db;
 use laravel::storage::{self, Disk, NotFound};
 use laravel::stream::TryStreamExt;
+
+use crate::models::{Invitation, Wish};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -94,4 +97,124 @@ async fn copy_missing(from: &Disk, to: &Disk) -> laravel::Result<(usize, usize)>
     }
 
     Ok((copied, paths.len()))
+}
+
+/// Record the size of every stored file whose row has none yet: guests' attachments, wherever their rows point (the
+/// first wedding's early ones at `wishes/` included), and the couple's photos. Only sizes are written, never
+/// `updated_at`, so it can be run again; rows whose file is missing are listed, not changed. It fails when the disk holds
+/// none of the files, as when it reads the wrong one: every row looked for is missing and no row has a size yet.
+#[command("storage:measure")]
+pub async fn measure(
+    /// Read every row's size again, not only the empty ones, as after a rollback during which files were replaced.
+    #[arg(long)]
+    all: bool,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    let disk = laravel::config().section::<Filesystems>().default.clone();
+    console.info(format!("Reading sizes from the `{disk}` disk."));
+    let mut sizes = Sizes::default();
+
+    let wishes = Wish::query()
+        .filter(Wish::media_path.is_not_null())
+        .filter((!all).then(|| Wish::media_bytes.is_null()))
+        .order_by(Wish::id.asc())
+        .get()
+        .await?;
+    let mut attachments = 0;
+    for wish in &wishes {
+        let (id, Some(path)) = (wish.id, wish.media_path.as_deref()) else {
+            continue;
+        };
+        let Some(bytes) = sizes.read(path, || format!("wish {id}")).await? else {
+            continue;
+        };
+        // Guarded by the path, so an attachment replaced meanwhile keeps the size written with it...
+        attachments += db::query!(
+            "UPDATE wishes SET media_bytes = {bytes}
+             WHERE id = {id} AND media_path = {path} AND ({all} OR media_bytes IS NULL)"
+        )
+        .update()
+        .await?;
+    }
+
+    let invitations = Invitation::query()
+        .filter(Invitation::photo.is_not_null())
+        .filter((!all).then(|| Invitation::photo_bytes.is_null()))
+        .order_by(Invitation::id.asc())
+        .get()
+        .await?;
+    let mut photos = 0;
+    for invitation in &invitations {
+        let (id, Some(path)) = (invitation.id, invitation.photo.as_deref()) else {
+            continue;
+        };
+        let Some(bytes) = sizes.read(path, || format!("invitation `{}`", invitation.slug)).await? else {
+            continue;
+        };
+        photos += db::query!(
+            "UPDATE invitations SET photo_bytes = {bytes}
+             WHERE id = {id} AND photo = {path} AND ({all} OR photo_bytes IS NULL)"
+        )
+        .update()
+        .await?;
+    }
+
+    console.info(format!("Measured {attachments} attachments and {photos} photos."));
+    let looked_for = wishes.len() + invitations.len();
+    let missing = sizes.missing.len();
+    if missing > 0 {
+        console.warn(format!("{missing} files are missing; their rows are left as they are:"));
+        console.table(["Row", "File"], sizes.missing);
+    }
+    // A row measured before shows the disk holds the files, so the rest are only missing; `--all` looks at every row.
+    if looked_for > 0 && missing == looked_for && (all || nothing_measured().await?) {
+        return Err(laravel::Error::msg(format!(
+            "None of the {looked_for} files is on the `{disk}` disk, and no file has been measured there; check that FILESYSTEM_DISK names the disk that holds them."
+        )));
+    }
+    if sizes.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} sizes could not be read; see the log, and run it again to measure them.",
+            sizes.failed
+        )));
+    }
+
+    Ok(())
+}
+
+/// Whether no row has a size recorded, so no file has ever been found on this disk.
+async fn nothing_measured() -> laravel::Result<bool> {
+    let measured = db::query!(
+        "SELECT (SELECT COUNT(*) FROM wishes WHERE media_bytes IS NOT NULL)
+              + (SELECT COUNT(*) FROM invitations WHERE photo_bytes IS NOT NULL)"
+    )
+    .scalar::<i64>()
+    .await?;
+
+    Ok(measured.unwrap_or(0) == 0)
+}
+
+/// What `storage:measure` couldn't read: the rows whose file is missing, and how many failed otherwise.
+#[derive(Default)]
+struct Sizes {
+    missing: Vec<[String; 2]>,
+    failed: usize,
+}
+
+impl Sizes {
+    /// The file's size, or none when it is missing or can't be read, noted against the row `row` names.
+    async fn read(&mut self, path: &str, row: impl FnOnce() -> String) -> laravel::Result<Option<i64>> {
+        match storage::size(path).await {
+            Ok(bytes) => Ok(Some(i64::try_from(bytes)?)),
+            Err(error) if error.is::<NotFound>() => {
+                self.missing.push([row(), path.to_string()]);
+                Ok(None)
+            }
+            Err(error) => {
+                tracing::warn!("The size of `{path}` could not be read ({error}).");
+                self.failed += 1;
+                Ok(None)
+            }
+        }
+    }
 }

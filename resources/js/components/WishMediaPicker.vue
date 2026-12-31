@@ -148,12 +148,12 @@ onBeforeUnmount(() => {
 });
 
 const option =
-    'inline-flex cursor-pointer items-center gap-2 rounded-(--radius-button) border border-gold-light bg-card px-3.5 py-2 text-sm text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+    'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-(--radius-button) border border-gold-light bg-card px-3.5 py-2 text-sm text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
 const action =
-    'cursor-pointer rounded-(--radius-button) border border-gold px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'min-h-11 cursor-pointer rounded-(--radius-button) border border-gold px-5 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 const icon = 'size-4.5 flex-none fill-none stroke-current stroke-[1.6] [stroke-linecap:round] [stroke-linejoin:round]';
 const quiet =
-    'cursor-pointer text-sm text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'inline-flex min-h-11 cursor-pointer items-center text-sm text-muted underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { includes } from '@/pages/Dashboard/packages';
+import { canUpgrade as upgradable, includes } from '@/pages/Dashboard/packages';
 import type { ActivePackage, PricedOffer } from '@/types';
 
 const props = defineProps<{
@@ -17,12 +17,12 @@ const endsAt = computed(() =>
         : null,
 );
 const paidFor = computed(() => (props.package?.price ?? 1) > 0);
-const canUpgrade = computed(() => props.package !== null && paidFor.value && props.packages.some((offer) => offer.price > props.package!.price));
+const canUpgrade = computed(() => upgradable(props.package, props.packages));
 const ended = computed(() => props.package?.ends_at != null && new Date(props.package.ends_at) <= new Date());
 </script>
 
 <template>
-    <section class="grid gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="package-heading" data-testid="package-panel">
+    <section id="package" class="grid scroll-mt-4 gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="package-heading" data-testid="package-panel">
         <template v-if="package">
             <h2 id="package-heading" class="font-display-ar text-2xl leading-snug text-gold">باقة {{ package.name_ar || 'الدعوة' }}</h2>
             <ul class="grid gap-1 text-sm text-ink">

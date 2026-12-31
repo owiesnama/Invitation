@@ -1,20 +1,30 @@
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
-use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish, WishStatus};
+use crate::models::{
+    Allowance, Invitation, InvitationPolicy, MediaKind, Package, Snapshot, StorageUsed, User, Wish, WishStatus,
+};
 use crate::support::hosts::Hosts;
 use crate::support::money;
 
+/// Which wishes the couple look at; a value that doesn't read shows them all.
 #[laravel::query]
 pub struct Filters {
     pub status: Option<WishStatus>,
     /// Messages their guests kept for the couple alone, which need no moderation.
-    #[serde(default)]
+    #[default]
     pub private: bool,
+    /// Wishes with a photo, voice note or video.
+    #[default]
+    pub with_media: bool,
+    /// A part of the name or the message.
+    #[validate(max_length(100))]
+    pub q: Option<String>,
 }
 
 #[laravel::input]
@@ -57,6 +67,37 @@ struct Counts {
     approved: u64,
     rejected: u64,
     private: u64,
+    /// Wishes with a photo, voice note or video.
+    with_media: u64,
+}
+
+/// The bytes the invitation's files take against its package's storage.
+#[derive(Serialize)]
+struct Storage {
+    used: u64,
+    by_kind: StorageUsed,
+    /// None for no limit.
+    limit: Option<u64>,
+    /// The attachments guests may send, so a kind the package excludes isn't shown at nothing.
+    allowed_media: Vec<MediaKind>,
+    near_limit: bool,
+    full: bool,
+}
+
+impl Storage {
+    async fn of(invitation: &Invitation, allowance: &Allowance) -> laravel::Result<Self> {
+        let by_kind = invitation.storage_used().await?;
+        let used = by_kind.total();
+
+        Ok(Self {
+            used,
+            by_kind,
+            limit: allowance.storage_limit(),
+            allowed_media: allowance.media(),
+            near_limit: allowance.storage_near_limit(used),
+            full: allowance.is_storage_full(used),
+        })
+    }
 }
 
 /// What the owner sends guests, while guests can open the invitation.
@@ -88,10 +129,14 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
     Query(filters): Query<Filters>,
-) -> laravel::Result<Page> {
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
-    let mut query = invitation.wishes();
+    let q = dashboard::search_term(&filters.q);
+    let mut query = invitation
+        .wishes()
+        .filter(filters.with_media.then(|| Wish::media_path.is_not_null()))
+        .filter(q.map(|q| Wish::name.contains(q) | Wish::message.contains(q)));
 
     if filters.private {
         query = query.filter(Wish::message_is_public.eq(false));
@@ -102,8 +147,13 @@ pub async fn index(
     let wishes = query
         .order_by(Wish::updated_at.desc())
         .order_by(Wish::id.desc())
-        .get()
-        .await?;
+        .paginate(20)
+        .await?
+        .with_query_string()
+        .on_each_side(1);
+    if let Some(last) = dashboard::past_the_last(&wishes) {
+        return Ok(last.into_response());
+    }
 
     let counts = Counts {
         all: invitation.wishes().count().await?,
@@ -115,8 +165,19 @@ pub async fn index(
             .filter(Wish::message_is_public.eq(false))
             .count()
             .await?,
+        with_media: invitation
+            .wishes()
+            .filter(Wish::media_path.is_not_null())
+            .count()
+            .await?,
     };
     let allowance = invitation.allowance().await?;
+    // An invitation that never took RSVPs shows none of their numbers.
+    let rsvps = if invitation.takes_rsvps || invitation.rsvps().count().await? > 0 {
+        Some(RsvpStatistics::of(&invitation, &allowance).await?)
+    } else {
+        None
+    };
 
     Ok(inertia::render(
         "Dashboard/Wishes",
@@ -124,8 +185,13 @@ pub async fn index(
             invitation => InvitationSummary::of(&invitation),
             wishes,
             counts,
+            rsvps,
+            storage => Storage::of(&invitation, &allowance).await?,
+            time_zone => invitation.wedding().shown_time_zone(),
             status => filters.status,
             private => filters.private,
+            with_media => filters.with_media,
+            q => q.unwrap_or_default(),
             // An invitation the configuration serves elsewhere has guests depending on it; only the operator deletes it.
             can_delete => !Hosts::current().is_kept(&invitation.slug),
             // The same invitations stay published: their guests reach them at a domain of their own.
@@ -146,7 +212,8 @@ pub async fn index(
             // Deleting it takes its package with it, unrefunded, so the form says so.
             has_package => allowance.package().is_some(),
         },
-    ))
+    )
+    .into_response())
 }
 
 pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel::Result<Redirect> {

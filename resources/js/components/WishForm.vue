@@ -21,7 +21,7 @@ defineEmits<{ recording: [] }>();
 const previewing = inject(PREVIEWING, false);
 const wishesOpen = inject(WISHES_OPEN, true);
 const wishesFull = inject(WISHES_FULL, false);
-const wishMedia = inject<MediaKind[]>(WISH_MEDIA, ['photo', 'audio', 'video']);
+const wishMedia = inject(WISH_MEDIA, ref<MediaKind[]>(['photo', 'audio', 'video']));
 
 const form = useForm({
     name: props.ownWish?.name ?? '',
@@ -43,6 +43,10 @@ const formFeedback = computed(() => {
     if (form.errors.media === 'too_large') return props.t.mediaTooLarge;
     if (form.errors.media === 'unsupported') return props.t.mediaUnsupported;
     if (form.errors.media === 'package') return props.t.mediaNotIncluded;
+    if (form.errors.media === 'unreadable') return props.t.mediaUnreadable;
+    if (form.errors.media === 'busy') return props.t.mediaBusy;
+    if (form.errors.media === 'too_many_pixels') return props.t.mediaTooManyPixels;
+    if (form.errors.media === 'storage_full') return props.ownWish ? props.t.storageFullOnEdit : props.t.storageFull;
     if (form.errors.wish === 'full') return props.t.wishesFull;
     if (form.errors.wish === 'throttled') return props.t.tooMany;
     if (form.errors.wish === 'already_sent') return props.t.alreadySent;
@@ -130,8 +134,8 @@ const confirmedByServer = {
 };
 
 const field =
-    'w-full rounded-(--radius-field) border border-field bg-paper px-3 py-2.5 text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light';
-const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
+    'w-full rounded-(--radius-field) border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light';
+const choice = 'flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink';
 </script>
 
 <template>
@@ -177,7 +181,7 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 <span>{{ ownMediaStatus }}</span>
                 <button
                     type="button"
-                    class="cursor-pointer underline underline-offset-2"
+                    class="min-h-11 cursor-pointer px-1 underline underline-offset-2"
                     :disabled="form.processing"
                     @click="removeOwnMedia"
                 >
@@ -185,8 +189,9 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 </button>
             </div>
         </div>
+        <!-- Kept while a file is chosen, so a guest refused for storage can still drop it. -->
         <WishMediaPicker
-            v-if="wishMedia.length > 0"
+            v-if="wishMedia.length > 0 || chosenMedia"
             v-model="chosenMedia"
             :t="t"
             :kinds="wishMedia"
@@ -205,7 +210,7 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 type="submit"
                 data-testid="send-wish"
                 :disabled="form.processing"
-                class="cursor-pointer rounded-(--radius-button) border border-gold bg-gold px-5 py-2.5 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+                class="min-h-11 cursor-pointer rounded-(--radius-button) border border-gold bg-gold px-5 py-2.5 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {{ ownWish ? t.saveChanges : t.send }}
             </button>

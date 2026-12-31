@@ -299,6 +299,8 @@ impl Entitlement {
     }
 }
 
+const MEGABYTE: u64 = 1024 * 1024;
+
 /// What an invitation may use: its package's limits as they were bought, or, before it has one, everything, so the
 /// couple can try it all in the private preview. Only this reads limits; everything else asks it.
 pub struct Allowance {
@@ -307,11 +309,14 @@ pub struct Allowance {
 
 impl Allowance {
     pub async fn of(invitation: &Invitation) -> laravel::Result<Self> {
-        Ok(Self {
-            package: Entitlement::active_for(invitation)
-                .await?
-                .map(|entitlement| entitlement.package()),
-        })
+        Ok(Self::from_active(Entitlement::active_for(invitation).await?.as_ref()))
+    }
+
+    /// The allowance of an invitation whose entitlement that hasn't ended is `active`, already read.
+    pub fn from_active(active: Option<&Entitlement>) -> Self {
+        Self {
+            package: active.map(Entitlement::package),
+        }
     }
 
     /// The package it was bought with, if it has one.
@@ -359,5 +364,61 @@ impl Allowance {
         self.limits()
             .and_then(|limits| limits.wishes)
             .is_some_and(|most| wishes >= most)
+    }
+
+    /// How many RSVPs the invitation may take, or none for no limit.
+    pub fn rsvp_limit(&self) -> Option<u64> {
+        self.limits().and_then(|limits| limits.rsvps)
+    }
+
+    /// Whether an invitation with `answers` RSVPs may take no more.
+    pub fn rsvps_full(&self, answers: u64) -> bool {
+        self.rsvp_limit().is_some_and(|most| answers >= most)
+    }
+
+    /// Whether an invitation with `answers` RSVPs has reached 90% of its limit without filling it, so the couple are
+    /// warned in time.
+    pub fn rsvps_near_limit(&self, answers: u64) -> bool {
+        self.rsvp_limit()
+            .is_some_and(|most| answers < most && answers * 10 >= most * 9)
+    }
+
+    /// How many bytes the invitation's files may take, or none for no limit.
+    pub fn storage_limit(&self) -> Option<u64> {
+        self.limits()
+            .and_then(|limits| limits.storage_megabytes)
+            .map(|megabytes| megabytes * MEGABYTE)
+    }
+
+    /// Whether an invitation whose files take `used` bytes is full: less than a megabyte is left.
+    pub fn is_storage_full(&self, used: u64) -> bool {
+        self.storage_limit()
+            .is_some_and(|most| most.saturating_sub(used) < MEGABYTE)
+    }
+
+    /// Whether a new file of `bytes` fits beside files that take `used` bytes.
+    pub fn has_room(&self, used: u64, bytes: u64) -> bool {
+        self.storage_limit()
+            .is_none_or(|most| used.saturating_add(bytes) <= most)
+    }
+
+    /// Whether a file of `bytes` may take the place of one of `old` bytes: one no larger always may, even over the
+    /// limit; a larger one must fit once the old one has gone.
+    pub fn has_room_in_place_of(&self, used: u64, old: u64, bytes: u64) -> bool {
+        bytes <= old || self.has_room(used.saturating_sub(old), bytes)
+    }
+
+    /// The largest file of `kind` a guest may attach, in bytes; the same in every package, which differ in storage.
+    pub fn upload_limit(&self, kind: MediaKind) -> u64 {
+        match kind {
+            MediaKind::Photo | MediaKind::Audio => 10 * MEGABYTE,
+            MediaKind::Video => 50 * MEGABYTE,
+        }
+    }
+
+    /// Whether an invitation whose files take `used` bytes has reached 80% of its storage without filling it.
+    pub fn storage_near_limit(&self, used: u64) -> bool {
+        self.storage_limit()
+            .is_some_and(|most| !self.is_storage_full(used) && used * 10 >= most * 8)
     }
 }

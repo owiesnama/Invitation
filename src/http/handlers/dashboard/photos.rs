@@ -28,11 +28,24 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
 }
 
 pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>) -> laravel::Result<Redirect> {
-    let photo = match Photo::from_upload(upload.photo.bytes().await?.to_vec()).await? {
+    let Some(turn) = Photo::take_turn().await? else {
+        invalid!(photo => "busy");
+    };
+    let photo = match Photo::from_upload(turn, &upload.photo).await? {
         Ok(photo) => photo,
         Err(PhotoError::TooLarge) => invalid!(photo => "too_many_pixels"),
         Err(_) => invalid!(photo => "unreadable"),
     };
+
+    // Replacing the photo counts the new one less the old; removing it is always accepted.
+    let replacing = invitation.photo.as_ref().map(|_| invitation.photo_bytes.unwrap_or(0));
+    let allowance = invitation.allowance().await?;
+    if !invitation
+        .has_room_for(&allowance, photo.jpeg.len() as u64, replacing)
+        .await?
+    {
+        invalid!(photo => "storage_full");
+    }
 
     invitation.replace_photo(&photo).await?;
     inertia::flash("photo", "saved")?;

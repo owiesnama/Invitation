@@ -81,6 +81,71 @@ export interface OwnWish {
     media: Media | null;
 }
 
+/** The guest's own answer to whether they will come; guests never see anyone else's. */
+export interface OwnRsvp {
+    name: string;
+    attending: boolean;
+    /** The guest included; 0 when not coming. */
+    guests: number;
+    note: string | null;
+}
+
+/** A guest's answer as the couple's dashboard receives it. */
+export interface Rsvp {
+    id: number;
+    name: string;
+    attending: boolean;
+    /** The guest included; 0 when not coming. */
+    guests: number;
+    note: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+/** The bytes an invitation's files take against its package's storage. */
+export interface StorageUsage {
+    used: number;
+    /** The couple's photo counts with the guests' photos. */
+    by_kind: { photos: number; audio: number; video: number };
+    /** `null` for no limit. */
+    limit: number | null;
+    /** The attachments guests may send; a kind outside them is shown only if it holds files. */
+    allowed_media: MediaKind[];
+    /** At 80% of the limit or more, but not full. */
+    near_limit: boolean;
+    /** Less than a megabyte left. */
+    full: boolean;
+}
+
+/** What the couple read of their guests' answers, over the whole invitation. */
+export interface RsvpStatistics {
+    answers: number;
+    attending: number;
+    people: number;
+    declined: number;
+    /** How many answers the package takes, or `null` for no limit. */
+    limit: number | null;
+    /** The package takes no more answers. */
+    full: boolean;
+    /** At 90% of the limit or more, but not full. */
+    near_limit: boolean;
+}
+
+/** One page of a list, as the server's paginator sends it. */
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    /** Previous, the pages around this one with `null` urls for the gaps, and next. */
+    links: { url: string | null; label: string; page?: number; active: boolean }[];
+}
+
 /** A wish as the admin panel receives it. */
 export interface Wish {
     id: number;

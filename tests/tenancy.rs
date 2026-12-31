@@ -1,10 +1,11 @@
 use app::http::handlers::wishes::own_wish_key;
-use app::models::{Invitation, User, Wish, WishStatus};
-use app::testing::{at, dashboard, guest_session};
+use app::models::{Invitation, MediaKind, Rsvp, User, Wish, WishStatus};
+use app::testing::{at, dashboard, guest_session, rsvp_session};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
 const A_WISH: [(&str, &str); 2] = [("name", "Khalid"), ("message", "Mabrouk!")];
+const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false")];
 
 fn with_its_own_domain() -> Application {
     app::testing::configure()
@@ -210,6 +211,119 @@ async fn a_guests_session_on_one_invitation_gives_nothing_on_another(app: Applic
     Ok(())
 }
 
+/// A session that remembers another invitation's answer, under its key or forged under ours, finds and changes nothing.
+async fn assert_their_answer_is_out_of_reach(
+    app: &Application,
+    ours: &Invitation,
+    our_address: &str,
+    their_rsvp: &Rsvp,
+) -> laravel::Result<()> {
+    let theirs = Invitation::find_or_fail(their_rsvp.invitation_id).await?;
+
+    for session in [rsvp_session(&theirs, their_rsvp.id), rsvp_session(ours, their_rsvp.id)] {
+        app.get(format!("{our_address}/"))
+            .with_session(session.clone())
+            .await
+            .assert_inertia()
+            .equals("own_rsvp", json!(null));
+
+        app.patch(format!("{our_address}/rsvps/mine"))
+            .from(&format!("{our_address}/"))
+            .with_session(session)
+            .form(AN_ANSWER)
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .equals("errors.rsvp", "not_editable");
+    }
+
+    let untouched = Rsvp::find_or_fail(their_rsvp.id).await?;
+    assert_eq!(
+        (untouched.name, untouched.attending, untouched.guests),
+        (their_rsvp.name.clone(), true, their_rsvp.guests)
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guests_answer_on_one_invitation_gives_nothing_on_another(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
+
+    assert_their_answer_is_out_of_reach(&app, &ours, &at(&ours, ""), &their_rsvp).await?;
+
+    // Their answer in the session doesn't count as one here, so the guest answers ours anew.
+    app.post(at(&ours, "/rsvps"))
+        .from(&at(&ours, "/"))
+        .with_session(rsvp_session(&ours, their_rsvp.id))
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(ours.rsvps().count().await?, 1);
+    assert_eq!(theirs.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn a_guests_answer_gives_nothing_at_another_invitations_own_domain(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory()
+        .taking_rsvps()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
+
+    assert_their_answer_is_out_of_reach(&app, &ours, "http://owies-israa.test", &their_rsvp).await?;
+
+    // An answer sent to its subdomain isn't redirected, as it would arrive as a GET without its answer.
+    app.post(at(&ours, "/rsvps")).form(AN_ANSWER).await.assert_not_found();
+    app.post("http://owies-israa.test/rsvps")
+        .from("http://owies-israa.test/")
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(ours.rsvps().count().await?, 1);
+    assert_eq!(theirs.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_busy_invitation_does_not_use_up_a_guests_answers_on_another(app: Application) -> laravel::Result<()> {
+    let busy = Invitation::factory().taking_rsvps().create().await?;
+    let quiet = Invitation::factory().taking_rsvps().create().await?;
+    let rsvp = Rsvp::factory().for_(Rsvp::invitation, &busy).create().await?;
+
+    for _ in 0..6 {
+        app.patch(at(&busy, "/rsvps/mine"))
+            .from(&at(&busy, "/"))
+            .with_session(rsvp_session(&busy, rsvp.id))
+            .form(AN_ANSWER)
+            .await
+            .assert_redirect_back_without_errors();
+    }
+    app.post(at(&busy, "/rsvps"))
+        .from(&at(&busy, "/"))
+        .form(AN_ANSWER)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.rsvp", "throttled");
+
+    app.post(at(&quiet, "/rsvps"))
+        .from(&at(&quiet, "/"))
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(quiet.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn attachments_are_served_only_at_their_invitations_host(app: Application) -> laravel::Result<()> {
     storage::fake("local")?;
@@ -280,10 +394,22 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .with_photo("wishes/photo.png")
         .create()
         .await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
     let wish = format!("/wishes/{}", their_wish.id);
     let media = format!("/wishes/{}/media", their_wish.id);
+    let rsvp = format!("/rsvps/{}", their_rsvp.id);
 
-    for page in ["", "/edit", "/theme", "/preview", "/share-card", media.as_str()] {
+    for page in [
+        "",
+        "/edit",
+        "/theme",
+        "/preview",
+        "/share-card",
+        "/rsvps",
+        "/rsvps/export",
+        "/wishes/export",
+        media.as_str(),
+    ] {
         app.get(dashboard(&theirs, page))
             .acting_as(&owner)
             .await
@@ -303,6 +429,11 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     app.patch(dashboard(&theirs, "/music"))
         .acting_as(&owner)
         .form([("music", "none")])
+        .await
+        .assert_forbidden();
+    app.patch(dashboard(&theirs, "/rsvp-settings"))
+        .acting_as(&owner)
+        .form([("takes_rsvps", "true")])
         .await
         .assert_forbidden();
     app.delete(dashboard(&theirs, "/photo"))
@@ -325,6 +456,10 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .await
         .assert_forbidden();
     app.delete(dashboard(&theirs, &wish))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
+    app.delete(dashboard(&theirs, &rsvp))
         .acting_as(&owner)
         .await
         .assert_forbidden();
@@ -355,6 +490,10 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_not_found();
+    app.delete(dashboard(&ours, &rsvp))
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
     app.get(dashboard(&ours, &media))
         .acting_as(&owner)
         .await
@@ -374,6 +513,8 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     assert_eq!(theirs_now.theme, "gold");
     assert_eq!(theirs_now.details, theirs.details);
     assert_eq!(theirs_now.status, theirs.status);
+    assert!(!theirs_now.takes_rsvps);
+    assert!(Rsvp::find(their_rsvp.id).await?.is_some());
 
     Ok(())
 }
@@ -589,6 +730,247 @@ async fn a_package_belongs_to_its_invitation_alone(app: Application) -> laravel:
             .assert_inertia()
             .equals("package", serde_json::Value::Null);
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_owners_numbers_count_only_their_own_invitations_answers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .taking_rsvps()
+        .create()
+        .await?;
+    // The same owner's other invitation, and someone else's.
+    let our_other = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .taking_rsvps()
+        .create()
+        .await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &ours)
+        .state(|rsvp, _| rsvp.guests(2))
+        .create()
+        .await?;
+    for invitation in [&our_other, &theirs] {
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(|rsvp, _| rsvp.guests(5))
+            .count(3)
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .declined()
+            .create()
+            .await?;
+    }
+
+    app.get(dashboard(&ours, "/rsvps"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .has_count("rsvps.data", 1)
+        .equals("rsvps.total", 1)
+        .equals("statistics.answers", 1)
+        .equals("statistics.people", 2)
+        .equals("statistics.declined", 0);
+    app.get(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("rsvps.answers", 1)
+        .equals("rsvps.people", 2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn searching_finds_only_the_invitations_own_wishes_and_answers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let our_other = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let theirs = Invitation::factory().create().await?;
+    for invitation in [&ours, &our_other, &theirs] {
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(|wish, _| wish.message("Mabrouk from Khalid"))
+            .count(25)
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(|rsvp, _| rsvp.name("Khalid"))
+            .count(30)
+            .create()
+            .await?;
+    }
+    Wish::factory()
+        .for_(Wish::invitation, &ours)
+        .state(|wish, _| wish.message("Mabrouk from Khalid"))
+        .create()
+        .await?;
+
+    app.get(dashboard(&ours, "?q=Khalid&page=2"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("wishes.total", 26)
+        .has_count("wishes.data", 6)
+        .equals("counts.all", 26);
+    app.get(dashboard(&ours, "/rsvps?q=Khalid&attending=true&page=2"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 30)
+        .has_count("rsvps.data", 5);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn searching_answers_by_their_note_stays_within_the_invitation(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    for (invitation, name) in [(&ours, "Sara"), (&theirs, "Mallory")] {
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(move |rsvp, _| rsvp.name(name).note(Some("Khalid's sister".to_string())))
+            .create()
+            .await?;
+    }
+
+    app.get(dashboard(&ours, "/rsvps?q=sister"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1)
+        .equals("rsvps.data.0.name", "Sara");
+    app.get(dashboard(&ours, "/rsvps?q=sister&attending=true"))
+        .acting_as(&User::find_or_fail(ours.user_id).await?)
+        .await
+        .assert_inertia()
+        .equals("rsvps.total", 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_owners_downloads_hold_only_the_invitations_own_rows(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let our_other = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let theirs = Invitation::factory().create().await?;
+    for (invitation, name) in [(&ours, "Ours"), (&our_other, "Our other"), (&theirs, "Theirs")] {
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(move |wish, _| wish.name(name))
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(move |rsvp, _| rsvp.name(name))
+            .create()
+            .await?;
+    }
+
+    for export in ["/rsvps/export", "/wishes/export"] {
+        let file = app.get(dashboard(&ours, export)).acting_as(&owner).await.text();
+        let rows: Vec<&str> = file.trim_end().split("\r\n").skip(1).collect();
+        assert_eq!(rows.len(), 1, "{export}");
+        assert!(rows[0].starts_with("\"Ours\","), "{export}: {}", rows[0]);
+    }
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn the_downloads_are_not_at_an_invitations_own_domain(app: Application) -> laravel::Result<()> {
+    let invitation = named("owies-israa").await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+
+    for export in ["/rsvps/export", "/wishes/export"] {
+        app.get(format!("http://owies-israa.test{export}"))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+        app.get(at(&invitation, export))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+        app.get(format!("http://owies-israa.test{}", dashboard(&invitation, export)))
+            .acting_as(&owner)
+            .await
+            .assert_not_found();
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_invitations_storage_counts_only_its_own_files(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().create().await?;
+    let theirs = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(ours.user_id).await?;
+    Wish::factory()
+        .for_(Wish::invitation, &ours)
+        .with_media(MediaKind::Photo, "invitations/1/wishes/ours.png", 1000)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_media(MediaKind::Photo, "invitations/2/wishes/theirs.png", 50_000)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_media(MediaKind::Video, "invitations/2/wishes/theirs.mp4", 70_000)
+        .create()
+        .await?;
+
+    assert_eq!(ours.storage_used().await?.total(), 1000);
+    assert_eq!(theirs.storage_used().await?.total(), 120_000);
+    app.get(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("storage.used", 1000)
+        .equals("storage.by_kind.video", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn one_invitations_full_storage_never_refuses_anothers_upload(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let full = Invitation::factory().with_package("basic").create().await?;
+    let roomy = Invitation::factory().with_package("basic").create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &full)
+        .with_media(MediaKind::Video, "invitations/1/wishes/big.mp4", 500 * 1024 * 1024)
+        .create()
+        .await?;
+
+    app.get(at(&full, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", serde_json::json!([]));
+    app.get(at(&roomy, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", serde_json::json!(["photo"]));
+    app.post(at(&roomy, "/wishes"))
+        .from(&at(&roomy, "/"))
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "photo")])
+        .attach(
+            "media",
+            laravel::http::client::Attachment::fake_image("photo.png", 32, 32),
+        )
+        .await
+        .assert_redirect_back_without_errors();
+    assert!(roomy.storage_used().await?.photos > 0);
 
     Ok(())
 }

@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -135,6 +137,14 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
             <svg viewBox="0 0 320 22" :class="[brush, '-scale-x-100']" aria-hidden="true">
                 <path :d="stroke" fill="currentColor" />
             </svg>
+
+            <section v-if="rsvpsOpen" id="rsvp" class="grid gap-6 border-4 border-double border-ink/50 bg-card p-5 sm:p-8" aria-labelledby="ink-rsvp">
+                <div>
+                    <h2 id="ink-rsvp" :class="rubric">{{ t.rsvp }}</h2>
+                    <p class="mx-auto mt-2 max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
+            </section>
 
             <section id="wishes" class="grid gap-6 border-4 border-double border-ink/50 bg-card p-5 sm:p-8" aria-labelledby="ink-wishes">
                 <div>

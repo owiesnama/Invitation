@@ -14,10 +14,10 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 1. Invitation domain and multi-tenancy | 10 | 10 |
 | 2. Customer accounts | 8 | 8 |
 | 3. Invitation builder | 7 | 7 |
-| 4. Publishing and lifecycle | 8 | 6 |
-| 5. Packages and entitlements | 6 | 0 |
+| 4. Publishing and lifecycle | 8 | 8 |
+| 5. Packages and entitlements | 6 | 6 |
 | 6. Payments and checkout | 8 | 0 |
-| 7. Guests and event management | 6 | 0 |
+| 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 1 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
@@ -135,27 +135,33 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 7: Guests and event management
 
+Plan: [phases/phase-7.md](phases/phase-7.md) (approved, done). Six pull requests, #57 to #62: RSVPs (P7-2), the RSVP form in every theme (P7-2), the couple's RSVPs page and statistics (P7-2, P7-3), filters, search and pagination (P7-4, P7-1), CSV export (P7-5), and phones, the browser check and docs (P7-6).
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | To do |
-| P7-2 | RSVP with attendance and guest count | GST-2 | To do |
-| P7-3 | Guest statistics | GST-3 | To do |
-| P7-4 | Filtering, search and pagination | GST-4 | To do |
-| P7-5 | CSV export | GST-5 | To do |
-| P7-6 | Guest experience review on phones | NFR-4 | To do |
+| P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | Done (#60): private wishes stay in «الكل» and «الخاصة» and out of the status tabs when searching and paging, moderation returns to the filtered page, and searching never reaches another invitation's wishes, with tests; deleting and copies stay as #57 left them |
+| P7-2 | RSVP with attendance and guest count | GST-2 | Done: guests' answers and edits, the couple's switch and the package's limit (#57), the form in every theme (#58), the couple's RSVPs page (#59) |
+| P7-3 | Guest statistics | GST-3 | Done (#59): the RSVPs page's numbers and the strip on the invitation's page |
+| P7-4 | Filtering, search and pagination | GST-4 | Done (#60): wishes searched by name and message, in their tabs or with an attachment, 20 a page; answers filtered by attending or declined and searched by name and note, 25 a page; filters kept across pages, a page past the last sent to the last |
+| P7-5 | CSV export | GST-5 | Done (#61): every answer and every wish of the invitation as CSV from both lists, with Arabic headings, times in the wedding's time zone, private messages marked and attachments named, formulas neutralized, throttled to 10 a minute |
+| P7-6 | Guest experience review on phones | NFR-4 | Done (#62): all 20 themes at 360 px with RSVPs on, in Arabic and English, and six at 320 and 390 px, through sending, changing, cancelling, declining, closing and the full limit, beside the wish form, and the couple's two lists at the same widths; fields at 16 px, and the shared forms' and the two lists' controls at 44 px. Open for the owner: a real iPhone (Safari's zoom, recording and upload in the wish form) and the CSV files in Windows Excel with a `;` list separator (TD-9) |
 
 ## Phase 8: Media and storage
+
+Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: sizes and usage (P8-6), storage limits (P8-2), guests' photos (P8-3), audio and video checks, log-only (P8-3), private media and caching (P8-4, TD-4), quarantine of orphaned files (P8-5, TD-2, TD-5), bounded deletes (TD-7), retention, built and switched off (P8-5), the schedule, enforcing the audio and video checks (P8-3), and the browser check and docs.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
-| P8-2 | Upload and total storage limits from the package | MED-2 | To do |
-| P8-3 | Content-based media validation | MED-3 | To do |
+| P8-2 | Upload and total storage limits from the package | MED-2 | In review: guests' attachments refused at `media` with `storage_full` when they don't fit, the text still sent without them; no attachments offered with less than 1 MB left; replacements no larger than the old file always taken, larger ones counted less it; the couple's photo under the same rule, removal always accepted; the upload limit per kind through `Allowance::upload_limit`, the same in every package |
+| P8-3 | Content-based media validation | MED-3 | In progress (part 1 of 3): guests' photos decoded and re-encoded as the couple's photo is (upright, at most 2000 px, JPEG 85, no metadata), refused as unreadable when they don't decode, decoded one at a time with the bytes read after the turn, the turn held until the decoding ends even when the guest leaves, and refused as busy after 10 seconds without spending an upload, every cheaper check first; up to 64 MP and 20,000 px a side, a phone's panorama included, with what each format's decoder holds beside the picture (a progressive JPEG's coefficients, a WebP's own frame) reserved within the 256 MB budget, else refused for its dimensions. To come: the audio and video checks, logged only, then enforced |
 | P8-4 | Private media access checks | MED-4 | To do |
 | P8-5 | Cleanup of replaced, orphaned and expired files | MED-5 | To do |
-| P8-6 | Storage usage for the customer | MED-6 | To do |
+| P8-6 | Storage usage for the customer | MED-6 | In review: each file's size recorded on upload and on copy, `storage:measure` for files from before, the storage panel on the invitation's dashboard page (used by kind against the package's storage, near at 80%, full with less than 1 MB left) and usage in `package:list`; the removal date follows with retention |
 
 ## Phase 9: Marketing site
+
+Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phases 7 and 8). Six pull requests: languages, the layout and a first landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
@@ -187,7 +193,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 | P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
 | P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15) | | To do |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
-| P11-7 | Phone and browser testing; end-to-end tests of the main journeys | NFR-4, NFR-8 | To do |
+| P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link, the `/dashboard` header and «إدارة الدعوة» buttons, and the builder's buttons | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
 | P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
@@ -200,8 +206,10 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). Likely cause, from `laravel-rust-database` 0.3.0's `db/migrations/refresh.rs`: the test's slot, a database held by a file lock (`Slot { _lock: File }`), belongs to the test's `Refresh` and is released when that is dropped, while the connection pools, which share only the slot's database, can still hold connections; the next test leases the slot and its `DELETE FROM refreshed_database` meets the lingering write. 0.7.0 keeps the slot in an `Arc<Slot>` that the pools share, so it goes back once the last pool drops, and unlocks it explicitly on drop. Fixed by upgrading `laravel-rust` to 0.7.0 (its 0.6.0 changelog: "Tests that refresh a SQLite file no longer fail with 'database is locked'"); six full runs of the suite after the upgrade had no such failure. | Phase 1 CI | Done |
 | TD-4 | The couple's photo (`/photo.jpg`) and the share card are served without caching headers, since the framework's file responses take none; their URLs carry a version, so a long cache would be safe once they can. | Phase 3 | Open (Phase 8) |
 | TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
 | TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
 | TD-7 | Deleting an invitation or an account deletes its files one by one inside the request; with the bucket that is a network call each. An account with hundreds of attachments could outlast the proxy's timeout, and a request cut off leaves files in the bucket that nothing points to. | Review of #29 | Open (Phase 8, P8-5) |
+| TD-8 | A filter and count for attachments awaiting approval, which the status tabs don't show: a public attachment still pending on a wish whose message is private or already approved is found only by paging through «الكل» or «بمرفق فقط». | Review of #60 | Open |
+| TD-9 | CSV in Excel with a semicolon list separator: Excel on such a locale, as some Arabic regional formats are, may put every column of the two downloads into column A. Check it, then add a semicolon or tab variant, or a help line, if needed. | Review of #61 | Open |

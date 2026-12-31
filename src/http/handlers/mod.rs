@@ -9,6 +9,7 @@ pub mod password_reset_links;
 pub mod password_resets;
 pub mod photo;
 pub mod registrations;
+pub mod rsvps;
 pub mod sessions;
 pub mod share_card;
 pub mod wish_media;

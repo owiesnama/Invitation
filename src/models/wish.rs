@@ -31,13 +31,6 @@ impl MediaKind {
             Self::Video => matches!(content_type, "video/mp4" | "video/webm" | "video/quicktime"),
         }
     }
-
-    pub fn max_megabytes(self) -> u64 {
-        match self {
-            Self::Photo | Self::Audio => 10,
-            Self::Video => 50,
-        }
-    }
 }
 
 #[model]
@@ -51,6 +44,9 @@ pub struct Wish {
     pub media_kind: Option<MediaKind>,
     #[serde(skip)]
     pub media_path: Option<String>,
+    /// The attachment's stored size; empty for one stored before sizes were kept, until `storage:measure` reads it.
+    #[serde(skip)]
+    pub media_bytes: Option<u64>,
     #[default]
     pub media_status: WishStatus,
     /// The guest's own choice: a private message or attachment is only ever seen by the couple.
@@ -100,6 +96,15 @@ impl WishFactory {
         self.state(move |wish, _| {
             wish.media_kind(Some(MediaKind::Photo))
                 .media_path(Some(path.to_string()))
+        })
+    }
+
+    /// With an attachment of `kind` at `path`, measured as `bytes`.
+    pub fn with_media(self, kind: MediaKind, path: &'static str, bytes: u64) -> Self {
+        self.state(move |wish, _| {
+            wish.media_kind(Some(kind))
+                .media_path(Some(path.to_string()))
+                .media_bytes(Some(bytes))
         })
     }
 

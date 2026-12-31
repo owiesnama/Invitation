@@ -20,7 +20,7 @@ const MOST_MEGABYTES = 10;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const upload = useForm<{ photo: File | null }>({ photo: null });
-const problem = ref<'none' | 'type' | 'size' | 'pixels' | 'refused'>('none');
+const problem = ref<'none' | 'type' | 'size' | 'pixels' | 'refused' | 'storage' | 'busy'>('none');
 const input = ref<HTMLInputElement>();
 
 function choosePhoto(event: Event) {
@@ -40,6 +40,8 @@ function choosePhoto(event: Event) {
         onError: (errors) => {
             if (errors.photo === 'too_many_pixels') problem.value = 'pixels';
             else if (errors.photo === 'unreadable') problem.value = 'refused';
+            else if (errors.photo === 'storage_full') problem.value = 'storage';
+            else if (errors.photo === 'busy') problem.value = 'busy';
             // The browser checked the type and size already, so the server found it is another format.
             else problem.value = 'type';
         },
@@ -128,7 +130,9 @@ const option =
             <p v-if="problem !== 'none'" class="text-sm text-rose" role="alert">
                 <template v-if="problem === 'type'">اختر صورة بصيغة JPEG أو PNG أو WebP.</template>
                 <template v-else-if="problem === 'size'">الصورة أكبر من {{ MOST_MEGABYTES }} ميغابايت. اختر صورة أصغر.</template>
-                <template v-else-if="problem === 'pixels'">أبعاد الصورة أكبر مما تلتقطه أي كاميرا. اختر صورة أصغر.</template>
+                <template v-else-if="problem === 'busy'">تُعالَج صور كثيرة الآن. حاول مجدداً بعد قليل.</template>
+                <template v-else-if="problem === 'storage'">لا تتسع مساحة باقتك لهذه الصورة. اختر صورة أصغر، أو رقِّ باقتك من صفحة الدعوة.</template>
+                <template v-else-if="problem === 'pixels'">هذه الصورة كبيرة الأبعاد. اختر صورة أصغر.</template>
                 <template v-else>تعذّرت قراءة الصورة. اختر صورة أخرى بصيغة JPEG أو PNG أو WebP.</template>
             </p>
         </div>

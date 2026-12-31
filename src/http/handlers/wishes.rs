@@ -4,10 +4,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::storage;
+use laravel::str;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::CurrentInvitation;
 use crate::models::{Allowance, Invitation, MediaKind, Wish, WishStatus};
+use crate::support::photos::{Photo, PhotoError};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -51,6 +53,8 @@ fn public() -> bool {
 pub struct StoredMedia {
     kind: MediaKind,
     path: String,
+    /// Its size on disk: a voice note's or video's as sent, a photo's as the JPEG it became.
+    bytes: u64,
 }
 
 pub async fn store(
@@ -77,6 +81,7 @@ pub async fn store(
         &allowance,
         submission.media_kind,
         submission.media,
+        None,
         &request,
     )
     .await?;
@@ -87,6 +92,7 @@ pub async fn store(
         message: submission.message,
         status: WishStatus::Pending,
         media_kind: media.as_ref().map(|media| media.kind),
+        media_bytes: media.as_ref().map(|media| media.bytes),
         media_path: media.map(|media| media.path),
         message_is_public: submission.message_is_public,
         media_is_public: submission.media_is_public,
@@ -125,7 +131,17 @@ pub async fn update(
 
     // A guest may still change their own wish once the invitation is full, but not attach what the package excludes.
     let allowance = invitation.allowance().await?;
-    let new_media = store_media(&invitation, &allowance, edit.media_kind, edit.media, &request).await?;
+    // An attachment not yet measured counts as nothing, so its replacement must fit as a new file would.
+    let replacing = wish.media_path.as_ref().map(|_| wish.media_bytes.unwrap_or(0));
+    let new_media = store_media(
+        &invitation,
+        &allowance,
+        edit.media_kind,
+        edit.media,
+        replacing,
+        &request,
+    )
+    .await?;
 
     // The couple have reviewed neither a new attachment nor, for the wall, one that was private until now. Everything
     // changes in one write, so an attachment is never public and approved before it has been reviewed as such.
@@ -135,9 +151,9 @@ pub async fn update(
         wish.media_status
     };
     let replaced = new_media.as_ref().and(wish.media_path.clone());
-    let (media_kind, media_path) = match &new_media {
-        Some(media) => (Some(media.kind), Some(media.path.clone())),
-        None => (wish.media_kind, wish.media_path.clone()),
+    let (media_kind, media_path, media_bytes) = match &new_media {
+        Some(media) => (Some(media.kind), Some(media.path.clone()), Some(media.bytes)),
+        None => (wish.media_kind, wish.media_path.clone(), wish.media_bytes),
     };
 
     let saved = update!(wish {
@@ -148,6 +164,7 @@ pub async fn update(
         media_is_public: edit.media_is_public,
         media_kind: media_kind,
         media_path: media_path,
+        media_bytes: media_bytes,
         media_status: media_status,
     })
     .await;
@@ -219,6 +236,7 @@ pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
     update!(wish {
         media_kind: None,
         media_path: None,
+        media_bytes: None,
         media_status: WishStatus::Pending,
     })
     .await?;
@@ -242,6 +260,7 @@ async fn store_media(
     allowance: &Allowance,
     kind: Option<MediaKind>,
     file: Option<UploadedFile>,
+    replacing: Option<u64>,
     request: &Request,
 ) -> laravel::Result<Option<StoredMedia>> {
     let Some(file) = file else {
@@ -259,23 +278,62 @@ async fn store_media(
         invalid!(media => "package");
     }
 
-    if file.size() > kind.max_megabytes() * 1024 * 1024 {
+    let bytes = file.size();
+    if bytes > allowance.upload_limit(kind) {
         invalid!(media => "too_large");
     }
+    // Refused before the rate limit, so a guest told to send it without counts no upload; the wish's own attempts
+    // are limited before this...
+    if !invitation.has_room_for(allowance, bytes, replacing).await? {
+        invalid!(media => "storage_full");
+    }
 
-    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
+    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip_network());
+    let directory = format!("invitations/{}/wishes", invitation.id);
 
+    if kind != MediaKind::Photo {
+        if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
+            invalid!(wish => "throttled");
+        }
+        let path = file.store(directory).await?;
+        return Ok(Some(StoredMedia { kind, path, bytes }));
+    }
+
+    // Counted once the photo has its turn, so a guest asked to try again because others were being decoded has
+    // spent no upload; checked before as well, so a guest out of uploads doesn't wait for a turn first.
+    if rate_limit::check(&uploads, Limit::per_hour(30)).await?.is_err() {
+        invalid!(wish => "throttled");
+    }
+    let Some(turn) = Photo::take_turn().await? else {
+        invalid!(media => "busy");
+    };
     if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
         invalid!(wish => "throttled");
     }
 
-    let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
+    // Stored as the couple's photo is: upright, scaled down and without its metadata, the guest's location included.
+    let photo = match Photo::from_upload(turn, &file).await? {
+        Ok(photo) => photo,
+        Err(PhotoError::TooLarge) => invalid!(media => "too_many_pixels"),
+        Err(_) => invalid!(media => "unreadable"),
+    };
+    let stored = photo.jpeg.len() as u64;
+    // The room was checked for the upload, which its JPEG nearly always undercuts; a flat PNG's can outgrow it...
+    if stored > bytes && !invitation.has_room_for(allowance, stored, replacing).await? {
+        invalid!(media => "storage_full");
+    }
+    let path = format!("{directory}/{}.jpg", str::random(40));
+    storage::put(&path, photo.jpeg.as_slice()).await?;
 
-    Ok(Some(StoredMedia { kind, path }))
+    Ok(Some(StoredMedia {
+        kind,
+        path,
+        bytes: stored,
+    }))
 }
 
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
-    let attempts = format!("wishes:{}:{}", invitation.id, request.ip());
+    let attempts = format!("wishes:{}:{}", invitation.id, request.ip_network());
 
     if rate_limit::attempt(&attempts, Limit::per_minute(6)).await?.is_err() {
         invalid!(wish => "throttled");
