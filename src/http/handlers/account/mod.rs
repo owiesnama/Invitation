@@ -13,6 +13,7 @@ use laravel::validation::invalid;
 
 use crate::http::handlers::home;
 use crate::models::{Entitlement, Invitation, User};
+use crate::support::hosts::Hosts;
 use crate::support::money;
 
 #[laravel::input]
@@ -63,12 +64,15 @@ pub async fn destroy(
     // Everything is read and deleted in one transaction, so an invitation made meanwhile in another tab goes too,
     // and the account goes all at once or not at all.
     let (invitations, attachments) = db::transaction(async |tx| {
-        let invitations: Vec<u64> = db::query!(tx, "SELECT id FROM invitations WHERE user_id = {id}")
-            .select_as::<(u64,)>()
-            .await?
-            .into_iter()
-            .map(|(invitation,)| invitation)
-            .collect();
+        let owned = db::query!(tx, "SELECT id, slug FROM invitations WHERE user_id = {id}")
+            .select_as::<(u64, String)>()
+            .await?;
+        // An invitation the configuration serves at a domain of its own or as the home page is deleted only by the
+        // operator, as from the dashboard: its guests depend on it.
+        if owned.iter().any(|(_, slug)| Hosts::current().is_kept(slug)) {
+            invalid!(email => "kept");
+        }
+        let invitations: Vec<u64> = owned.into_iter().map(|(invitation, _)| invitation).collect();
         let attachments = Invitation::attachments_of(&invitations).await?;
 
         // The invitations before the account, as the foreign keys require.

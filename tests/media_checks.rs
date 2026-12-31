@@ -1,17 +1,13 @@
 use std::io::Cursor;
-use std::sync::{Arc, Mutex};
 
 use app::models::{Invitation, MediaKind};
 use app::support::media::{self, Problem, Verdict};
-use app::testing::{Mp4, WebM, at, id3, mp3, mp3_frames, ogg, ogg_opus, ogg_streams};
+use app::testing::{Logged, Mp4, WebM, at, id3, mp3, mp3_frames, ogg, ogg_opus, ogg_streams};
 use laravel::http::client::Attachment;
 use laravel::rate_limit::{self, Limit};
 use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::json;
-use tracing::field::{Field, Visit};
-use tracing::span::{Attributes, Id, Record};
-use tracing::{Event, Metadata, Subscriber};
 
 fn verdict(bytes: Vec<u8>, content_type: &str, kind: MediaKind) -> Verdict {
     media::check(&mut Cursor::new(bytes), content_type, kind).expect("the bytes are read")
@@ -320,52 +316,6 @@ fn a_file_whose_tracks_lie_past_what_is_read_is_unsure() {
         verdict(webm, "video/webm", MediaKind::Audio),
         Verdict::Unsure(_)
     ));
-}
-
-/// The events logged on this thread while it is set, as their messages. `set_default` makes it this thread's
-/// subscriber only, which is enough: a `#[laravel::test]` runs on a current-thread runtime, and the request is handled
-/// on its task, where `log_media_check` logs once the check's blocking task is done.
-#[derive(Clone, Default)]
-struct Logged(Arc<Mutex<Vec<String>>>);
-
-impl Logged {
-    fn lines(&self) -> Vec<String> {
-        self.0.lock().expect("the log is readable").clone()
-    }
-}
-
-struct Message<'a>(&'a mut String);
-
-impl Visit for Message<'_> {
-    fn record_debug(&mut self, field: &Field, value: &dyn std::fmt::Debug) {
-        if field.name() == "message" {
-            self.0.push_str(&format!("{value:?}"));
-        }
-    }
-}
-
-impl Subscriber for Logged {
-    fn enabled(&self, _: &Metadata<'_>) -> bool {
-        true
-    }
-
-    fn new_span(&self, _: &Attributes<'_>) -> Id {
-        Id::from_u64(1)
-    }
-
-    fn record(&self, _: &Id, _: &Record<'_>) {}
-
-    fn record_follows_from(&self, _: &Id, _: &Id) {}
-
-    fn event(&self, event: &Event<'_>) {
-        let mut message = String::new();
-        event.record(&mut Message(&mut message));
-        self.0.lock().expect("the log is writable").push(message);
-    }
-
-    fn enter(&self, _: &Id) {}
-
-    fn exit(&self, _: &Id) {}
 }
 
 async fn send(
