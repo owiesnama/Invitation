@@ -187,7 +187,7 @@ pub async fn render(
             approved_wishes,
             own_wish,
             rsvps_open: invitation.rsvps_open(),
-            rsvps_full: invitation.rsvps_full(&allowance).await?,
+            rsvps_full: invitation.takes_rsvps && invitation.rsvps_full(&allowance).await?,
             own_rsvp: own_rsvp.map(|rsvp| OwnRsvp {
                 name: rsvp.name,
                 attending: rsvp.attending,

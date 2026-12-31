@@ -2,23 +2,37 @@ use laravel::inertia;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::{ValidRequest, invalid};
+use laravel::validation::{Rule, Rules, ValidRequest, ValidatesRequest, invalid};
 
 use crate::http::CurrentInvitation;
 use crate::models::{Invitation, Rsvp};
 
 #[laravel::input]
-#[validate(anyone)]
 pub struct RsvpAnswer {
     #[validate(required, max_length(60))]
     pub name: String,
     #[validate(required)]
     pub attending: bool,
     /// The guest included.
-    #[validate(required_if(attending, true), between(1, 10))]
+    #[validate(required_if(attending, true))]
     pub guests: Option<u64>,
     #[validate(max_length(300))]
     pub note: Option<String>,
+}
+
+impl ValidatesRequest for RsvpAnswer {
+    async fn authorize(_request: &Request) -> laravel::Result<bool> {
+        Ok(true)
+    }
+
+    // A decline is stored with no one coming, so whatever count its form still holds is let through.
+    async fn rules(&self, _request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        Ok(if self.attending {
+            rules.field("guests", [Rule::between(1, 10)])
+        } else {
+            rules
+        })
+    }
 }
 
 impl RsvpAnswer {

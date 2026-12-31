@@ -765,3 +765,63 @@ async fn answering_and_changing_share_six_tries_a_minute(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_decline_lets_through_whatever_count_its_form_still_holds(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+
+    answer(
+        &app,
+        &invitation,
+        &[("name", "Huda"), ("attending", "false"), ("guests", "0")],
+    )
+    .await
+    .assert_inertia()
+    .flash("rsvp", "sent")
+    .equals("own_rsvp.guests", 0);
+    let rsvp = invitation.rsvps().first().await?.expect("the answer is stored");
+
+    for count in ["0", "11"] {
+        change(
+            &app,
+            &invitation,
+            &rsvp,
+            &[("name", "Huda"), ("attending", "false"), ("guests", count)],
+        )
+        .await
+        .assert_inertia()
+        .flash("rsvp", "updated");
+        assert_eq!(Rsvp::find_or_fail(rsvp.id).await?.guests, 0);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_needs_a_name_and_a_number_for_those_coming(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().taking_rsvps().create().await?;
+    let rsvp = Rsvp::factory().for_(Rsvp::invitation, &invitation).create().await?;
+    let session = rsvp_session(&invitation, rsvp.id);
+
+    for (form, field) in [
+        (
+            vec![("name", "Khalid"), ("attending", "true"), ("guests", "0")],
+            "guests",
+        ),
+        (
+            vec![("name", "Khalid"), ("attending", "true"), ("guests", "11")],
+            "guests",
+        ),
+        (vec![("attending", "true"), ("guests", "2")], "name"),
+    ] {
+        app.patch(at(&invitation, "/rsvps/mine"))
+            .from(&at(&invitation, "/"))
+            .with_session(session.clone())
+            .form(form)
+            .await
+            .assert_redirect_back_with_errors(&[field]);
+    }
+    assert_eq!(Rsvp::find_or_fail(rsvp.id).await?.name, rsvp.name);
+
+    Ok(())
+}
