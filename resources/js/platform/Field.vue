@@ -21,7 +21,7 @@ const control = computed(() => ({
     class: [
         'min-h-11 w-full rounded-lg border bg-ui-raised px-3 py-2 text-base text-ui-text',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary',
-        'read-only:text-ui-muted',
+        '[&[readonly]]:text-ui-muted',
         props.error ? 'border-ui-danger' : 'border-ui-control',
     ],
 }));

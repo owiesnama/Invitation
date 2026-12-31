@@ -14,14 +14,14 @@ const props = withDefaults(
 );
 
 const variants = {
-    primary: 'border-ui-primary bg-ui-primary text-ui-on-primary hover:bg-ui-primary/90',
-    secondary: 'border-ui-control bg-ui-raised text-ui-primary hover:bg-ui-primary-wash',
+    primary: 'px-5 border-ui-primary bg-ui-primary text-ui-on-primary hover:bg-ui-primary/90',
+    secondary: 'px-5 border-ui-control bg-ui-raised text-ui-primary hover:bg-ui-primary-wash',
     tertiary: 'border-transparent px-2 text-ui-primary underline underline-offset-4 hover:bg-ui-primary-wash',
-    danger: 'border-ui-danger bg-ui-danger text-ui-on-primary hover:bg-ui-danger/90',
+    danger: 'px-5 border-ui-danger bg-ui-danger text-ui-on-primary hover:bg-ui-danger/90',
 };
 
 const classes = computed(() => [
-    'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-5 py-2 text-base font-medium',
+    'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border py-2 text-base font-medium',
     'transition-colors duration-150 motion-reduce:transition-none',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary',
     'disabled:cursor-not-allowed disabled:border-ui-control disabled:bg-ui-raised disabled:text-ui-control',

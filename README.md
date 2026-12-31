@@ -62,7 +62,7 @@ The interface's own texts and translations are in `resources/js/invitation/trans
 
 The platform's own pages (sign-in and sign-up, the account, the home page, the error pages and `Closed.vue`, the page guests of an ended invitation see; the dashboard follows) have a look of their own, apart from the themes': forest green on cream, Tajawal for every text and heading, and the calligraphic Aref Ruqaa only in the wordmark «مرحب». Their tokens are the `ui-*` ones in `resources/css/app.css` (`bg-ui-surface`, `text-ui-muted`, `font-ui` and the rest), beside the theme tokens, which keep their names and values because the themes, the shared guest components and the owner's bar draw with them; a theme overrides only those on its root, so it never reaches the platform's. The platform's pieces are in `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState` and the builder's `BilingualInput`) and its frame is `resources/js/layouts/PlatformLayout.vue`.
 
-The two faces are served with the app, from `resources/css/fonts/` (Arabic and Latin subsets of Tajawal at 400, 500 and 700, and Aref Ruqaa's Arabic at 400, from Fontsource, under the SIL Open Font License, whose text is beside them), under names of their own (`Tajawal UI`, `Aref Ruqaa UI`) so an invitation never draws with them. Platform pages load no font from another site; an invitation and the dashboard, whose builder previews it, still load the themes' typefaces from Google Fonts.
+The two faces are served with the app, from `resources/css/fonts/` (Arabic and Latin subsets of Tajawal at 400, 500 and 700, and Aref Ruqaa cut down to the wordmark's four letters, from Fontsource, under the SIL Open Font License, whose text is beside them), under names of their own (`Tajawal UI`, `Aref Ruqaa UI`) so an invitation never draws with them. The themes' typefaces still come from Google Fonts, linked from the root view on every page.
 
 `cargo test identity` checks it: every pair of `ui` tokens a platform page draws against its WCAG contrast (4.5:1 for text, 3:1 for a control's boundary and the focus ring), the theme tokens, fonts and radii at their values, and no theme token's class (`text-gold`, `bg-paper`, `font-display-ar`, …) in `resources/js/pages/`, `layouts/` or `platform/`, except in the pages that render a theme. A component that draws a new pair of tokens adds it to the test's table.
 
@@ -219,7 +219,7 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | --- | --- |
 | `deploy/production.env.example` | The site's environment file, with `APP_KEY` filled in from `key:generate --show` |
 | `deploy/forge-deploy.sh` | The site's deploy script |
-| `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration |
+| `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration, and a `location /build/` that lets browsers keep the fingerprinted assets for a year |
 | `deploy/backup.sh` | A Forge scheduled job each night, `0 0 * * *` (see [Backups](#backups)) |
 | `deploy/schedule.sh` | A Forge scheduled job every minute (see [The schedule](#the-schedule)) |
 

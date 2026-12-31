@@ -119,6 +119,14 @@ const THEME_COLOURS: &[&str] = &[
     "line",
     "field",
 ];
+/// Tailwind's own palette, which the platform doesn't draw with either: only `ui-*`, `transparent`, `current` and
+/// `inherit` are its colours.
+const DEFAULT_PALETTE: &[&str] = &[
+    "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo", "violet",
+    "purple", "fuchsia", "pink", "rose", "slate", "gray", "zinc", "neutral", "stone", "taupe", "mauve", "mist",
+    "olive",
+];
+
 const THEME_FONTS: &[&str] = &["sans", "verse", "display-en", "display-ar", "body-en", "body-ar"];
 const THEME_RADII: &[&str] = &["field", "button", "photo"];
 
@@ -149,6 +157,8 @@ const COLOUR_UTILITIES: &[&str] = &[
     "to",
     "shadow",
     "inset-shadow",
+    "text-shadow",
+    "drop-shadow",
 ];
 const RADIUS_UTILITIES: &[&str] = &[
     "rounded",
@@ -310,7 +320,7 @@ async fn platform_pages_use_no_theme_token(_app: Application) -> laravel::Result
 
 #[laravel::test]
 async fn the_check_finds_a_theme_token_however_it_is_written(_app: Application) -> laravel::Result<()> {
-    let source = r#"<p class="text-gold md:hover:bg-paper/80 font-display-ar rounded-s-button" :style="{ color: 'var(--color-ink)' }">"#;
+    let source = r#"<p class="text-gold md:hover:bg-paper/80 font-display-ar rounded-s-button bg-card! [&[open]]:border-line" :style="{ color: 'var(--color-ink)' }">"#;
 
     assert_eq!(
         theme_tokens_in(source),
@@ -319,12 +329,58 @@ async fn the_check_finds_a_theme_token_however_it_is_written(_app: Application) 
             "md:hover:bg-paper/80",
             "font-display-ar",
             "rounded-s-button",
+            "bg-card!",
+            "[&[open]]:border-line",
             "--color-ink"
         ]
     );
     assert!(
         theme_tokens_in(r#"<p class="text-ui-muted bg-ui-surface font-ui border-ui-control var(--color-ui-text)">"#)
             .is_empty()
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn platform_pages_colour_only_with_the_platforms_tokens(_app: Application) -> laravel::Result<()> {
+    let mut found = Vec::new();
+    for file in platform_files() {
+        let path = file.to_string_lossy().replace('\\', "/");
+        if RENDERS_A_THEME.contains(&path.as_str()) || path.starts_with(NOT_YET_MOVED) {
+            continue;
+        }
+        let source = fs::read_to_string(&file)?;
+        found.extend(
+            foreign_colours_in(&source)
+                .into_iter()
+                .map(|class| format!("{path}: {class}")),
+        );
+    }
+
+    assert!(
+        found.is_empty(),
+        "colours outside the ui tokens on platform pages:\n{}",
+        found.join("\n")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_check_finds_a_colour_from_outside_the_tokens(_app: Application) -> laravel::Result<()> {
+    let source = r#"<p class="bg-white text-stone-500 hover:border-red-600/50 text-[#a9853a] drop-shadow-black text-shadow-amber-200 text-sm border-2 ring-offset-2 text-ui-text bg-transparent border-current shadow-md">"#;
+
+    assert_eq!(
+        foreign_colours_in(source),
+        vec![
+            "bg-white",
+            "text-stone-500",
+            "hover:border-red-600/50",
+            "text-[#a9853a]",
+            "drop-shadow-black",
+            "text-shadow-amber-200"
+        ]
     );
 
     Ok(())
@@ -344,14 +400,23 @@ async fn only_the_wordmark_draws_in_the_wordmark_face(_app: Application) -> lara
     Ok(())
 }
 
+/// The platform's `.vue` files, and the `.ts` beside its layouts and components.
 fn platform_files() -> Vec<PathBuf> {
-    PLATFORM
+    let mut files: Vec<PathBuf> = PLATFORM
         .iter()
         .flat_map(|folder| vue_files(Path::new(folder)))
-        .collect()
+        .collect();
+    for folder in ["resources/js/layouts", "resources/js/platform"] {
+        files.extend(files_with(Path::new(folder), "ts"));
+    }
+    files
 }
 
 fn vue_files(folder: &Path) -> Vec<PathBuf> {
+    files_with(folder, "vue")
+}
+
+fn files_with(folder: &Path, kind: &str) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = fs::read_dir(folder)
         .into_iter()
         .flatten()
@@ -359,8 +424,8 @@ fn vue_files(folder: &Path) -> Vec<PathBuf> {
         .flat_map(|entry| {
             let path = entry.path();
             if path.is_dir() {
-                vue_files(&path)
-            } else if path.extension().is_some_and(|extension| extension == "vue") {
+                files_with(&path, kind)
+            } else if path.extension().is_some_and(|extension| extension == kind) {
                 vec![path]
             } else {
                 Vec::new()
@@ -381,9 +446,27 @@ fn theme_tokens_in(source: &str) -> Vec<String> {
         .collect()
 }
 
+/// A class without its variants (`md:hover:`), its importance (`!` before or after) and its opacity (`/80`).
+fn utility(word: &str) -> &str {
+    let mut depth = 0;
+    let mut start = 0;
+    for (at, c) in word.char_indices() {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            ':' if depth == 0 => start = at + 1,
+            _ => {}
+        }
+    }
+    let class = word[start..].trim_start_matches('!').trim_end_matches('!');
+    match class.rfind('/') {
+        Some(at) if !class[at..].contains(']') => &class[..at],
+        _ => class,
+    }
+}
+
 fn is_theme_class(word: &str) -> bool {
-    let class = word.rsplit(':').next().unwrap_or(word).trim_start_matches('!');
-    let class = class.split('/').next().unwrap_or(class);
+    let class = utility(word);
     let names = |utilities: &[&str], tokens: &[&str]| {
         utilities
             .iter()
@@ -391,6 +474,36 @@ fn is_theme_class(word: &str) -> bool {
     };
 
     names(COLOUR_UTILITIES, THEME_COLOURS) || names(&["font"], THEME_FONTS) || names(RADIUS_UTILITIES, THEME_RADII)
+}
+
+/// Each class in `source` that colours with anything but the platform's tokens: Tailwind's palette, white, black or
+/// a colour written out.
+fn foreign_colours_in(source: &str) -> Vec<String> {
+    source
+        .split(|c: char| c.is_whitespace() || "\"'`,;{}()".contains(c))
+        .filter(|word| is_foreign_colour(word))
+        .map(str::to_string)
+        .collect()
+}
+
+fn is_foreign_colour(word: &str) -> bool {
+    let class = utility(word);
+    COLOUR_UTILITIES.iter().any(|utility| {
+        let Some(value) = class.strip_prefix(utility).and_then(|rest| rest.strip_prefix('-')) else {
+            return false;
+        };
+        let palette = DEFAULT_PALETTE.iter().any(|colour| {
+            value
+                .strip_prefix(colour)
+                .and_then(|shade| shade.strip_prefix('-'))
+                .is_some_and(|shade| !shade.is_empty() && shade.chars().all(|c| c.is_ascii_digit()))
+        });
+        let written = ["[#", "[rgb", "[hsl", "[oklch", "[oklab", "[color:"]
+            .iter()
+            .any(|start| value.starts_with(start));
+
+        palette || written || value == "white" || value == "black"
+    })
 }
 
 fn is_theme_variable(word: &str) -> bool {
