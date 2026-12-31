@@ -32,7 +32,7 @@ function submit() {
 </script>
 
 <template>
-    <Card as="form" class="mt-8" data-testid="address-form" @submit.prevent="submit">
+    <Card as="form" data-testid="address-form" @submit.prevent="submit">
         <h2 class="text-xl leading-snug font-bold">عنوان الدعوة</h2>
         <Notice v-if="changed" tone="success">تغيّر عنوان الدعوة. الروابط القديمة توصل الضيوف إلى العنوان الجديد.</Notice>
         <p>

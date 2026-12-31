@@ -317,7 +317,7 @@ async fn rsvps_are_off_until_the_couple_turn_them_on(app: Application) -> larave
 
     app.patch(dashboard(&invitation, "/rsvp-settings"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/rsvps"))
         .form([("takes_rsvps", "true")])
         .follow_redirects()
         .await
@@ -336,7 +336,7 @@ async fn rsvps_are_off_until_the_couple_turn_them_on(app: Application) -> larave
     // Turned off again, they close at once; the answers stay with the couple.
     app.patch(dashboard(&invitation, "/rsvp-settings"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/rsvps"))
         .form([("takes_rsvps", "false")])
         .follow_redirects()
         .await
@@ -372,7 +372,7 @@ async fn the_couple_turn_rsvps_on_in_any_state(app: Application) -> laravel::Res
 
         app.patch(dashboard(&invitation, "/rsvp-settings"))
             .acting_as(&owner_of(&invitation).await?)
-            .from(&dashboard(&invitation, ""))
+            .from(&dashboard(&invitation, "/rsvps"))
             .form([("takes_rsvps", "true")])
             .await
             .assert_redirect_back_without_errors();
@@ -389,7 +389,7 @@ async fn the_switch_needs_an_answer(app: Application) -> laravel::Result<()> {
 
     app.patch(dashboard(&invitation, "/rsvp-settings"))
         .acting_as(&owner_of(&invitation).await?)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/rsvps"))
         .await
         .assert_redirect_back_with_errors(&["takes_rsvps"]);
     assert!(Invitation::find_or_fail(invitation.id).await?.takes_rsvps);

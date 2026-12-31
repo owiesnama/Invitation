@@ -3,7 +3,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::dashboard::wishes;
+use crate::http::handlers::dashboard::settings;
 use crate::models::{Invitation, InvitationPolicy, SlugRedirect};
 use crate::support::hosts::Hosts;
 
@@ -23,7 +23,7 @@ pub async fn update(mut invitation: Invitation, Valid(form): Valid<NewSlug>) -> 
         laravel::abort!(403);
     }
     if form.slug == invitation.slug {
-        return Ok(redirect!(wishes::index, &invitation));
+        return Ok(redirect!(settings::show, &invitation));
     }
     if let Some(problem) = Invitation::slug_problem(&form.slug, Some(&invitation)).await? {
         invalid!(slug => problem);
@@ -43,5 +43,5 @@ pub async fn update(mut invitation: Invitation, Valid(form): Valid<NewSlug>) -> 
     }
     inertia::flash("address", "changed")?;
 
-    Ok(redirect!(wishes::index, &invitation))
+    Ok(redirect!(settings::show, &invitation))
 }

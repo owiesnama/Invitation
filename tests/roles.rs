@@ -24,14 +24,12 @@ async fn administrators_cannot_open_a_customers_invitation(app: Application) -> 
     let invitation = Invitation::factory().create().await?;
     let admin = User::factory().admin().create().await?;
 
-    app.get(dashboard(&invitation, "/"))
-        .acting_as(&admin)
-        .await
-        .assert_forbidden();
-    app.get(dashboard(&invitation, "/theme"))
-        .acting_as(&admin)
-        .await
-        .assert_forbidden();
+    for path in ["/", "/overview", "/wishes", "/package", "/settings", "/theme"] {
+        app.get(dashboard(&invitation, path))
+            .acting_as(&admin)
+            .await
+            .assert_forbidden();
+    }
 
     Ok(())
 }

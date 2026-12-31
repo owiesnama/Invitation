@@ -133,7 +133,7 @@ const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
                 <template v-if="problem === 'type'">اختر صورة بصيغة JPEG أو PNG أو WebP.</template>
                 <template v-else-if="problem === 'size'">الصورة أكبر من {{ MOST_MEGABYTES }} ميغابايت. اختر صورة أصغر.</template>
                 <template v-else-if="problem === 'busy'">تُعالَج صور كثيرة الآن. حاول مجدداً بعد قليل.</template>
-                <template v-else-if="problem === 'storage'">لا تتسع مساحة باقتك لهذه الصورة. اختر صورة أصغر، أو رقِّ باقتك من صفحة الدعوة.</template>
+                <template v-else-if="problem === 'storage'">لا تتسع مساحة باقتك لهذه الصورة. اختر صورة أصغر، أو رقِّ باقتك من «الباقة».</template>
                 <template v-else-if="problem === 'pixels'">هذه الصورة كبيرة الأبعاد. اختر صورة أصغر.</template>
                 <template v-else>تعذّرت قراءة الصورة. اختر صورة أخرى بصيغة JPEG أو PNG أو WebP.</template>
             </p>

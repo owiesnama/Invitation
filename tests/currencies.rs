@@ -21,7 +21,7 @@ async fn theirs_of(owner: &User) -> laravel::Result<Invitation> {
 }
 
 async fn assert_prices(app: &Application, owner: &User, invitation: &Invitation, basic: &str, premium: &str) {
-    app.get(dashboard(invitation, ""))
+    app.get(dashboard(invitation, "/package"))
         .acting_as(owner)
         .await
         .assert_inertia()

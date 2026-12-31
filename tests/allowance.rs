@@ -74,17 +74,21 @@ async fn before_a_package_everything_can_be_tried_but_not_published(app: Applica
         .equals("look.palette", "plum")
         .equals("music", "hijaz");
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("publishing_problems", json!(["package"]))
+        .equals("publishing_problems", json!(["package"]));
+    app.get(dashboard(&invitation, "/package"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
         .equals("package", json!(null))
         .equals("packages.0.slug", "basic")
         .equals("packages.2.slug", "premium");
     app.post(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/overview"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -184,11 +188,15 @@ async fn what_a_package_excludes_is_not_shown_and_does_not_block_publishing(app:
         .assert_successful();
     let owner = owner_of(&invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("publishing_problems", json!([]))
+        .equals("publishing_problems", json!([]));
+    app.get(dashboard(&invitation, "/package"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
         .equals("package.slug", "basic")
         .equals("package.limits.looks", false);
     app.post(dashboard(&invitation, "/publication"))
@@ -248,14 +256,14 @@ async fn a_theme_outside_the_package_keeps_it_from_being_published(app: Applicat
         .assert_error_output_contains("Its theme `emerald` isn't in Basic");
     let owner = owner_of(&invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("publishing_problems", json!(["theme"]));
     app.post(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/overview"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -267,7 +275,7 @@ async fn a_theme_outside_the_package_keeps_it_from_being_published(app: Applicat
 
     // An unknown theme falls back to `gold`, which every package includes.
     update!(invitation { theme: "retired-theme" }).await?;
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -330,11 +338,15 @@ async fn a_complimentary_package_allows_everything_and_publishing(app: Applicati
     .await?;
     let owner = owner_of(&invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("publishing_problems", json!([]))
+        .equals("publishing_problems", json!([]));
+    app.get(dashboard(&invitation, "/package"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
         .equals("package.slug", "complimentary")
         .equals("package.ends_at", json!(null));
     app.post(dashboard(&invitation, "/publication"))

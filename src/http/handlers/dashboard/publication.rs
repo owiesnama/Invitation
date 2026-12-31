@@ -2,7 +2,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::dashboard;
+use crate::http::handlers::dashboard::{self, overviews};
 use crate::models::{Invitation, InvitationStatus, User};
 use crate::support::hosts::Hosts;
 
@@ -22,7 +22,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
     invitation.move_to(InvitationStatus::Published).await?;
     inertia::flash("state", "published")?;
 
-    Ok(Redirect::back())
+    Ok(redirect!(overviews::show, &invitation))
 }
 
 /// Takes the invitation away from its guests until its owner publishes it again; its wishes stay.
@@ -42,5 +42,5 @@ pub async fn destroy(
     invitation.move_to(InvitationStatus::Unpublished).await?;
     inertia::flash("state", "unpublished")?;
 
-    Ok(Redirect::back())
+    Ok(redirect!(overviews::show, &invitation))
 }

@@ -134,8 +134,12 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                 .prefix("/dashboard/invitations/{invitation}")
                 .scope_bindings()
                 .group(|route| {
-                    route.get("/", dashboard::wishes::index);
+                    route.get("/", dashboard::invitations::show);
                     route.delete("/", dashboard::invitations::destroy);
+                    route.get("/overview", dashboard::overviews::show);
+                    route.get("/wishes", dashboard::wishes::index);
+                    route.get("/package", dashboard::packages::show);
+                    route.get("/settings", dashboard::settings::show);
                     route.post("/copies", dashboard::invitation_copies::store);
                     route.get("/preview", dashboard::preview::show);
                     route.post("/publication", dashboard::publication::store);

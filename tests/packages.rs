@@ -345,7 +345,7 @@ async fn deleting_an_invitation_takes_its_package_after_warning(app: Application
     let mut invitation = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     let mut other = Invitation::factory().create().await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -357,7 +357,7 @@ async fn deleting_an_invitation_takes_its_package_after_warning(app: Application
     Entitlement::grant(&mut other, &package("basic").await?, 9_900, "x")
         .await?
         .expect("granted");
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()

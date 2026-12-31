@@ -236,11 +236,11 @@ async fn the_couple_see_their_usage_against_the_packages_storage(app: Applicatio
         .await?;
     with_videos_of(95, &invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .component("Dashboard/Wishes")
+        .component("Dashboard/Package")
         .equals(
             "storage",
             json!({
@@ -260,7 +260,7 @@ async fn the_couple_see_their_usage_against_the_packages_storage(app: Applicatio
 
 /// Checks what the invitation's page says of its storage being near the limit and full.
 async fn assert_storage(app: &Application, invitation: &Invitation, owner: &User, near_limit: bool, full: bool) {
-    app.get(dashboard(invitation, ""))
+    app.get(dashboard(invitation, "/package"))
         .acting_as(owner)
         .await
         .assert_inertia()
@@ -297,7 +297,7 @@ async fn without_a_limit_the_couple_see_their_usage_alone(app: Application) -> l
     let owner = User::find_or_fail(invitation.user_id).await?;
     with_videos_of(6000, &invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -341,7 +341,7 @@ async fn deleting_a_wish_from_the_dashboard_frees_its_storage(app: Application) 
     let invitation = Invitation::factory().with_package("basic").create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let wish = send(&app, &invitation, "photo", a_photo()).await;
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -352,7 +352,7 @@ async fn deleting_a_wish_from_the_dashboard_frees_its_storage(app: Application) 
         .await
         .assert_redirect();
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -378,7 +378,7 @@ async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> la
     .await?;
     with_videos_of(6000, &invitation).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()

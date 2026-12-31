@@ -44,7 +44,7 @@ const announcement = computed(() =>
 </script>
 
 <template>
-    <Card class="mt-6" aria-labelledby="share-heading" data-testid="share-panel">
+    <Card id="share" class="scroll-mt-4" aria-labelledby="share-heading" data-testid="share-panel">
         <h2 id="share-heading" class="text-xl leading-snug font-bold">شارك الدعوة</h2>
         <label class="grid gap-1.5 text-sm font-medium" for="share_url">
             رابط الدعوة
