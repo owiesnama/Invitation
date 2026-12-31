@@ -570,7 +570,8 @@ impl Invitation {
     /// rows are committed, so a failure leaves an unused file behind, never a wish without its file. Nothing here fails
     /// the deletion, which has already happened: a failure is logged, and the folders of invitations not finished in
     /// time are logged by id and left to the next `storage:prune`, which quarantines a folder whose invitation no
-    /// longer exists.
+    /// longer exists. Attachments outside the invitations' folders, which prune never looks at, go first, and any left
+    /// are logged by path to be deleted by hand.
     pub async fn delete_files(ids: &[u64], attachments: &[String]) {
         let stall = STALLING.get();
         let bound = if stall.is_some() {
@@ -578,49 +579,92 @@ impl Invitation {
         } else {
             FILE_DELETION_BOUND
         };
+        let elsewhere: Vec<&String> = attachments
+            .iter()
+            .filter(|path| !ids.iter().any(|id| path.starts_with(&format!("invitations/{id}/"))))
+            .collect();
         let finished = AtomicUsize::new(0);
 
-        let deleting = Self::delete_files_in_turn(ids, attachments, &finished, stall);
+        let deleting = Self::delete_files_in_turn(ids, &elsewhere, &finished, stall);
         if tokio::time::timeout(bound, deleting).await.is_err() {
-            let left = &ids[finished.load(Ordering::SeqCst)..];
+            let finished = finished.load(Ordering::SeqCst);
+            if finished == 0 {
+                for path in &elsewhere {
+                    tracing::warn!(
+                        "The attachment `{path}` of a deleted invitation was not deleted within {bound:?}; prune never looks there, so delete it by hand."
+                    );
+                }
+            }
+            let left = &ids[finished.saturating_sub(1)..];
             tracing::warn!(
                 "Deleting the files of deleted invitations stopped after {bound:?}; the next `storage:prune --move` quarantines what is left of invitations {left:?}."
             );
         }
     }
 
-    async fn delete_files_in_turn(ids: &[u64], attachments: &[String], finished: &AtomicUsize, stall: Option<usize>) {
-        // An attachment in an invitation's folder goes with the folder. Older ones stored elsewhere go first, by
-        // name, since prune never looks outside the invitations' folders.
-        let elsewhere: Vec<&String> = attachments
-            .iter()
-            .filter(|path| !ids.iter().any(|id| path.starts_with(&format!("invitations/{id}/"))))
-            .collect();
-        if !elsewhere.is_empty()
-            && let Err(error) = storage::delete_many(&elsewhere).await
-        {
-            tracing::warn!("Attachments of deleted invitations could not be deleted ({error}).");
-        }
-
-        for (done, id) in ids.iter().enumerate() {
-            if stall == Some(done) {
+    /// Deletes in steps, counting each in `finished`: the attachments outside the invitations' folders first, then
+    /// each invitation's folders.
+    async fn delete_files_in_turn(ids: &[u64], elsewhere: &[&String], finished: &AtomicUsize, stall: Option<usize>) {
+        let stall_at = async |step: usize| {
+            if stall == Some(step) {
                 std::future::pending::<()>().await;
             }
+        };
+
+        stall_at(0).await;
+        if !elsewhere.is_empty()
+            && let Err(error) = storage::delete_many(elsewhere).await
+        {
+            let failures: Vec<(String, String)> = match error.downcast_ref::<storage::DeleteFailed>() {
+                Some(failed) => failed
+                    .failures()
+                    .iter()
+                    .map(|(path, error)| (path.clone(), error.to_string()))
+                    .collect(),
+                None => elsewhere
+                    .iter()
+                    .map(|path| (path.to_string(), error.to_string()))
+                    .collect(),
+            };
+            for (path, error) in failures {
+                tracing::warn!(
+                    "The attachment `{path}` of a deleted invitation could not be deleted ({error}); prune never looks there, so delete it by hand."
+                );
+            }
+        }
+        finished.store(1, Ordering::SeqCst);
+
+        for (done, id) in ids.iter().enumerate() {
+            stall_at(done + 1).await;
             for folder in [format!("invitations/{id}"), format!("share-cards/{id}")] {
                 if let Err(error) = storage::delete_directory(&folder).await {
                     tracing::warn!("The folder `{folder}` of a deleted invitation could not be deleted ({error}).");
                 }
             }
-            finished.store(done + 1, Ordering::SeqCst);
+            finished.store(done + 2, Ordering::SeqCst);
         }
     }
 
-    /// Makes deletions on this thread stall once they have deleted the folders of `after` invitations, and give up
-    /// after a tenth of a second rather than [`FILE_DELETION_BOUND`], so a test sees what the bound leaves without
-    /// waiting for it. A `#[laravel::test]` runs on a current-thread runtime, where the request is handled too.
+    /// Makes deletions on this thread stall once `after` steps have finished (the attachments outside the
+    /// invitations' folders are the first, each invitation's folders the next), and give up after a tenth of a second
+    /// rather than [`FILE_DELETION_BOUND`], so a test sees what the bound leaves without waiting for it. Until the
+    /// returned guard is dropped; a `#[laravel::test]` runs on a current-thread runtime, where the request is handled
+    /// too.
     #[doc(hidden)]
-    pub fn stall_file_deletes(after: Option<usize>) {
-        STALLING.set(after);
+    #[must_use]
+    pub fn stall_file_deletes(after: usize) -> StallingFileDeletes {
+        STALLING.set(Some(after));
+        StallingFileDeletes(())
+    }
+}
+
+/// Deletions stall until this is dropped; see [`Invitation::stall_file_deletes`].
+#[doc(hidden)]
+pub struct StallingFileDeletes(());
+
+impl Drop for StallingFileDeletes {
+    fn drop(&mut self) {
+        STALLING.set(None);
     }
 }
 

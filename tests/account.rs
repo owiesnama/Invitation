@@ -420,3 +420,43 @@ async fn an_account_that_cannot_be_deleted_keeps_everything(app: Application) ->
 
     Ok(())
 }
+
+fn with_its_own_domain() -> Application {
+    app::testing::configure()
+        .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn an_account_with_an_invitation_at_its_own_domain_is_not_deleted(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let user = User::factory().create().await?;
+    let kept = Invitation::factory()
+        .for_(Invitation::user, &user)
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+    let other = Invitation::factory().for_(Invitation::user, &user).create().await?;
+    let wish = Wish::factory().for_(Wish::invitation, &kept).create().await?;
+    let photo = format!("invitations/{}/wishes/photo.png", kept.id);
+    storage::put(&photo, "a photo").await?;
+    let session = signed_in(&app, &user).await;
+
+    app.delete("/account")
+        .with_cookies_from(&session)
+        .from("/account")
+        .form([("password", "password"), ("email", user.email.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.email", "kept");
+
+    assert!(User::find(user.id).await?.is_some());
+    assert!(Invitation::find(kept.id).await?.is_some());
+    assert!(Invitation::find(other.id).await?.is_some());
+    assert!(Wish::find(wish.id).await?.is_some());
+    disk.assert_exists(&photo).await;
+    app.get("/account").with_cookies_from(&session).await.assert_ok();
+
+    Ok(())
+}

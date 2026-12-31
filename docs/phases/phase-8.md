@@ -222,7 +222,10 @@ They only add nullable columns, so the previous release's binary still runs on t
   - An account's invitations share the one bound, deleted in turn.
   - Each invitation's two folders are deleted whole with `delete_directory`, which on the bucket is a listing of up to 1,000 keys and one batch delete per page in laravel-rust 0.7, so the usual invitation takes a few calls. Attachments in an invitation's folder are no longer deleted one by one; only those stored elsewhere (root `wishes/`, which prune never looks at) are deleted by name, in one batch and first.
   - A delete already handed to the server's disk when the bound ends may still finish; whatever it leaves is the same orphaned folder.
-  - Tests stall the file step with a test-only switch (`Invitation::stall_file_deletes`, per thread, as a `#[laravel::test]` handles its requests on its own thread), which also shortens the bound to 100 ms so the suite doesn't wait 10 seconds.
+  - An attachment at root `wishes/` that fails or isn't reached within the bound is logged by path (a failed batch is read through `DeleteFailed::failures`, whose message names only the first), since prune never looks there and it must be deleted by hand.
+  - The privacy promise holds while the daily prune runs and isn't refused: a quarantine is deleted once its date is more than 30 days old, so about 7 plus 30 days.
+  - Deleting an account is refused («kept», shown on the account page) while it owns an invitation `Hosts::is_kept` protects, the rule the dashboard's delete already had (403), so an accidental deletion can't take the first wedding's wishes.
+  - Tests stall the file step with a test-only switch (`Invitation::stall_file_deletes`, per thread, as a `#[laravel::test]` handles its requests on its own thread, and reset when its guard drops), which also shortens the bound to 100 ms so the suite doesn't wait 10 seconds.
 - The couple see their usage against the limit, in Arabic and English, at 360 px.
 - Owies & Israa's invitation keeps every wish and every file, has no limit, and is never touched by prune or expiry.
 
