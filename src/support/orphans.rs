@@ -9,7 +9,7 @@ use laravel::storage::{self, Disk, NotFound};
 use laravel::stream::TryStreamExt;
 use laravel::time::{Dates, Timestamp, ToSpan, civil::Date};
 
-use crate::models::{Entitlement, EntitlementSource, Invitation, Wish};
+use crate::models::{Entitlement, Invitation, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::share_card::ShareCard;
 
@@ -501,7 +501,7 @@ async fn still_orphaned(orphan: &Orphan) -> laravel::Result<bool> {
         return Ok(false);
     }
     let holder = match Invitation::find(orphan.invitation_id).await? {
-        Some(invitation) => Some(Holder::of(&invitation, &complimentary().await?).await),
+        Some(invitation) => Some(Holder::of(&invitation, &Entitlement::complimentary_invitations().await?).await),
         None => None,
     };
     if holder.as_ref().is_some_and(Holder::protected) {
@@ -593,7 +593,7 @@ impl Holder {
 impl Holdings {
     async fn load() -> laravel::Result<Self> {
         let named = named_keys().await?;
-        let complimentary = complimentary().await?;
+        let complimentary = Entitlement::complimentary_invitations().await?;
         let mut invitations = HashMap::new();
         for invitation in Invitation::query().get().await? {
             invitations.insert(invitation.id, Holder::of(&invitation, &complimentary).await);
@@ -633,17 +633,4 @@ async fn named_keys() -> laravel::Result<HashSet<String>> {
     .await?;
 
     Ok(keys.into_iter().map(|(key,)| key).collect())
-}
-
-/// The invitations with a complimentary package, ended or not.
-async fn complimentary() -> laravel::Result<HashSet<u64>> {
-    let entitlements = Entitlement::query()
-        .filter(Entitlement::source.eq(EntitlementSource::Complimentary))
-        .get()
-        .await?;
-
-    Ok(entitlements
-        .into_iter()
-        .map(|entitlement| entitlement.invitation_id)
-        .collect())
 }

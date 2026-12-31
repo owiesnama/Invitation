@@ -4,6 +4,7 @@ pub mod media;
 pub mod money;
 pub mod orphans;
 pub mod photos;
+pub mod retention;
 pub mod share_card;
 pub mod themes;
 pub mod wedding;

@@ -3,6 +3,7 @@ use app::models::{Invitation, MediaKind, Rsvp, User, Wish, WishStatus};
 use app::testing::{at, dashboard, guest_session, rsvp_session};
 use laravel::storage;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 const A_WISH: [(&str, &str); 2] = [("name", "Khalid"), ("message", "Mabrouk!")];
 const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false")];
@@ -10,6 +11,17 @@ const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false"
 fn with_its_own_domain() -> Application {
     app::testing::configure()
         .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+/// With retention switched on and a mailer that delivers; the test fakes it.
+fn retaining() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("STORAGE_EXPIRE", "true"),
+            ("MAIL_MAILER", "resend"),
+            ("RESEND_API_KEY", "re_test"),
+        ])
         .create()
 }
 
@@ -1141,6 +1153,60 @@ async fn deleting_an_invitation_never_touches_anothers_files(app: Application) -
         disk.assert_exists(path).await;
     }
     assert!(theirs.wishes().first().await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test(app = retaining)]
+async fn expiring_one_invitations_attachments_never_touches_anothers(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let mail = laravel::mail::fake();
+    let mut ours = Invitation::factory().create().await?;
+    ours.set_expiry(Some(laravel::now().timestamp())).await?;
+    // Theirs ends a day later, so it is due nothing when ours is removed; and the other, still running, never is.
+    let mut theirs = Invitation::factory().create().await?;
+    theirs
+        .set_expiry(Some(laravel::now().timestamp().checked_add(24.hours())?))
+        .await?;
+    let running = Invitation::factory().create().await?;
+    let mut wishes = Vec::new();
+    for invitation in [&ours, &theirs, &running] {
+        let path = format!("invitations/{}/wishes/photo.png", invitation.id);
+        disk.put(&path, "a file").await?;
+        wishes.push(
+            Wish::factory()
+                .for_(Wish::invitation, invitation)
+                .state(move |wish, _| {
+                    wish.media_kind(Some(MediaKind::Photo))
+                        .media_path(Some(path.clone()))
+                        .media_bytes(Some(6_u64))
+                })
+                .create()
+                .await?,
+        );
+    }
+
+    app.travel((76 * 24).hours());
+    app.command("storage:expire").await.assert_successful();
+    app.travel((14 * 24).hours());
+    app.command("storage:expire")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Removed 1 attachments of 1 invitations");
+
+    let ours_now = Wish::find_or_fail(wishes[0].id).await?;
+    assert_eq!(ours_now.media_path, None);
+    disk.assert_missing(wishes[0].media_path.as_deref().expect("it had one"))
+        .await;
+    for wish in &wishes[1..] {
+        assert_eq!(Wish::find_or_fail(wish.id).await?.media_path, wish.media_path);
+        disk.assert_exists(wish.media_path.as_deref().expect("it has one"))
+            .await;
+    }
+    assert_eq!(Invitation::find_or_fail(theirs.id).await?.files_removed_at, None);
+    let owner = User::find_or_fail(ours.user_id).await?;
+    mail.assert_sent_times::<app::mail::AttachmentsWillBeRemoved>(2)
+        .assert_sent_to::<app::mail::AttachmentsWillBeRemoved>(&owner);
 
     Ok(())
 }

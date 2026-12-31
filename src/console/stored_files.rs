@@ -8,6 +8,7 @@ use laravel::time::civil::Date;
 use super::packages::size;
 use crate::models::{Invitation, Wish};
 use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, Quarantine, SETTLE_DAYS, Survey};
+use crate::support::retention::{self, Expiry};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -342,6 +343,93 @@ pub async fn prune(
         )));
     }
     purged?;
+
+    Ok(())
+}
+
+/// Email the couple of each invitation whose period ended 76 days ago that its guests' attachments will be removed,
+/// and remove those of invitations whose notice was delivered at least 14 days before and whose period ended 90 days
+/// ago. Names and messages, the couple's photo and the share card stay; kept and complimentary invitations are never
+/// touched. While `STORAGE_EXPIRE` is off or the mailer is `log`, it only lists what it would do.
+#[command("storage:expire")]
+pub async fn expire(console: &mut Console) -> laravel::Result<()> {
+    let expiry = Expiry::take().await?;
+
+    if !expiry.protected.is_empty() {
+        console.info("Never touched:");
+        console.table(
+            ["Invitation", "Why"],
+            expiry
+                .protected
+                .iter()
+                .map(|protected| [protected.slug.clone(), protected.why.to_string()]),
+        );
+    }
+    console.info(format!(
+        "{} invitations are due the notice that their guests' attachments will be removed.",
+        expiry.notices.len()
+    ));
+    if !expiry.notices.is_empty() {
+        console.table(
+            ["Invitation", "Attachments", "Size", "Removed from"],
+            expiry.notices.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                    retention::removal_from(&due.invitation)
+                        .map_or(String::new(), |from| from.strftime("%Y-%m-%d").to_string()),
+                ]
+            }),
+        );
+    }
+    console.info(format!(
+        "{} invitations are due the removal of their guests' attachments.",
+        expiry.removals.len()
+    ));
+    if !expiry.removals.is_empty() {
+        console.table(
+            ["Invitation", "Notice sent", "Attachments", "Size"],
+            expiry.removals.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.invitation
+                        .files_notice_sent_at
+                        .map_or(String::new(), |sent| sent.strftime("%Y-%m-%d").to_string()),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                ]
+            }),
+        );
+    }
+
+    if let Some(why) = retention::switched_off() {
+        console.warn(format!("Nothing was sent or removed: {why}."));
+
+        return Ok(());
+    }
+
+    let notified = expiry.notify().await;
+    let removed = expiry.remove().await?;
+    console.info(format!(
+        "Sent {} notices. Removed {} attachments of {} invitations, {} in all.",
+        notified.sent,
+        removed.attachments,
+        removed.invitations,
+        size(removed.bytes)
+    ));
+    if notified.stale > 0 {
+        console.warn(format!(
+            "{} notices went to invitations given a new period meanwhile, and count for nothing.",
+            notified.stale
+        ));
+    }
+    if notified.failed > 0 || removed.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} notices could not be sent and {} files could not be deleted; see the log.",
+            notified.failed, removed.failed
+        )));
+    }
 
     Ok(())
 }
