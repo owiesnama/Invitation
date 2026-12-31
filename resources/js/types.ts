@@ -127,6 +127,8 @@ export interface Paginated<T> {
     to: number | null;
     prev_page_url: string | null;
     next_page_url: string | null;
+    /** Previous, the pages around this one with `null` urls for the gaps, and next. */
+    links: { url: string | null; label: string; page?: number; active: boolean }[];
 }
 
 /** A wish as the admin panel receives it. */

@@ -1,4 +1,4 @@
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
 use laravel::model::update;
 use laravel::prelude::*;
 use serde::Serialize;
@@ -10,12 +10,19 @@ use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish,
 use crate::support::hosts::Hosts;
 use crate::support::money;
 
+/// Which wishes the couple look at; a value that doesn't read shows them all.
 #[laravel::query]
 pub struct Filters {
     pub status: Option<WishStatus>,
     /// Messages their guests kept for the couple alone, which need no moderation.
-    #[serde(default)]
+    #[default]
     pub private: bool,
+    /// Wishes with a photo, voice note or video.
+    #[default]
+    pub with_media: bool,
+    /// A part of the name or the message.
+    #[validate(max_length(100))]
+    pub q: Option<String>,
 }
 
 #[laravel::input]
@@ -91,10 +98,14 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
     Query(filters): Query<Filters>,
-) -> laravel::Result<Page> {
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
-    let mut query = invitation.wishes();
+    let q = dashboard::search_term(&filters.q);
+    let mut query = invitation
+        .wishes()
+        .filter(filters.with_media.then(|| Wish::media_path.is_not_null()))
+        .filter(q.map(|q| Wish::name.contains(q) | Wish::message.contains(q)));
 
     if filters.private {
         query = query.filter(Wish::message_is_public.eq(false));
@@ -105,8 +116,13 @@ pub async fn index(
     let wishes = query
         .order_by(Wish::updated_at.desc())
         .order_by(Wish::id.desc())
-        .get()
-        .await?;
+        .paginate(20)
+        .await?
+        .with_query_string()
+        .on_each_side(1);
+    if let Some(last) = dashboard::past_the_last(&wishes) {
+        return Ok(last.into_response());
+    }
 
     let counts = Counts {
         all: invitation.wishes().count().await?,
@@ -142,6 +158,8 @@ pub async fn index(
             time_zone => invitation.wedding().shown_time_zone(),
             status => filters.status,
             private => filters.private,
+            with_media => filters.with_media,
+            q => q.unwrap_or_default(),
             // An invitation the configuration serves elsewhere has guests depending on it; only the operator deletes it.
             can_delete => !Hosts::current().is_kept(&invitation.slug),
             // The same invitations stay published: their guests reach them at a domain of their own.
@@ -162,7 +180,8 @@ pub async fn index(
             // Deleting it takes its package with it, unrefunded, so the form says so.
             has_package => allowance.package().is_some(),
         },
-    ))
+    )
+    .into_response())
 }
 
 pub async fn update(mut wish: Wish, Valid(input): Valid<Moderation>) -> laravel::Result<Redirect> {

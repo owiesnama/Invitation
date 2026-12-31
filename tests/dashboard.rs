@@ -112,7 +112,7 @@ async fn the_owner_sees_every_wish_and_can_filter_them(app: Application) -> lara
         .assert_inertia()
         .component("Dashboard/Wishes")
         .equals("invitation.slug", &invitation.slug)
-        .has_count("wishes", 2)
+        .has_count("wishes.data", 2)
         .equals("counts.all", 2)
         .equals("counts.pending", 1)
         .equals("counts.approved", 1)
@@ -122,8 +122,8 @@ async fn the_owner_sees_every_wish_and_can_filter_them(app: Application) -> lara
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .has_count("wishes", 1)
-        .equals("wishes.0.message", &approved.message)
+        .has_count("wishes.data", 1)
+        .equals("wishes.data.0.message", &approved.message)
         .equals("status", "approved");
 
     Ok(())
@@ -191,7 +191,7 @@ async fn private_messages_are_listed_apart_from_those_to_moderate(app: Applicati
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .has_count("wishes", 2)
+        .has_count("wishes.data", 2)
         .equals("counts.pending", 1)
         .equals("counts.private", 1);
 
@@ -199,14 +199,14 @@ async fn private_messages_are_listed_apart_from_those_to_moderate(app: Applicati
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .has_count("wishes", 1);
+        .has_count("wishes.data", 1);
 
     app.get(dashboard(&invitation, "?private=true"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .has_count("wishes", 1)
-        .equals("wishes.0.message", &private.message)
+        .has_count("wishes.data", 1)
+        .equals("wishes.data.0.message", &private.message)
         .equals("private", true);
 
     Ok(())
