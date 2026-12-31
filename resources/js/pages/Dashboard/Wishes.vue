@@ -3,7 +3,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import { answersCount, peopleComingCount } from '@/pages/Dashboard/counts';
 import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
@@ -157,7 +157,7 @@ const button =
 </script>
 
 <template>
-    <AdminLayout title="رسائل الضيوف">
+    <PlatformLayout bare title="رسائل الضيوف">
         <header class="border-b border-line bg-card">
             <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <div>
@@ -444,5 +444,5 @@ const button =
                 </button>
             </form>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

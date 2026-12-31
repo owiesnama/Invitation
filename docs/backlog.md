@@ -167,7 +167,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | To do |
+| P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | In progress (part 1 of 2): the `ui` tokens and the self-hosted faces, `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState`, `BilingualInput` moved there), `PlatformLayout` in place of `AdminLayout`, the sign-in, sign-up, verification and password pages, the account, `Error.vue`, `Home.vue`, `Admin/Home.vue` and `Closed.vue` in the new look, and `tests/identity.rs`; the 20 themes identical to their screenshots from before. To come, in PR 2: the dashboard, the builder and the owner's bar, the shell's full header, `StateBadge` on `Badge` |
 | P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | To do |
 | P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
 | P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
