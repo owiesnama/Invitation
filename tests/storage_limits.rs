@@ -1,7 +1,9 @@
 use app::models::{Entitlement, EntitlementSource, Invitation, MediaKind, User, Wish};
+use app::support::photos::Photo;
 use app::testing::{at, dashboard, guest_session};
 use laravel::http::client::Attachment;
 use laravel::model::create;
+use laravel::rate_limit::{self, Limit};
 use laravel::storage;
 use laravel::stream::TryStreamExt;
 use laravel::testing::prelude::*;
@@ -23,11 +25,26 @@ fn a_photo_of(bytes: usize) -> Attachment {
 }
 
 fn a_png() -> Vec<u8> {
+    png_of(image::RgbImage::from_pixel(64, 48, image::Rgb([200, 150, 120])))
+}
+
+/// A picture whose every pixel differs, so its JPEG is far larger than a plain one's.
+fn a_busy_png() -> Vec<u8> {
+    png_of(image::RgbImage::from_fn(400, 300, |x, y| {
+        image::Rgb([(x * 7 + y * 13) as u8, (x * y) as u8, (x ^ y) as u8])
+    }))
+}
+
+fn png_of(picture: image::RgbImage) -> Vec<u8> {
     let mut bytes = Vec::new();
-    image::RgbImage::from_pixel(64, 48, image::Rgb([200, 150, 120]))
+    picture
         .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
         .expect("a PNG is written");
     bytes
+}
+
+fn stored_size(png: &[u8]) -> u64 {
+    Photo::prepare(png).expect("the photo is prepared").jpeg.len() as u64
 }
 
 /// Fills the invitation's storage so `free` bytes are left, with a file from before its package.
@@ -304,6 +321,166 @@ async fn each_kind_has_its_upload_limit_in_every_package(app: Application) -> la
         )
         .await
         .assert_redirect_back_without_errors();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guest_with_an_attachment_may_still_replace_it_on_a_full_invitation(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let with_media = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Photo, "invitations/1/wishes/mine.png", 5000)
+        .create()
+        .await?;
+    let text_only = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+    leaving(&invitation, BASIC, 0).await?;
+
+    app.get(at(&invitation, "/"))
+        .with_session(guest_session(&invitation, with_media.id))
+        .await
+        .assert_inertia()
+        .equals("wish_media", json!(["photo"]));
+    app.get(at(&invitation, "/"))
+        .with_session(guest_session(&invitation, text_only.id))
+        .await
+        .assert_inertia()
+        .equals("wish_media", json!([]));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_full_invitation_still_takes_text_edits_and_removals(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    storage::put("invitations/1/wishes/mine.png", "a photo").await?;
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Photo, "invitations/1/wishes/mine.png", 5000)
+        .create()
+        .await?;
+    leaving(&invitation, BASIC + MEGABYTE, 0).await?;
+
+    app.patch(at(&invitation, "/wishes/mine"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
+        .form([("name", "Khalid"), ("message", "Only the words changed")])
+        .await
+        .assert_redirect_back_without_errors();
+    let edited = Wish::find_or_fail(wish.id).await?;
+    assert_eq!(edited.message, "Only the words changed");
+    assert_eq!(edited.media_bytes, Some(5000));
+
+    app.delete(at(&invitation, "/wishes/mine/media"))
+        .from(&at(&invitation, "/"))
+        .with_session(guest_session(&invitation, wish.id))
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(Wish::find_or_fail(wish.id).await?.media_path, None);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_refused_replacement_leaves_the_attachment_as_it_was(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    // Not yet measured, so it counts as nothing and its replacement must fit as a new file.
+    let wish = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("invitations/1/wishes/early.png")
+        .create()
+        .await?;
+    leaving(&invitation, BASIC, 1000).await?;
+
+    replace(&app, &invitation, &wish, a_photo_of(2000), Some("storage_full")).await;
+    let kept = Wish::find_or_fail(wish.id).await?;
+    assert_eq!(kept.media_path.as_deref(), Some("invitations/1/wishes/early.png"));
+    assert_eq!(kept.media_bytes, None);
+    assert_eq!(stored(&invitation).await?, 0);
+
+    replace(&app, &invitation, &wish, a_photo_of(1000), None).await;
+    assert_eq!(Wish::find_or_fail(wish.id).await?.media_bytes, Some(1000));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_couples_preview_offers_no_attachments_when_full(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    leaving(&invitation, BASIC, 1000).await?;
+
+    app.get(dashboard(&invitation, "/preview"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("wish_media", json!([]));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_file_refused_for_storage_counts_no_upload(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    leaving(&invitation, BASIC, 2000).await?;
+    let uploads = format!("wish-media:{}:127.0.0.1", invitation.id);
+    for _ in 0..29 {
+        rate_limit::hit(&uploads, Limit::per_hour(30)).await?;
+    }
+
+    send(&app, &invitation, Some(a_photo_of(3000)), Some("storage_full")).await;
+    // The hour's last upload is still there to take.
+    send(&app, &invitation, Some(a_photo_of(1000)), None).await;
+    assert_eq!(stored(&invitation).await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_larger_photo_takes_the_place_of_the_old_one_when_the_difference_fits(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let (plain, busy) = (stored_size(&a_png()), stored_size(&a_busy_png()));
+    assert!(busy > plain + 1000, "the busy photo is genuinely larger");
+    app.post(dashboard(&invitation, "/photo"))
+        .acting_as(&owner)
+        .attach("photo", Attachment::from_data(a_png(), "plain.png"))
+        .await
+        .assert_redirect();
+    let invitation = Invitation::find_or_fail(invitation.id).await?;
+    assert_eq!(invitation.photo_bytes, Some(plain));
+
+    // One byte short of the difference, it is refused; with exactly the difference left, it is taken.
+    leaving(&invitation, BASIC, busy - plain - 1).await?;
+    app.post(dashboard(&invitation, "/photo"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/edit"))
+        .attach("photo", Attachment::from_data(a_busy_png(), "busy.png"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.photo", "storage_full");
+    let id = invitation.id;
+    laravel::db::query!(
+        "UPDATE wishes SET media_bytes = media_bytes - 1 WHERE invitation_id = {id} AND media_kind = 'video'"
+    )
+    .statement()
+    .await?;
+    app.post(dashboard(&invitation, "/photo"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/edit"))
+        .attach("photo", Attachment::from_data(a_busy_png(), "busy.png"))
+        .await
+        .assert_redirect_back_without_errors();
+    let replaced = Invitation::find_or_fail(invitation.id).await?;
+    assert_eq!(replaced.photo_bytes, Some(busy));
+    assert_eq!(replaced.storage_used().await?.total(), BASIC);
 
     Ok(())
 }

@@ -398,7 +398,8 @@ impl Allowance {
 
     /// Whether a new file of `bytes` fits beside files that take `used` bytes.
     pub fn has_room(&self, used: u64, bytes: u64) -> bool {
-        self.storage_limit().is_none_or(|most| used + bytes <= most)
+        self.storage_limit()
+            .is_none_or(|most| used.saturating_add(bytes) <= most)
     }
 
     /// Whether a file of `bytes` may take the place of one of `old` bytes: one no larger always may, even over the

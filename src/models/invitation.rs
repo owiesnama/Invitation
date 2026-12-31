@@ -425,9 +425,13 @@ impl Invitation {
         })
     }
 
-    /// The attachments guests may send now: what the package includes, or none once its storage is full.
-    pub async fn media_for_guests(&self, allowance: &Allowance) -> laravel::Result<Vec<MediaKind>> {
-        if allowance.storage_limit().is_some() && allowance.is_storage_full(self.storage_used().await?.total()) {
+    /// The attachments a guest may send now: what the package includes, or none once its storage is full, unless they
+    /// have one to replace, which a file no larger may always do.
+    pub async fn media_for_guests(&self, allowance: &Allowance, replacing: bool) -> laravel::Result<Vec<MediaKind>> {
+        if !replacing
+            && allowance.storage_limit().is_some()
+            && allowance.is_storage_full(self.storage_used().await?.total())
+        {
             return Ok(Vec::new());
         }
 
