@@ -139,11 +139,11 @@ Plan: [phases/phase-7.md](phases/phase-7.md) (approved). Six pull requests: RSVP
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | Done (PR 4): private wishes stay in «الكل» and «الخاصة» and out of the status tabs when searching and paging, moderation returns to the filtered page, and searching never reaches another invitation's wishes, with tests; deleting and copies stay as #57 left them |
+| P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | Done (#60): private wishes stay in «الكل» and «الخاصة» and out of the status tabs when searching and paging, moderation returns to the filtered page, and searching never reaches another invitation's wishes, with tests; deleting and copies stay as #57 left them |
 | P7-2 | RSVP with attendance and guest count | GST-2 | Done: guests' answers and edits, the couple's switch and the package's limit (#57), the form in every theme (#58), the couple's RSVPs page (#59) |
 | P7-3 | Guest statistics | GST-3 | Done (#59): the RSVPs page's numbers and the strip on the invitation's page |
-| P7-4 | Filtering, search and pagination | GST-4 | Done (PR 4): wishes searched by name and message, in their tabs or with an attachment, 20 a page; answers filtered by attending or declined and searched by name and note, 25 a page; filters kept across pages, a page past the last sent to the last |
-| P7-5 | CSV export | GST-5 | To do |
+| P7-4 | Filtering, search and pagination | GST-4 | Done (#60): wishes searched by name and message, in their tabs or with an attachment, 20 a page; answers filtered by attending or declined and searched by name and note, 25 a page; filters kept across pages, a page past the last sent to the last |
+| P7-5 | CSV export | GST-5 | Done (PR 5): every answer and every wish of the invitation as CSV from both lists, with Arabic headings, times in the wedding's time zone, private messages marked and attachments named, formulas neutralized, throttled to 10 a minute |
 | P7-6 | Guest experience review on phones | NFR-4 | To do |
 
 ## Phase 8: Media and storage
@@ -212,3 +212,4 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
 | TD-7 | Deleting an invitation or an account deletes its files one by one inside the request; with the bucket that is a network call each. An account with hundreds of attachments could outlast the proxy's timeout, and a request cut off leaves files in the bucket that nothing points to. | Review of #29 | Open (Phase 8, P8-5) |
 | TD-8 | A filter and count for attachments awaiting approval, which the status tabs don't show: a public attachment still pending on a wish whose message is private or already approved is found only by paging through «الكل» or «بمرفق فقط». | Review of #60 | Open |
+| TD-9 | CSV in Excel with a semicolon list separator: Excel on such a locale, as some Arabic regional formats are, may put every column of the two downloads into column A. Check it, then add a semicolon or tab variant, or a help line, if needed. | Review of #61 | Open |

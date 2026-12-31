@@ -190,6 +190,11 @@ impl Wedding {
     }
 
     /// The time zone the dashboard writes times in: the wedding's, or UTC when it no longer reads.
+    /// The wedding's time zone, or UTC when it doesn't read, to write the couple's times in.
+    pub fn shown_tz(&self) -> laravel::time::tz::TimeZone {
+        laravel::time::tz::TimeZone::get(&self.time_zone).unwrap_or(laravel::time::tz::TimeZone::UTC)
+    }
+
     pub fn shown_time_zone(&self) -> &str {
         if laravel::time::tz::TimeZone::get(&self.time_zone).is_ok() {
             &self.time_zone

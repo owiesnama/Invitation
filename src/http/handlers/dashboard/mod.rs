@@ -7,12 +7,14 @@ pub mod music;
 pub mod photos;
 pub mod preview;
 pub mod publication;
+pub mod rsvp_exports;
 pub mod rsvp_settings;
 pub mod rsvps;
 pub mod share_card;
 pub mod slugs;
 pub mod theme;
 pub mod theme_settings;
+pub mod wish_exports;
 pub mod wish_media;
 pub mod wishes;
 
@@ -49,6 +51,9 @@ impl InvitationSummary {
         }
     }
 }
+
+/// Guests' names and words, which no shared cache or browser history should keep.
+pub const KEEP_OUT_OF_CACHES: [(&str, &str); 1] = [("cache-control", "private, no-store")];
 
 /// The search the couple typed, trimmed, or none for an empty box.
 pub fn search_term(q: &Option<String>) -> Option<&str> {
