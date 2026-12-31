@@ -9,6 +9,7 @@ use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::CurrentInvitation;
 use crate::models::{Allowance, Invitation, MediaKind, Wish, WishStatus};
+use crate::support::media::{self, Verdict};
 use crate::support::photos::{Photo, PhotoError};
 
 /// Room for the largest video plus the rest of the form.
@@ -255,6 +256,31 @@ pub async fn delete_unused(path: &str) {
     }
 }
 
+/// For one release the checks only log what they would refuse, so real phones' recordings can be seen to pass first.
+async fn log_media_check(invitation: &Invitation, kind: MediaKind, file: &UploadedFile) -> laravel::Result<()> {
+    let content_type = file.content_type().unwrap_or("unknown");
+    let what = match kind {
+        MediaKind::Audio => "voice note",
+        MediaKind::Video => "video",
+        MediaKind::Photo => "photo",
+    };
+    match media::check_upload(file, kind).await? {
+        Verdict::Passes => {}
+        Verdict::Fails(problem) => tracing::warn!(
+            "Media check would refuse a {what} ({content_type}, {} bytes) on invitation {}: {problem}.",
+            file.size(),
+            invitation.id,
+        ),
+        Verdict::Unsure(reason) => tracing::info!(
+            "Media check could not tell a {what} ({content_type}, {} bytes) on invitation {}: {reason}.",
+            file.size(),
+            invitation.id,
+        ),
+    }
+
+    Ok(())
+}
+
 async fn store_media(
     invitation: &Invitation,
     allowance: &Allowance,
@@ -295,6 +321,7 @@ async fn store_media(
         if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
             invalid!(wish => "throttled");
         }
+        log_media_check(invitation, kind, &file).await?;
         let path = file.store(directory).await?;
         return Ok(Some(StoredMedia { kind, path, bytes }));
     }

@@ -232,7 +232,7 @@ They only add nullable columns, so the previous release's binary still runs on t
 7. **Bounded deletes** (TD-7): deleting an invitation or account leaves what it can't finish to prune.
 8. **Retention, built and switched off** (P8-5): `storage:expire`, `set_expiry`, the notice, the dashboard's dates.
 9. **The schedule**: the tasks, their settings and the cron entry.
-10. **Enforcing the audio and video checks** (P8-3), after a release's logs and the owner's recordings pass.
+10. **Enforcing the audio and video checks** (P8-3), after a release's logs and the owner's recordings pass. The owner sends recordings from an iPhone (Safari), an Android phone (Chrome) and Firefox, recorded in the page and picked from the gallery; each is run through `media::check` (a test per recording, kept outside the repository if they are private) and must pass, and `grep "Media check would refuse"` over the release's logs must show only files that should be refused. Then a `would refuse` becomes a refusal, with its own message to the guest.
 11. **Browser check and docs.**
 
 Each is reviewable alone and follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval, and the steps under [Production, step by step](#production-step-by-step) run with the releases they name.
