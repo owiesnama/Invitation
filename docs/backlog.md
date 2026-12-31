@@ -16,10 +16,11 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 3. Invitation builder | 7 | 7 |
 | 4. Publishing and lifecycle | 8 | 8 |
 | 5. Packages and entitlements | 6 | 6 |
-| 6. Payments and checkout | 8 | 0 |
+| 6. Payments and checkout | 9 | 0 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 1 |
-| 9. Marketing site | 6 | 0 |
+| 9. Platform identity, dashboard and marketing site | 9 | 0 |
+| 9b. Guided builder and guest journey | 11 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 10 | 0 |
 
@@ -132,6 +133,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 | P6-6 | Purchase history and receipts | PAY-9 | To do |
 | P6-7 | Manual activation by an administrator | PAY-10 | To do |
 | P6-8 | Reconciliation and payment problem view | PAY-11 | To do |
+| P6-9 | The journey the customer sees: choose, review the exact fee and what it includes, pay, see the package active, publish; pending, failed, cancelled, refunded and retry states in plain words; checkout replaces P9-9's request button, and no page claims automatic payment before it is deployed and tested (audit M-02) | PAY-6, PAY-8, PAY-12 | To do |
 
 ## Phase 7: Guests and event management
 
@@ -161,16 +163,37 @@ Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: s
 
 ## Phase 9: Marketing site
 
-Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phases 7 and 8). Six pull requests: languages, the layout and a first landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
+Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phases 7 and 8; revised on 2027-01-01 for the [UX audit](audits/2027-01-ux-audit.md), the revision awaiting approval). Nine pull requests: platform identity (P9-7), each invitation's dashboard and asking for a package (P9-8, P9-9), the list of invitations and the account (P9-8), languages, the marketing layout and the landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P9-1 | Landing page | MKT-1 | To do |
+| P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | To do |
+| P9-8 | Each invitation's dashboard in six tabs opening on what its state calls for; the list of invitations with picture, day, state, last change and next step; the account in sections (audit M-04, M-05, M-15) | UX-2, ACC-3, ACC-5 | To do |
+| P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant` (audit M-02, closed beta) | PAY-12 | To do |
+| P9-1 | Landing page in the new look, honest about the closed beta while sign-up is closed (audit M-01) | MKT-1 | To do |
 | P9-2 | Template gallery and live demos | MKT-1 | To do |
 | P9-3 | Pricing page | MKT-2 | To do |
 | P9-4 | FAQ, contact and support | MKT-3 | To do |
 | P9-5 | Terms, privacy and refund policies | MKT-4 | To do |
 | P9-6 | SEO and conversion tracking | MKT-6 | To do |
+
+## Phase 9b: Guided builder and guest journey
+
+Plan: [phases/phase-9b.md](phases/phase-9b.md) (proposed, awaiting approval; after Phase 9, before Phase 10). Nine pull requests: builder in steps and sample details (P9b-1, P9b-4), themes in the builder and the preview's states (P9b-2), one editing model and the review (P9b-3), guest options and consent (P9b-4, P9b-6), time zones and guest languages (P9b-7), the RSVP page and the guests' lists (P9b-8, P9b-9), the keepsake (P9b-5), the first screen (P9b-10), and the end-to-end gate (P9b-11).
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P9b-1 | Builder in steps (essentials, design, content, guest options, review), each opened directly; required fields marked and errors by the field; the draft's state in the step bar; resuming where something is missing (audit M-06) | UX-3, INV-9 | To do |
+| P9b-2 | Theme pictures from Phase 9's demo cards, tags and filters, previewing apart from choosing, one package note, the preview's skeleton, error and retry, the share card's note (audit M-07) | UX-3, INV-4 | To do |
+| P9b-3 | One editing model: theme, palette and font, photo, music and details wait in the draft until publish or update; live actions labelled; the review step (audit M-08) | UX-4, PUB-5 | To do |
+| P9b-4 | Sample details as hints, labelled in the preview, refused at publishing; RSVPs in the guest options step with their preview (audit M-09) | UX-5, PUB-4 | To do |
+| P9b-5 | A keepsake from the day after the wedding in every theme, without the calendar and map links; Owies & Israa's guestbook stays open (audit M-10) | UX-6, PUB-8 | To do |
+| P9b-6 | Guests choose explicitly whether their message and attachment are public; the review queue first on the Overview and a filter for waiting attachments (audit M-11, TD-8). Changes a default for live invitations' guests: needs the owner's decision | UX-7, GST-1 | To do |
+| P9b-7 | Time zones by city; Arabic-and-English or Arabic-only invitations; the copy reviewed for mixed directions (audit M-13) | UX-8, NFR-3 | To do |
+| P9b-8 | The RSVP page explained before switching on, its state in words, no empty tools (audit M-14; the «في 0 من الردود» wording is fixed separately) | GST-3 | To do |
+| P9b-9 | The Guests and RSVP tabs share their toolbar, counters and empty, loading and error words; storage named against the package (audit M-15) | GST-4, MED-6 | To do |
+| P9b-10 | In every theme, names and date on the first phone screen, with shortcuts to the RSVP and the wishes (audit M-16) | NFR-4 | To do |
+| P9b-11 | End-to-end gate on staging with a disposable account, the audit's §4 PR 6 list, request and grant in place of a payment sandbox | NFR-8 | To do |
 
 ## Phase 10: Platform administration
 
@@ -193,10 +216,33 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | P11-4 | Rate limits, error monitoring and structured logs; logs shipped off the server drop or mask password reset paths, which hold tokens (review of #15) | NFR-2 | To do |
 | P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15) | | To do |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
-| P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link, the `/dashboard` header and «إدارة الدعوة» buttons, and the builder's buttons | NFR-4, NFR-8 | To do |
+| P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link; the `/dashboard` header and «إدارة الدعوة» buttons and the builder's buttons move to P9-7 | NFR-4, NFR-8 | To do |
 | P11-8 | Privacy, retention and account deletion review | NFR-7 | To do |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
 | P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
+
+## UX audit findings
+
+Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 January 2027 and where it is handled. Its release gate: M-01 and M-02 before paid public acquisition; M-03 to M-09 and M-12 before a broad launch.
+
+| Finding | Severity | Phase | Item | Status |
+| --- | --- | --- | --- | --- |
+| M-01 Public home: no discovery, sample, pricing or customer path | P0 | 9 | P9-1 (with P9-2 to P9-5) | To do |
+| M-02 No way to ask for or buy a package | P0 | 9, 6 | P9-9 (request, closed beta), P6-9 (checkout states) | To do |
+| M-03 The create page says the address can't be changed, yet it can | P1 | 4 (copy) | Fixed in a separate small pull request | In progress |
+| M-04 The invitation's page is titled for guests' messages but holds everything | P1 | 9 | P9-8 | To do |
+| M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-8 | To do |
+| M-06 The builder is one long form with no steps or required marks | P1 | 9b | P9b-1 | To do |
+| M-07 Themes shown as swatches; preview and apply confused; no preview states | P1 | 9b | P9b-2 | To do |
+| M-08 Photo, music and design go live at once, details wait | P1 | 9b | P9b-3 | To do |
+| M-09 Placeholder details look real and can be applied | P1 | 9b | P9b-4 | To do |
+| M-10 After the event, calendar and directions remain; invitation-first layout | P1 | 9b | P9b-5 | To do |
+| M-11 Public display ticked by default; waiting items hard to find | P1 | 9b | P9b-6 | To do |
+| M-12 Gold controls fail contrast; the platform borrows a theme's look | P1 | 9 | P9-7 | To do |
+| M-13 Raw time-zone list; every field in both languages | P2 | 9b | P9b-7 | To do |
+| M-14 RSVP page's empty tools, faint switch and «في 0 من الردود» | P2 | 9b | P9b-8; the wording fixed in the separate pull request | To do |
+| M-15 Account a stack of forms; reports without plan context | P2 | 9, 9b | P9-8 (account), P9b-9 (reports) | To do |
+| M-16 Names and date below the fold; guest actions far down | P2 | 9b | P9b-10 | To do |
 
 ## Technical debt
 
@@ -211,5 +257,5 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
 | TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
 | TD-7 | Deleting an invitation or an account deletes its files one by one inside the request; with the bucket that is a network call each. An account with hundreds of attachments could outlast the proxy's timeout, and a request cut off leaves files in the bucket that nothing points to. | Review of #29 | Open (Phase 8, P8-5) |
-| TD-8 | A filter and count for attachments awaiting approval, which the status tabs don't show: a public attachment still pending on a wish whose message is private or already approved is found only by paging through «الكل» or «بمرفق فقط». | Review of #60 | Open |
+| TD-8 | A filter and count for attachments awaiting approval, which the status tabs don't show: a public attachment still pending on a wish whose message is private or already approved is found only by paging through «الكل» or «بمرفق فقط». | Review of #60 | Open (Phase 9b, P9b-6) |
 | TD-9 | CSV in Excel with a semicolon list separator: Excel on such a locale, as some Arabic regional formats are, may put every column of the two downloads into column A. Check it, then add a semicolon or tab variant, or a help line, if needed. | Review of #61 | Open |

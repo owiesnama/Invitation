@@ -63,7 +63,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | PUB-2 | An invitation is draft, published, unpublished, archived or expired. | Must |
 | PUB-3 | Only the owner can open a draft or unpublished invitation, through a private preview. | Must |
 | PUB-4 | Publishing requires complete details and an active package. | Must |
-| PUB-5 | Changes to a published invitation show to guests once saved. | Must |
+| PUB-5 | Changes to a published invitation show to guests once saved; refined by UX-4 into "once the customer updates it" if Phase 9b is approved. | Must |
 | PUB-6 | Each invitation has its own Open Graph tags and share card. | Must |
 | PUB-7 | The customer can share the link to WhatsApp and copy it. | Must |
 | PUB-8 | After the event and after expiry, guests see a defined page (to be decided: read-only invitation or a closed notice). | Must |
@@ -83,6 +83,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | PAY-9 | The customer sees their purchases and receipts. | Must |
 | PAY-10 | An administrator can activate a package manually, and the action is logged. | Must |
 | PAY-11 | Refunds, cancellations and expiry follow written rules. | Must |
+| PAY-12 | The customer can ask for a package from the invitation and sees each step of buying it and its state (requested, pending, paid, failed, cancelled, refunded) in plain words; nothing claims automatic payment before checkout exists. | Must |
 
 ### Guests (Phase 7)
 
@@ -116,6 +117,21 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | MKT-4 | Terms of service, privacy policy and refund policy. | Must |
 | MKT-5 | Arabic and English versions of every public page. | Must |
 | MKT-6 | SEO tags and conversion tracking. | Should |
+
+### Product experience (Phases 9 and 9b)
+
+From the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 January 2027.
+
+| ID | Requirement | Priority |
+| --- | --- | --- |
+| UX-1 | The platform has an identity of its own, apart from the invitations' themes, and its text and controls meet WCAG 2.2 AA contrast with 44 px targets. | Must |
+| UX-2 | Each invitation's dashboard is arranged by task (overview, design, guests, RSVPs, package, settings) and opens on what its state calls for; the list of invitations shows each one's picture, date, state and next step. | Must |
+| UX-3 | The builder leads a new invitation step by step, marks what is required, shows each design as it looks, and says whether the draft is saved. | Must |
+| UX-4 | Nothing guests see changes until the customer publishes or updates the invitation. | Must |
+| UX-5 | Sample details look like samples and can't be published. | Must |
+| UX-6 | After the event, guests see a keepsake that leads with the guestbook. | Should |
+| UX-7 | Guests choose explicitly, for their message and their attachment apart, whether it is public. | Must |
+| UX-8 | The customer picks the time zone by city and the guests' languages. | Should |
 
 ### Administration (Phase 10)
 
