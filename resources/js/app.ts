@@ -3,6 +3,6 @@ import { createInertiaApp } from '@inertiajs/vue3';
 
 void createInertiaApp({
     progress: {
-        color: '#a9853a',
+        color: '#20564a',
     },
 });

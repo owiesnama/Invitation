@@ -2,7 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import { attendingAnswersCount } from '@/pages/Dashboard/counts';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
@@ -93,7 +93,7 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
 </script>
 
 <template>
-    <AdminLayout title="الحضور">
+    <PlatformLayout bare title="الحضور">
         <header class="border-b border-line bg-card">
             <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <div>
@@ -261,5 +261,5 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
 
             <Pagination :page="rsvps" label="صفحات الردود" scroll-to="rsvp-answers" />
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

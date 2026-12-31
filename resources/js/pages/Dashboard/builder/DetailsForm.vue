@@ -2,7 +2,7 @@
 import type { InertiaForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import BilingualInput from '@/components/BilingualInput.vue';
+import BilingualInput from '@/platform/BilingualInput.vue';
 import type { AgendaItem, Bilingual, Wedding } from '@/types';
 
 const props = defineProps<{ form: InertiaForm<Wedding> }>();
