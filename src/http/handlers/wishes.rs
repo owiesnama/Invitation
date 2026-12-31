@@ -288,7 +288,7 @@ async fn store_media(
         invalid!(media => "storage_full");
     }
 
-    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
+    let uploads = format!("wish-media:{}:{}", invitation.id, request.ip_network());
     let directory = format!("invitations/{}/wishes", invitation.id);
 
     if kind != MediaKind::Photo {
@@ -333,7 +333,7 @@ async fn store_media(
 }
 
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
-    let attempts = format!("wishes:{}:{}", invitation.id, request.ip());
+    let attempts = format!("wishes:{}:{}", invitation.id, request.ip_network());
 
     if rate_limit::attempt(&attempts, Limit::per_minute(6)).await?.is_err() {
         invalid!(wish => "throttled");

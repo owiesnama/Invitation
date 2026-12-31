@@ -133,7 +133,7 @@ fn refuse_once_closed(invitation: &Invitation) -> laravel::Result<()> {
 
 /// Answering and changing an answer share one count, kept apart per invitation.
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
-    let attempts = format!("rsvps:{}:{}", invitation.id, request.ip());
+    let attempts = format!("rsvps:{}:{}", invitation.id, request.ip_network());
 
     if rate_limit::attempt(&attempts, Limit::per_minute(6)).await?.is_err() {
         invalid!(rsvp => "throttled");

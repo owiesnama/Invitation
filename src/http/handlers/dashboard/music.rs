@@ -8,7 +8,7 @@ use crate::models::{Invitation, InvitationPolicy};
 #[laravel::input]
 #[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct MusicChoice {
-    #[validate(required, one_of("nahawand", "ajam", "hijaz", "music-box", "none"))]
+    #[validate(required, one_of(["nahawand", "ajam", "hijaz", "music-box", "none"]))]
     pub music: String,
 }
 
