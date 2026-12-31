@@ -437,11 +437,26 @@ pub fn mp3(padding: u32, frames: bool) -> Vec<u8> {
 /// this thread's subscriber only, which is enough: a `#[laravel::test]` runs on a current-thread runtime, and the
 /// request is handled on its task.
 #[derive(Clone, Default)]
-pub struct Logged(Arc<Mutex<Vec<String>>>);
+pub struct Logged(Arc<Mutex<Vec<(tracing::Level, String)>>>);
 
 impl Logged {
     pub fn lines(&self) -> Vec<String> {
-        self.0.lock().expect("the log is readable").clone()
+        self.at_or_above(tracing::Level::TRACE)
+    }
+
+    /// Only the messages logged as errors.
+    pub fn errors(&self) -> Vec<String> {
+        self.at_or_above(tracing::Level::ERROR)
+    }
+
+    fn at_or_above(&self, level: tracing::Level) -> Vec<String> {
+        self.0
+            .lock()
+            .expect("the log is readable")
+            .iter()
+            .filter(|(logged, _)| *logged <= level)
+            .map(|(_, message)| message.clone())
+            .collect()
     }
 }
 
@@ -471,7 +486,10 @@ impl Subscriber for Logged {
     fn event(&self, event: &Event<'_>) {
         let mut message = String::new();
         event.record(&mut Message(&mut message));
-        self.0.lock().expect("the log is writable").push(message);
+        self.0
+            .lock()
+            .expect("the log is writable")
+            .push((*event.metadata().level(), message));
     }
 
     fn enter(&self, _: &Id) {}

@@ -170,6 +170,13 @@ An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its
 - **The framework's scheduler** (`docs/scheduling.md`): a `#[schedule::tasks]` function in `src/console/mod.rs` registers `storage:prune --move` and `storage:expire` daily, each `without_overlapping`, which works with production's `CACHE_STORE=database`. It needs one cron entry, `schedule:run` every minute, added beside the backup's in Forge.
 - **Each is switched on by its own setting**, `STORAGE_PRUNE` and `STORAGE_EXPIRE`, off by default. `STORAGE_PRUNE` is turned on only after a dry run in production has been checked (below).
 - **A refusal is an error**: the scheduler reports a failed task to the error handler, so the log has it at error level and the operator sees it.
+- **As built (PR 9)**, where the plan left a choice open or the code differs:
+  - Each task is registered only while its setting is on (`Retention::prune` and `Retention::expire` in `src/config/services.rs`, read by the schedule function through its `&Config`), so with both off `schedule:list` is empty and `schedule:run` has nothing to do. `storage:expire` still checks its setting and the mailer itself.
+  - Times, in UTC as the scheduler reads them: `storage:prune --move` at 01:00 and `storage:expire` at 01:30, 04:00 and 04:30 in Riyadh (03:00 and 03:30 in Khartoum), after a nightly backup at midnight UTC and outside the evening hours guests use, half an hour apart so the two never list the bucket together.
+  - Both are scheduled as application commands, which `schedule:run` starts as processes of the same binary, so a refused prune is a nonzero exit, which the scheduler reports to the error handler (`the process exited with status 1`, at error level) after the prune's own reason. Tests run them in-process, as the framework does under test, with the same outcome.
+  - Both are `without_overlapping` on the default cache store, which in production is `database`; no `use_cache`, so the store stays the one `.env` names. The framework offers no way to read a task's lock from a test; the tests read `schedule:list`'s warning that the memory store can't share a lock, which it gives only for a task that takes one, with one task switched on at a time.
+  - The cron entry is one Forge scheduled job every minute, `cd /home/forge/owiesandisraa.space/current && ./target/release/wedding-invitation schedule:run`, in the README and the production `.env` example; the binary reads `.env` from where it starts. `schedule:interrupt` isn't added to the deploy script: it only matters for tasks that repeat within a minute.
+  - `app::testing::Logged` keeps each line's level, so a test can ask for the errors alone.
 
 ### Usage for the couple (P8-6, MED-6)
 
