@@ -1,5 +1,5 @@
 use app::http::handlers::wishes::own_wish_key;
-use app::models::{Invitation, Rsvp, User, Wish, WishStatus};
+use app::models::{Invitation, MediaKind, Rsvp, User, Wish, WishStatus};
 use app::testing::{at, dashboard, guest_session, rsvp_session};
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -905,6 +905,39 @@ async fn the_downloads_are_not_at_an_invitations_own_domain(app: Application) ->
             .await
             .assert_not_found();
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_invitations_storage_counts_only_its_own_files(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().create().await?;
+    let theirs = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(ours.user_id).await?;
+    Wish::factory()
+        .for_(Wish::invitation, &ours)
+        .with_media(MediaKind::Photo, "invitations/1/wishes/ours.png", 1000)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_media(MediaKind::Photo, "invitations/2/wishes/theirs.png", 50_000)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_media(MediaKind::Video, "invitations/2/wishes/theirs.mp4", 70_000)
+        .create()
+        .await?;
+
+    assert_eq!(ours.storage_used().await?.total(), 1000);
+    assert_eq!(theirs.storage_used().await?.total(), 120_000);
+    app.get(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("storage.used", 1000)
+        .equals("storage.by_kind.video", 0);
 
     Ok(())
 }

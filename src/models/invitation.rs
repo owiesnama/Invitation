@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{Allowance, Entitlement, Package, Rsvp, SlugRedirect, User, Wish};
+use crate::models::{Allowance, Entitlement, MediaKind, Package, Rsvp, SlugRedirect, User, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -48,6 +48,9 @@ pub struct Invitation {
     /// Where the invitation's photo is stored.
     #[serde(skip)]
     pub photo: Option<String>,
+    /// The stored photo's size; empty for one stored before sizes were kept, until `storage:measure` reads it.
+    #[serde(skip)]
+    pub photo_bytes: Option<u64>,
     /// The music guests may play: empty for the original piece, or another piece's key, or `none`.
     #[serde(skip)]
     pub music: Option<String>,
@@ -188,7 +191,13 @@ impl Invitation {
             let to = format!("invitations/{}/photo-{version}.jpg", copy.id);
             // The copy is made by now, so it is kept without the photo, which the builder shows as missing.
             match storage::copy(path, &to).await {
-                Ok(()) => update!(copy { photo: Some(to) }).await?,
+                Ok(()) => {
+                    update!(copy {
+                        photo: Some(to),
+                        photo_bytes: self.photo_bytes
+                    })
+                    .await?
+                }
                 Err(error) => tracing::warn!("The photo `{path}` could not be copied to `{}` ({error}).", copy.slug),
             }
         }
@@ -370,6 +379,33 @@ impl Invitation {
         Ok(allowance.rsvps_full(self.rsvps().count().await?))
     }
 
+    /// The bytes its files take: the couple's photo and its guests' attachments, in one aggregate over the wishes'
+    /// `invitation_id` index however many there are. A file not yet measured counts as nothing.
+    pub async fn storage_used(&self) -> laravel::Result<StorageUsed> {
+        let id = self.id;
+        let sums = db::query!(
+            "SELECT media_kind, COALESCE(SUM(media_bytes), 0) FROM wishes
+             WHERE invitation_id = {id} AND media_kind IS NOT NULL GROUP BY media_kind"
+        )
+        .select_as::<(MediaKind, i64)>()
+        .await?;
+
+        let mut used = StorageUsed {
+            photos: self.photo_bytes.unwrap_or(0),
+            ..StorageUsed::default()
+        };
+        for (kind, bytes) in sums {
+            let bytes = u64::try_from(bytes).unwrap_or(0);
+            match kind {
+                MediaKind::Photo => used.photos += bytes,
+                MediaKind::Audio => used.audio += bytes,
+                MediaKind::Video => used.video += bytes,
+            }
+        }
+
+        Ok(used)
+    }
+
     /// What this invitation may use: its package's limits, or everything before it has one.
     pub async fn allowance(&self) -> laravel::Result<Allowance> {
         Allowance::of(self).await
@@ -410,7 +446,11 @@ impl Invitation {
         storage::put(&path, photo.jpeg.as_slice()).await?;
         let before = self.photo.clone().filter(|before| *before != path);
 
-        update!(self { photo: Some(path) }).await?;
+        update!(self {
+            photo: Some(path),
+            photo_bytes: Some(photo.jpeg.len() as u64)
+        })
+        .await?;
         Self::delete_photo_file(before).await;
 
         Ok(())
@@ -419,7 +459,11 @@ impl Invitation {
     pub async fn remove_photo(&mut self) -> laravel::Result<()> {
         let before = self.photo.clone();
 
-        update!(self { photo: None::<String> }).await?;
+        update!(self {
+            photo: None::<String>,
+            photo_bytes: None::<u64>
+        })
+        .await?;
         Self::delete_photo_file(before).await;
 
         Ok(())
@@ -504,6 +548,21 @@ impl Invitation {
                 }
             }
         }
+    }
+}
+
+/// The bytes an invitation's files take, by kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct StorageUsed {
+    /// Guests' photos and the couple's own.
+    pub photos: u64,
+    pub audio: u64,
+    pub video: u64,
+}
+
+impl StorageUsed {
+    pub fn total(&self) -> u64 {
+        self.photos + self.audio + self.video
     }
 }
 

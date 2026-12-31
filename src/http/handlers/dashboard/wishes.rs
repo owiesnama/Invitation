@@ -6,7 +6,7 @@ use serde::Serialize;
 use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
-use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish, WishStatus};
+use crate::models::{Allowance, Invitation, InvitationPolicy, Package, Snapshot, StorageUsed, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
 use crate::support::money;
 
@@ -67,6 +67,32 @@ struct Counts {
     private: u64,
     /// Wishes with a photo, voice note or video.
     with_media: u64,
+}
+
+/// The bytes the invitation's files take against its package's storage.
+#[derive(Serialize)]
+struct Storage {
+    used: u64,
+    by_kind: StorageUsed,
+    /// None for no limit.
+    limit: Option<u64>,
+    near_limit: bool,
+    full: bool,
+}
+
+impl Storage {
+    async fn of(invitation: &Invitation, allowance: &Allowance) -> laravel::Result<Self> {
+        let by_kind = invitation.storage_used().await?;
+        let used = by_kind.total();
+
+        Ok(Self {
+            used,
+            by_kind,
+            limit: allowance.storage_limit(),
+            near_limit: allowance.storage_near_limit(used),
+            full: allowance.is_storage_full(used),
+        })
+    }
 }
 
 /// What the owner sends guests, while guests can open the invitation.
@@ -155,6 +181,7 @@ pub async fn index(
             wishes,
             counts,
             rsvps,
+            storage => Storage::of(&invitation, &allowance).await?,
             time_zone => invitation.wedding().shown_time_zone(),
             status => filters.status,
             private => filters.private,

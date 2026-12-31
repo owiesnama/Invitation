@@ -1,7 +1,10 @@
 use laravel::config::filesystems::LocalDisk;
 use laravel::console::{Console, command};
+use laravel::db;
 use laravel::storage::{self, Disk, NotFound};
 use laravel::stream::TryStreamExt;
+
+use crate::models::{Invitation, Wish};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -94,4 +97,97 @@ async fn copy_missing(from: &Disk, to: &Disk) -> laravel::Result<(usize, usize)>
     }
 
     Ok((copied, paths.len()))
+}
+
+/// Record the size of every stored file whose row has none yet: guests' attachments, wherever their rows point (the
+/// first wedding's early ones at `wishes/` included), and the couple's photos. Only empty sizes are written, and
+/// nothing else, so it can be run again; rows whose file is missing are listed, not changed.
+#[command("storage:measure")]
+pub async fn measure(console: &mut Console) -> laravel::Result<()> {
+    let mut sizes = Sizes::default();
+
+    let wishes = Wish::query()
+        .filter(Wish::media_path.is_not_null() & Wish::media_bytes.is_null())
+        .order_by(Wish::id.asc())
+        .get()
+        .await?;
+    let mut attachments = 0;
+    for wish in &wishes {
+        let (id, Some(path)) = (wish.id, wish.media_path.as_deref()) else {
+            continue;
+        };
+        let Some(bytes) = sizes.read(path, || format!("wish {id}")).await? else {
+            continue;
+        };
+        // Guarded by the path, so an attachment replaced meanwhile keeps the size written with it...
+        db::query!(
+            "UPDATE wishes SET media_bytes = {bytes} WHERE id = {id} AND media_path = {path} AND media_bytes IS NULL"
+        )
+        .statement()
+        .await?;
+        attachments += 1;
+    }
+
+    let invitations = Invitation::query()
+        .filter(Invitation::photo.is_not_null() & Invitation::photo_bytes.is_null())
+        .order_by(Invitation::id.asc())
+        .get()
+        .await?;
+    let mut photos = 0;
+    for invitation in &invitations {
+        let (id, Some(path)) = (invitation.id, invitation.photo.as_deref()) else {
+            continue;
+        };
+        let Some(bytes) = sizes.read(path, || format!("invitation `{}`", invitation.slug)).await? else {
+            continue;
+        };
+        db::query!(
+            "UPDATE invitations SET photo_bytes = {bytes} WHERE id = {id} AND photo = {path} AND photo_bytes IS NULL"
+        )
+        .statement()
+        .await?;
+        photos += 1;
+    }
+
+    console.info(format!("Measured {attachments} attachments and {photos} photos."));
+    if !sizes.missing.is_empty() {
+        console.warn(format!(
+            "{} files are missing; their rows are left as they are:",
+            sizes.missing.len()
+        ));
+        console.table(["Row", "File"], sizes.missing);
+    }
+    if sizes.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} sizes could not be read; see the log, and run it again to measure them.",
+            sizes.failed
+        )));
+    }
+
+    Ok(())
+}
+
+/// What `storage:measure` couldn't read: the rows whose file is missing, and how many failed otherwise.
+#[derive(Default)]
+struct Sizes {
+    missing: Vec<[String; 2]>,
+    failed: usize,
+}
+
+impl Sizes {
+    /// The file's size, or none when it is missing or can't be read, noted against the row `row` names.
+    async fn read(&mut self, path: &str, row: impl FnOnce() -> String) -> laravel::Result<Option<i64>> {
+        match storage::size(path).await {
+            Ok(bytes) => Ok(Some(i64::try_from(bytes)?)),
+            Err(error) if error.is::<NotFound>() => {
+                self.missing.push([row(), path.to_string()]);
+                Ok(None)
+            }
+            Err(error) => {
+                tracing::warn!("The size of `{path}` could not be read ({error}).");
+                self.failed += 1;
+                Ok(None)
+            }
+        }
+    }
 }

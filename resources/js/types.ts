@@ -103,6 +103,19 @@ export interface Rsvp {
 }
 
 /** What the couple read of their guests' answers, over the whole invitation. */
+/** The bytes an invitation's files take against its package's storage. */
+export interface StorageUsage {
+    used: number;
+    /** The couple's photo counts with the guests' photos. */
+    by_kind: { photos: number; audio: number; video: number };
+    /** `null` for no limit. */
+    limit: number | null;
+    /** At 80% of the limit or more, but not full. */
+    near_limit: boolean;
+    /** Less than a megabyte left. */
+    full: boolean;
+}
+
 export interface RsvpStatistics {
     answers: number;
     attending: number;

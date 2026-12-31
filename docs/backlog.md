@@ -157,7 +157,7 @@ Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: s
 | P8-3 | Content-based media validation | MED-3 | To do |
 | P8-4 | Private media access checks | MED-4 | To do |
 | P8-5 | Cleanup of replaced, orphaned and expired files | MED-5 | To do |
-| P8-6 | Storage usage for the customer | MED-6 | To do |
+| P8-6 | Storage usage for the customer | MED-6 | In review: each file's size recorded on upload and on copy, `storage:measure` for files from before, the storage panel on the invitation's dashboard page (used by kind against the package's storage, near at 80%, full with less than 1 MB left) and usage in `package:list`; the removal date follows with retention |
 
 ## Phase 9: Marketing site
 

@@ -51,6 +51,8 @@ fn public() -> bool {
 pub struct StoredMedia {
     kind: MediaKind,
     path: String,
+    /// The file is stored as sent, so this is its size on disk.
+    bytes: u64,
 }
 
 pub async fn store(
@@ -87,6 +89,7 @@ pub async fn store(
         message: submission.message,
         status: WishStatus::Pending,
         media_kind: media.as_ref().map(|media| media.kind),
+        media_bytes: media.as_ref().map(|media| media.bytes),
         media_path: media.map(|media| media.path),
         message_is_public: submission.message_is_public,
         media_is_public: submission.media_is_public,
@@ -135,9 +138,9 @@ pub async fn update(
         wish.media_status
     };
     let replaced = new_media.as_ref().and(wish.media_path.clone());
-    let (media_kind, media_path) = match &new_media {
-        Some(media) => (Some(media.kind), Some(media.path.clone())),
-        None => (wish.media_kind, wish.media_path.clone()),
+    let (media_kind, media_path, media_bytes) = match &new_media {
+        Some(media) => (Some(media.kind), Some(media.path.clone()), Some(media.bytes)),
+        None => (wish.media_kind, wish.media_path.clone(), wish.media_bytes),
     };
 
     let saved = update!(wish {
@@ -148,6 +151,7 @@ pub async fn update(
         media_is_public: edit.media_is_public,
         media_kind: media_kind,
         media_path: media_path,
+        media_bytes: media_bytes,
         media_status: media_status,
     })
     .await;
@@ -219,6 +223,7 @@ pub async fn discard_media(mut wish: Wish) -> laravel::Result<()> {
     update!(wish {
         media_kind: None,
         media_path: None,
+        media_bytes: None,
         media_status: WishStatus::Pending,
     })
     .await?;
@@ -269,9 +274,10 @@ async fn store_media(
         invalid!(wish => "throttled");
     }
 
+    let bytes = file.size();
     let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
 
-    Ok(Some(StoredMedia { kind, path }))
+    Ok(Some(StoredMedia { kind, path, bytes }))
 }
 
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {

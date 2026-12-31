@@ -1,6 +1,7 @@
-use app::models::{Invitation, User, Wish};
+use app::models::{Invitation, MediaKind, User, Wish};
 use app::testing::{at, dashboard};
 use laravel::http::client::Attachment;
+use laravel::model::update;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -140,6 +141,85 @@ async fn new_files_go_to_the_bucket_and_deleting_reaches_both(app: Application) 
 
     bucket.assert_missing(&photo).await;
     server.assert_missing(&old).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn measuring_fills_only_the_sizes_missing_and_lists_missing_files(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let mut invitation = Invitation::factory().create().await?;
+    let photo = format!("invitations/{}/photo-ab12.jpg", invitation.id);
+    storage::put(&photo, "a photo of the couple").await?;
+    update!(invitation {
+        photo: Some(photo.clone())
+    })
+    .await?;
+    // The first wedding's early attachments are at the bucket's root.
+    storage::put("wishes/early.png", "an early photo").await?;
+    let early = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/early.png")
+        .approved()
+        .with_approved_media()
+        .create()
+        .await?;
+    let newer_path = "invitations/1/wishes/photo.png";
+    storage::put(newer_path, "a guest's photo").await?;
+    let newer = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo(newer_path)
+        .create()
+        .await?;
+    let measured = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_media(MediaKind::Video, "wishes/measured.mp4", 12345)
+        .create()
+        .await?;
+    let lost = Wish::factory()
+        .for_(Wish::invitation, &invitation)
+        .with_photo("wishes/lost.png")
+        .create()
+        .await?;
+    let invitation = Invitation::find_or_fail(invitation.id).await?;
+
+    app.command("storage:measure")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Measured 2 attachments and 1 photos")
+        .assert_error_output_contains("1 files are missing")
+        .assert_output_contains(&format!("wish {}", lost.id))
+        .assert_output_contains("wishes/lost.png");
+
+    let after = Wish::find_or_fail(early.id).await?;
+    assert_eq!(after.media_bytes, Some("an early photo".len() as u64));
+    // Nothing but the size is written: the wall's order and the media's links follow `updated_at`.
+    assert_eq!(after.updated_at, early.updated_at);
+    assert_eq!(after.media_path, early.media_path);
+    assert_eq!((after.status, after.media_status), (early.status, early.media_status));
+    let after = Wish::find_or_fail(newer.id).await?;
+    assert_eq!(after.media_bytes, Some("a guest's photo".len() as u64));
+    assert_eq!(after.updated_at, newer.updated_at);
+    assert_eq!(Wish::find_or_fail(measured.id).await?.media_bytes, Some(12345));
+    assert_eq!(Wish::find_or_fail(lost.id).await?.media_bytes, None);
+    let measured_invitation = Invitation::find_or_fail(invitation.id).await?;
+    assert_eq!(
+        measured_invitation.photo_bytes,
+        Some("a photo of the couple".len() as u64)
+    );
+    assert_eq!(measured_invitation.updated_at, invitation.updated_at);
+    assert_eq!(measured_invitation.photo.as_deref(), Some(photo.as_str()));
+
+    // Run again, it measures nothing more and still lists what is missing.
+    app.command("storage:measure")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Measured 0 attachments and 0 photos")
+        .assert_error_output_contains("1 files are missing");
+    assert_eq!(
+        Wish::find_or_fail(early.id).await?.media_bytes,
+        Some("an early photo".len() as u64)
+    );
 
     Ok(())
 }
