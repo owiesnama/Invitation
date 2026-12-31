@@ -10,6 +10,9 @@ use laravel::rate_limit::{self, Limit};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
+/// The tests here share the one turn, so they take it in turn.
+static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// A photo waits no time at all for its turn here, so the test needn't wait ten seconds.
 fn without_waiting() -> Application {
     app::testing::configure()
@@ -19,6 +22,7 @@ fn without_waiting() -> Application {
 
 #[laravel::test(app = without_waiting)]
 async fn a_photo_that_waits_too_long_for_its_turn_is_refused_as_busy(app: Application) -> laravel::Result<()> {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().await;
     storage::fake("local")?;
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
@@ -61,6 +65,7 @@ async fn a_photo_that_waits_too_long_for_its_turn_is_refused_as_busy(app: Applic
 
 #[laravel::test(app = without_waiting)]
 async fn a_photo_given_up_on_keeps_its_turn_until_its_decoding_is_done(_app: Application) -> laravel::Result<()> {
+    let _one_at_a_time = ONE_AT_A_TIME.lock().await;
     let mut large = Vec::new();
     image::RgbImage::from_fn(4000, 3000, |x, y| [(x % 256) as u8, (y % 256) as u8, 90].into())
         .write_to(&mut std::io::Cursor::new(&mut large), image::ImageFormat::Png)

@@ -321,3 +321,54 @@ async fn a_photo_with_more_pixels_than_are_decoded_is_refused_for_its_dimensions
 
     Ok(())
 }
+
+fn progressive_jpeg(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut encoder = jpeg_encoder::Encoder::new(&mut bytes, 80);
+    encoder.set_progressive(true);
+    encoder.set_sampling_factor(jpeg_encoder::SamplingFactor::R_4_4_4);
+    let pixels = vec![150u8; (width * height * 3) as usize];
+    encoder
+        .encode(&pixels, width as u16, height as u16, jpeg_encoder::ColorType::Rgb)
+        .expect("a progressive JPEG is written");
+    bytes
+}
+
+#[laravel::test]
+async fn a_progressive_jpeg_is_taken_up_to_the_pixels_its_decoding_has_room_for(
+    app: Application,
+) -> laravel::Result<()> {
+    storage::fake("local")?;
+
+    // Holding its coefficients as it decodes, a progressive JPEG has room for fewer pixels than a baseline one.
+    let large = Invitation::factory().create().await?;
+    send(
+        &app,
+        &large,
+        Attachment::from_data(progressive_jpeg(6000, 5000), "IMG_0002.JPG"),
+    )
+    .await
+    .equals("errors.media", "too_many_pixels");
+    assert_eq!(large.wishes().count().await?, 0);
+
+    let small = Invitation::factory().create().await?;
+    send(
+        &app,
+        &small,
+        Attachment::from_data(progressive_jpeg(600, 400), "IMG_0003.JPG"),
+    )
+    .await
+    .equals("errors", json!({}));
+    assert_eq!(small.wishes().count().await?, 1);
+
+    Ok(())
+}
+
+#[test]
+fn a_lossy_webp_has_room_for_more_pixels_than_a_lossless_one() {
+    // 7000 by 5600: more than a lossless WebP is decoded at, as a lossy one needs less beside its picture.
+    let photo = Photo::prepare(include_bytes!("fixtures/flat-lossy-39-megapixels.webp")).expect("the WebP is taken");
+
+    let jpeg = image::load_from_memory_with_format(&photo.jpeg, ImageFormat::Jpeg).expect("it is stored as a JPEG");
+    assert_eq!((jpeg.width(), jpeg.height()), (2000, 1600));
+}
