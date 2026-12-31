@@ -129,7 +129,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
-| `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
+| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload` and `storage:download` commands |
 | `database/migrations/` | Schema, including the `invitations`, `wishes` and `rsvps` tables |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |

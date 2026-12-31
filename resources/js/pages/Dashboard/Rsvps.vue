@@ -201,8 +201,12 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
             </section>
 
             <!-- Always there, so screen readers announce the count as it changes; out of sight with no search. -->
-            <p role="status" class="text-sm text-muted" :class="q ? '' : 'sr-only'" data-testid="search-results">
-                <template v-if="q">النتائج: <span class="tabular-nums">{{ rsvps.total }}</span></template>
+            <!-- The term is in it, so a second search with the same count is still announced; a search that finds nothing
+                 shows only the empty message below. -->
+            <p role="status" class="text-sm text-muted" :class="q && rsvps.total ? '' : 'sr-only'" data-testid="search-results">
+                <template v-if="q">
+                    النتائج عن «<span dir="auto">{{ q }}</span>»: <span class="tabular-nums">{{ rsvps.total }}</span>
+                </template>
             </p>
             <p v-if="!rsvps.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
                 <template v-if="q">لا توجد ردود فيها «<span dir="auto">{{ q }}</span>».</template>
