@@ -63,7 +63,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | PUB-2 | An invitation is draft, published, unpublished, archived or expired. | Must |
 | PUB-3 | Only the owner can open a draft or unpublished invitation, through a private preview. | Must |
 | PUB-4 | Publishing requires complete details and an active package. | Must |
-| PUB-5 | Changes to a published invitation show to guests once saved; refined by UX-4 into "once the customer updates it" if Phase 9b is approved. | Must |
+| PUB-5 | Changes to a published invitation reach guests once the customer saves them for guests: today by saving the details or choosing a theme, photo or music, and from Phase 9b by updating the invitation (UX-4). | Must |
 | PUB-6 | Each invitation has its own Open Graph tags and share card. | Must |
 | PUB-7 | The customer can share the link to WhatsApp and copy it. | Must |
 | PUB-8 | After the event and after expiry, guests see a defined page (to be decided: read-only invitation or a closed notice). | Must |
@@ -83,7 +83,7 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | PAY-9 | The customer sees their purchases and receipts. | Must |
 | PAY-10 | An administrator can activate a package manually, and the action is logged. | Must |
 | PAY-11 | Refunds, cancellations and expiry follow written rules. | Must |
-| PAY-12 | The customer can ask for a package from the invitation and sees each step of buying it and its state (requested, pending, paid, failed, cancelled, refunded) in plain words; nothing claims automatic payment before checkout exists. | Must |
+| PAY-12 | The customer can ask for a package from the invitation, told what happens next, and nothing claims automatic payment before checkout exists. Once checkout exists (Phase 6), they see each step of buying and its state (pending, paid, failed, cancelled, refunded) in plain words; a request is a message until then, so it has no state to show. | Must |
 
 ### Guests (Phase 7)
 
@@ -130,7 +130,7 @@ From the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 January 2027.
 | UX-4 | Nothing guests see changes until the customer publishes or updates the invitation. | Must |
 | UX-5 | Sample details look like samples and can't be published. | Must |
 | UX-6 | After the event, guests see a keepsake that leads with the guestbook. | Should |
-| UX-7 | Guests choose explicitly, for their message and their attachment apart, whether it is public. | Must |
+| UX-7 | Guests choose explicitly, for their message and their attachment apart, whether it is public, with nothing preselected, before sending (decided 2027-01-01). | Must |
 | UX-8 | The customer picks the time zone by city and the guests' languages. | Should |
 
 ### Administration (Phase 10)

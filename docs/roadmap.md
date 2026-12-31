@@ -49,6 +49,8 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |
 | 11 | Production readiness | Security, backups, monitoring and a limited beta launch | Not started |
 
+The phases are built in the order 8, 9, 6, 9b, 10, 11 (decided on 2027-01-01): Phase 6 follows Phase 9, so checkout closes the audit's M-02 before the guided builder; until then the closed beta continues, with packages asked for from the dashboard and granted with `package:grant`.
+
 ### Phase 0: Repository stabilization
 
 Get a stable baseline before any platform work.
@@ -142,6 +144,7 @@ Done when: every limit in a package is enforced on the server.
 - Reconciliation and a view of payment problems.
 - The journey the customer sees (audit M-02): choose a package, review the exact fee and what it includes, pay, see the package active, then publish; with the pending, failed, cancelled, refunded and retry states each shown in plain words. Checkout replaces Phase 9's request button («اطلب هذه الباقة»), and the pages stop describing a manual step only once checkout is deployed and tested.
 - A request for a package becomes an order: until then requests are messages (Phase 9, P9-9), and nothing claims automatic payment.
+- Built after Phase 9 and before Phase 9b. The audit's M-02 stays open as a P0 until this phase is released.
 
 Choosing the payment provider is a separate business and technical decision, made before this phase starts.
 
@@ -189,15 +192,15 @@ Done when: the platform looks like Marhab without changing any invitation, coupl
 
 ### Phase 9b: Guided builder and guest journey
 
-Named "9b" so that Phases 10 and 11 and their item ids keep their numbers.
+Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built after Phase 6.
 
 - A builder in steps (essentials, design, content, guest options, review) with real theme pictures, required fields marked and the draft's state always visible (M-06, M-07).
 - One editing model: the design, photo, music and details wait in a draft until the couple publish or update (M-08).
 - Sample details that look like samples and can't be published (M-09).
-- An explicit choice for guests of what is public, and a review queue the couple see first (M-11), with the owner's decision on the default.
+- Guests must choose whether their message and attachment are public before sending, nothing preselected, on every invitation, and a review queue the couple see first (M-11).
 - Time zones by city and a choice of guest languages (M-13); a clearer RSVP page (M-14) and guests' lists (M-15).
-- A keepsake after the wedding that leads with the guestbook, keeping Owies & Israa's open (M-10), and a first screen with names, date and the way to answer in every theme (M-16).
-- An end-to-end gate on staging with a disposable account.
+- A keepsake after the wedding that leads with the guestbook, Owies & Israa's page included once the owner has seen it, their guestbook kept open (M-10), and a first screen with names, date and the way to answer in every theme (M-16).
+- An end-to-end gate on staging with a disposable account, paying through Phase 6's sandbox.
 
 Done when: a new couple build, review and publish alone, nothing reaches guests without an explicit publish or update, and the gate passes.
 
