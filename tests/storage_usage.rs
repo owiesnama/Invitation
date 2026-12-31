@@ -391,10 +391,12 @@ async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> la
 
 #[laravel::test]
 async fn the_storage_panels_links_are_44_pixels_high(_app: Application) -> laravel::Result<()> {
-    let panel = std::fs::read_to_string("resources/js/pages/Dashboard/lifecycle/StoragePanel.vue")?;
+    // A tag's name ends at a space or a line break, so `<aside` or `<abbr` is never taken for a link.
+    let panel =
+        std::fs::read_to_string("resources/js/pages/Dashboard/lifecycle/StoragePanel.vue")?.replace("<a\n", "<a ");
 
     let links: Vec<&str> = panel
-        .split("<a")
+        .split("<a ")
         .skip(1)
         .filter_map(|tag| tag.split_once('>').map(|(attributes, _)| attributes))
         .collect();

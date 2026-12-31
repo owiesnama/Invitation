@@ -9,8 +9,11 @@ destination="${1:-$HOME/backups/invitation}"
 keep_days="${KEEP_DAYS:-30}"
 target="$destination/$(date -u +%Y-%m-%dT%H%M%SZ)"
 
+command -v sqlite3 >/dev/null || { echo "The sqlite3 command is missing: sudo apt install sqlite3" >&2; exit 1; }
 # sqlite3 would create an empty database and back that up instead.
 [ -s storage/app/database.sqlite ] || { echo "No database at $PWD/storage/app/database.sqlite" >&2; exit 1; }
+# With every file in the bucket the server's folder may never have been made; its archive is then empty.
+mkdir -p storage/app/private
 
 mkdir -p "$target"
 
