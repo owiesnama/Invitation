@@ -135,10 +135,13 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
 
     // Its guests are already visiting, so it stays published, with no end.
     // ...and its couple keep wishes open after the day.
-    let lifecycle = db::query!("SELECT status, expires_at, wishes_stay_open FROM invitations")
-        .select_one_as::<(String, Option<String>, bool)>()
+    // ...and it takes no RSVPs until they turn them on, so guests see nothing new.
+    let lifecycle = db::query!("SELECT status, expires_at, wishes_stay_open, takes_rsvps FROM invitations")
+        .select_one_as::<(String, Option<String>, bool, bool)>()
         .await?;
-    assert_eq!(lifecycle, Some(("published".to_string(), None, true)));
+    assert_eq!(lifecycle, Some(("published".to_string(), None, true, false)));
+    let answers = db::query!("SELECT COUNT(*) FROM rsvps").scalar::<i64>().await?;
+    assert_eq!(answers, Some(0));
 
     // ...and it keeps everything it had, with no end, without a package to buy.
     let given = db::query!("SELECT invitation_id, package_id, paid, source, ended_at FROM entitlements")

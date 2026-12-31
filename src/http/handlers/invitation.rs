@@ -5,8 +5,8 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::http::InvitationVisit;
-use crate::http::handlers::wishes;
-use crate::models::{Invitation, MediaKind, Wish, WishStatus};
+use crate::http::handlers::{rsvps, wishes};
+use crate::models::{Invitation, MediaKind, Rsvp, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
 use crate::support::themes::Look;
 use crate::support::wedding::Wedding;
@@ -33,6 +33,11 @@ struct InvitationPage {
     music: Option<String>,
     approved_wishes: Vec<ApprovedWish>,
     own_wish: Option<OwnWish>,
+    /// Whether guests may answer or change their answer: once the couple turn RSVPs on, until the wedding day ends.
+    rsvps_open: bool,
+    /// Whether the invitation has as many answers as its package allows; never how many, nor anyone else's.
+    rsvps_full: bool,
+    own_rsvp: Option<OwnRsvp>,
 }
 
 #[derive(Serialize)]
@@ -52,6 +57,14 @@ struct OwnWish {
     message_is_public: bool,
     media_is_public: bool,
     media: Option<Media>,
+}
+
+#[derive(Serialize)]
+struct OwnRsvp {
+    name: String,
+    attending: bool,
+    guests: u64,
+    note: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -82,9 +95,10 @@ pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<P
         InvitationVisit::Closed(invitation) => return Ok(closed(&invitation)),
     };
     let own_wish = wishes::own_wish(&session, &invitation).await?;
+    let own_rsvp = rsvps::own_rsvp(&session, &invitation).await?;
     let theme = invitation.active_theme();
 
-    render(&invitation, theme, invitation.wedding(), own_wish, false).await
+    render(&invitation, theme, invitation.wedding(), own_wish, own_rsvp, false).await
 }
 
 /// What guests see once the invitation's lifetime is over: whose it was, and that it has ended. Nothing else it held,
@@ -108,6 +122,7 @@ pub async fn render(
     theme: String,
     wedding: Wedding,
     own_wish: Option<Wish>,
+    own_rsvp: Option<Rsvp>,
     previewing: bool,
 ) -> laravel::Result<Page> {
     // The preview is served from the dashboard, whose host can't reach the invitation's private attachments...
@@ -171,6 +186,14 @@ pub async fn render(
             music: invitation.music_for_guests(&allowance),
             approved_wishes,
             own_wish,
+            rsvps_open: invitation.rsvps_open(),
+            rsvps_full: invitation.rsvps_full(&allowance).await?,
+            own_rsvp: own_rsvp.map(|rsvp| OwnRsvp {
+                name: rsvp.name,
+                attending: rsvp.attending,
+                guests: rsvp.guests,
+                note: rsvp.note,
+            }),
         },
     )
     .with_view_data("link_preview", link_preview)

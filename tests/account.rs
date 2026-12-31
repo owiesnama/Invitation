@@ -1,5 +1,5 @@
 use app::mail::VerifyYourEmail;
-use app::models::{Invitation, User, Wish};
+use app::models::{Invitation, Rsvp, User, Wish};
 use app::testing::{at, dashboard};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -267,11 +267,13 @@ async fn deleting_the_account_takes_everything_it_owns_and_nothing_else(app: App
         .with_photo("wishes/legacy.png")
         .create()
         .await?;
+    Rsvp::factory().for_(Rsvp::invitation, &invitation).create().await?;
 
     let other = User::factory().create().await?;
     let theirs = Invitation::factory().for_(Invitation::user, &other).create().await?;
     storage::put(&format!("invitations/{}/wishes/photo.png", theirs.id), "their photo").await?;
     let their_wish = Wish::factory().for_(Wish::invitation, &theirs).create().await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
 
     let session = signed_in(&app, &user).await;
 
@@ -305,6 +307,10 @@ async fn deleting_the_account_takes_everything_it_owns_and_nothing_else(app: App
         .scalar::<i64>()
         .await?;
     assert_eq!(left, Some(0));
+    let answers = db::query!("SELECT COUNT(*) FROM rsvps WHERE invitation_id = {invitation_id}")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(answers, Some(0));
     let user_id = user.id;
     let sessions = db::query!("SELECT COUNT(*) FROM sessions WHERE user_id = {user_id}")
         .scalar::<i64>()
@@ -325,6 +331,7 @@ async fn deleting_the_account_takes_everything_it_owns_and_nothing_else(app: App
     assert!(User::find(other.id).await?.is_some());
     assert!(Invitation::find_by_slug(&theirs.slug).await?.is_some());
     assert!(Wish::find(their_wish.id).await?.is_some());
+    assert!(Rsvp::find(their_rsvp.id).await?.is_some());
     disk.assert_exists(&format!("invitations/{}/wishes/photo.png", theirs.id))
         .await;
 

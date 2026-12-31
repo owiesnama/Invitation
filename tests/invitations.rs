@@ -1,4 +1,4 @@
-use app::models::{Invitation, InvitationStatus, User, Wish};
+use app::models::{Invitation, InvitationStatus, Rsvp, User, Wish};
 use app::support::photos::Photo;
 use app::testing::{at, dashboard};
 use laravel::db;
@@ -176,10 +176,16 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
         .with_photo(photo)
         .create()
         .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &invitation)
+        .count(2)
+        .create()
+        .await?;
 
     // The same owner's other invitation, and another account's, stay as they are.
     let kept = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     let kept_wish = Wish::factory().for_(Wish::invitation, &kept).create().await?;
+    let kept_rsvp = Rsvp::factory().for_(Rsvp::invitation, &kept).create().await?;
     storage::put(&format!("share-cards/{}/card.jpg", kept.id), "its card").await?;
     let theirs = Invitation::factory().create().await?;
     let their_wish = Wish::factory().for_(Wish::invitation, &theirs).create().await?;
@@ -213,12 +219,17 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
         .scalar::<i64>()
         .await?;
     assert_eq!(left, Some(0));
+    let answers = db::query!("SELECT COUNT(*) FROM rsvps WHERE invitation_id = {id}")
+        .scalar::<i64>()
+        .await?;
+    assert_eq!(answers, Some(0));
     disk.assert_missing(photo).await;
     disk.assert_missing(&format!("share-cards/{}/card.jpg", invitation.id))
         .await;
     app.get(at(&invitation, "/")).await.assert_not_found();
 
     assert!(Wish::find(kept_wish.id).await?.is_some());
+    assert!(Rsvp::find(kept_rsvp.id).await?.is_some());
     assert!(Invitation::find_by_slug(&kept.slug).await?.is_some());
     disk.assert_exists(&format!("share-cards/{}/card.jpg", kept.id)).await;
     assert!(Wish::find(their_wish.id).await?.is_some());
@@ -367,9 +378,11 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
         theme: "emerald",
         draft: Some(draft),
         theme_settings: Some(settings),
-        music: Some("hijaz")
+        music: Some("hijaz"),
+        takes_rsvps: true
     })
     .await?;
+    let rsvp = Rsvp::factory().for_(Rsvp::invitation, &original).create().await?;
     original
         .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
         .await?;
@@ -403,6 +416,7 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
     assert_eq!(copy.draft.as_deref(), Some(draft));
     assert_eq!(copy.theme_settings.as_deref(), Some(settings));
     assert_eq!(copy.music.as_deref(), Some("hijaz"));
+    assert!(copy.takes_rsvps);
     assert_eq!(copy.photo_version(), original.photo_version());
 
     // The photo is a file of its own; the guests' wishes and files stay with the original.
@@ -411,6 +425,9 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
     disk.assert_exists(&copied_photo).await;
     assert_eq!(copy.wishes().count().await?, 0);
     assert!(Wish::find(wish.id).await?.is_some());
+    // ...and so do their answers.
+    assert_eq!(copy.rsvps().count().await?, 0);
+    assert!(Rsvp::find(rsvp.id).await?.is_some());
 
     // A copy starts as a draft, even of a published original.
     assert_eq!(copy.status, InvitationStatus::Draft);

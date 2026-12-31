@@ -5,9 +5,9 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 
 import { fitNames } from '@/invitation/fitNames';
 import { PREVIEW_DRAFT, PREVIEW_READY, PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
 import { themeComponent } from '@/themes';
-import type { Look, MediaKind, ThemeProps, Wedding } from '@/types';
+import type { Look, MediaKind, OwnRsvp, ThemeProps, Wedding } from '@/types';
 
-const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; wishes_open: boolean; wishes_full: boolean; wish_media: MediaKind[] }>();
+const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; wishes_open: boolean; wishes_full: boolean; wish_media: MediaKind[]; rsvps_open: boolean; rsvps_full: boolean; own_rsvp: OwnRsvp | null }>();
 
 const Theme = computed(() => themeComponent(props.theme));
 
