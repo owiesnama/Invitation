@@ -44,8 +44,8 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 6 | Payments and checkout | Customers pay once and their package activates only after verified payment | Not started |
 | 7 | Guests and event management | RSVPs, guest counts, statistics and exports on top of today's wishes | Done ([plan](phases/phase-7.md)) |
 | 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | In progress ([plan](phases/phase-8.md)) |
-| 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Not started ([plan](phases/phase-9.md), revised for the audit) |
-| 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), awaiting approval) |
+| 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Not started ([plan](phases/phase-9.md), revised for the audit and approved 2027-01-01) |
+| 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), approved 2027-01-01) |
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |
 | 11 | Production readiness | Security, backups, monitoring and a limited beta launch | Not started |
 
@@ -192,13 +192,13 @@ Done when: the platform looks like Marhab without changing any invitation, coupl
 
 ### Phase 9b: Guided builder and guest journey
 
-Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built after Phase 6.
+Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built after Phase 6, once a staging site exists (P9b-14).
 
 - A builder in steps (essentials, design, content, guest options, review) with real theme pictures, required fields marked and the draft's state always visible (M-06, M-07).
 - One editing model: the design, photo, music and details wait in a draft until the couple publish or update (M-08).
 - Sample details that look like samples and can't be published (M-09).
 - Guests must choose whether their message and attachment are public before sending, nothing preselected, on every invitation, and a review queue the couple see first (M-11).
-- Time zones by city, and a choice of guest languages if not deferred (P9b-12) (M-13); a clearer RSVP page (M-14) and guests' lists (M-15).
+- Time zones by city (M-13); Arabic-only invitations deferred (P9b-12); a clearer RSVP page (M-14) and guests' lists (M-15).
 - A keepsake after the wedding that leads with the guestbook, Owies & Israa's page included once the owner has seen it, their guestbook kept open (M-10), and a first screen with names, date and the way to answer in every theme (M-16).
 - An end-to-end gate on staging with a disposable account, paying through Phase 6's sandbox.
 

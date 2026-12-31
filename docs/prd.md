@@ -131,7 +131,7 @@ From the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 January 2027.
 | UX-5 | Sample details look like samples and can't be published. | Must |
 | UX-6 | After the event, guests see a keepsake that leads with the guestbook. | Should |
 | UX-7 | Guests choose explicitly, for their message and their attachment apart, whether it is public, with nothing preselected, before sending (decided 2027-01-01). | Must |
-| UX-8 | The customer picks the time zone by city, and, if Arabic-only invitations are not deferred (P9b-12), the guests' languages. | Should |
+| UX-8 | The customer picks the time zone by city; choosing the guests' languages waits with Arabic-only invitations (P9b-12, deferred). | Should |
 
 ### Administration (Phase 10)
 

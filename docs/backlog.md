@@ -4,7 +4,7 @@ The work items for the [roadmap](roadmap.md), with their status. Requirement IDs
 
 Update this file in the same pull request that changes an item's status. When a phase is planned, its items are split into pull-request-sized tasks here before any code is written.
 
-Status: `Done` (merged into `saas`), `In review` (pull request open), `In progress`, `Ready` (planned and approved), `To do` (not yet planned), `Blocked`.
+Status: `Done` (merged into `saas`), `In review` (pull request open), `In progress`, `Ready` (planned and approved), `To do` (not yet planned), `Blocked`, `Deferred` (approved to wait until a later plan).
 
 ## Progress
 
@@ -163,7 +163,7 @@ Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: s
 
 ## Phase 9: Platform identity, dashboard and marketing site
 
-Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phase 8 and before Phase 6; revised on 2027-01-01 for the [UX audit](audits/2027-01-ux-audit.md) and its review, the revision awaiting approval). Eleven pull requests: the identity's tokens, components and shell (P9-7), the dashboard and builder in the new look (P9-7), each invitation's tabs (P9-8), asking for a package (P9-9), the list and the account (P9-10, P9-11), languages, the marketing layout and the landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
+Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phase 8 and before Phase 6; revised on 2027-01-01 for the [UX audit](audits/2027-01-ux-audit.md) and its reviews, the revision approved on 2027-01-01). Eleven pull requests: the identity's tokens, components and shell (P9-7), the dashboard and builder in the new look (P9-7), each invitation's tabs (P9-8), asking for a package (P9-9), the list and the account (P9-10, P9-11), languages, the marketing layout and the landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
@@ -171,7 +171,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | To do |
 | P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
 | P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
-| P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; production needs `SUPPORT_WHATSAPP` or `SUPPORT_EMAIL` at its release (audit M-02, closed beta) | PAY-12 | To do |
+| P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; `SUPPORT_WHATSAPP` set in Forge at its release, the owner giving the number (audit M-02, closed beta) | PAY-12 | To do |
 | P9-1 | Landing page in the new look, honest about the closed beta while sign-up is closed (audit M-01) | MKT-1 | To do |
 | P9-2 | Template gallery and live demos | MKT-1 | To do |
 | P9-3 | Pricing page | MKT-2 | To do |
@@ -181,7 +181,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 
 ## Phase 9b: Guided builder and guest journey
 
-Plan: [phases/phase-9b.md](phases/phase-9b.md) (proposed, awaiting approval; after Phase 6, before Phase 10). Nine pull requests: the editing model on the server (P9b-3), the editing model in the builder, the steps and the review (P9b-1, P9b-3, P9b-4, P9b-13), themes in the builder (P9b-2), guest options and consent (P9b-4, P9b-6), time zones (P9b-7), the RSVP page and the guests' lists (P9b-8, P9b-9), the keepsake (P9b-5), the first screen (P9b-10), and the end-to-end gate (P9b-11), with staging provisioned first (P9b-14).
+Plan: [phases/phase-9b.md](phases/phase-9b.md) (approved on 2027-01-01; after Phase 6, before Phase 10, starting once staging exists, P9b-14). Nine pull requests: the editing model on the server (P9b-3), the editing model in the builder, the steps and the review (P9b-1, P9b-3, P9b-4, P9b-13), themes in the builder (P9b-2), guest options and consent (P9b-4, P9b-6), time zones (P9b-7), the RSVP page and the guests' lists (P9b-8, P9b-9), the keepsake (P9b-5), the first screen (P9b-10), and the end-to-end gate (P9b-11), with staging provisioned first (P9b-14).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
@@ -196,9 +196,9 @@ Plan: [phases/phase-9b.md](phases/phase-9b.md) (proposed, awaiting approval; aft
 | P9b-9 | The Guests and RSVP tabs share their toolbar, counters and empty, loading and error words; the storage panel adds what is left and a sentence without a package (audit M-15) | GST-4, MED-6 | To do |
 | P9b-10 | In every theme, names and date on the first phone screen, with shortcuts to the RSVP and the wishes (audit M-16) | NFR-4 | To do |
 | P9b-11 | End-to-end gate on staging with a disposable account, the audit's §4 PR 6 list, paying through Phase 6's sandbox; needs P8-4, P8-5 and P9b-14 | NFR-8 | To do |
-| P9b-12 | Arabic-only invitations, reaching every reader of the English fields; recommended to defer (audit M-13) | NFR-3 | To do |
+| P9b-12 | Arabic-only invitations, reaching every reader of the English fields; deferred on 2027-01-01, not in Phase 9b's pull requests (audit M-13) | NFR-3 | Deferred |
 | P9b-13 | M-03's remainder: an address suggested from the names; the Settings tab saying a kept address can't change | PUB-1 | To do |
-| P9b-14 | Provision staging: host, wildcard DNS and certificate, bucket, test mailer, Phase 6's sandbox (owner's decision and cost) | NFR-6 | To do |
+| P9b-14 | Provision staging before Phase 9b starts (decided 2027-01-01): a second Forge site, which may share the server, with its own wildcard subdomain and certificate, a separate R2 bucket, a test mail inbox and Phase 6's sandbox | NFR-6 | To do |
 
 ## Phase 10: Platform administration
 

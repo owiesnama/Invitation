@@ -1,6 +1,6 @@
 # Phase 9b plan: guided builder and guest journey
 
-Status: proposed on 2027-01-01 and revised after its review (#70) with your decisions of the same day; awaiting approval. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages only if Arabic-only, P9b-12, isn't deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
+Status: approved on 2027-01-01, after its reviews (#70), with your decisions of the same day. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages wait with Arabic-only invitations, P9b-12, deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
 
 The goal is that a couple build, review and publish an invitation without guessing, that nothing reaches their guests until they say so, and that guests know what they share and find what they came for:
 - **Publish deliberately:** one editing model, in which the design, the photo, the music and the details all wait in a draft until the couple publish or update.
@@ -41,7 +41,7 @@ The audit's M-03 copy and the «في 0 من الردود» wording of M-14 were 
 - **A guest list** with invitees and their pending answers: a feature of its own, not in the audit's scope of fixes.
 - **Screenshots of themes** drawn by a headless browser, which would add a browser to the server (see [Decisions](#decisions-to-confirm)).
 - **An English dashboard** (M-13's host language), as Phase 9 decided.
-- **Arabic-only invitations,** if you agree to defer them (see [Decisions](#decisions-to-confirm)).
+- **Arabic-only invitations** (P9b-12), deferred (decided 2027-01-01): they stay in the backlog and out of this phase's pull requests.
 - **Automated end-to-end tests** in a browser stay P11-7's; this phase's gate is a recorded walk-through plus feature tests.
 
 ## Design
@@ -115,9 +115,9 @@ The audit's M-03 copy and the «في 0 من الردود» wording of M-14 were 
 - **Cities, not zones:** a searchable list of cities in Arabic and English (the Gulf, Egypt, Sudan, the Levant, Iraq, the Maghreb, Turkey, the UK, Malaysia and others customers use), each stored as its IANA zone as today; «مدينة أخرى» opens the full list. The browser's zone is suggested, and stays a suggestion until chosen. Existing invitations keep their zone.
 - **Copy:** the preview's owner's bar and the builder's labels are reviewed for mixed right-to-left and left-to-right strings, punctuation and digits.
 
-### Arabic-only invitations (P9b-12, NFR-3, M-13), if not deferred
+### Arabic-only invitations (P9b-12, NFR-3, M-13), deferred
 
-Recommended to defer (see [Decisions](#decisions-to-confirm)), as it reaches every reader of the English fields:
+Deferred (decided 2027-01-01), as it reaches every reader of the English fields, which a later plan must cover:
 
 - the 20 themes and their language switch, and the 20 `og.svg` cards;
 - `Closed.vue`'s English block;
@@ -126,7 +126,7 @@ Recommended to defer (see [Decisions](#decisions-to-confirm)), as it reaches eve
 - `BilingualInput` and `WeddingDraft::missing`, which require both;
 - `Wedding::link_preview()`, which reads Arabic only today and is unaffected.
 
-If built: `Wedding` gains `languages`, defaulting to both, so existing details read as they are; with Arabic only, the English fields are folded away and not required, themes hide their switch, and every reader above falls back to Arabic.
+When it is planned: `Wedding` gains `languages`, defaulting to both, so existing details read as they are; with Arabic only, the English fields are folded away and not required, themes hide their switch, and every reader above falls back to Arabic.
 
 ### RSVP page (P9b-8, GST-3, M-14)
 
@@ -154,7 +154,7 @@ If built: `Wedding` gains `languages`, defaulting to both, so existing details r
 
 ### Staging (P9b-14)
 
-The gate needs somewhere to run that isn't production: a staging host with its own wildcard DNS and certificate, its own bucket, a mailer that delivers to a test inbox, and Phase 6's payment sandbox. None exists. Provisioning it is your decision and cost (see [Decisions](#decisions-to-confirm)).
+The gate needs somewhere to run that isn't production: a staging host with its own wildcard DNS and certificate, its own bucket, a mailer that delivers to a test inbox, and Phase 6's payment sandbox. None exists. It is provisioned before this phase starts (decided 2027-01-01): a second Forge site, which may share the server, with its own wildcard subdomain and certificate, a separate R2 bucket and a test mail inbox.
 
 ## Database changes
 
@@ -248,24 +248,26 @@ Each is a feature test, a text guard in a Rust test that reads source files (as 
 2. **The editing model in the builder, the steps and the review** (P9b-1, P9b-3, P9b-4, P9b-13, M-06, M-08, M-09, M-03; audit PR 3 and 4): the pending badges, live actions labelled, the navigation guard; the steps, marks and errors by the field, the draft's state in the step bar, resuming; empty fields with hints, placeholder names refused, the labelled preview, the English title; the guest options step with the RSVP switch, so it isn't empty; the review step; the suggested and kept address. Delivers: a guided builder over the same fields.
 3. **Themes in the builder** (P9b-2, M-07; audit PR 3): pictures from Phase 9's cards, tags and filters, the «في المسودة» badge, the single package note, `Skeleton` and the frames' skeleton, error and retry, the share card's caption. Delivers: choosing a design by its picture.
 4. **Guest options and consent** (P9b-4, P9b-6, M-09, M-11; audit PR 4): the rest of the guest options step (the RSVP preview, the map link and guest count help, the attachments shown), the wish form's required choice, its messages and words, `media_is_public` false without an attachment and required on a first attachment, the review queue and the pending-attachment filter (TD-8). Delivers: guests choose what is public, the couple see what waits.
-5. **Time zones** (P9b-7, M-13): cities, the suggestion, the copy review. Delivers: a quicker essentials step. Arabic-only invitations (P9b-12) follow as their own pull request only if you don't defer them.
+5. **Time zones** (P9b-7, M-13): cities, the suggestion, the copy review. Delivers: a quicker essentials step. Arabic-only invitations (P9b-12) are deferred and not in this sequence.
 6. **The RSVP page and the guests' lists** (P9b-8, P9b-9, M-14, M-15; audit PR 5): the RSVP states and empty state, the shared toolbar and words, storage left. Delivers: the two lists read alike and explain themselves.
 7. **The keepsake after the wedding** (P9b-5, M-10; audit PR 5): `useInvitation` on `dayOver` and all 20 themes. Delivers: a memory-first page after the day, Owies & Israa's guestbook kept.
 8. **The first screen** (P9b-10, M-16; audit PR 5): `<GuestShortcuts>` in all 20 themes and the long lead-ins shortened. Delivers: names, date and the way to answer at once on a phone.
 9. **End-to-end gate** (P9b-11; audit PR 6), on staging with a disposable account: sign up, verify and reset; create a draft; an invalid and a taken address; resume a draft; every theme in both languages; a save interrupted offline; a package bought through Phase 6's payment sandbox, with a failure, a cancel and a retry; publish and open anonymously; an RSVP and a wish sent, moderated, public and private media; 320, 390, 768 and 1280 px; keyboard, focus, contrast and 200% zoom; archive, rename and delete on disposable fixtures; an old address redirecting; Owies & Israa's guestbook still working, opened and not written to. Time to first preview and first publish measured during the walk, not from analytics. It needs staging and Phase 8's private media and cleanup (P8-4, P8-5). Then the docs.
 
-Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval. These change what guests of live invitations see or are asked, so each is released only with your explicit approval, with Owies & Israa's page checked after it: PR 1 (when changes reach guests), PR 2 (the English `<title>` of every live invitation), PR 4 (the required choice for every guest), PR 7 (the keepsake, after you have seen it in their theme with their wishes), PR 8 (every theme's first screen, the Andalusian's included), and P9b-12 if built (the 20 themes and their cards).
+Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval. These change what guests of live invitations see or are asked, so each is released only with your explicit approval, with Owies & Israa's page checked after it: PR 1 (when changes reach guests), PR 2 (the English `<title>` of every live invitation), PR 4 (the required choice for every guest), PR 7 (the keepsake, after you have seen it in their theme with their wishes), PR 8 (every theme's first screen, the Andalusian's included). Arabic-only invitations (P9b-12), deferred, would join this list when planned.
 
 ## Decisions to confirm
 
+Approved on 2027-01-01 as below.
+
 | Decision | Proposed |
 | --- | --- |
-| What waits in the draft, and when package limits apply | **Your decision.** Recommended: the theme, palette and font, photo, music and details wait; the RSVP switch, moderation, address, archiving and deleting stay live, labelled «يُطبَّق فوراً». Anything may be staged; the package is enforced at applying and publishing. This refines PUB-5 into UX-4 |
-| Arabic-only invitations | **Your decision.** Recommended: cities now (PR 5), Arabic-only deferred, as it touches every reader of the English fields listed above |
-| Theme pictures | **Your decision.** Recommended: Phase 9's link-preview cards with the sample details, and the invitation's own card for the chosen theme, a partial answer to M-07; no screenshots by a headless browser |
-| Attachment kinds in guest options | **Your decision.** Recommended: shown only, from the package, as today; a couple's own setting only if you want one |
-| Staging | **Your decision and cost.** Recommended: provision a staging host, wildcard DNS and certificate, bucket, test mailer and Phase 6's sandbox before PR 7 (for your look at the keepsake) and the gate |
-| M-03's remainder | **Your decision.** Recommended: a suggested address from the names, and the Settings tab saying a kept address can't change, in PR 2 |
+| What waits in the draft, and when package limits apply | Decided: the theme, palette and font, photo, music and details wait; the RSVP switch, moderation, address, archiving and deleting stay live, labelled «يُطبَّق فوراً». Anything may be staged; the package is enforced at applying and publishing. This refines PUB-5 into UX-4 |
+| Arabic-only invitations | Decided: cities now (PR 5), Arabic-only deferred (P9b-12 stays in the backlog), as it touches every reader of the English fields listed above |
+| Theme pictures | Decided: Phase 9's link-preview cards with the sample details, and the invitation's own card for the chosen theme, a partial answer to M-07; no screenshots by a headless browser |
+| Attachment kinds in guest options | Decided: shown only, from the package, as today; no setting for the couple |
+| Staging | Decided: provisioned before this phase starts (P9b-14): a second Forge site, which may share the server, with its own wildcard subdomain and certificate, a separate R2 bucket, a test mail inbox and Phase 6's sandbox; used for your look at the keepsake and the gate |
+| M-03's remainder | Decided: a suggested address from the names, and the Settings tab saying a kept address can't change, in PR 2 |
 | Steps | Essentials, design, content, guest options, review; each also opened directly |
 | Theme tags | تراثي, زهري, بسيط, عصري, one or more per theme |
 | Placeholder names | Refused at publishing and updating |
