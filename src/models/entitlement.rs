@@ -396,6 +396,26 @@ impl Allowance {
             .is_some_and(|most| most.saturating_sub(used) < MEGABYTE)
     }
 
+    /// Whether a new file of `bytes` fits beside files that take `used` bytes.
+    pub fn has_room(&self, used: u64, bytes: u64) -> bool {
+        self.storage_limit()
+            .is_none_or(|most| used.saturating_add(bytes) <= most)
+    }
+
+    /// Whether a file of `bytes` may take the place of one of `old` bytes: one no larger always may, even over the
+    /// limit; a larger one must fit once the old one has gone.
+    pub fn has_room_in_place_of(&self, used: u64, old: u64, bytes: u64) -> bool {
+        bytes <= old || self.has_room(used.saturating_sub(old), bytes)
+    }
+
+    /// The largest file of `kind` a guest may attach, in bytes; the same in every package, which differ in storage.
+    pub fn upload_limit(&self, kind: MediaKind) -> u64 {
+        match kind {
+            MediaKind::Photo | MediaKind::Audio => 10 * MEGABYTE,
+            MediaKind::Video => 50 * MEGABYTE,
+        }
+    }
+
     /// Whether an invitation whose files take `used` bytes has reached 80% of its storage without filling it.
     pub fn storage_near_limit(&self, used: u64) -> bool {
         self.storage_limit()

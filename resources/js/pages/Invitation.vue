@@ -26,7 +26,7 @@ const Theme = computed(() => themeComponent(props.theme));
 provide(PREVIEWING, props.previewing);
 provide(WISHES_OPEN, props.wishes_open);
 provide(WISHES_FULL, props.wishes_full);
-provide(WISH_MEDIA, props.wish_media);
+provide(WISH_MEDIA, computed(() => props.wish_media));
 provide(RSVPS_OPEN, computed(() => props.rsvps_open));
 provide(RSVPS_FULL, computed(() => props.rsvps_full));
 provide(OWN_RSVP, computed(() => props.own_rsvp));

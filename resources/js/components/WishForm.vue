@@ -21,7 +21,7 @@ defineEmits<{ recording: [] }>();
 const previewing = inject(PREVIEWING, false);
 const wishesOpen = inject(WISHES_OPEN, true);
 const wishesFull = inject(WISHES_FULL, false);
-const wishMedia = inject<MediaKind[]>(WISH_MEDIA, ['photo', 'audio', 'video']);
+const wishMedia = inject(WISH_MEDIA, ref<MediaKind[]>(['photo', 'audio', 'video']));
 
 const form = useForm({
     name: props.ownWish?.name ?? '',
@@ -43,6 +43,7 @@ const formFeedback = computed(() => {
     if (form.errors.media === 'too_large') return props.t.mediaTooLarge;
     if (form.errors.media === 'unsupported') return props.t.mediaUnsupported;
     if (form.errors.media === 'package') return props.t.mediaNotIncluded;
+    if (form.errors.media === 'storage_full') return props.ownWish ? props.t.storageFullOnEdit : props.t.storageFull;
     if (form.errors.wish === 'full') return props.t.wishesFull;
     if (form.errors.wish === 'throttled') return props.t.tooMany;
     if (form.errors.wish === 'already_sent') return props.t.alreadySent;
@@ -185,8 +186,9 @@ const choice = 'flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink
                 </button>
             </div>
         </div>
+        <!-- Kept while a file is chosen, so a guest refused for storage can still drop it. -->
         <WishMediaPicker
-            v-if="wishMedia.length > 0"
+            v-if="wishMedia.length > 0 || chosenMedia"
             v-model="chosenMedia"
             :t="t"
             :kinds="wishMedia"

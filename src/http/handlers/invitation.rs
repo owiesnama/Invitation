@@ -162,6 +162,12 @@ pub async fn render(
         })
         .collect::<Vec<_>>();
 
+    let wish_media = invitation
+        .media_for_guests(
+            &allowance,
+            own_wish.as_ref().is_some_and(|wish| wish.media_path.is_some()),
+        )
+        .await?;
     let own_wish = own_wish.map(|wish| OwnWish {
         media: Media::of(&wish, &media_base),
         message_is_public: wish.message_is_public,
@@ -179,7 +185,7 @@ pub async fn render(
             hidden_from_guests: previewing && !invitation.is_public(),
             wishes_open: invitation.wishes_open(),
             wishes_full: invitation.wishes_full(&allowance).await?,
-            wish_media: allowance.media(),
+            wish_media,
             wedding,
             look,
             photo,

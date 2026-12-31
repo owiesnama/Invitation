@@ -19,8 +19,9 @@ export const WISHES_OPEN: InjectionKey<boolean> = Symbol('wishes-open');
 /** Whether the invitation has as many wishes as its package allows, so new ones are refused. */
 export const WISHES_FULL: InjectionKey<boolean> = Symbol('wishes-full');
 
-/** The attachments the invitation's package lets guests send. */
-export const WISH_MEDIA: InjectionKey<MediaKind[]> = Symbol('wish-media');
+/** The attachments the guest may send now: the package's, or none once its storage is full. A ref, as a wish refused
+ * for storage reloads the page with what is left. */
+export const WISH_MEDIA: InjectionKey<Readonly<Ref<MediaKind[]>>> = Symbol('wish-media');
 
 /* The RSVP keys follow the page as it reloads after an answer, so they are refs. */
 

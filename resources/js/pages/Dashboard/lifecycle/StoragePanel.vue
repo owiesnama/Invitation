@@ -81,7 +81,7 @@ const summary = computed(() =>
         </ul>
         <p class="text-xs text-muted">تُحسب صورة الدعوة ومرفقات الضيوف.</p>
         <p v-if="storage.full" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
-            امتلأت مساحة باقتك.
+            امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.
             <template v-if="canUpgrade"><a href="#package" class="font-medium text-gold underline underline-offset-2">رقِّ باقتك</a> لمساحة أكبر.</template>
         </p>
         <p v-else-if="storage.near_limit" class="rounded-xl border border-line bg-gold-wash p-3 text-sm text-ink" role="status" data-testid="storage-near-limit">

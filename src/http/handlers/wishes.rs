@@ -79,6 +79,7 @@ pub async fn store(
         &allowance,
         submission.media_kind,
         submission.media,
+        None,
         &request,
     )
     .await?;
@@ -128,7 +129,17 @@ pub async fn update(
 
     // A guest may still change their own wish once the invitation is full, but not attach what the package excludes.
     let allowance = invitation.allowance().await?;
-    let new_media = store_media(&invitation, &allowance, edit.media_kind, edit.media, &request).await?;
+    // An attachment not yet measured counts as nothing, so its replacement must fit as a new file would.
+    let replacing = wish.media_path.as_ref().map(|_| wish.media_bytes.unwrap_or(0));
+    let new_media = store_media(
+        &invitation,
+        &allowance,
+        edit.media_kind,
+        edit.media,
+        replacing,
+        &request,
+    )
+    .await?;
 
     // The couple have reviewed neither a new attachment nor, for the wall, one that was private until now. Everything
     // changes in one write, so an attachment is never public and approved before it has been reviewed as such.
@@ -247,6 +258,7 @@ async fn store_media(
     allowance: &Allowance,
     kind: Option<MediaKind>,
     file: Option<UploadedFile>,
+    replacing: Option<u64>,
     request: &Request,
 ) -> laravel::Result<Option<StoredMedia>> {
     let Some(file) = file else {
@@ -264,8 +276,14 @@ async fn store_media(
         invalid!(media => "package");
     }
 
-    if file.size() > kind.max_megabytes() * 1024 * 1024 {
+    let bytes = file.size();
+    if bytes > allowance.upload_limit(kind) {
         invalid!(media => "too_large");
+    }
+    // Refused before the rate limit, so a guest told to send it without counts no upload; the wish's own attempts
+    // are limited before this...
+    if !invitation.has_room_for(allowance, bytes, replacing).await? {
+        invalid!(media => "storage_full");
     }
 
     let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
@@ -274,7 +292,6 @@ async fn store_media(
         invalid!(wish => "throttled");
     }
 
-    let bytes = file.size();
     let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
 
     Ok(Some(StoredMedia { kind, path, bytes }))

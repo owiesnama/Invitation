@@ -54,7 +54,7 @@ So MED-1 holds for everything new, and MED-4 mostly holds. This phase adds sizes
   - `storage_limit()`, the package's bytes or `None`, for showing;
   - `has_room(used, bytes)`, whether a new file of `bytes` fits;
   - `is_storage_full(used)`, true when less than 1 MB is left;
-  - `upload_limit(kind)`, the largest file of a kind. It stays 10 MB for photos and voice notes and 50 MB for videos in every package; `MediaKind::max_megabytes` moves behind it.
+  - `upload_limit(kind)`, the largest file of a kind. It stays 10 MB for photos and voice notes and 50 MB for videos in every package; `MediaKind::max_megabytes` moves behind it. The same numbers are repeated, unchanged, where a check runs before the request or as a validation rule: the `mediaTooLarge` wording in `translations.ts`, `MOST_MEGABYTES` in the builder's `PhotoAndMusic.vue` and `max_kilobytes(10240)` on the couple's photo in `dashboard/photos.rs`; change them together.
 - **Guests:**
   - a wish whose attachment doesn't fit is refused at `media` with `storage_full`, in both languages, and the guest can send it without the attachment; the text is never refused for storage;
   - once `is_storage_full`, the page's allowed attachments are empty, so the form offers none. Guests are never told how much is used.
