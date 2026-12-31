@@ -355,11 +355,13 @@ async fn the_bare_address_opens_the_tab_the_state_calls_for(app: Application) ->
 
     // Once the wedding day is over, whatever the state, it opens on the guests' wishes.
     let published = in_state(&owner, InvitationStatus::Published, true).await?;
+    let unpublished = in_state(&owner, InvitationStatus::Unpublished, true).await?;
     let archived = in_state(&owner, InvitationStatus::Archived, true).await?;
     let never_applied = in_state(&owner, InvitationStatus::Draft, false).await?;
     app.travel(200.days());
     for (invitation, tab) in [
         (&published, "/wishes"),
+        (&unpublished, "/wishes"),
         (&archived, "/wishes"),
         (&never_applied, "/edit"),
     ] {
@@ -435,8 +437,11 @@ async fn each_action_lands_on_its_tab_with_its_notice(app: Application) -> larav
     app.delete(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
         .from(&dashboard(&invitation, "/edit"))
+        .follow_redirects()
         .await
-        .assert_redirect_to(dashboard(&invitation, "/overview"));
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .flash("state", "unpublished");
     app.post(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
         .from(&dashboard(&invitation, "/edit"))
@@ -521,6 +526,17 @@ async fn the_overview_names_the_next_step(app: Application) -> laravel::Result<(
             .equals("next_step", step);
     }
 
+    // Once the wedding day is over, sharing gives way to keeping the guests' wishes.
+    let after_the_day = in_state(&owner, InvitationStatus::Published, true).await?;
+    app.travel(200.days());
+    for (invitation, step) in [(&after_the_day, "keepsake"), (&awaited, "wishes")] {
+        app.get(dashboard(invitation, "/overview"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("next_step", step);
+    }
+
     let mut ended = in_state(&owner, InvitationStatus::Published, true).await?;
     update!(ended {
         expires_at: Some(laravel::now().timestamp())
@@ -533,6 +549,80 @@ async fn the_overview_names_the_next_step(app: Application) -> laravel::Result<(
         .assert_inertia()
         .equals("invitation.state", "expired")
         .equals("next_step", "renew");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_refused_action_shows_why_on_the_tab_it_was_made_from(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let neighbour = Invitation::factory().create().await?;
+
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(dashboard(&invitation, "/settings"));
+    app.post(dashboard(&invitation, "/publication"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/overview"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .equals("errors.publication", "archived");
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/settings"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("errors.publication", "archived");
+    app.patch(dashboard(&invitation, "/slug"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/settings"))
+        .form([("slug", neighbour.slug.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("errors.slug", "taken");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_owners_old_links_follow_the_invitation_to_its_new_address(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("before-the-move"))
+        .create()
+        .await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    app.patch(dashboard(&invitation, "/slug"))
+        .acting_as(&owner)
+        .form([("slug", "after-the-move")])
+        .await
+        .assert_redirect();
+
+    for path in ["", "/settings", "/wishes?status=pending&q=Mabrouk", "/rsvps"] {
+        app.get(format!("/dashboard/invitations/before-the-move{path}"))
+            .acting_as(&owner)
+            .await
+            .assert_redirect_to(format!("/dashboard/invitations/after-the-move{path}"));
+    }
+    app.get("/dashboard/invitations/before-the-move/settings")
+        .acting_as(&owner)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("invitation.slug", "after-the-move");
+    // Only reads follow; a form sent to the old address changes nothing.
+    app.post("/dashboard/invitations/before-the-move/archive")
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
 
     Ok(())
 }

@@ -92,7 +92,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
 }
 
 /// The one thing the invitation needs next, from what keeps it from guests: its details, a theme its package
-/// includes, a package, publishing; once guests can open it, the wishes waiting for the couple, or sharing it.
+/// includes, a package, publishing; once guests can open it, the wishes waiting for the couple, or sharing it until
+/// the wedding day is over and keeping their wishes after it.
 fn next_step(invitation: &Invitation, problems: &[&'static str], pending: u64) -> &'static str {
     if invitation.status == InvitationStatus::Archived {
         return "restore";
@@ -110,5 +111,12 @@ fn next_step(invitation: &Invitation, problems: &[&'static str], pending: u64) -
             );
     }
 
-    if pending > 0 { "wishes" } else { "share" }
+    if pending > 0 {
+        "wishes"
+    } else if invitation.wedding().days_are_over(0) {
+        // Sharing is past: what is left is keeping what guests wrote.
+        "keepsake"
+    } else {
+        "share"
+    }
 }

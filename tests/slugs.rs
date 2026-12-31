@@ -101,11 +101,11 @@ async fn the_owner_moves_an_invitation_and_its_old_links_follow(app: Application
         .assert_not_found();
     assert_eq!(renamed.wishes().count().await?, 1);
 
-    // The old dashboard address is gone with it.
-    app.get(dashboard(&invitation, ""))
+    // The owner's old dashboard address follows it.
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
-        .assert_not_found();
+        .assert_redirect_to(dashboard(&renamed, "/settings"));
 
     Ok(())
 }

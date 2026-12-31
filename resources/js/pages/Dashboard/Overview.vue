@@ -12,7 +12,7 @@ import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
 import type { InvitationSummary, RsvpStatistics, Wish } from '@/types';
 
-type NextStep = 'details' | 'theme' | 'package' | 'renew' | 'publish' | 'restore' | 'wishes' | 'share';
+type NextStep = 'details' | 'theme' | 'package' | 'renew' | 'publish' | 'restore' | 'wishes' | 'share' | 'keepsake';
 
 const props = defineProps<{
     customer: string;
@@ -46,6 +46,7 @@ const steps = computed<Record<NextStep, { text: string; action?: string; href?: 
     restore: { text: 'الدعوة مؤرشفة. أعدها من الأرشيف لتنشرها من جديد.', action: 'الإعدادات', href: `${base.value}/settings` },
     wishes: { text: 'رسائل من ضيوفك بانتظار موافقتك قبل أن تظهر في الدعوة.', action: 'راجع الرسائل', href: `${base.value}/wishes?status=pending` },
     share: { text: 'دعوتك منشورة. أرسل رابطها إلى ضيوفك.', action: 'شارك الدعوة', href: '#share' },
+    keepsake: { text: 'مضى يوم الزفاف. اقرأ تهاني ضيوفك، ونزّلها مع مرفقاتها لتحتفظ بها.', action: 'تهاني الضيوف', href: `${base.value}/wishes` },
 }));
 const step = computed(() => steps.value[props.next_step]);
 

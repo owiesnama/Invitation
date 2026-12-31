@@ -1277,3 +1277,39 @@ async fn each_tab_shows_only_its_own_invitation(app: Application) -> laravel::Re
 
     Ok(())
 }
+
+#[laravel::test]
+async fn another_accounts_old_address_answers_as_an_unknown_one(app: Application) -> laravel::Result<()> {
+    let theirs = Invitation::factory()
+        .state(|invitation, _| invitation.slug("their-first-address"))
+        .create()
+        .await?;
+    let their_owner = User::find_or_fail(theirs.user_id).await?;
+    app.patch(dashboard(&theirs, "/slug"))
+        .acting_as(&their_owner)
+        .form([("slug", "their-second-address")])
+        .await
+        .assert_redirect();
+    let stranger = User::factory().create().await?;
+
+    for path in ["", "/overview", "/settings", "/wishes?status=pending"] {
+        let unknown = app
+            .get(format!("/dashboard/invitations/never-anyones{path}"))
+            .acting_as(&stranger)
+            .await;
+        let former = app
+            .get(format!("/dashboard/invitations/their-first-address{path}"))
+            .acting_as(&stranger)
+            .await;
+        unknown.assert_not_found();
+        former.assert_not_found();
+        // The same page, but for the address it echoes.
+        assert_eq!(
+            former.text().replace("their-first-address", "never-anyones"),
+            unknown.text(),
+            "{path}"
+        );
+    }
+
+    Ok(())
+}
