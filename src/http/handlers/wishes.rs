@@ -4,10 +4,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::storage;
+use laravel::str;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::CurrentInvitation;
 use crate::models::{Allowance, Invitation, MediaKind, Wish, WishStatus};
+use crate::support::photos::{Photo, PhotoError};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -51,7 +53,7 @@ fn public() -> bool {
 pub struct StoredMedia {
     kind: MediaKind,
     path: String,
-    /// The file is stored as sent, so this is its size on disk.
+    /// Its size on disk: a voice note's or video's as sent, a photo's as the JPEG it became.
     bytes: u64,
 }
 
@@ -292,9 +294,32 @@ async fn store_media(
         invalid!(wish => "throttled");
     }
 
-    let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
+    let directory = format!("invitations/{}/wishes", invitation.id);
+    if kind != MediaKind::Photo {
+        let path = file.store(directory).await?;
+        return Ok(Some(StoredMedia { kind, path, bytes }));
+    }
 
-    Ok(Some(StoredMedia { kind, path, bytes }))
+    // Stored as the couple's photo is: upright, scaled down and without its metadata, the guest's location included.
+    let photo = match Photo::from_upload(&file).await? {
+        Ok(photo) => photo,
+        Err(PhotoError::Busy) => invalid!(media => "busy"),
+        Err(PhotoError::TooLarge) => invalid!(media => "too_large"),
+        Err(_) => invalid!(media => "unreadable"),
+    };
+    let stored = photo.jpeg.len() as u64;
+    // The room was checked for the upload, which its JPEG nearly always undercuts; a flat PNG's can outgrow it...
+    if stored > bytes && !invitation.has_room_for(allowance, stored, replacing).await? {
+        invalid!(media => "storage_full");
+    }
+    let path = format!("{directory}/{}.jpg", str::random(40));
+    storage::put(&path, photo.jpeg.as_slice()).await?;
+
+    Ok(Some(StoredMedia {
+        kind,
+        path,
+        bytes: stored,
+    }))
 }
 
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {

@@ -154,7 +154,7 @@ Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: s
 | --- | --- | --- | --- |
 | P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
 | P8-2 | Upload and total storage limits from the package | MED-2 | In review: guests' attachments refused at `media` with `storage_full` when they don't fit, the text still sent without them; no attachments offered with less than 1 MB left; replacements no larger than the old file always taken, larger ones counted less it; the couple's photo under the same rule, removal always accepted; the upload limit per kind through `Allowance::upload_limit`, the same in every package |
-| P8-3 | Content-based media validation | MED-3 | To do |
+| P8-3 | Content-based media validation | MED-3 | In progress (part 1 of 3): guests' photos decoded and re-encoded as the couple's photo is (upright, at most 2000 px, JPEG 85, no metadata), refused as unreadable when they don't decode, decoded one at a time with the bytes read after the turn and refused as busy after 10 seconds, every cheaper check first. To come: the audio and video checks, logged only, then enforced |
 | P8-4 | Private media access checks | MED-4 | To do |
 | P8-5 | Cleanup of replaced, orphaned and expired files | MED-5 | To do |
 | P8-6 | Storage usage for the customer | MED-6 | In review: each file's size recorded on upload and on copy, `storage:measure` for files from before, the storage panel on the invitation's dashboard page (used by kind against the package's storage, near at 80%, full with less than 1 MB left) and usage in `package:list`; the removal date follows with retention |

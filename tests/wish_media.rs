@@ -60,7 +60,8 @@ async fn a_guest_can_attach_a_photo_to_their_wish(app: Application) -> laravel::
 
     assert_eq!(wish.media_kind, Some(MediaKind::Photo));
     assert_eq!(wish.media_status, WishStatus::Pending);
-    assert!(path.starts_with(&format!("invitations/{}/wishes/", invitation.id)) && path.ends_with(".png"));
+    // Stored as the JPEG it was re-encoded as, whatever it was sent as.
+    assert!(path.starts_with(&format!("invitations/{}/wishes/", invitation.id)) && path.ends_with(".jpg"));
     disk.assert_exists(&path).await;
 
     Ok(())

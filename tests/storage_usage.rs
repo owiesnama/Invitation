@@ -19,7 +19,12 @@ fn a_file(signature: &[u8], bytes: usize, name: &str) -> Attachment {
 }
 
 fn a_photo() -> Attachment {
-    a_file(b"\x89PNG\r\n\x1a\n", 3000, "photo.png")
+    Attachment::from_data(a_png(), "photo.png")
+}
+
+/// What a guest's photo takes once stored: the JPEG it is re-encoded as.
+fn a_stored_photo() -> u64 {
+    Photo::prepare(&a_png()).expect("the photo is prepared").jpeg.len() as u64
 }
 
 fn a_voice_note() -> Attachment {
@@ -61,7 +66,7 @@ async fn each_attachment_records_the_size_it_is_stored_at(app: Application) -> l
     let invitation = Invitation::factory().create().await?;
 
     for (kind, media, bytes) in [
-        ("photo", a_photo(), 3000),
+        ("photo", a_photo(), a_stored_photo()),
         ("audio", a_voice_note(), 5000),
         ("video", a_video(), 7000),
     ] {
@@ -76,7 +81,7 @@ async fn each_attachment_records_the_size_it_is_stored_at(app: Application) -> l
     assert_eq!(
         invitation.storage_used().await?,
         StorageUsed {
-            photos: 3000,
+            photos: a_stored_photo(),
             audio: 5000,
             video: 7000
         }
@@ -338,7 +343,7 @@ async fn deleting_a_wish_from_the_dashboard_frees_its_storage(app: Application) 
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("storage.used", 3000);
+        .equals("storage.used", a_stored_photo());
 
     app.delete(dashboard(&invitation, &format!("/wishes/{}", wish.id)))
         .acting_as(&owner)

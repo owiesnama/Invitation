@@ -43,6 +43,8 @@ const formFeedback = computed(() => {
     if (form.errors.media === 'too_large') return props.t.mediaTooLarge;
     if (form.errors.media === 'unsupported') return props.t.mediaUnsupported;
     if (form.errors.media === 'package') return props.t.mediaNotIncluded;
+    if (form.errors.media === 'unreadable') return props.t.mediaUnreadable;
+    if (form.errors.media === 'busy') return props.t.mediaBusy;
     if (form.errors.media === 'storage_full') return props.ownWish ? props.t.storageFullOnEdit : props.t.storageFull;
     if (form.errors.wish === 'full') return props.t.wishesFull;
     if (form.errors.wish === 'throttled') return props.t.tooMany;

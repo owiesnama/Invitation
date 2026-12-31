@@ -1,8 +1,7 @@
 use std::io::Cursor;
 
 use app::models::{Invitation, User};
-use app::testing::{at, dashboard};
-use image::codecs::jpeg::JpegEncoder;
+use app::testing::{at, dashboard, sideways_jpeg};
 use image::codecs::webp::WebPEncoder;
 use image::{ImageEncoder, ImageFormat, RgbImage};
 use laravel::http::client::Attachment;
@@ -59,35 +58,6 @@ fn webp(width: u32, height: u32) -> Vec<u8> {
     WebPEncoder::new_lossless(&mut bytes)
         .write_image(&image, width, height, image::ExtendedColorType::Rgb8)
         .expect("a WebP is written");
-    bytes
-}
-
-/// A JPEG as a phone takes it: stored sideways, with an EXIF note to turn it and the phone's own description.
-fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
-    let description = b"Taken at 15.5007N 32.5599E\0";
-    let mut exif = Vec::new();
-    exif.extend_from_slice(b"II\x2a\x00\x08\x00\x00\x00");
-    exif.extend_from_slice(&2u16.to_le_bytes());
-    // ImageDescription, ASCII, kept after the directory.
-    exif.extend_from_slice(&0x010Eu16.to_le_bytes());
-    exif.extend_from_slice(&2u16.to_le_bytes());
-    exif.extend_from_slice(&(description.len() as u32).to_le_bytes());
-    exif.extend_from_slice(&38u32.to_le_bytes());
-    // Orientation 6: turn a quarter clockwise to see it upright.
-    exif.extend_from_slice(&0x0112u16.to_le_bytes());
-    exif.extend_from_slice(&3u16.to_le_bytes());
-    exif.extend_from_slice(&1u32.to_le_bytes());
-    exif.extend_from_slice(&6u16.to_le_bytes());
-    exif.extend_from_slice(&[0, 0]);
-    exif.extend_from_slice(&0u32.to_le_bytes());
-    exif.extend_from_slice(description);
-
-    let mut bytes = Vec::new();
-    let mut encoder = JpegEncoder::new_with_quality(&mut bytes, 90);
-    encoder.set_exif_metadata(exif).expect("JPEG takes EXIF");
-    encoder
-        .write_image(&picture(width, height), width, height, image::ExtendedColorType::Rgb8)
-        .expect("a JPEG is written");
     bytes
 }
 

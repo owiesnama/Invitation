@@ -58,3 +58,45 @@ pub fn guest_session(invitation: &crate::models::Invitation, wish_id: u64) -> se
 pub fn rsvp_session(invitation: &crate::models::Invitation, rsvp_id: u64) -> serde_json::Value {
     serde_json::json!({ crate::http::handlers::rsvps::own_rsvp_key(invitation): rsvp_id })
 }
+
+/// A JPEG as a phone takes it: stored sideways, with an EXIF note to turn it and the phone's own description of where
+/// it was taken. Its left half is dark, so a turn shows in where the dark half ends up.
+pub fn sideways_jpeg(width: u32, height: u32) -> Vec<u8> {
+    let description = b"Taken at 15.5007N 32.5599E\0";
+    let mut exif = Vec::new();
+    exif.extend_from_slice(b"II\x2a\x00\x08\x00\x00\x00");
+    exif.extend_from_slice(&2u16.to_le_bytes());
+    // ImageDescription, ASCII, kept after the directory.
+    exif.extend_from_slice(&0x010Eu16.to_le_bytes());
+    exif.extend_from_slice(&2u16.to_le_bytes());
+    exif.extend_from_slice(&(description.len() as u32).to_le_bytes());
+    exif.extend_from_slice(&38u32.to_le_bytes());
+    // Orientation 6: turn a quarter clockwise to see it upright.
+    exif.extend_from_slice(&0x0112u16.to_le_bytes());
+    exif.extend_from_slice(&3u16.to_le_bytes());
+    exif.extend_from_slice(&1u32.to_le_bytes());
+    exif.extend_from_slice(&6u16.to_le_bytes());
+    exif.extend_from_slice(&[0, 0]);
+    exif.extend_from_slice(&0u32.to_le_bytes());
+    exif.extend_from_slice(description);
+
+    let mut bytes = Vec::new();
+    use image::ImageEncoder;
+
+    let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 90);
+    encoder.set_exif_metadata(exif).expect("JPEG takes EXIF");
+    encoder
+        .write_image(&half_dark(width, height), width, height, image::ExtendedColorType::Rgb8)
+        .expect("a JPEG is written");
+    bytes
+}
+
+fn half_dark(width: u32, height: u32) -> image::RgbImage {
+    image::RgbImage::from_fn(width, height, |x, _| {
+        if x < width / 2 {
+            [20, 20, 20].into()
+        } else {
+            [240, 240, 240].into()
+        }
+    })
+}

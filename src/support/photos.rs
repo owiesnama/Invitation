@@ -1,8 +1,13 @@
 use std::io::Cursor;
+use std::time::Duration;
 
 use image::codecs::jpeg::JpegEncoder;
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, Rgb, RgbImage};
+use laravel::http::UploadedFile;
 use sha2::{Digest, Sha256};
+use tokio::sync::SemaphorePermit;
+
+use crate::config::services::Photos;
 
 /// The longest side a stored photo keeps: sharp on any screen, light on a phone's data.
 pub const LONGEST_SIDE: u32 = 2000;
@@ -35,16 +40,32 @@ pub enum PhotoError {
     Io(#[from] std::io::Error),
     #[error("the photo has more pixels than any camera takes")]
     TooLarge,
+    #[error("other photos were being decoded for longer than a photo waits")]
+    Busy,
 }
 
 impl Photo {
-    /// Decoding a large photo takes a while, so it is done off the request's thread.
-    pub async fn from_upload(bytes: Vec<u8>) -> laravel::Result<Result<Self, PhotoError>> {
-        let _turn = DECODING.acquire().await.map_err(laravel::Error::from)?;
+    /// Decoding a large photo takes a while, so it is done off the request's thread. The upload's bytes are read only
+    /// once its turn has come, so photos waiting for one hold nothing in memory but their temporary file.
+    pub async fn from_upload(upload: &UploadedFile) -> laravel::Result<Result<Self, PhotoError>> {
+        let Some(_turn) = Self::take_turn().await? else {
+            return Ok(Err(PhotoError::Busy));
+        };
+        let bytes = upload.bytes().await?;
 
         tokio::task::spawn_blocking(move || Self::prepare(&bytes))
             .await
             .map_err(laravel::Error::from)
+    }
+
+    /// The one turn to decode, or none once the photo has waited as long as it may.
+    pub async fn take_turn() -> laravel::Result<Option<SemaphorePermit<'static>>> {
+        let wait = Duration::from_secs(laravel::config().section::<Photos>().decoding_wait_seconds);
+
+        match tokio::time::timeout(wait, DECODING.acquire()).await {
+            Ok(turn) => Ok(Some(turn.map_err(laravel::Error::from)?)),
+            Err(_) => Ok(None),
+        }
     }
 
     pub fn prepare(bytes: &[u8]) -> Result<Self, PhotoError> {
