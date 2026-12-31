@@ -73,10 +73,10 @@ The first bytes are already read; this phase checks that the rest is what they c
 
   | Container | Checked |
   | --- | --- |
-  | MP4, M4A, MOV | The top-level boxes, walked by size: a size of 1 reads the 64-bit `largesize`, a size of 0 runs to the end of the file and must be the last box, and the sizes must add up to the file. MP4 starts with `ftyp`; MOV may start with `wide`, `free`, `skip`, `mdat` or `moov`. A `moov` must be present, wherever it is (at the end, as phones often write it). A fragmented file (`moof` boxes, `mvex` in `moov`) is accepted |
+  | MP4, M4A, MOV | The top-level boxes, walked by size: a size of 1 reads the 64-bit `largesize`, a size of 0 runs to the end of the file and must be the last box, and the sizes must add up to the file, less fewer than 8 trailing bytes (a newline, padding), which are no box. MP4 starts with `ftyp`; MOV may start with `wide`, `free`, `skip`, `mdat` or `moov`. A `moov` must be present, wherever it is (at the end, as phones often write it). A fragmented file (`moof` boxes, `mvex` in `moov`) is accepted |
   | WebM, Matroska | An EBML header whose DocType is `webm` or `matroska`, then a Segment |
-  | Ogg | The first page is a beginning-of-stream page; its codec is read from the first packet (`OpusHead`, `\x01vorbis`, `FLAC`, `Speex`) |
-  | MP3 | After an ID3v2 tag, skipped by its stated size, an MPEG frame sync |
+  | Ogg | The first page is a beginning-of-stream page; each stream's codec is read from its first packet (`OpusHead`, `\x01vorbis`, `\x7FFLAC` or the older `fLaC`, `Speex`; a Skeleton stream, `fishead`, is skipped). Any other codec is unsure, not refused |
+  | MP3 | After its ID3v2 tags, each skipped by its stated size, an MPEG frame within the next 64 KB, confirmed by another frame header where it ends; a tag may understate its size or be followed by padding. None found is unsure, not refused |
 
 - **A video sent as a voice note** is refused when the file has a video track with real frames: in MP4 a `trak` whose `hdlr` is `vide` and whose sample table holds more than one sample (an M4A's cover art is a single image, and usually not a track at all); in WebM a Tracks entry with TrackType 1; in Ogg a Theora stream (`\x80theora`). This is best-effort: a file whose tracks can't be found within its first few megabytes is logged and accepted.
 - **Log-only for one release.** The audio and video checks first log, with the type read and what failed, every file they would refuse, and refuse nothing. The owner records real voice notes and videos on an iPhone (Safari), an Android phone (Chrome) and Firefox, recorded in the page and picked from the gallery, and sends them as fixtures; once those and a release's logs pass, a later pull request makes the checks refuse. Tests use small, valid MP4 and WebM files built by a shared helper in `src/testing.rs`, with variants (`largesize`, `moov` at the end, fragmented, a video track), so no real recording is committed.
@@ -232,7 +232,7 @@ They only add nullable columns, so the previous release's binary still runs on t
 7. **Bounded deletes** (TD-7): deleting an invitation or account leaves what it can't finish to prune.
 8. **Retention, built and switched off** (P8-5): `storage:expire`, `set_expiry`, the notice, the dashboard's dates.
 9. **The schedule**: the tasks, their settings and the cron entry.
-10. **Enforcing the audio and video checks** (P8-3), after a release's logs and the owner's recordings pass.
+10. **Enforcing the audio and video checks** (P8-3), after a release's logs and the owner's recordings pass. The owner sends recordings from an iPhone (Safari), an Android phone (Chrome) and Firefox, recorded in the page and picked from the gallery; each is run through `media::check` (a test per recording, kept outside the repository if they are private) and must pass, and `grep "Media check would refuse"` over the release's logs must show only files that should be refused. Then a `would refuse` becomes a refusal, with its own message to the guest; `could not tell` (an MP3 with no frame found in 64 KB, an unknown Ogg codec, tracks past what is read) and `failed` (the check itself broke) stay accepted and logged.
 11. **Browser check and docs.**
 
 Each is reviewable alone and follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval, and the steps under [Production, step by step](#production-step-by-step) run with the releases they name.
