@@ -86,7 +86,7 @@ The first bytes are already read; this phase checks that the rest is what they c
 ### Compression (P8-3)
 
 - **Guests' photos are stored as the couple's photo is**: upright, at most 2000 px, JPEG at quality 85, without metadata. A 3 to 8 MB phone photo becomes well under 1 MB, and the guest's location no longer travels with it.
-- **Memory:** a photo's bytes are read only once its decoding permit is taken, for guests and the couple alike, so photos waiting their turn hold no memory beyond their temporary file. A photo waits at most 10 seconds for the permit, then is refused as `busy`, «حاول مجدداً» / "try again". At any moment decoding uses at most the 256 MB budget plus one 10 MB upload; the browser-check pull request records the server's memory and confirms it has that free beside the app.
+- **Memory:** a photo's bytes are read only once its decoding permit is taken, for guests and the couple alike, so photos waiting their turn hold no memory beyond their temporary file. A photo waits at most 10 seconds for the permit, then is refused as `busy`, «حاول مجدداً» / "try again". At any moment decoding uses at most the 256 MB budget plus one 10 MB upload. The budget covers the decoder's output and what it holds beside it, reserved before decoding as measured per format (a progressive JPEG's coefficients, a WebP's own frame or lossless picture), so the worst measured decode is about 260 MB; freed pages go back to the system lazily, so photos queued one after another can peak at about 1.5 times one decode; the browser-check pull request records the server's memory and confirms it has that free beside the app.
 - **Voice notes and videos are stored as sent.** They are already compressed (Opus, AAC, H.264), and transcoding would need ffmpeg and a queue worker (production runs `QUEUE_CONNECTION=sync`).
 - **Files already stored** are never rewritten.
 
@@ -263,7 +263,7 @@ Approved on 2026-12-31 as below, revised after the review.
 - **The safety net depends on backups.** The quarantine and the backups are the way back from a mistake; if `deploy/backup.sh` stops, prune must be switched off until it runs again.
 - **A size missing or wrong.** Usage is summed from rows, so a failed write can't leave a counter behind; `storage:measure` fills and reports what's missing.
 - **Real recordings refused.** The checks log only until the owner's recordings and a release's logs pass, and the "video as voice note" check is best-effort.
-- **Decoding guests' photos under load.** One at a time, with no memory held while waiting, and refused as `busy` after 10 seconds rather than exhausting memory.
+- **Decoding guests' photos under load.** One at a time, with no memory held while waiting and the turn held until a decoding ends even when its guest has left, and refused as `busy` after 10 seconds rather than exhausting memory.
 - **Removing attachments couples didn't know about.** Removal needs a delivered notice for the current period, and is off until real email exists.
 - **Backups growing with storage.** Each day's `bucket.tar.gz` holds the whole bucket, which with many 2 to 5 GB invitations becomes costly; Phase 11 revisits it (NFR-6).
 - **A limit enforced only in the browser.** The checks are in `Allowance`, on the server, with tests that send the request directly.

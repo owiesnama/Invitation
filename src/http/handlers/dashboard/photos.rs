@@ -28,7 +28,10 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
 }
 
 pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>) -> laravel::Result<Redirect> {
-    let photo = match Photo::from_upload(upload.photo.bytes().await?.to_vec()).await? {
+    let Some(turn) = Photo::take_turn().await? else {
+        invalid!(photo => "busy");
+    };
+    let photo = match Photo::from_upload(turn, &upload.photo).await? {
         Ok(photo) => photo,
         Err(PhotoError::TooLarge) => invalid!(photo => "too_many_pixels"),
         Err(_) => invalid!(photo => "unreadable"),

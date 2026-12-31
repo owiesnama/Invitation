@@ -4,10 +4,12 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::storage;
+use laravel::str;
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::CurrentInvitation;
 use crate::models::{Allowance, Invitation, MediaKind, Wish, WishStatus};
+use crate::support::photos::{Photo, PhotoError};
 
 /// Room for the largest video plus the rest of the form.
 pub const UPLOAD_LIMIT_MEGABYTES: usize = 64;
@@ -51,7 +53,7 @@ fn public() -> bool {
 pub struct StoredMedia {
     kind: MediaKind,
     path: String,
-    /// The file is stored as sent, so this is its size on disk.
+    /// Its size on disk: a voice note's or video's as sent, a photo's as the JPEG it became.
     bytes: u64,
 }
 
@@ -287,14 +289,47 @@ async fn store_media(
     }
 
     let uploads = format!("wish-media:{}:{}", invitation.id, request.ip());
+    let directory = format!("invitations/{}/wishes", invitation.id);
 
+    if kind != MediaKind::Photo {
+        if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
+            invalid!(wish => "throttled");
+        }
+        let path = file.store(directory).await?;
+        return Ok(Some(StoredMedia { kind, path, bytes }));
+    }
+
+    // Counted once the photo has its turn, so a guest asked to try again because others were being decoded has
+    // spent no upload; checked before as well, so a guest out of uploads doesn't wait for a turn first.
+    if rate_limit::check(&uploads, Limit::per_hour(30)).await?.is_err() {
+        invalid!(wish => "throttled");
+    }
+    let Some(turn) = Photo::take_turn().await? else {
+        invalid!(media => "busy");
+    };
     if rate_limit::attempt(&uploads, Limit::per_hour(30)).await?.is_err() {
         invalid!(wish => "throttled");
     }
 
-    let path = file.store(format!("invitations/{}/wishes", invitation.id)).await?;
+    // Stored as the couple's photo is: upright, scaled down and without its metadata, the guest's location included.
+    let photo = match Photo::from_upload(turn, &file).await? {
+        Ok(photo) => photo,
+        Err(PhotoError::TooLarge) => invalid!(media => "too_many_pixels"),
+        Err(_) => invalid!(media => "unreadable"),
+    };
+    let stored = photo.jpeg.len() as u64;
+    // The room was checked for the upload, which its JPEG nearly always undercuts; a flat PNG's can outgrow it...
+    if stored > bytes && !invitation.has_room_for(allowance, stored, replacing).await? {
+        invalid!(media => "storage_full");
+    }
+    let path = format!("{directory}/{}.jpg", str::random(40));
+    storage::put(&path, photo.jpeg.as_slice()).await?;
 
-    Ok(Some(StoredMedia { kind, path, bytes }))
+    Ok(Some(StoredMedia {
+        kind,
+        path,
+        bytes: stored,
+    }))
 }
 
 async fn allow_another_attempt(invitation: &Invitation, request: &Request) -> laravel::Result<()> {
