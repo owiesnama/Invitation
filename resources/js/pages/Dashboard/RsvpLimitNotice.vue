@@ -13,10 +13,8 @@ const props = defineProps<{
 }>();
 
 const state = computed(() => {
-    const { answers, limit } = props.statistics;
-    if (limit === null) return null;
-    if (answers >= limit) return 'full';
-    if (!props.onlyFull && answers * 10 >= limit * 9) return 'near';
+    if (props.statistics.full) return 'full';
+    if (!props.onlyFull && props.statistics.near_limit) return 'near';
 
     return null;
 });

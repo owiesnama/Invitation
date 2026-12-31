@@ -110,6 +110,10 @@ export interface RsvpStatistics {
     declined: number;
     /** How many answers the package takes, or `null` for no limit. */
     limit: number | null;
+    /** The package takes no more answers. */
+    full: boolean;
+    /** At 90% of the limit or more, but not full. */
+    near_limit: boolean;
 }
 
 /** One page of a list, as the server's paginator sends it. */

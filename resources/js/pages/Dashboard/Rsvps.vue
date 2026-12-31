@@ -12,6 +12,8 @@ const props = defineProps<{
     statistics: RsvpStatistics;
     takes_rsvps: boolean;
     rsvps_open: boolean;
+    /** Whether guests can open the invitation, so see the form once answers are on. */
+    reaches_guests: boolean;
     /** The midnight that ends the wedding day where it takes place, or `null` when the day doesn't read. */
     closes_at: string | null;
     /** The wedding's time zone, or UTC when it doesn't read. */
@@ -24,6 +26,7 @@ const flash = computed(() => {
     const { rsvp, rsvps } = usePage().flash ?? {};
     if (rsvp === 'deleted') return 'حُذف الرد.';
     if (rsvps === 'on') return 'شُغّلت الردود: يرى الضيوف نموذج تأكيد الحضور في دعوتهم.';
+    if (rsvps === 'on_once_published') return 'شُغّلت الردود: سيرى الضيوف نموذج تأكيد الحضور حين تُنشر دعوتك.';
     if (rsvps === 'off') return 'أُوقفت الردود: لم يعد الضيوف يرون نموذج تأكيد الحضور.';
 
     return null;
@@ -93,20 +96,25 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                         :aria-checked="takes_rsvps"
                         aria-labelledby="rsvp-switch-heading"
                         data-testid="rsvp-switch"
-                        class="relative inline-flex h-8 w-14 flex-none cursor-pointer items-center rounded-full border border-gold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                        :class="takes_rsvps ? 'bg-gold' : 'bg-paper'"
+                        class="inline-flex h-11 w-16 flex-none cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                         @click="toggle"
                     >
                         <span
-                            class="absolute top-1/2 size-6 -translate-y-1/2 rounded-full transition-[inset-inline-start]"
-                            :class="takes_rsvps ? 'start-7 bg-card' : 'start-1 bg-gold'"
+                            class="relative h-8 w-14 rounded-full border border-gold transition-colors"
+                            :class="takes_rsvps ? 'bg-gold' : 'bg-paper'"
                             aria-hidden="true"
-                        ></span>
+                        >
+                            <span
+                                class="absolute top-1/2 size-6 -translate-y-1/2 rounded-full transition-[inset-inline-start]"
+                                :class="takes_rsvps ? 'start-7 bg-card' : 'start-1 bg-gold'"
+                            ></span>
+                        </span>
                     </button>
                 </div>
                 <p class="text-sm text-ink" data-testid="rsvp-state">
                     <template v-if="!takes_rsvps">الردود متوقفة. شغّلها ليرى الضيوف نموذج تأكيد الحضور في دعوتهم.</template>
                     <template v-else-if="!rsvps_open">أُغلقت الردود بنهاية يوم الزفاف.</template>
+                    <template v-else-if="!reaches_guests">الردود مشغّلة، وسيرى الضيوف نموذج تأكيد الحضور حين تُنشر دعوتك.</template>
                     <template v-else-if="weddingDay">تُغلق الردود بنهاية يوم الزفاف، {{ weddingDay }}.</template>
                     <template v-else>الردود مفتوحة.</template>
                 </p>
@@ -156,7 +164,7 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                         </div>
                         <button
                             type="button"
-                            class="cursor-pointer rounded-full px-2 py-1.5 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                            class="min-h-11 min-w-11 cursor-pointer rounded-full px-3 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                             @click="deleteRsvp(rsvp)"
                         >
                             حذف

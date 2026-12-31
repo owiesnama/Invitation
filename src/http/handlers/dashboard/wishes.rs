@@ -126,8 +126,11 @@ pub async fn index(
     };
     let allowance = invitation.allowance().await?;
     // An invitation that never took RSVPs shows none of their numbers.
-    let rsvps = RsvpStatistics::of(&invitation, &allowance).await?;
-    let rsvps = (invitation.takes_rsvps || rsvps.answers > 0).then_some(rsvps);
+    let rsvps = if invitation.takes_rsvps || invitation.rsvps().count().await? > 0 {
+        Some(RsvpStatistics::of(&invitation, &allowance).await?)
+    } else {
+        None
+    };
 
     Ok(inertia::render(
         "Dashboard/Wishes",

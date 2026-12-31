@@ -1,4 +1,4 @@
-use laravel::inertia::{self, Page, props};
+use laravel::inertia::{self, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
@@ -15,6 +15,9 @@ pub struct RsvpStatistics {
     pub declined: u64,
     /// How many answers the package takes, or none for no limit.
     pub limit: Option<u64>,
+    /// Whether the package takes no more answers, or soon won't.
+    pub full: bool,
+    pub near_limit: bool,
 }
 
 impl RsvpStatistics {
@@ -22,29 +25,40 @@ impl RsvpStatistics {
         let coming = || invitation.rsvps().filter(Rsvp::attending.eq(true));
         let people: Option<i64> = coming().sum(Rsvp::guests).await?;
 
+        let answers = invitation.rsvps().count().await?;
+        let attending = coming().count().await?;
+
         Ok(Self {
-            answers: invitation.rsvps().count().await?,
-            attending: coming().count().await?,
-            people: people.unwrap_or(0).try_into().unwrap_or(0),
-            declined: invitation.rsvps().filter(Rsvp::attending.eq(false)).count().await?,
+            answers,
+            attending,
+            people: u64::try_from(people.unwrap_or(0)).unwrap_or(0),
+            declined: answers.saturating_sub(attending),
             limit: allowance.rsvp_limit(),
+            full: allowance.rsvps_full(answers),
+            near_limit: allowance.rsvps_near_limit(answers),
         })
     }
 }
 
 /// The couple's answers, newest change first, in every state of the invitation.
-pub async fn index(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
+pub async fn index(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
-    let allowance = invitation.allowance().await?;
-    let wedding = invitation.wedding();
     let rsvps = invitation
         .rsvps()
         .order_by(Rsvp::updated_at.desc())
         .order_by(Rsvp::id.desc())
         .paginate(25)
         .await?
+        .with_query_string()
         .on_each_side(1);
+    // A page past the last, such as after deleting the only answer on it, would show none while there are some.
+    if rsvps.total() > 0 && rsvps.current_page() > rsvps.last_page() {
+        return Ok(Redirect::to(rsvps.url(rsvps.last_page())).into_response());
+    }
+
+    let allowance = invitation.allowance().await?;
+    let wedding = invitation.wedding();
 
     Ok(inertia::render(
         "Dashboard/Rsvps",
@@ -54,11 +68,15 @@ pub async fn index(Authenticated(user): Authenticated<User>, invitation: Invitat
             statistics => RsvpStatistics::of(&invitation, &allowance).await?,
             takes_rsvps => invitation.takes_rsvps,
             rsvps_open => invitation.rsvps_open(),
-            // The midnight that ends the wedding day where it takes place, when answers close.
-            closes_at => wedding.end_of_days_after(0),
+            // Guests see the form only once the invitation is published, whatever the switch says.
+            reaches_guests => invitation.is_public(),
+            // The midnight that ends the wedding day where it takes place, when answers close. The placeholder's day
+            // isn't the couple's, so there is none until they apply their details.
+            closes_at => invitation.details.as_ref().and(wedding.end_of_days_after(0)),
             time_zone => wedding.shown_time_zone(),
         },
-    ))
+    )
+    .into_response())
 }
 
 /// Deletes an answer, such as a duplicate or a prank, which frees its place under the package's limit.

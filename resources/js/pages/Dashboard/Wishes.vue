@@ -168,7 +168,7 @@ const button =
                     <span aria-hidden="true">·</span>
                     <Link :href="`${base}?status=pending`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.pending }}</b> بانتظار الموافقة</Link>
                     <span aria-hidden="true">·</span>
-                    <Link :href="base" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.with_media }}</b> بمرفق</Link>
+                    <span><b class="text-ink tabular-nums">{{ counts.with_media }}</b> بمرفق</span>
                     <template v-if="rsvps">
                         <span aria-hidden="true">·</span>
                         <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"><b class="text-ink tabular-nums">{{ rsvps.answers }}</b> رداً</Link>
