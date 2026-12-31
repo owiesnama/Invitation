@@ -146,6 +146,8 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 8: Media and storage
 
+Plan: [phases/phase-8.md](phases/phase-8.md) (proposed). Seven pull requests: measuring and usage (P8-6), storage limits (P8-2), content checks and photo compression (P8-3), private media (P8-4), orphaned files (P8-5), retention after expiry (P8-5), and the browser check and docs.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
