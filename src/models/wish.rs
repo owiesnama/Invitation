@@ -31,13 +31,6 @@ impl MediaKind {
             Self::Video => matches!(content_type, "video/mp4" | "video/webm" | "video/quicktime"),
         }
     }
-
-    pub fn max_megabytes(self) -> u64 {
-        match self {
-            Self::Photo | Self::Audio => 10,
-            Self::Video => 50,
-        }
-    }
 }
 
 #[model]

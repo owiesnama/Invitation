@@ -179,7 +179,7 @@ pub async fn render(
             hidden_from_guests: previewing && !invitation.is_public(),
             wishes_open: invitation.wishes_open(),
             wishes_full: invitation.wishes_full(&allowance).await?,
-            wish_media: allowance.media(),
+            wish_media: invitation.media_for_guests(&allowance).await?,
             wedding,
             look,
             photo,

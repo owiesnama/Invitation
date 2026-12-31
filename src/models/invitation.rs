@@ -406,6 +406,34 @@ impl Invitation {
         Ok(used)
     }
 
+    /// Whether a file of `bytes` fits in the package's storage, in place of one of `replacing` bytes if it replaces
+    /// one. Without a limit, nothing is summed.
+    pub async fn has_room_for(
+        &self,
+        allowance: &Allowance,
+        bytes: u64,
+        replacing: Option<u64>,
+    ) -> laravel::Result<bool> {
+        if allowance.storage_limit().is_none() {
+            return Ok(true);
+        }
+        let used = self.storage_used().await?.total();
+
+        Ok(match replacing {
+            Some(old) => allowance.has_room_in_place_of(used, old, bytes),
+            None => allowance.has_room(used, bytes),
+        })
+    }
+
+    /// The attachments guests may send now: what the package includes, or none once its storage is full.
+    pub async fn media_for_guests(&self, allowance: &Allowance) -> laravel::Result<Vec<MediaKind>> {
+        if allowance.storage_limit().is_some() && allowance.is_storage_full(self.storage_used().await?.total()) {
+            return Ok(Vec::new());
+        }
+
+        Ok(allowance.media())
+    }
+
     /// What this invitation may use: its package's limits, or everything before it has one.
     pub async fn allowance(&self) -> laravel::Result<Allowance> {
         Allowance::of(self).await

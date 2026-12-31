@@ -941,3 +941,36 @@ async fn an_invitations_storage_counts_only_its_own_files(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn one_invitations_full_storage_never_refuses_anothers_upload(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    let full = Invitation::factory().with_package("basic").create().await?;
+    let roomy = Invitation::factory().with_package("basic").create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &full)
+        .with_media(MediaKind::Video, "invitations/1/wishes/big.mp4", 500 * 1024 * 1024)
+        .create()
+        .await?;
+
+    app.get(at(&full, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", serde_json::json!([]));
+    app.get(at(&roomy, "/"))
+        .await
+        .assert_inertia()
+        .equals("wish_media", serde_json::json!(["photo"]));
+    app.post(at(&roomy, "/wishes"))
+        .from(&at(&roomy, "/"))
+        .form([("name", "Khalid"), ("message", "Mabrouk!"), ("media_kind", "photo")])
+        .attach(
+            "media",
+            laravel::http::client::Attachment::fake_image("photo.png", 32, 32),
+        )
+        .await
+        .assert_redirect_back_without_errors();
+    assert!(roomy.storage_used().await?.photos > 0);
+
+    Ok(())
+}

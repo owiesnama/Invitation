@@ -34,6 +34,16 @@ pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>
         Err(_) => invalid!(photo => "unreadable"),
     };
 
+    // Replacing the photo counts the new one less the old; removing it is always accepted.
+    let replacing = invitation.photo.as_ref().map(|_| invitation.photo_bytes.unwrap_or(0));
+    let allowance = invitation.allowance().await?;
+    if !invitation
+        .has_room_for(&allowance, photo.jpeg.len() as u64, replacing)
+        .await?
+    {
+        invalid!(photo => "storage_full");
+    }
+
     invitation.replace_photo(&photo).await?;
     inertia::flash("photo", "saved")?;
 

@@ -43,6 +43,7 @@ const formFeedback = computed(() => {
     if (form.errors.media === 'too_large') return props.t.mediaTooLarge;
     if (form.errors.media === 'unsupported') return props.t.mediaUnsupported;
     if (form.errors.media === 'package') return props.t.mediaNotIncluded;
+    if (form.errors.media === 'storage_full') return props.t.storageFull;
     if (form.errors.wish === 'full') return props.t.wishesFull;
     if (form.errors.wish === 'throttled') return props.t.tooMany;
     if (form.errors.wish === 'already_sent') return props.t.alreadySent;
