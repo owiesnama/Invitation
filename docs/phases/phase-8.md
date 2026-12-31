@@ -153,7 +153,7 @@ An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its
 ### Production, step by step
 
 1. Run `deploy/backup.sh` and check that `bucket.tar.gz` holds as many files as the bucket.
-2. Deploy the sizes pull request and run `storage:measure` by hand. It writes only sizes; the previous binary ignores the columns. It first names the disk it reads: expect `s3`, "Measured N attachments" with N close to the number of wishes with an attachment, and no table of missing files. It fails if every file it looked for is missing, as on the wrong disk.
+2. Deploy the sizes pull request and run `storage:measure` by hand. It writes only sizes; the previous binary ignores the columns. It first names the disk it reads: expect `s3`, "Measured N attachments" with N close to the number of wishes with an attachment, and no table of missing files. It fails when the disk holds none of the files, as on the wrong disk: every row it looked for is missing and no row has a size yet (with `--all`, every row is missing). A run again after a few missing files succeeds and lists them.
 3. Deploy the quarantine and run `storage:prune` without `--move`. Compare its list with the backup: no file of `owies-israa` may be listed, and `wishes/` must not appear at all.
 4. Only then run it with `--move`, check the invitations still show every attachment, and turn on `STORAGE_PRUNE`.
 

@@ -101,8 +101,8 @@ async fn copy_missing(from: &Disk, to: &Disk) -> laravel::Result<(usize, usize)>
 
 /// Record the size of every stored file whose row has none yet: guests' attachments, wherever their rows point (the
 /// first wedding's early ones at `wishes/` included), and the couple's photos. Only sizes are written, never
-/// `updated_at`, so it can be run again; rows whose file is missing are listed, not changed. It fails when every file
-/// it looked for is missing, as when it reads the wrong disk.
+/// `updated_at`, so it can be run again; rows whose file is missing are listed, not changed. It fails when the disk holds
+/// none of the files, as when it reads the wrong one: every row looked for is missing and no row has a size yet.
 #[command("storage:measure")]
 pub async fn measure(
     /// Read every row's size again, not only the empty ones, as after a rollback during which files were replaced.
@@ -166,9 +166,10 @@ pub async fn measure(
         console.warn(format!("{missing} files are missing; their rows are left as they are:"));
         console.table(["Row", "File"], sizes.missing);
     }
-    if looked_for > 0 && missing == looked_for {
+    // A row measured before shows the disk holds the files, so the rest are only missing; `--all` looks at every row.
+    if looked_for > 0 && missing == looked_for && (all || nothing_measured().await?) {
         return Err(laravel::Error::msg(format!(
-            "None of the {looked_for} files is on the `{disk}` disk; check that FILESYSTEM_DISK names the disk that holds them."
+            "None of the {looked_for} files is on the `{disk}` disk, and no file has been measured there; check that FILESYSTEM_DISK names the disk that holds them."
         )));
     }
     if sizes.failed > 0 {
@@ -179,6 +180,18 @@ pub async fn measure(
     }
 
     Ok(())
+}
+
+/// Whether no row has a size recorded, so no file has ever been found on this disk.
+async fn nothing_measured() -> laravel::Result<bool> {
+    let measured = db::query!(
+        "SELECT (SELECT COUNT(*) FROM wishes WHERE media_bytes IS NOT NULL)
+              + (SELECT COUNT(*) FROM invitations WHERE photo_bytes IS NOT NULL)"
+    )
+    .scalar::<i64>()
+    .await?;
+
+    Ok(measured.unwrap_or(0) == 0)
 }
 
 /// What `storage:measure` couldn't read: the rows whose file is missing, and how many failed otherwise.

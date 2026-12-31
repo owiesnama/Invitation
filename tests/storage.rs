@@ -210,14 +210,14 @@ async fn measuring_fills_only_the_sizes_missing_and_lists_missing_files(app: App
     assert_eq!(measured_invitation.updated_at, invitation.updated_at);
     assert_eq!(measured_invitation.photo.as_deref(), Some(photo.as_str()));
 
-    // Run again, it measures nothing more and still lists what is missing; with only missing files left to
-    // measure, it fails as it would on the wrong disk.
+    // Run again, it measures nothing more and still lists what is missing: the sizes it recorded show the disk is
+    // the right one.
     app.command("storage:measure")
         .await
-        .assert_failed()
+        .assert_successful()
         .assert_error_output_contains("Measured 0 attachments and 0 photos")
         .assert_error_output_contains("1 files are missing")
-        .assert_error_output_contains("None of the 1 files");
+        .assert_output_contains("wishes/lost.png");
     assert_eq!(
         Wish::find_or_fail(early.id).await?.media_bytes,
         Some("an early photo".len() as u64)
@@ -243,6 +243,12 @@ async fn measuring_fails_when_every_file_is_missing(app: Application) -> laravel
         .assert_failed()
         .assert_error_output_contains("Reading sizes from the `local` disk")
         .assert_error_output_contains("None of the 2 files is on the `local` disk");
+
+    // Every row is looked for with --all, so it fails there too.
+    app.command("storage:measure --all")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("None of the 2 files");
 
     // With nothing left to measure there is nothing to miss.
     laravel::db::query!("DELETE FROM wishes").statement().await?;
