@@ -148,6 +148,8 @@ Plan: [phases/phase-7.md](phases/phase-7.md) (approved). Six pull requests: RSVP
 
 ## Phase 8: Media and storage
 
+Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: sizes and usage (P8-6), storage limits (P8-2), guests' photos (P8-3), audio and video checks, log-only (P8-3), private media and caching (P8-4, TD-4), quarantine of orphaned files (P8-5, TD-2, TD-5), bounded deletes (TD-7), retention, built and switched off (P8-5), the schedule, enforcing the audio and video checks (P8-3), and the browser check and docs.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P8-1 | Decide local disk or object storage | open decisions | Done: a private R2 bucket (`s3`), moved into through the `media` disk; backups keep a copy of it (#29) |
