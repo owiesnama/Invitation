@@ -11,10 +11,11 @@ On an invitation's host:
 - **`PATCH /wishes/mine`** — the guest edits that wish from the same browser while the session lasts. The wish is found from the session only and goes back to *pending*. A new browser or an expired session cannot edit it. Both routes share a limit of 6 attempts a minute per visitor.
 - **Media** — a wish may carry one photo (JPEG, PNG or WebP, up to 10 MB), one voice note (up to 10 MB) or one video (MP4, WebM or MOV, up to 50 MB). Guests record voice notes (2 minutes) and videos (30 seconds) in the page, or pick a file with their phone's chooser. Files are stored privately in `storage/app/private/invitations/{id}/wishes` and served through `GET /wishes/{wish}/media`. `DELETE /wishes/mine/media` removes a guest's own attachment.
 - **Public or private** — the guest chooses, separately for the message and for the attachment, whether it may appear on the wishes wall. Both are public unless unticked. A private message or attachment is only ever seen by the couple.
+- **`POST /rsvps`** and **`PATCH /rsvps/mine`** — once the couple turn RSVPs on, every theme shows a form beside the wishes: the guest's name, whether they will come and, if so, how many they will be (1 to 10, themselves included), with an optional note for the couple. As with a wish, the answer's ID is kept in the guest's session, so they see it and can change it from the same browser, until the end of the wedding day in its time zone, or earlier if the couple turn RSVPs off. A package's RSVP limit (Basic 150 answers, Standard 500, Premium none) counts every answer, coming or not; once it is reached new answers are refused and the form says so, while those who answered can still change theirs. Guests see only their own answer, never anyone else's or a count. Both routes share a limit of 6 attempts a minute per visitor.
 On the platform's host:
 
 - **`/`** — the platform's home page, with a link to the dashboard when signed in.
-- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. A new customer with none yet is welcomed by name and told that creating an invitation comes next; the dashboard and `/account` link to each other. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab. Until an attachment is public, only its sender and the couple can open it. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
+- **`/login`**, then **`/dashboard`** — the couple's invitations; with only one, it opens straight away. A new customer with none yet is welcomed by name and told that creating an invitation comes next; the dashboard and `/account` link to each other. For each invitation, `/dashboard/invitations/{slug}` lists every message: filter by status, approve, decline, or delete. A message and its attachment are approved separately, and each appears on the invitation once its guest made it public and the couple approved it. Private messages need no moderation and are listed under their own tab, and also under «الكل», never under the status tabs. The list comes 20 to a page, searched by name and message, and filtered to wishes with an attachment; the numbers above it count the whole invitation. Until an attachment is public, only its sender and the couple can open it. **الحضور** (`/dashboard/invitations/{slug}/rsvps`) turns RSVPs on or off and shows the answers, people coming and declines, then every answer, 25 to a page, filtered by coming or declined and searched by name and note, each one deletable (a duplicate or a prank; it frees its place under the limit). Both lists write times in the wedding's time zone, and both download as CSV (`…/wishes/export` and `…/rsvps/export`, ten a minute): every row of the invitation whatever the filters, Arabic headings, UTF-8 with a byte order mark for Excel, private messages marked as such, attachments named but not linked, and any cell a spreadsheet would read as a formula turned into text. A couple can only open their own invitations. The old `/admin/login` link redirects to the sign-in page.
 - **`/admin`** — the platform administrators' area, closed to customers; a placeholder until the administration tools arrive.
 
 ## Running it
@@ -116,19 +117,20 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | Path | What it holds |
 | --- | --- |
 | `src/routes/web.rs` | All routes |
-| `src/http/handlers/invitation.rs`, `wishes.rs` | The public page and the guest wish form |
+| `src/http/handlers/invitation.rs`, `wishes.rs`, `rsvps.rs` | The public page, the guest wish form and guests' RSVPs |
 | `src/http/current_invitation.rs` | Finds the invitation a request's host names |
 | `src/http/handlers/sessions.rs`, `home.rs` | Sign-in and the platform's home page |
-| `src/http/handlers/dashboard/` | The couple's dashboard: their invitations, wish moderation, theme and details |
+| `src/http/handlers/dashboard/` | The couple's dashboard: their invitations, wish moderation, RSVPs, the CSV downloads, theme and details |
 | `src/models/invitation.rs` | The `Invitation` model, who may change it, and its details and theme |
-| `src/models/wish.rs` | The `Wish` model and its status |
+| `src/models/wish.rs`, `rsvp.rs` | The `Wish` model and its status, and the `Rsvp` model |
+| `src/support/csv.rs` | Writes the CSV downloads, safe to open in a spreadsheet |
 | `src/support/hosts.rs` | The platform's host, invitation subdomains and domains of their own |
 | `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
 | `src/console/` | The `account:create`, `admin:create` and `invitation:create` commands |
-| `database/migrations/` | Schema, including the `invitations` and `wishes` tables |
+| `database/migrations/` | Schema, including the `invitations`, `wishes` and `rsvps` tables |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
 | `src/support/themes.rs` | Reads the theme library |

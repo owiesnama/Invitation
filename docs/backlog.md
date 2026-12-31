@@ -17,7 +17,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 4. Publishing and lifecycle | 8 | 6 |
 | 5. Packages and entitlements | 6 | 0 |
 | 6. Payments and checkout | 8 | 0 |
-| 7. Guests and event management | 6 | 0 |
+| 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 1 |
 | 9. Marketing site | 6 | 0 |
 | 10. Platform administration | 6 | 0 |
@@ -135,7 +135,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 7: Guests and event management
 
-Plan: [phases/phase-7.md](phases/phase-7.md) (approved). Six pull requests: RSVPs (P7-2), the RSVP form in every theme (P7-2), the couple's RSVPs page and statistics (P7-2, P7-3), filters, search and pagination (P7-4, P7-1), CSV export (P7-5), and phones, the browser check and docs (P7-6).
+Plan: [phases/phase-7.md](phases/phase-7.md) (approved, done). Six pull requests, #57 to #61 and the last: RSVPs (P7-2), the RSVP form in every theme (P7-2), the couple's RSVPs page and statistics (P7-2, P7-3), filters, search and pagination (P7-4, P7-1), CSV export (P7-5), and phones, the browser check and docs (P7-6).
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
@@ -143,8 +143,8 @@ Plan: [phases/phase-7.md](phases/phase-7.md) (approved). Six pull requests: RSVP
 | P7-2 | RSVP with attendance and guest count | GST-2 | Done: guests' answers and edits, the couple's switch and the package's limit (#57), the form in every theme (#58), the couple's RSVPs page (#59) |
 | P7-3 | Guest statistics | GST-3 | Done (#59): the RSVPs page's numbers and the strip on the invitation's page |
 | P7-4 | Filtering, search and pagination | GST-4 | Done (#60): wishes searched by name and message, in their tabs or with an attachment, 20 a page; answers filtered by attending or declined and searched by name and note, 25 a page; filters kept across pages, a page past the last sent to the last |
-| P7-5 | CSV export | GST-5 | Done (PR 5): every answer and every wish of the invitation as CSV from both lists, with Arabic headings, times in the wedding's time zone, private messages marked and attachments named, formulas neutralized, throttled to 10 a minute |
-| P7-6 | Guest experience review on phones | NFR-4 | To do |
+| P7-5 | CSV export | GST-5 | Done (#61): every answer and every wish of the invitation as CSV from both lists, with Arabic headings, times in the wedding's time zone, private messages marked and attachments named, formulas neutralized, throttled to 10 a minute |
+| P7-6 | Guest experience review on phones | NFR-4 | Done (PR 6): all 20 themes at 360 px with RSVPs on, in Arabic and English, and six at 320 and 390 px, through sending, changing, cancelling, declining, closing and the full limit, beside the wish form, and the couple's two lists at the same widths; fields at 16 px and controls at 44 px. Open for the owner: a real iPhone (Safari's zoom, recording and upload in the wish form) and the CSV files in Windows Excel with a `;` list separator (TD-9) |
 
 ## Phase 8: Media and storage
 
@@ -206,7 +206,7 @@ Known shortcuts, each with where it was found. Pay one off in the phase that tou
 | --- | --- | --- | --- |
 | TD-1 | Concurrent edits to one wish are last-write-wins. A guest editing their wish while the couple moderate it, or two tabs of the same guest, can overwrite each other's change (for example, a moderation decision made on the old attachment applying to a replacement uploaded at the same moment). No version column or conditional update guards it. | Phase 1 review | Open |
 | TD-2 | Attachments no wish points to are left on disk when a delete fails after the database changed; they are logged, and need a command to find and remove them. | Phase 1 review | Open (Phase 8) |
-| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). | Phase 1 CI | Open |
+| TD-3 | Tests occasionally fail at start with "database is locked" in the framework's test database setup, and still on `laravel-rust` 0.3.0 (CI of #21). Two requests sent at once in one test make it frequent, so tests send requests one at a time (review of #15). Likely cause, from `laravel-rust-database` 0.3.0's `db/migrations/refresh.rs`: the test's slot, a database held by a file lock (`Slot { _lock: File }`), belongs to the test's `Refresh` and is released when that is dropped, while the connection pools, which share only the slot's database, can still hold connections; the next test leases the slot and its `DELETE FROM refreshed_database` meets the lingering write. 0.7.0 keeps the slot in an `Arc<Slot>` that the pools share, so it goes back once the last of them has closed its connections, and unlocks it explicitly on drop. Fix: upgrade `laravel-rust` from 0.3 to 0.7 in a pull request of its own after Phase 7. | Phase 1 CI | Open |
 | TD-4 | The couple's photo (`/photo.jpg`) and the share card are served without caching headers, since the framework's file responses take none; their URLs carry a version, so a long cache would be safe once they can. | Phase 3 | Open (Phase 8) |
 | TD-5 | Two photo uploads for one invitation at the same moment can leave the losing upload's file on disk with nothing pointing to it. | Review of #26 | Open (Phase 8, with TD-2) |
 | TD-6 | Photos are re-encoded without their colour profile, so a wide-gamut photo looks a little duller, and a PNG's own orientation (`eXIf`) is ignored. | Review of #26 | Open |
