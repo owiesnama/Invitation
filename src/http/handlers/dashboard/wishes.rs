@@ -94,6 +94,7 @@ impl Storage {
     async fn of(invitation: &Invitation, allowance: &Allowance) -> laravel::Result<Self> {
         let by_kind = invitation.storage_used().await?;
         let used = by_kind.total();
+        let complimentary = Entitlement::complimentary_invitations().await?;
 
         Ok(Self {
             used,
@@ -103,8 +104,8 @@ impl Storage {
             near_limit: allowance.storage_near_limit(used),
             full: allowance.is_storage_full(used),
             retention: retention::switched_off().is_none()
-                && retention::protection(invitation, &Entitlement::complimentary_invitations().await?).is_none(),
-            removal: Removal::of(invitation).await?,
+                && retention::protection(invitation, &complimentary).is_none(),
+            removal: Removal::of(invitation, &complimentary).await?,
         })
     }
 }

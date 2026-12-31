@@ -383,6 +383,22 @@ pub async fn expire(console: &mut Console) -> laravel::Result<()> {
             }),
         );
     }
+    if !expiry.unconfirmed.is_empty() {
+        console.info(format!(
+            "{} invitations are due the notice, waiting for a confirmed email: their owner's address isn't confirmed, so nothing is sent or removed until it is.",
+            expiry.unconfirmed.len()
+        ));
+        console.table(
+            ["Invitation", "Attachments", "Size"],
+            expiry.unconfirmed.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                ]
+            }),
+        );
+    }
     console.info(format!(
         "{} invitations are due the removal of their guests' attachments.",
         expiry.removals.len()
@@ -420,8 +436,14 @@ pub async fn expire(console: &mut Console) -> laravel::Result<()> {
     ));
     if notified.stale > 0 {
         console.warn(format!(
-            "{} notices went to invitations given a new period meanwhile, and count for nothing.",
+            "{} notices count for nothing: the notice was already sent or the period changed meanwhile.",
             notified.stale
+        ));
+    }
+    if notified.unconfirmed > 0 {
+        console.warn(format!(
+            "{} notices were not sent, waiting for a confirmed email.",
+            notified.unconfirmed
         ));
     }
     if notified.failed > 0 || removed.failed > 0 {

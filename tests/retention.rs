@@ -10,13 +10,14 @@ use laravel::storage::{self, FakeDisk};
 use laravel::testing::prelude::*;
 use laravel::time::{Span, Timestamp, ToSpan};
 
-/// Switched on, with a mailer that delivers; tests fake it.
+/// Switched on, with a mailer that delivers; tests fake it. Every app here that names Resend gives it an empty key,
+/// which Resend refuses before reaching the network, so a send no fake records fails instead of leaving the machine.
 fn retaining() -> Application {
     app::testing::configure()
         .with_envs([
             ("STORAGE_EXPIRE", "true"),
             ("MAIL_MAILER", "resend"),
-            ("RESEND_API_KEY", "re_test"),
+            ("RESEND_API_KEY", ""),
         ])
         .create()
 }
@@ -27,11 +28,11 @@ fn switched_on_with_the_log_mailer() -> Application {
 
 fn with_a_mailer_but_switched_off() -> Application {
     app::testing::configure()
-        .with_envs([("MAIL_MAILER", "resend"), ("RESEND_API_KEY", "re_test")])
+        .with_envs([("MAIL_MAILER", "resend"), ("RESEND_API_KEY", "")])
         .create()
 }
 
-/// Resend without a key refuses every email before reaching the network.
+/// Not faked: Resend without a key refuses every email before reaching the network.
 fn with_a_broken_mailer() -> Application {
     app::testing::configure()
         .with_envs([
@@ -47,7 +48,7 @@ fn retaining_with_its_own_domain() -> Application {
         .with_envs([
             ("STORAGE_EXPIRE", "true"),
             ("MAIL_MAILER", "resend"),
-            ("RESEND_API_KEY", "re_test"),
+            ("RESEND_API_KEY", ""),
             ("INVITATION_DOMAINS", "owies-israa.test=owies-israa"),
         ])
         .create()
@@ -137,7 +138,7 @@ async fn nothing_is_sent_or_removed_while_switched_off_with_the_log_mailer(app: 
         .assert_output_contains(&due_notice.slug)
         .assert_output_contains(&due_removal.slug)
         .assert_error_output_contains(
-            "Nothing was sent or removed: STORAGE_EXPIRE is off, and the mailer is `log`, so no notice would reach the couple.",
+            "Nothing was sent or removed: STORAGE_EXPIRE is off, and the mailer is `log` or not one that delivers, so no notice would reach the couple.",
         );
 
     mail.assert_nothing_sent();
@@ -650,6 +651,97 @@ async fn every_change_to_the_period_forgets_the_notice_and_removal(app: Applicat
     .await
     .assert_successful();
     assert_forgotten(&invitation).await?;
+
+    Ok(())
+}
+
+#[laravel::test(app = retaining)]
+async fn nothing_is_sent_or_removed_while_the_owners_email_is_unconfirmed(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let mail = mail::fake();
+    let (invitation, wish) = ending_now(&disk).await?;
+    // As after a change of address, which asks for it to be confirmed again.
+    let mut owner = User::find_or_fail(invitation.user_id).await?;
+    update!(owner {
+        email_verified_at: None::<Timestamp>
+    })
+    .await?;
+
+    app.travel(days(120));
+    app.command("storage:expire")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("1 invitations are due the notice, waiting for a confirmed email")
+        .assert_output_contains(&invitation.slug)
+        .assert_error_output_contains("0 invitations are due the notice that")
+        .assert_error_output_contains("Sent 0 notices. Removed 0 attachments of 0 invitations");
+    mail.assert_nothing_sent();
+    assert_eq!(fresh(&invitation).await?.files_notice_sent_at, None);
+    assert_kept(&disk, &wish).await?;
+
+    update!(owner {
+        email_verified_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.command("storage:expire")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Sent 1 notices");
+    mail.assert_sent_to::<AttachmentsWillBeRemoved>(&owner);
+
+    Ok(())
+}
+
+#[laravel::test(app = retaining)]
+async fn a_notice_is_not_sent_to_an_address_unconfirmed_since_the_listing(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let mail = mail::fake();
+    let (invitation, _) = ending_now(&disk).await?;
+    app.travel(days(76));
+
+    let expiry = Expiry::take().await?;
+    assert_eq!(expiry.notices.len(), 1);
+    let mut owner = User::find_or_fail(invitation.user_id).await?;
+    update!(owner {
+        email_verified_at: None::<Timestamp>
+    })
+    .await?;
+
+    assert_eq!(expiry.notify().await.unconfirmed, 1);
+    mail.assert_nothing_sent();
+    assert_eq!(fresh(&invitation).await?.files_notice_sent_at, None);
+
+    Ok(())
+}
+
+#[laravel::test(app = retaining)]
+async fn nothing_is_stamped_or_removed_when_no_attachment_is_left(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let _mail = mail::fake();
+    let (invitation, wish) = ending_now(&disk).await?;
+    app.travel(days(76));
+    app.command("storage:expire").await.assert_successful();
+    app.travel(days(14));
+
+    // The couple removed it after the notice: the run finds nothing to remove.
+    let expiry = Expiry::take().await?;
+    assert_eq!(expiry.removals.len(), 1);
+    let mut removed_by_the_couple = Wish::find_or_fail(wish.id).await?;
+    update!(removed_by_the_couple {
+        media_kind: None::<MediaKind>,
+        media_path: None::<String>,
+        media_bytes: None::<u64>
+    })
+    .await?;
+    assert_eq!(expiry.remove().await?, Default::default());
+    assert_eq!(fresh(&invitation).await?.files_removed_at, None);
+
+    app.command("storage:expire")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("0 invitations are due the removal")
+        .assert_error_output_contains("Removed 0 attachments of 0 invitations");
+    assert_eq!(fresh(&invitation).await?.files_removed_at, None);
 
     Ok(())
 }

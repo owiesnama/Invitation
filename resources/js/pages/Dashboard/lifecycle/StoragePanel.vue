@@ -8,6 +8,8 @@ const props = defineProps<{
     storage: StorageUsage;
     /** Whether a pricier package is on sale, to point to from the package panel. */
     canUpgrade: boolean;
+    /** The wedding's time zone, so the removal day is the one the couple's email names. */
+    timeZone: string;
 }>();
 
 const MEGABYTE = 1024 * 1024;
@@ -50,9 +52,9 @@ const kinds = computed(() =>
         .map((kind) => ({ ...kind, width: `${(kind.bytes / scale.value) * 100}%` })),
 );
 
-const day = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'long' });
-const removedFrom = computed(() => (props.storage.removal?.removed_from ? day.format(new Date(props.storage.removal.removed_from)) : null));
-const removedAt = computed(() => (props.storage.removal?.removed_at ? day.format(new Date(props.storage.removal.removed_at)) : null));
+const day = computed(() => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'long', timeZone: props.timeZone }));
+const removedFrom = computed(() => (props.storage.removal?.removed_from ? day.value.format(new Date(props.storage.removal.removed_from)) : null));
+const removedAt = computed(() => (props.storage.removal?.removed_at ? day.value.format(new Date(props.storage.removal.removed_at)) : null));
 
 const summary = computed(() =>
     props.storage.limit === null ? `${size(props.storage.used)} مستخدمة` : `${size(props.storage.used)} من ${size(props.storage.limit)}`,

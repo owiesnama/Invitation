@@ -20,7 +20,7 @@ fn retaining() -> Application {
         .with_envs([
             ("STORAGE_EXPIRE", "true"),
             ("MAIL_MAILER", "resend"),
-            ("RESEND_API_KEY", "re_test"),
+            ("RESEND_API_KEY", ""),
         ])
         .create()
 }

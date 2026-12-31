@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 
+use laravel::auth::MustVerifyEmail;
 use laravel::config::mail::{Mail, MailerConfig};
 use laravel::db;
 use laravel::mail;
@@ -33,22 +34,33 @@ pub fn switched_off() -> Option<String> {
         why.push("STORAGE_EXPIRE is off");
     }
     if !mail_is_delivered() {
-        why.push("the mailer is `log`, so no notice would reach the couple");
+        why.push("the mailer is `log` or not one that delivers, so no notice would reach the couple");
     }
 
     (!why.is_empty()).then(|| why.join(", and "))
 }
 
-/// Whether the default mailer hands email to a provider, rather than only logging it, through any mailer it fails
-/// over to as well.
+/// Whether the default mailer hands email to a provider: Resend or SES, or a failover through only those. Anything
+/// else, `log` or a transport of unknown kind, may accept a notice no couple ever reads.
 fn mail_is_delivered() -> bool {
     let config = laravel::config();
     let mail = config.section::<Mail>();
-    let delivers = |name: &str| !matches!(mail.mailers.get(name), None | Some(MailerConfig::Log));
 
-    match mail.mailers.get(&mail.default) {
-        Some(MailerConfig::Failover(failover)) => failover.mailers.iter().all(|name| delivers(name)),
-        _ => delivers(&mail.default),
+    delivers(mail, &mail.default, 0)
+}
+
+fn delivers(mail: &Mail, name: &str, depth: usize) -> bool {
+    // A failover that names itself, directly or not, delivers nothing...
+    if depth > mail.mailers.len() {
+        return false;
+    }
+
+    match mail.mailers.get(name) {
+        Some(MailerConfig::Resend(_) | MailerConfig::Ses(_)) => true,
+        Some(MailerConfig::Failover(failover)) => {
+            !failover.mailers.is_empty() && failover.mailers.iter().all(|next| delivers(mail, next, depth + 1))
+        }
+        _ => false,
     }
 }
 
@@ -104,7 +116,8 @@ pub struct Removal {
 }
 
 impl Removal {
-    pub async fn of(invitation: &Invitation) -> laravel::Result<Option<Self>> {
+    /// `complimentary` is [`Entitlement::complimentary_invitations`], read once by the caller.
+    pub async fn of(invitation: &Invitation, complimentary: &HashSet<u64>) -> laravel::Result<Option<Self>> {
         if let Some(removed_at) = invitation.files_removed_at {
             return Ok(Some(Self {
                 removed_from: None,
@@ -113,7 +126,7 @@ impl Removal {
         }
         if !invitation.lifetime_over()
             || switched_off().is_some()
-            || protection(invitation, &Entitlement::complimentary_invitations().await?).is_some()
+            || protection(invitation, complimentary).is_some()
             || attachments_of(invitation.id).await?.0 == 0
         {
             return Ok(None);
@@ -130,6 +143,9 @@ impl Removal {
 /// removal, and those never touched. Taking it changes nothing; [`Expiry::notify`] and [`Expiry::remove`] act on it.
 pub struct Expiry {
     pub protected: Vec<Protected>,
+    /// Due the notice, but its owner's email address isn't confirmed, as after a change of address: nothing is sent,
+    /// and so nothing is removed, until it is.
+    pub unconfirmed: Vec<Due>,
     pub notices: Vec<Due>,
     pub removals: Vec<Due>,
 }
@@ -150,8 +166,10 @@ pub struct Due {
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Notified {
     pub sent: usize,
-    /// Sent, but not stamped: the invitation's period changed while it was sent, so it counts for nothing.
+    /// Sent, but not stamped: the notice was already sent or the period changed meanwhile, so it counts for nothing.
     pub stale: usize,
+    /// Not sent: the owner's email address was no longer confirmed.
+    pub unconfirmed: usize,
     pub failed: usize,
 }
 
@@ -176,6 +194,7 @@ impl Expiry {
             .await?;
         let mut expiry = Self {
             protected: Vec::new(),
+            unconfirmed: Vec::new(),
             notices: Vec::new(),
             removals: Vec::new(),
         };
@@ -193,8 +212,8 @@ impl Expiry {
                 continue;
             }
             let (attachments, bytes) = attachments_of(invitation.id).await?;
-            // A notice of nothing to remove would only alarm the couple...
-            if notice && attachments == 0 {
+            // A notice of nothing to remove would only alarm the couple, and a removal of nothing would announce one...
+            if attachments == 0 {
                 continue;
             }
             let due = Due {
@@ -204,8 +223,10 @@ impl Expiry {
             };
             if removal {
                 expiry.removals.push(due);
-            } else {
+            } else if owner_confirmed(&due.invitation).await? {
                 expiry.notices.push(due);
+            } else {
+                expiry.unconfirmed.push(due);
             }
         }
 
@@ -219,8 +240,9 @@ impl Expiry {
 
         for due in &self.notices {
             match send_notice(due).await {
-                Ok(true) => notified.sent += 1,
-                Ok(false) => notified.stale += 1,
+                Ok(Sent::Stamped) => notified.sent += 1,
+                Ok(Sent::NotStamped) => notified.stale += 1,
+                Ok(Sent::Unconfirmed) => notified.unconfirmed += 1,
                 Err(error) => {
                     tracing::warn!(
                         "The notice that invitation {}'s attachments will be removed could not be sent ({error}); the next run tries again.",
@@ -273,10 +295,23 @@ async fn attachments_of(id: u64) -> laravel::Result<(u64, u64)> {
     Ok((u64::try_from(count)?, u64::try_from(bytes).unwrap_or(0)))
 }
 
-/// Sends the notice, and whether it was stamped.
-async fn send_notice(due: &Due) -> laravel::Result<bool> {
+async fn owner_confirmed(invitation: &Invitation) -> laravel::Result<bool> {
+    Ok(User::find_or_fail(invitation.user_id).await?.has_verified_email())
+}
+
+enum Sent {
+    Stamped,
+    NotStamped,
+    Unconfirmed,
+}
+
+/// Sends the notice, to a confirmed address only, and stamps it for the period it was sent for.
+async fn send_notice(due: &Due) -> laravel::Result<Sent> {
     let invitation = &due.invitation;
     let owner = User::find_or_fail(invitation.user_id).await?;
+    if !owner.has_verified_email() {
+        return Ok(Sent::Unconfirmed);
+    }
     let wedding = invitation.wedding();
     let from = removal_from(invitation).unwrap_or(Timestamp::MAX);
     let (removed_from_ar, removed_from_en) = wedding::written_day(from.to_zoned_datetime(wedding.shown_tz()).date());
@@ -301,20 +336,20 @@ async fn send_notice(due: &Due) -> laravel::Result<bool> {
     let sent_at = laravel::now().timestamp();
     db::transaction(async |_tx| {
         let Some(mut current) = Invitation::find(id).await? else {
-            return Ok(false);
+            return Ok(Sent::NotStamped);
         };
         if current.expires_at != expires_at
             || current.files_notice_sent_at.is_some()
             || current.files_removed_at.is_some()
         {
-            return Ok(false);
+            return Ok(Sent::NotStamped);
         }
         update!(current {
             files_notice_sent_at: Some(sent_at)
         })
         .await?;
 
-        Ok(true)
+        Ok(Sent::Stamped)
     })
     .await
 }
@@ -349,6 +384,10 @@ async fn take_attachments(due: &Due) -> laravel::Result<Option<Vec<(String, u64)
         )
         .select_as::<(String, i64)>()
         .await?;
+        // The couple removed every attachment since the listing: nothing to stamp or announce...
+        if files.is_empty() {
+            return Ok(None);
+        }
         db::query!(
             tx,
             "UPDATE wishes SET media_kind = NULL, media_path = NULL, media_bytes = NULL, media_status = 'pending'
