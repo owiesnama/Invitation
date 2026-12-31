@@ -79,6 +79,7 @@ pub async fn index(
     Ok(inertia::render(
         "Dashboard/Rsvps",
         props! {
+            customer => &user.name,
             invitation => InvitationSummary::of(&invitation),
             rsvps,
             attending => filters.attending,

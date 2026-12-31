@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
+import Badge from '@/platform/Badge.vue';
+import { buttonClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import Notice from '@/platform/Notice.vue';
 import type { InvitationSummary } from '@/types';
 
 const props = defineProps<{
@@ -62,66 +66,48 @@ function visit(method: 'post' | 'delete', path: string, question?: string) {
     if (question && !window.confirm(question)) return;
     router.visit(`${base.value}/${path}`, { method, preserveScroll: true });
 }
-
-const button =
-    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <template>
-    <section class="grid gap-3 rounded-xl border border-line bg-card p-4" aria-labelledby="state-heading" data-testid="state-panel">
+    <Card aria-labelledby="state-heading" data-testid="state-panel">
         <div class="flex flex-wrap items-center gap-2">
-            <h2 id="state-heading" class="font-medium">حالة الدعوة</h2>
-            <StateBadge :state="invitation.state" />
+            <h2 id="state-heading" class="text-xl leading-snug font-bold">حالة الدعوة</h2>
+            <Badge :state="invitation.state" />
         </div>
-        <p class="text-sm text-muted">{{ explanations[invitation.state] }}</p>
+        <p class="text-ui-muted">{{ explanations[invitation.state] }}</p>
 
-        <p v-if="flash" class="text-sm text-gold" role="status">{{ flash }}</p>
-        <p v-if="refused" class="text-sm text-rose" role="alert">{{ refused }}</p>
+        <Notice v-if="flash" tone="success">{{ flash }}</Notice>
+        <Notice v-if="refused" tone="error">{{ refused }}</Notice>
 
-        <ul v-if="blocked" class="grid gap-1 text-sm text-rose" data-testid="publishing-problems">
+        <ul v-if="blocked" class="grid gap-1 text-sm text-ui-danger" data-testid="publishing-problems">
             <li v-for="problem in problems" :key="problem">{{ problemMessages[problem] ?? problem }}</li>
         </ul>
 
         <div class="flex flex-wrap gap-2">
-            <button
-                v-if="['draft', 'unpublished'].includes(invitation.state)"
-                type="button"
-                :class="[button, 'bg-gold text-card']"
-                :disabled="!canPublish"
-                @click="visit('post', 'publication')"
-            >
+            <Button v-if="['draft', 'unpublished'].includes(invitation.state)" :disabled="!canPublish" @click="visit('post', 'publication')">
                 نشر الدعوة
-            </button>
-            <button
-                v-if="invitation.state === 'archived'"
-                type="button"
-                :class="[button, 'text-gold']"
-                @click="visit('delete', 'archive')"
-            >
-                إعادة من الأرشيف
-            </button>
-            <a :class="[button, 'text-gold']" :href="`${base}/preview`" target="_blank" rel="noopener">معاينة خاصة</a>
+            </Button>
+            <Button v-if="invitation.state === 'archived'" variant="secondary" @click="visit('delete', 'archive')">إعادة من الأرشيف</Button>
+            <a :class="buttonClass('secondary')" :href="`${base}/preview`" target="_blank" rel="noopener">معاينة خاصة</a>
             <template v-if="canTakeOffline">
-                <button
+                <Button
                     v-if="invitation.state === 'published' || invitation.state === 'expired'"
-                    type="button"
-                    :class="[button, 'text-gold']"
+                    variant="secondary"
                     @click="visit('delete', 'publication', offlineQuestion('إيقاف الدعوة عن الضيوف؟ تبقى رسائلهم محفوظة.'))"
                 >
                     إيقاف النشر
-                </button>
-                <button
+                </Button>
+                <Button
                     v-if="invitation.state !== 'archived'"
-                    type="button"
-                    :class="[button, 'text-muted border-line']"
+                    variant="tertiary"
                     @click="visit('post', 'archive', offlineQuestion('أرشفة الدعوة؟ لن يفتحها الضيوف، وتبقى رسائلهم محفوظة.'))"
                 >
                     أرشفة
-                </button>
+                </Button>
             </template>
-            <Link v-if="blocked && (problems.includes('details') || problems.includes('theme'))" :class="[button, 'text-gold']" :href="`${base}/edit`">
+            <Button v-if="blocked && (problems.includes('details') || problems.includes('theme'))" variant="secondary" :href="`${base}/edit`">
                 تصميم الدعوة
-            </Link>
+            </Button>
         </div>
-    </section>
+    </Card>
 </template>

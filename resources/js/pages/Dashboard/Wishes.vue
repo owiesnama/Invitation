@@ -15,9 +15,14 @@ import { canUpgrade } from '@/pages/Dashboard/packages';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
 import SearchBox from '@/pages/Dashboard/SearchBox.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
+import { buttonClass, fieldClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import Notice from '@/platform/Notice.vue';
 import type { ActivePackage, InvitationSummary, Paginated, PricedOffer, RsvpStatistics, StorageUsage, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
+    customer: string;
     invitation: InvitationSummary;
     wishes: Paginated<Wish>;
     /** The invitation's totals, whatever the filters. */
@@ -87,7 +92,7 @@ const mediaToggle = computed(() =>
 const filtered = computed(() => Boolean(props.q || props.with_media || activeTab.value));
 
 const PRIVATE_LABEL = 'خاصة · للعروسين فقط';
-const PRIVATE_BADGE = 'bg-paper text-muted border border-line';
+const PRIVATE_BADGE = 'border-ui-control bg-ui-raised text-ui-text';
 
 const labels: Record<WishStatus, string> = {
     pending: 'بانتظار الموافقة',
@@ -96,15 +101,15 @@ const labels: Record<WishStatus, string> = {
 };
 
 const edges: Record<WishStatus, string> = {
-    pending: 'border-s-gold-light',
-    approved: 'border-s-sage',
-    rejected: 'border-s-rose',
+    pending: 'border-s-ui-warning',
+    approved: 'border-s-ui-success',
+    rejected: 'border-s-ui-danger',
 };
 
 const badges: Record<WishStatus, string> = {
-    pending: 'bg-gold-wash text-gold',
-    approved: 'bg-sage-wash text-sage',
-    rejected: 'bg-rose-wash text-rose',
+    pending: 'border-transparent bg-ui-warning-wash text-ui-warning',
+    approved: 'border-transparent bg-ui-success-wash text-ui-success',
+    rejected: 'border-transparent bg-ui-danger-wash text-ui-danger',
 };
 
 const sentAt = computed(
@@ -152,65 +157,61 @@ function deleteWish(wish: Wish) {
     }
 }
 
-const button =
-    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+const stripLink =
+    'inline-flex min-h-11 items-center gap-1 rounded-lg hover:text-ui-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
+const badge = 'rounded-full border px-2.5 py-px text-sm';
+const chip =
+    'inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
+const chipShown = 'border-ui-primary border-b-[3px] bg-ui-primary-wash font-bold text-ui-primary';
+const chipHidden = 'border-ui-control bg-ui-raised text-ui-text hover:bg-ui-primary-wash';
 </script>
 
 <template>
-    <PlatformLayout bare title="رسائل الضيوف">
-        <header class="border-b border-line bg-card">
-            <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
+    <PlatformLayout title="رسائل الضيوف" :customer="customer">
+        <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-6 pb-16">
+            <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
                 <div>
-                    <h1 class="font-display-ar text-3xl leading-snug text-gold">
-                        {{ invitation.groom }} <span class="text-xl text-rose">و</span> {{ invitation.bride }}
+                    <h1 class="text-3xl leading-snug font-bold wrap-anywhere">
+                        {{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}
                     </h1>
-                    <p class="text-sm text-muted">رسائل وتهاني الضيوف</p>
+                    <p class="text-ui-muted">رسائل وتهاني الضيوف</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
-                    <Link :class="[button, 'text-gold']" :href="`${base}/rsvps`">الحضور</Link>
-                    <a
-                        v-if="invitation.state === 'published'"
-                        :class="[button, 'text-gold']"
-                        :href="invitation.url"
-                        target="_blank"
-                        rel="noopener"
+                    <Button variant="secondary" :href="`${base}/edit`">تصميم الدعوة</Button>
+                    <Button variant="secondary" :href="`${base}/rsvps`">الحضور</Button>
+                    <a v-if="invitation.state === 'published'" :class="buttonClass('secondary')" :href="invitation.url" target="_blank" rel="noopener"
                         >عرض الدعوة</a
                     >
-                    <Link :class="[button, 'text-gold']" href="/dashboard">دعواتي</Link>
-                    <Link :class="[button, 'text-gold']" href="/dashboard/invitations/create">دعوة جديدة</Link>
-                    <Link :class="[button, 'text-gold']" href="/account">حسابي</Link>
-                    <Link :class="[button, 'text-gold']" href="/session" method="delete" as="button">خروج</Link>
+                    <Button variant="tertiary" href="/dashboard/invitations/create">دعوة جديدة</Button>
                 </div>
             </div>
-        </header>
 
-        <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
-            <p v-if="anotherDeleted" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">
-                حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
-            </p>
+            <Notice v-if="anotherDeleted" tone="success">حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.</Notice>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
             <PackagePanel :package="package" :packages="packages" :retention="storage.retention" />
             <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" :time-zone="time_zone" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
             <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
-                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-                    <Link :href="base" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.all }}</b> تهنئة</Link>
+                <p class="flex flex-wrap items-center gap-x-2 text-ui-muted">
+                    <Link :href="base" :class="stripLink"><b class="text-ui-text tabular-nums">{{ counts.all }}</b> تهنئة</Link>
                     <span aria-hidden="true">·</span>
-                    <Link :href="`${base}?status=pending`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.pending }}</b> بانتظار الموافقة</Link>
+                    <Link :href="`${base}?status=pending`" :class="stripLink"
+                        ><b class="text-ui-text tabular-nums">{{ counts.pending }}</b> بانتظار الموافقة</Link
+                    >
                     <span aria-hidden="true">·</span>
-                    <Link :href="`${base}?with_media=true`" class="hover:text-gold" data-testid="strip-media"
-                        ><b class="text-ink tabular-nums">{{ counts.with_media }}</b> بمرفق</Link
+                    <Link :href="`${base}?with_media=true`" :class="stripLink" data-testid="strip-media"
+                        ><b class="text-ui-text tabular-nums">{{ counts.with_media }}</b> بمرفق</Link
                     >
                     <template v-if="rsvps">
                         <span aria-hidden="true">·</span>
-                        <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"
-                            >{{ answers.before }}<b v-if="answers.count !== null" class="text-ink tabular-nums">{{ answers.count }}</b>{{ answers.after }}</Link
+                        <Link :href="`${base}/rsvps`" :class="stripLink" data-testid="strip-rsvps"
+                            >{{ answers.before }}<b v-if="answers.count !== null" class="text-ui-text tabular-nums">{{ answers.count }}</b
+                            >{{ answers.after }}</Link
                         >
                         <template v-if="rsvps.answers > 0">
                             <span aria-hidden="true">·</span>
-                            <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-people"
-                                >{{ peopleComing.before }}<b v-if="peopleComing.count !== null" class="text-ink tabular-nums">{{ peopleComing.count }}</b
+                            <Link :href="`${base}/rsvps`" :class="stripLink" data-testid="strip-people"
+                                >{{ peopleComing.before }}<b v-if="peopleComing.count !== null" class="text-ui-text tabular-nums">{{ peopleComing.count }}</b
                                 >{{ peopleComing.after }}</Link
                             >
                         </template>
@@ -222,13 +223,8 @@ const button =
             <section id="wishes" class="grid scroll-mt-4 gap-3" aria-label="رسائل الضيوف">
                 <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <!-- A plain link, so the browser downloads the file rather than Inertia fetching it. -->
-                    <a
-                        :href="`${base}/wishes/export`"
-                        class="inline-flex min-h-11 items-center justify-center rounded-full border border-gold px-4.5 text-sm font-medium whitespace-nowrap text-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                        data-testid="export-wishes"
-                        >تنزيل التهاني (CSV)</a
-                    >
-                    <span class="text-xs text-muted">يضم الملف كل التهاني، مهما كانت التصفية أو البحث.</span>
+                    <a :href="`${base}/wishes/export`" :class="buttonClass('secondary')" data-testid="export-wishes">تنزيل التهاني (CSV)</a>
+                    <span class="text-sm text-ui-muted">يضم الملف كل التهاني، مهما كانت التصفية أو البحث.</span>
                 </p>
                 <SearchBox
                     :href="base"
@@ -244,23 +240,21 @@ const button =
                         :href="tab.href"
                         preserve-scroll
                         :aria-current="activeTab === tab.value ? 'page' : undefined"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                        :class="activeTab === tab.value ? 'border-gold bg-gold text-card' : 'border-line bg-card text-muted'"
+                        :class="[chip, activeTab === tab.value ? chipShown : chipHidden]"
                     >
                         {{ tab.label }}
-                        <b class="font-bold tabular-nums" :class="activeTab === tab.value ? 'text-card' : 'text-ink'">{{ tab.total }}</b>
+                        <b class="font-bold tabular-nums">{{ tab.total }}</b>
                     </Link>
                     <Link
                         :href="mediaToggle"
                         preserve-scroll
                         :aria-current="with_media ? 'true' : undefined"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-dashed px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                        :class="with_media ? 'border-gold bg-gold-wash text-gold' : 'border-line bg-card text-muted'"
+                        :class="[chip, 'border-dashed', with_media ? chipShown : chipHidden]"
                         data-testid="media-filter"
                     >
                         <span v-if="with_media" aria-hidden="true">✓</span>
                         بمرفق فقط
-                        <b class="font-bold text-ink tabular-nums">{{ counts.with_media }}</b>
+                        <b class="font-bold tabular-nums">{{ counts.with_media }}</b>
                     </Link>
                 </nav>
             </section>
@@ -268,98 +262,57 @@ const button =
             <!-- Always there, so screen readers announce the count as it changes; out of sight with no search. -->
             <!-- The term is in it, so a second search with the same count is still announced; a search that finds nothing
                  shows only the empty message below. -->
-            <p role="status" class="text-sm text-muted" :class="q && wishes.total ? '' : 'sr-only'" data-testid="search-results">
+            <p role="status" class="text-sm text-ui-muted" :class="q && wishes.total ? '' : 'sr-only'" data-testid="search-results">
                 <template v-if="q">
                     النتائج عن «<span dir="auto">{{ q }}</span>»: <span class="tabular-nums">{{ wishes.total }}</span>
                 </template>
             </p>
-            <p v-if="!wishes.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
+            <p v-if="!wishes.data.length" class="rounded-xl bg-ui-raised p-7 text-center text-ui-muted" data-testid="wishes-empty">
                 <template v-if="q">لا توجد رسائل فيها «<span dir="auto">{{ q }}</span>».</template>
                 <template v-else-if="filtered">لا توجد رسائل هنا.</template>
                 <template v-else>لا توجد رسائل هنا بعد.</template>
             </p>
 
-            <div class="grid gap-3" data-testid="wish-list">
+            <!-- The guests' attachments are drawn by the component their wall uses, here in the platform's colours. -->
+            <div class="ui-guest-components grid gap-3" data-testid="wish-list">
                 <article
                     v-for="wish in wishes.data"
                     :key="wish.id"
-                    class="grid min-w-0 gap-3 rounded-lg border border-s-[3px] border-line bg-card px-4.5 py-4"
-                    :class="wish.message_is_public ? edges[wish.status] : 'border-s-line'"
+                    class="grid min-w-0 gap-3 rounded-xl border border-s-[3px] border-ui-divider bg-ui-raised px-4.5 py-4"
+                    :class="wish.message_is_public ? edges[wish.status] : 'border-s-ui-control'"
                 >
                     <p class="text-[17px] wrap-anywhere whitespace-pre-wrap" dir="auto">{{ wish.message }}</p>
-                    <section
-                        v-if="wish.media_kind"
-                        class="grid gap-2.5 rounded-lg border border-dashed border-line p-3"
-                        :aria-label="mediaNames[wish.media_kind]"
-                    >
+                    <section v-if="wish.media_kind" class="grid gap-2.5 rounded-lg bg-ui-surface p-3" :aria-label="mediaNames[wish.media_kind]">
                         <WishMedia :kind="wish.media_kind" :url="mediaUrl(wish)" :label="mediaNames[wish.media_kind]" />
                         <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ui-muted">
                                 <span>{{ mediaNames[wish.media_kind] }}</span>
-                                <span
-                                    class="rounded-full px-2.5 py-px text-xs"
-                                    :class="wish.media_is_public ? badges[wish.media_status] : PRIVATE_BADGE"
-                                >
+                                <span :class="[badge, wish.media_is_public ? badges[wish.media_status] : PRIVATE_BADGE]">
                                     {{ wish.media_is_public ? labels[wish.media_status] : PRIVATE_LABEL }}
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
-                                <button
-                                    v-if="wish.media_is_public && wish.media_status !== 'approved'"
-                                    type="button"
-                                    :class="[button, 'bg-gold text-card']"
-                                    @click="approveMedia(wish)"
-                                >
-                                    موافقة على المرفق
-                                </button>
-                                <button
-                                    v-if="wish.media_is_public && wish.media_status !== 'rejected'"
-                                    type="button"
-                                    :class="[button, 'text-gold']"
-                                    @click="rejectMedia(wish)"
-                                >
+                                <Button v-if="wish.media_is_public && wish.media_status !== 'approved'" @click="approveMedia(wish)">موافقة على المرفق</Button>
+                                <Button v-if="wish.media_is_public && wish.media_status !== 'rejected'" variant="secondary" @click="rejectMedia(wish)">
                                     رفض المرفق
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     </section>
                     <footer class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-                        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">
-                            <b class="font-bold wrap-anywhere text-gold" dir="auto">{{ wish.name }}</b>
+                        <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ui-muted">
+                            <b class="text-base font-bold wrap-anywhere text-ui-text" dir="auto">{{ wish.name }}</b>
                             <time :datetime="wish.created_at" class="tabular-nums">
                                 {{ sentAt.format(new Date(wish.created_at)) }}
                             </time>
-                            <span
-                                class="rounded-full px-2.5 py-px text-xs"
-                                :class="wish.message_is_public ? badges[wish.status] : PRIVATE_BADGE"
-                            >
+                            <span :class="[badge, wish.message_is_public ? badges[wish.status] : PRIVATE_BADGE]">
                                 {{ wish.message_is_public ? labels[wish.status] : PRIVATE_LABEL }}
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <button
-                                v-if="wish.message_is_public && wish.status !== 'approved'"
-                                type="button"
-                                :class="[button, 'bg-gold text-card']"
-                                @click="approveWish(wish)"
-                            >
-                                موافقة
-                            </button>
-                            <button
-                                v-if="wish.message_is_public && wish.status !== 'rejected'"
-                                type="button"
-                                :class="[button, 'text-gold']"
-                                @click="rejectWish(wish)"
-                            >
-                                رفض
-                            </button>
-                            <button
-                                type="button"
-                                class="min-h-11 min-w-11 cursor-pointer rounded-full px-3 text-sm font-medium text-rose underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
-                                @click="deleteWish(wish)"
-                            >
-                                حذف
-                            </button>
+                            <Button v-if="wish.message_is_public && wish.status !== 'approved'" @click="approveWish(wish)">موافقة</Button>
+                            <Button v-if="wish.message_is_public && wish.status !== 'rejected'" variant="secondary" @click="rejectWish(wish)">رفض</Button>
+                            <Button variant="quiet-danger" class="min-w-11" @click="deleteWish(wish)">حذف</Button>
                         </div>
                     </footer>
                 </article>
@@ -369,13 +322,11 @@ const button =
 
             <AddressForm v-if="can_change_address" :invitation="invitation" :address="address" />
 
-            <form class="mt-8 grid gap-3 rounded-xl border border-line bg-card p-5" @submit.prevent="copying.post(`${base}/copies`, { preserveScroll: true })">
-                <h2 class="font-display-ar text-2xl leading-snug text-gold">نسخ الدعوة</h2>
+            <Card as="form" class="mt-8" @submit.prevent="copying.post(`${base}/copies`, { preserveScroll: true })">
+                <h2 class="text-xl leading-snug font-bold">نسخ الدعوة</h2>
                 <template v-if="can_copy">
-                    <p class="text-sm text-ink">
-                        تبدأ النسخة بمظهر هذه الدعوة وألوانها وتفاصيلها ومسودتها وصورتها وموسيقاها، دون رسائل الضيوف. اختر لها عنواناً جديداً:
-                    </p>
-                    <label class="grid gap-1 text-sm text-muted" for="copy_slug">
+                    <p>تبدأ النسخة بمظهر هذه الدعوة وألوانها وتفاصيلها ومسودتها وصورتها وموسيقاها، دون رسائل الضيوف. اختر لها عنواناً جديداً:</p>
+                    <label class="grid gap-1.5 text-sm font-medium" for="copy_slug">
                         عنوان النسخة
                         <input
                             id="copy_slug"
@@ -387,41 +338,33 @@ const button =
                             maxlength="63"
                             required
                             :aria-invalid="copyError ? 'true' : undefined"
-                            class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
+                            :class="fieldClass"
                             @input="(copying.slug = copying.slug.toLowerCase()), copying.clearErrors('slug')"
                         />
                     </label>
-                    <p class="text-sm text-muted">
+                    <p class="text-sm text-ui-muted">
                         رابط النسخة:
-                        <span dir="ltr" class="text-ink">{{ copyAddress }}</span>
+                        <span dir="ltr" class="text-ui-text">{{ copyAddress }}</span>
                     </p>
-                    <p v-if="copying.slug && !wellFormedSlug(copying.slug)" class="-mt-1 text-sm text-rose" role="alert">
+                    <p v-if="copying.slug && !wellFormedSlug(copying.slug)" class="-mt-1 text-sm text-ui-danger" role="alert">
                         استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط، من ٣ إلى ٦٣ حرفاً.
                     </p>
-                    <p v-if="copyError" class="-mt-1 text-sm text-rose" role="alert">{{ copyError }}</p>
-                    <button
-                        type="submit"
-                        :disabled="copying.processing || !wellFormedSlug(copying.slug)"
-                        class="min-h-11 cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <p v-if="copyError" class="-mt-1 text-sm text-ui-danger" role="alert">{{ copyError }}</p>
+                    <Button type="submit" variant="secondary" class="justify-self-start" :disabled="copying.processing || !wellFormedSlug(copying.slug)">
                         انسخ الدعوة
-                    </button>
+                    </Button>
                 </template>
-                <p v-else class="text-sm text-muted">وصلت إلى أكبر عدد من الدعوات المتاح لحسابك. احذف دعوة لا تحتاجها لتنسخ هذه.</p>
-            </form>
+                <p v-else class="text-ui-muted">وصلت إلى أكبر عدد من الدعوات المتاح لحسابك. احذف دعوة لا تحتاجها لتنسخ هذه.</p>
+            </Card>
 
-            <form
-                v-if="can_delete"
-                class="mt-8 grid gap-3 rounded-xl border border-rose/40 bg-card p-5"
-                @submit.prevent="deletion.delete(base, { preserveScroll: true })"
-            >
-                <h2 class="font-display-ar text-2xl leading-snug text-rose">حذف الدعوة</h2>
-                <p class="text-sm text-ink">
+            <Card v-if="can_delete" as="form" danger class="mt-8" @submit.prevent="deletion.delete(base, { preserveScroll: true })">
+                <h2 class="text-xl leading-snug font-bold text-ui-danger">حذف الدعوة</h2>
+                <p>
                     تُحذف الدعوة مع كل رسائل ضيوفها ومرفقاتهم، ويتوقف رابطها عن العمل، ولا يمكن التراجع. للتأكيد اكتب عنوانها:
                     <span dir="ltr" class="font-medium">{{ invitation.slug }}</span>
                 </p>
-                <p v-if="has_package" class="text-sm text-rose">باقتها تُحذف معها ولا تُسترد، ولا تنتقل إلى دعوة أخرى.</p>
-                <label class="grid gap-1 text-sm text-muted" for="delete_slug">
+                <p v-if="has_package" class="text-ui-danger">باقتها تُحذف معها ولا تُسترد، ولا تنتقل إلى دعوة أخرى.</p>
+                <label class="grid gap-1.5 text-sm font-medium" for="delete_slug">
                     عنوان الدعوة
                     <input
                         id="delete_slug"
@@ -431,18 +374,13 @@ const button =
                         autocapitalize="none"
                         spellcheck="false"
                         required
-                        class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
+                        :aria-invalid="deletionError ? 'true' : undefined"
+                        :class="fieldClass"
                     />
                 </label>
-                <p v-if="deletionError" class="-mt-1 text-sm text-rose" role="alert">{{ deletionError }}</p>
-                <button
-                    type="submit"
-                    :disabled="deletion.processing"
-                    class="min-h-11 cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    حذف الدعوة نهائياً
-                </button>
-            </form>
+                <p v-if="deletionError" class="-mt-1 text-sm text-ui-danger" role="alert">{{ deletionError }}</p>
+                <Button type="submit" variant="danger" class="justify-self-start" :disabled="deletion.processing">حذف الدعوة نهائياً</Button>
+            </Card>
         </main>
     </PlatformLayout>
 </template>

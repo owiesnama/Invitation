@@ -176,6 +176,71 @@ async fn dashboard_pages_have_no_link_preview_and_are_not_indexed(app: Applicati
         .assert_dont_see("og:image");
 }
 
+/// The themes' typefaces come from Google Fonts only where a theme is drawn; the platform's own pages draw with the
+/// faces served with the app.
+#[laravel::test]
+async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    const FONTS: &str = "fonts.googleapis.com";
+
+    app.get(at(&invitation, "/")).await.assert_ok().assert_see(FONTS);
+    app.get(dashboard(&invitation, "/preview"))
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_see(FONTS);
+
+    app.get("/login").await.assert_ok().assert_dont_see(FONTS);
+    // With one invitation, the list opens it; a new customer's shows.
+    let newcomer = User::factory().create().await?;
+    app.get("/dashboard")
+        .acting_as(&newcomer)
+        .await
+        .assert_ok()
+        .assert_dont_see(FONTS);
+    for path in ["/dashboard/invitations/create", "/account"] {
+        app.get(path).acting_as(&owner).await.assert_ok().assert_dont_see(FONTS);
+    }
+    for path in ["", "/rsvps", "/edit"] {
+        app.get(dashboard(&invitation, path))
+            .acting_as(&owner)
+            .await
+            .assert_ok()
+            .assert_dont_see(FONTS);
+    }
+
+    Ok(())
+}
+
+/// Every page of the dashboard has the header with the customer's name.
+#[laravel::test]
+async fn the_dashboards_pages_name_the_customer(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let newcomer = User::factory().create().await?;
+
+    app.get("/dashboard")
+        .acting_as(&newcomer)
+        .await
+        .assert_inertia()
+        .equals("customer", newcomer.name.as_str());
+    app.get("/dashboard/invitations/create")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("customer", owner.name.as_str());
+    for path in ["", "/rsvps", "/edit"] {
+        app.get(dashboard(&invitation, path))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("customer", owner.name.as_str());
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn private_messages_are_listed_apart_from_those_to_moderate(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;

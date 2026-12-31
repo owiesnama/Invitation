@@ -3,6 +3,8 @@ import { router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 import type { MusicChoice } from '@/invitation/music';
+import { buttonClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
 
 const props = defineProps<{
     /** Where the photo is served for the preview, if there is one. */
@@ -91,27 +93,27 @@ function chooseMusic(music: MusicChoice) {
     );
 }
 
-const button =
-    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-wait disabled:opacity-50';
+// The file input is out of sight, so its label shows where focus is.
+const picker = 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ui-primary';
 const option =
-    'grid cursor-pointer gap-0.5 rounded-lg border bg-paper p-2 text-start focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-wait';
+    'grid min-h-11 cursor-pointer gap-0.5 rounded-lg border bg-ui-raised p-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary disabled:cursor-wait disabled:border-ui-control disabled:text-ui-control disabled:hover:bg-ui-raised';
 </script>
 
 <template>
-    <section class="grid gap-5 rounded-lg border border-line bg-card px-4.5 py-5" aria-labelledby="photo-music-heading">
+    <section class="grid gap-5 rounded-xl border border-ui-divider bg-ui-raised px-4.5 py-5" aria-labelledby="photo-music-heading">
         <div>
-            <h2 id="photo-music-heading" class="font-display-ar text-2xl leading-snug text-gold">الصورة والموسيقى</h2>
-            <p class="text-sm text-muted">تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة.</p>
+            <h2 id="photo-music-heading" class="text-xl leading-snug font-bold">الصورة والموسيقى</h2>
+            <p class="text-sm text-ui-muted">تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة.</p>
         </div>
 
         <div class="grid gap-3">
             <h3 class="text-sm font-bold">صورتكما</h3>
-            <img v-if="photo" :src="photo" alt="صورة الدعوة" class="max-h-48 w-fit rounded-lg border border-line object-contain" />
-            <p class="text-sm text-muted">
+            <img v-if="photo" :src="photo" alt="صورة الدعوة" class="max-h-48 w-fit rounded-lg border border-ui-divider object-contain" />
+            <p class="text-sm text-ui-muted">
                 صورة واحدة بصيغة JPEG أو PNG أو WebP، حتى {{ MOST_MEGABYTES }} ميغابايت. نحذف منها بيانات الموقع والجهاز قبل حفظها.
             </p>
             <div class="flex flex-wrap items-center gap-2">
-                <label :class="[button, 'text-gold', { 'pointer-events-none opacity-50': upload.processing }]">
+                <label :class="[...buttonClass('secondary'), picker, { 'pointer-events-none border-ui-control text-ui-control': upload.processing }]">
                     {{ upload.processing ? `جارٍ الرفع… ${upload.progress?.percentage ?? 0}%` : photo ? 'غيّر الصورة' : 'أضف صورة' }}
                     <input
                         ref="input"
@@ -123,11 +125,9 @@ const option =
                         @change="choosePhoto"
                     />
                 </label>
-                <button v-if="photo" type="button" :class="[button, 'border-rose text-rose']" :disabled="removing" @click="removePhoto">
-                    احذف الصورة
-                </button>
+                <Button v-if="photo" variant="quiet-danger" :disabled="removing" @click="removePhoto">احذف الصورة</Button>
             </div>
-            <p v-if="problem !== 'none'" class="text-sm text-rose" role="alert">
+            <p v-if="problem !== 'none'" class="text-sm text-ui-danger" role="alert">
                 <template v-if="problem === 'type'">اختر صورة بصيغة JPEG أو PNG أو WebP.</template>
                 <template v-else-if="problem === 'size'">الصورة أكبر من {{ MOST_MEGABYTES }} ميغابايت. اختر صورة أصغر.</template>
                 <template v-else-if="problem === 'busy'">تُعالَج صور كثيرة الآن. حاول مجدداً بعد قليل.</template>
@@ -139,8 +139,8 @@ const option =
 
         <div class="grid gap-2">
             <h3 class="text-sm font-bold">الموسيقى</h3>
-            <p class="text-sm text-muted">ألحان أصلية يعزفها المتصفح. لا تبدأ إلا حين يضغط الضيف زر الموسيقى، وتستطيع تجربتها في المعاينة.</p>
-            <p v-if="musicNote" class="text-sm text-rose" data-package-note>
+            <p class="text-sm text-ui-muted">ألحان أصلية يعزفها المتصفح. لا تبدأ إلا حين يضغط الضيف زر الموسيقى، وتستطيع تجربتها في المعاينة.</p>
+            <p v-if="musicNote" class="text-sm text-ui-danger" data-package-note>
                 {{ musicNote }}<template v-if="!musicAllowed">، فلا يسمع الضيوف موسيقى.</template>
             </p>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="الموسيقى">
@@ -148,17 +148,17 @@ const option =
                     v-for="piece in PIECES"
                     :key="piece.key"
                     type="button"
-                    :class="[option, piece.key === (music ?? 'nahawand') ? 'border-gold ring-2 ring-gold-light' : 'border-line hover:border-gold-light']"
+                    :class="[option, piece.key === (music ?? 'nahawand') ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash']"
                     :aria-pressed="piece.key === (music ?? 'nahawand')"
                     :disabled="savingMusic || (!musicAllowed && piece.key !== 'none')"
                     :data-music="piece.key"
                     @click="chooseMusic(piece.key)"
                 >
                     <span class="truncate text-sm font-bold">{{ piece.ar }}</span>
-                    <span class="truncate text-xs text-muted" dir="ltr">{{ piece.en }}</span>
+                    <span class="truncate text-xs text-ui-muted" dir="ltr">{{ piece.en }}</span>
                 </button>
             </div>
-            <p v-if="musicFailed" class="text-sm text-rose" role="alert">لم يُحفظ اختيارك. أعد تحميل الصفحة وحاول مجدداً.</p>
+            <p v-if="musicFailed" class="text-sm text-ui-danger" role="alert">لم يُحفظ اختيارك. أعد تحميل الصفحة وحاول مجدداً.</p>
         </div>
     </section>
 </template>

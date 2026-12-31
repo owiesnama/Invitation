@@ -52,23 +52,23 @@ onBeforeUnmount(() => {
 });
 
 const toggle =
-    'cursor-pointer rounded-full px-3 py-1 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
 
 <template>
     <div class="grid gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <p class="text-muted">
-                معاينة: <strong class="text-ink">{{ themeName }}</strong>
+            <p class="text-ui-muted">
+                معاينة: <strong class="text-ui-text">{{ themeName }}</strong>
                 <span v-if="otherThanGuests" class="text-xs"> (ليس المظهر الحالي)</span>
             </p>
-            <div class="flex gap-1 rounded-full border border-line bg-card p-0.5" role="group" aria-label="حجم المعاينة">
-                <button type="button" :class="[toggle, device === 'phone' ? 'bg-gold text-card' : 'text-muted']" :aria-pressed="device === 'phone'" @click="device = 'phone'">
+            <div class="flex gap-1 rounded-full border border-ui-control bg-ui-raised p-0.5" role="group" aria-label="حجم المعاينة">
+                <button type="button" :class="[toggle, device === 'phone' ? 'bg-ui-primary text-ui-on-primary' : 'text-ui-text hover:bg-ui-primary-wash']" :aria-pressed="device === 'phone'" @click="device = 'phone'">
                     جوال
                 </button>
                 <button
                     type="button"
-                    :class="[toggle, device === 'desktop' ? 'bg-gold text-card' : 'text-muted']"
+                    :class="[toggle, device === 'desktop' ? 'bg-ui-primary text-ui-on-primary' : 'text-ui-text hover:bg-ui-primary-wash']"
                     :aria-pressed="device === 'desktop'"
                     @click="device = 'desktop'"
                 >
@@ -77,27 +77,27 @@ const toggle =
             </div>
         </div>
 
-        <div v-if="device === 'phone'" class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-8 border-ink bg-ink shadow-xl">
+        <div v-if="device === 'phone'" class="mx-auto w-full max-w-[390px] overflow-hidden rounded-[2rem] border-8 border-ui-text bg-ui-text shadow-xl">
             <iframe
                 ref="frame"
                 :key="`phone:${url}`"
                 :src="url"
                 title="معاينة الدعوة على الجوال"
-                class="block h-[min(780px,calc(100dvh-9rem))] w-full rounded-[1.4rem] bg-paper"
+                class="block h-[min(780px,calc(100dvh-9rem))] w-full rounded-[1.4rem] bg-ui-surface"
             ></iframe>
         </div>
 
-        <div v-else ref="stage" dir="ltr" class="w-full overflow-hidden rounded-lg border-4 border-ink bg-ink shadow-xl" :style="{ height: `${DESKTOP.height * scale}px` }">
+        <div v-else ref="stage" dir="ltr" class="w-full overflow-hidden rounded-lg border-4 border-ui-text bg-ui-text shadow-xl" :style="{ height: `${DESKTOP.height * scale}px` }">
             <iframe
                 ref="frame"
                 :key="`desktop:${url}`"
                 :src="url"
                 title="معاينة الدعوة على الحاسوب"
-                class="block origin-top-left bg-paper"
+                class="block origin-top-left bg-ui-surface"
                 :style="{ width: `${DESKTOP.width}px`, height: `${DESKTOP.height}px`, transform: `scale(${scale})` }"
             ></iframe>
         </div>
 
-        <a class="text-sm text-gold underline underline-offset-4" :href="url" target="_blank" rel="noopener">افتح النسخة المحفوظة في نافذة</a>
+        <a class="inline-flex min-h-11 items-center justify-self-start rounded-lg text-sm text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary" :href="url" target="_blank" rel="noopener">افتح النسخة المحفوظة في نافذة</a>
     </div>
 </template>
