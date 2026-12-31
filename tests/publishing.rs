@@ -109,9 +109,11 @@ async fn assert_refused(
         _ => app.delete(dashboard(invitation, path)),
     };
 
+    // Each is refused on the tab it is made from.
+    let tab = if path == "/archive" { "/settings" } else { "/overview" };
     request
         .acting_as(owner)
-        .from(&dashboard(invitation, ""))
+        .from(&dashboard(invitation, tab))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -123,7 +125,7 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
     let owner = User::factory().create().await?;
     let invitation = Invitation::create_for(&owner, "sara-and-omar").await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -134,7 +136,7 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
     app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
         .await
         .assert_successful();
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -149,7 +151,7 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
 
     app.post(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/edit"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -205,7 +207,7 @@ async fn unpublishing_keeps_the_wishes_for_publishing_again(app: Application) ->
 
     app.delete(dashboard(&invitation, "/publication"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/wishes"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -235,7 +237,7 @@ async fn an_archived_invitation_comes_back_unpublished(app: Application) -> lara
 
     app.post(dashboard(&invitation, "/archive"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/overview"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -250,7 +252,7 @@ async fn an_archived_invitation_comes_back_unpublished(app: Application) -> lara
 
     app.delete(dashboard(&invitation, "/archive"))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/overview"))
         .follow_redirects()
         .await
         .assert_inertia()
@@ -276,7 +278,7 @@ async fn an_expired_invitation_leaves_its_guests_and_cannot_be_published_again(
     // Its page says it has ended, and nothing else it held is served.
     app.get(at(&invitation, "/")).await.assert_inertia().component("Closed");
     assert_hidden_from_guests_but_its_page(&app, &invitation, &wish).await;
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -362,7 +364,7 @@ async fn assert_kept_published(app: &Application, invitation: &Invitation) -> la
         .await
         .assert_forbidden();
     assert_refused(app, &owner, invitation, "post", "/publication", "published").await;
-    app.get(dashboard(invitation, ""))
+    app.get(dashboard(invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()

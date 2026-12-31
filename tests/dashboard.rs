@@ -1,6 +1,8 @@
-use app::models::{Invitation, User, Wish, WishStatus};
+use app::models::{Invitation, InvitationStatus, User, Wish, WishStatus};
 use app::testing::{at, dashboard};
+use laravel::model::update;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 #[laravel::test]
 async fn the_home_page_leads_to_the_dashboard_once_signed_in(app: Application) -> laravel::Result<()> {
@@ -60,7 +62,7 @@ async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Applicati
     app.get("/dashboard")
         .acting_as(&owner)
         .await
-        .assert_redirect_to(dashboard(&first, ""));
+        .assert_redirect_to(dashboard(&first, "/overview"));
 
     let second = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     Invitation::factory().create().await?;
@@ -106,7 +108,7 @@ async fn the_owner_sees_every_wish_and_can_filter_them(app: Application) -> lara
         .create()
         .await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/wishes"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -118,7 +120,7 @@ async fn the_owner_sees_every_wish_and_can_filter_them(app: Application) -> lara
         .equals("counts.approved", 1)
         .equals("status", json!(null));
 
-    app.get(dashboard(&invitation, "?status=approved"))
+    app.get(dashboard(&invitation, "/wishes?status=approved"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -202,7 +204,7 @@ async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Applicatio
     for path in ["/dashboard/invitations/create", "/account"] {
         app.get(path).acting_as(&owner).await.assert_ok().assert_dont_see(FONTS);
     }
-    for path in ["", "/rsvps", "/edit"] {
+    for path in ["/overview", "/wishes", "/rsvps", "/edit", "/package", "/settings"] {
         app.get(dashboard(&invitation, path))
             .acting_as(&owner)
             .await
@@ -267,7 +269,7 @@ async fn the_dashboards_pages_name_the_customer(app: Application) -> laravel::Re
         .await
         .assert_inertia()
         .equals("customer", owner.name.as_str());
-    for path in ["", "/rsvps", "/edit"] {
+    for path in ["/overview", "/wishes", "/rsvps", "/edit", "/package", "/settings"] {
         app.get(dashboard(&invitation, path))
             .acting_as(&owner)
             .await
@@ -289,7 +291,7 @@ async fn private_messages_are_listed_apart_from_those_to_moderate(app: Applicati
         .create()
         .await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/wishes"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -297,19 +299,330 @@ async fn private_messages_are_listed_apart_from_those_to_moderate(app: Applicati
         .equals("counts.pending", 1)
         .equals("counts.private", 1);
 
-    app.get(dashboard(&invitation, "?status=pending"))
+    app.get(dashboard(&invitation, "/wishes?status=pending"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .has_count("wishes.data", 1);
 
-    app.get(dashboard(&invitation, "?private=true"))
+    app.get(dashboard(&invitation, "/wishes?private=true"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .has_count("wishes.data", 1)
         .equals("wishes.data.0.message", &private.message)
         .equals("private", true);
+
+    Ok(())
+}
+
+/// An invitation of `owner`'s in `status`, with the placeholder's details applied or none applied yet.
+async fn in_state(owner: &User, status: InvitationStatus, applied: bool) -> laravel::Result<Invitation> {
+    let mut invitation = Invitation::factory()
+        .for_(Invitation::user, owner)
+        .state(move |invitation, _| invitation.status(status))
+        .create()
+        .await?;
+    if !applied {
+        update!(invitation { details: None }).await?;
+    }
+
+    Ok(invitation)
+}
+
+#[laravel::test]
+async fn the_bare_address_opens_the_tab_the_state_calls_for(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let new = Invitation::create_for(&owner, "a-new-draft").await?;
+
+    for (invitation, tab) in [
+        (new, "/edit"),
+        (in_state(&owner, InvitationStatus::Draft, true).await?, "/overview"),
+        (in_state(&owner, InvitationStatus::Unpublished, false).await?, "/edit"),
+        (in_state(&owner, InvitationStatus::Published, true).await?, "/overview"),
+        (
+            in_state(&owner, InvitationStatus::Unpublished, true).await?,
+            "/overview",
+        ),
+        (in_state(&owner, InvitationStatus::Archived, true).await?, "/overview"),
+        (in_state(&owner, InvitationStatus::Archived, false).await?, "/overview"),
+    ] {
+        app.get(dashboard(&invitation, ""))
+            .acting_as(&owner)
+            .await
+            .assert_redirect_to(dashboard(&invitation, tab));
+    }
+
+    // Once the wedding day is over, whatever the state, it opens on the guests' wishes.
+    let published = in_state(&owner, InvitationStatus::Published, true).await?;
+    let unpublished = in_state(&owner, InvitationStatus::Unpublished, true).await?;
+    let archived = in_state(&owner, InvitationStatus::Archived, true).await?;
+    let never_applied = in_state(&owner, InvitationStatus::Draft, false).await?;
+    app.travel(200.days());
+    for (invitation, tab) in [
+        (&published, "/wishes"),
+        (&unpublished, "/wishes"),
+        (&archived, "/wishes"),
+        (&never_applied, "/edit"),
+    ] {
+        app.get(dashboard(invitation, ""))
+            .acting_as(&owner)
+            .await
+            .assert_redirect_to(dashboard(invitation, tab));
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn old_links_to_the_wishes_land_on_the_guests_tab(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+
+    app.get(dashboard(&invitation, "?status=pending&q=Mabrouk&page=2"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(dashboard(&invitation, "/wishes?status=pending&q=Mabrouk&page=2"));
+    app.get(dashboard(&invitation, "/?with_media=true"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(dashboard(&invitation, "/wishes?with_media=true"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn every_tab_is_its_owners_alone(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let stranger = User::factory().create().await?;
+
+    for (tab, component) in [
+        ("/overview", "Dashboard/Overview"),
+        ("/edit", "Dashboard/Builder"),
+        ("/wishes", "Dashboard/Wishes"),
+        ("/rsvps", "Dashboard/Rsvps"),
+        ("/package", "Dashboard/Package"),
+        ("/settings", "Dashboard/Settings"),
+    ] {
+        app.get(dashboard(&invitation, tab))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .component(component)
+            .equals("invitation.slug", invitation.slug.as_str())
+            .equals("customer", owner.name.as_str());
+        app.get(dashboard(&invitation, tab))
+            .acting_as(&stranger)
+            .await
+            .assert_forbidden();
+        app.get(dashboard(&invitation, tab)).await.assert_redirect_to("/login");
+    }
+    app.get(dashboard(&invitation, ""))
+        .acting_as(&stranger)
+        .await
+        .assert_forbidden();
+    app.get(dashboard(&invitation, "")).await.assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_action_lands_on_its_tab_with_its_notice(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let wish = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+
+    // Taking it offline and publishing it again, from wherever, land on the Overview.
+    app.delete(dashboard(&invitation, "/publication"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/edit"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .flash("state", "unpublished");
+    app.post(dashboard(&invitation, "/publication"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/edit"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .flash("state", "published");
+
+    // Archiving and restoring land on Settings.
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/overview"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .flash("state", "archived");
+    app.delete(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/overview"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("invitation.state", "unpublished")
+        .flash("state", "restored");
+
+    // A wish's moderation stays on the guests' list it was made from.
+    let list = dashboard(&invitation, "/wishes?status=pending");
+    app.patch(dashboard(&invitation, &format!("/wishes/{}", wish.id)))
+        .acting_as(&owner)
+        .from(&list)
+        .form([("status", "approved")])
+        .await
+        .assert_redirect_to(&list);
+
+    // So does a changed address, under its new name.
+    app.patch(dashboard(&invitation, "/slug"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/settings"))
+        .form([("slug", "a-new-address")])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("invitation.slug", "a-new-address")
+        .flash("address", "changed");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_overview_names_the_next_step(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+
+    let new = Invitation::create_for(&owner, "a-new-draft").await?;
+    let unpaid = in_state(&owner, InvitationStatus::Draft, true).await?;
+    let ready = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .with_package("basic")
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
+    let published = in_state(&owner, InvitationStatus::Published, true).await?;
+    let awaited = in_state(&owner, InvitationStatus::Published, true).await?;
+    Wish::factory().for_(Wish::invitation, &awaited).create().await?;
+    let archived = in_state(&owner, InvitationStatus::Archived, true).await?;
+
+    for (invitation, step) in [
+        (&new, "details"),
+        (&unpaid, "package"),
+        (&ready, "publish"),
+        (&published, "share"),
+        (&awaited, "wishes"),
+        (&archived, "restore"),
+    ] {
+        app.get(dashboard(invitation, "/overview"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("next_step", step);
+    }
+
+    // Once the wedding day is over, sharing gives way to keeping the guests' wishes.
+    let after_the_day = in_state(&owner, InvitationStatus::Published, true).await?;
+    app.travel(200.days());
+    for (invitation, step) in [(&after_the_day, "keepsake"), (&awaited, "wishes")] {
+        app.get(dashboard(invitation, "/overview"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("next_step", step);
+    }
+
+    let mut ended = in_state(&owner, InvitationStatus::Published, true).await?;
+    update!(ended {
+        expires_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.travel(1.hour());
+    app.get(dashboard(&ended, "/overview"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitation.state", "expired")
+        .equals("next_step", "renew");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_refused_action_shows_why_on_the_tab_it_was_made_from(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let neighbour = Invitation::factory().create().await?;
+
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(dashboard(&invitation, "/settings"));
+    app.post(dashboard(&invitation, "/publication"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/overview"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .equals("errors.publication", "archived");
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/settings"))
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("errors.publication", "archived");
+    app.patch(dashboard(&invitation, "/slug"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/settings"))
+        .form([("slug", neighbour.slug.as_str())])
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("errors.slug", "taken");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_owners_old_links_follow_the_invitation_to_its_new_address(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.slug("before-the-move"))
+        .create()
+        .await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    app.patch(dashboard(&invitation, "/slug"))
+        .acting_as(&owner)
+        .form([("slug", "after-the-move")])
+        .await
+        .assert_redirect();
+
+    for path in ["", "/settings", "/wishes?status=pending&q=Mabrouk", "/rsvps"] {
+        app.get(format!("/dashboard/invitations/before-the-move{path}"))
+            .acting_as(&owner)
+            .await
+            .assert_redirect_to(format!("/dashboard/invitations/after-the-move{path}"));
+    }
+    app.get("/dashboard/invitations/before-the-move/settings")
+        .acting_as(&owner)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .component("Dashboard/Settings")
+        .equals("invitation.slug", "after-the-move");
+    // Only reads follow; a form sent to the old address changes nothing.
+    app.post("/dashboard/invitations/before-the-move/archive")
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
 
     Ok(())
 }

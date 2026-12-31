@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { router, useForm, usePage } from '@inertiajs/vue3';
+import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-import PlatformLayout from '@/layouts/PlatformLayout.vue';
+import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
 import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
@@ -10,7 +10,6 @@ import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
 import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
 import { packageNote } from '@/pages/Dashboard/packages';
-import Badge from '@/platform/Badge.vue';
 import { buttonClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Notice from '@/platform/Notice.vue';
@@ -235,17 +234,13 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
 </script>
 
 <template>
-    <PlatformLayout title="تصميم الدعوة" :customer="customer" wide>
-        <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 pt-6 pb-2">
-            <div>
-                <h1 class="text-3xl leading-snug font-bold">تصميم الدعوة</h1>
-                <p class="text-ui-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
-                <p v-if="invitation.state !== 'published'" class="mt-1 flex flex-wrap items-center gap-2 text-sm" data-testid="builder-state">
-                    <Badge :state="invitation.state" />
-                    <span class="text-ui-muted">لا يراها الضيوف حتى تنشرها من صفحة الدعوة.</span>
-                </p>
-            </div>
-            <Button variant="secondary" :href="base">صفحة الدعوة ونشرها</Button>
+    <InvitationLayout :invitation="invitation" :customer="customer" tab="design" wide>
+        <div class="mx-auto max-w-6xl px-4 pt-5 pb-2">
+            <h2 class="text-xl leading-snug font-bold">تصميم الدعوة</h2>
+            <p class="text-ui-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
+            <p v-if="invitation.state !== 'published'" class="mt-1 text-sm text-ui-muted" data-testid="builder-state">
+                لا يراها الضيوف حتى تنشرها من <Link :href="`${base}/overview`" class="inline-flex min-h-11 items-center rounded-sm font-medium text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary">نظرة عامة</Link>.
+            </p>
         </div>
 
         <div class="sticky top-0 z-20 flex gap-2 border-b border-ui-divider bg-ui-surface/95 px-4 py-2 backdrop-blur lg:hidden" role="tablist">
@@ -363,5 +358,5 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                 />
             </aside>
         </main>
-    </PlatformLayout>
+    </InvitationLayout>
 </template>

@@ -7,7 +7,7 @@ use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
     password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
-use crate::http::middleware::cache_only_files;
+use crate::http::middleware::{cache_only_files, follow_renamed_invitations};
 use crate::support::hosts::Hosts;
 
 pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
@@ -132,10 +132,15 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
 
             route
                 .prefix("/dashboard/invitations/{invitation}")
+                .middleware(follow_renamed_invitations)
                 .scope_bindings()
                 .group(|route| {
-                    route.get("/", dashboard::wishes::index);
+                    route.get("/", dashboard::invitations::show);
                     route.delete("/", dashboard::invitations::destroy);
+                    route.get("/overview", dashboard::overviews::show);
+                    route.get("/wishes", dashboard::wishes::index);
+                    route.get("/package", dashboard::packages::show);
+                    route.get("/settings", dashboard::settings::show);
                     route.post("/copies", dashboard::invitation_copies::store);
                     route.get("/preview", dashboard::preview::show);
                     route.post("/publication", dashboard::publication::store);

@@ -2,7 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import PlatformLayout from '@/layouts/PlatformLayout.vue';
+import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import { attendingAnswersCount } from '@/pages/Dashboard/counts';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
@@ -101,20 +101,8 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
 </script>
 
 <template>
-    <PlatformLayout title="الحضور" :customer="customer">
-        <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-6 pb-16">
-            <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-                <div>
-                    <h1 class="text-3xl leading-snug font-bold wrap-anywhere">
-                        {{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}
-                    </h1>
-                    <p class="text-ui-muted">ردود الضيوف على الحضور</p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <Button variant="secondary" :href="base">رسائل الضيوف</Button>
-                    <Button variant="secondary" :href="`${base}/edit`">تصميم الدعوة</Button>
-                </div>
-            </div>
+    <InvitationLayout :invitation="invitation" :customer="customer" tab="rsvp">
+        <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
 
             <Notice v-if="flash" tone="success" data-testid="rsvps-flash">{{ flash }}</Notice>
 
@@ -174,7 +162,7 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
                 </div>
             </section>
 
-            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}#package`" />
+            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}/package`" />
 
             <section id="rsvp-answers" class="grid scroll-mt-4 gap-3" aria-label="الردود">
                 <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -251,5 +239,5 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
 
             <Pagination :page="rsvps" label="صفحات الردود" scroll-to="rsvp-answers" />
         </main>
-    </PlatformLayout>
+    </InvitationLayout>
 </template>

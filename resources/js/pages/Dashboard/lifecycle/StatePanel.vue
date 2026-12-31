@@ -30,20 +30,18 @@ const explanations: Record<string, string> = {
 
 const problemMessages: Record<string, string> = {
     package: 'تحتاج الدعوة إلى باقة لتُنشر.',
-    theme: 'المظهر المختار ليس في باقة الدعوة. اختر مظهراً من باقتها في «تصميم الدعوة».',
-    details: 'أكمل تفاصيل الدعوة واعتمدها في «تصميم الدعوة» أولاً.',
+    theme: 'المظهر المختار ليس في باقة الدعوة. اختر مظهراً من باقتها في «التصميم».',
+    details: 'أكمل تفاصيل الدعوة واعتمدها في «التصميم» أولاً.',
     expired: 'انتهت مدة الدعوة.',
-    archived: 'أعد الدعوة من الأرشيف أولاً.',
+    archived: 'أعد الدعوة من الأرشيف أولاً، من «الإعدادات».',
     published: 'الدعوة منشورة بالفعل.',
     not_published: 'الدعوة ليست منشورة.',
-    not_archived: 'الدعوة ليست في الأرشيف.',
 };
 
+// Archiving and restoring are in the Settings tab, which shows their notices.
 const flashes: Record<string, string> = {
     published: 'نُشرت الدعوة، وصار الضيوف يفتحونها على عنوانها.',
     unpublished: 'أُوقفت الدعوة عن الضيوف.',
-    archived: 'أُرشفت الدعوة.',
-    restored: 'أُعيدت الدعوة من الأرشيف، وهي غير منشورة.',
 };
 
 const flash = computed(() => flashes[String(page.flash?.state ?? '')] ?? null);
@@ -87,24 +85,14 @@ function visit(method: 'post' | 'delete', path: string, question?: string) {
             <Button v-if="['draft', 'unpublished'].includes(invitation.state)" :disabled="!canPublish" @click="visit('post', 'publication')">
                 نشر الدعوة
             </Button>
-            <Button v-if="invitation.state === 'archived'" variant="secondary" @click="visit('delete', 'archive')">إعادة من الأرشيف</Button>
             <a :class="buttonClass('secondary')" :href="`${base}/preview`" target="_blank" rel="noopener">معاينة خاصة</a>
-            <template v-if="canTakeOffline">
-                <Button
-                    v-if="invitation.state === 'published' || invitation.state === 'expired'"
-                    variant="secondary"
-                    @click="visit('delete', 'publication', offlineQuestion('إيقاف الدعوة عن الضيوف؟ تبقى رسائلهم محفوظة.'))"
-                >
-                    إيقاف النشر
-                </Button>
-                <Button
-                    v-if="invitation.state !== 'archived'"
-                    variant="tertiary"
-                    @click="visit('post', 'archive', offlineQuestion('أرشفة الدعوة؟ لن يفتحها الضيوف، وتبقى رسائلهم محفوظة.'))"
-                >
-                    أرشفة
-                </Button>
-            </template>
+            <Button
+                v-if="canTakeOffline && (invitation.state === 'published' || invitation.state === 'expired')"
+                variant="secondary"
+                @click="visit('delete', 'publication', offlineQuestion('إيقاف الدعوة عن الضيوف؟ تبقى رسائلهم محفوظة.'))"
+            >
+                إيقاف النشر
+            </Button>
             <Button v-if="blocked && (problems.includes('details') || problems.includes('theme'))" variant="secondary" :href="`${base}/edit`">
                 تصميم الدعوة
             </Button>

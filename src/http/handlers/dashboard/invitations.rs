@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::admin;
-use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
+use crate::http::handlers::dashboard::{self, InvitationSummary, overviews, wishes};
 use crate::models::{Invitation, InvitationPolicy, InvitationStatus, Package, User};
 use crate::support::hosts::Hosts;
 use crate::support::{themes, wedding};
@@ -27,7 +27,8 @@ pub struct DeleteInvitation {
     pub slug: String,
 }
 
-/// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens. A new customer
+/// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens on the tab its
+/// state calls for. A new customer
 /// owns none yet and is welcomed by name. Administrators own none, so their home is the administration instead.
 #[laravel::auth::page(home)]
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
@@ -43,7 +44,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .await?;
 
     if let [only] = invitations.as_slice() {
-        return Ok(redirect!(wishes::index, only).into_response());
+        return Ok(opening(only).into_response());
     }
 
     // Archived ones are put away, so they come after the rest, still newest first.
@@ -102,6 +103,41 @@ pub async fn open_at(
     }
 }
 
+/// The invitation's bare address, from bookmarks and links from before its tabs: opens the tab its state calls for.
+/// A query is the wishes' filters, which the address listed before.
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    dashboard::authorize(&user, &invitation).await?;
+
+    Ok(match request.full_url().split_once('?') {
+        Some((_, query)) if !query.is_empty() => {
+            Redirect::to(format!("{}/wishes?{query}", request.path().trim_end_matches('/')))
+        }
+        _ => opening(&invitation),
+    })
+}
+
+/// The tab an invitation opens on: the design until its details are first applied, its guests once the wedding day
+/// is over, otherwise its overview. Actions redirect to their own tab instead, so their notice isn't spent on a
+/// redirect in between.
+pub fn opening(invitation: &Invitation) -> Redirect {
+    let unpublished = matches!(
+        invitation.status,
+        InvitationStatus::Draft | InvitationStatus::Unpublished
+    );
+
+    if unpublished && invitation.details.is_none() {
+        redirect!(edit, invitation)
+    } else if invitation.wedding().days_are_over(0) {
+        redirect!(wishes::index, invitation)
+    } else {
+        redirect!(overviews::show, invitation)
+    }
+}
+
 /// The builder: the invitation's details, theme and look, with a preview that follows every change before it is saved.
 pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
     dashboard::authorize(&user, &invitation).await?;
@@ -155,7 +191,7 @@ pub async fn destroy(
     let left = user.invitations().get().await?;
 
     Ok(match left.as_slice() {
-        [only] => redirect!(wishes::index, only),
+        [only] => opening(only),
         _ => redirect!(index),
     })
 }

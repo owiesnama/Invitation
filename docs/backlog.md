@@ -168,7 +168,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | Done: the `ui` tokens and the self-hosted faces, `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState`, `BilingualInput` moved there), `PlatformLayout` in place of `AdminLayout`, the sign-in, sign-up, verification and password pages, the account, `Error.vue`, `Home.vue`, `Admin/Home.vue` and `Closed.vue` (PR 1, #78); every page under `Dashboard/`, its `builder/` and `lifecycle/`, the owner's bar, the shell's full header, `StateBadge` replaced by `Badge`, the dashboard's controls at 44 px and the themes' Google Fonts only on the pages that draw a theme (PR 2); `tests/identity.rs` with no exemption but the pages that render a theme; the 20 themes and the invitation under the owner's bar identical to their screenshots from before |
-| P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | To do |
+| P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | Done |
 | P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
 | P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
 | P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; `SUPPORT_WHATSAPP` set in Forge at its release, the owner giving the number (audit M-02, closed beta) | PAY-12 | To do |
@@ -235,7 +235,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | M-01 Public home: no discovery, sample, pricing or customer path | P0 | 9 | P9-1 (with P9-2 to P9-5) | To do |
 | M-02 No way to ask for or buy a package | P0 | 9, 6 | P9-9 (request, closed beta), P6-9 (checkout states); open as a P0 until Phase 6 | To do |
 | M-03 The create page says the address can't be changed, yet it can | P1 | 4, 9b | The copy (#69); the remainder P9b-13 | Copy done (#69); remainder to do |
-| M-04 The invitation's page is titled for guests' messages but holds everything | P1 | 9 | P9-8 | To do |
+| M-04 The invitation's page is titled for guests' messages but holds everything | P1 | 9 | P9-8 | Done |
 | M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-10 | To do |
 | M-06 The builder is one long form with no steps or required marks | P1 | 9b | P9b-1 | To do |
 | M-07 Themes shown as swatches; preview and apply confused; no preview states | P1 | 9b | P9b-2 (link-preview cards, a partial answer; previewing is already apart from choosing) | To do |

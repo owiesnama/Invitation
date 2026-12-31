@@ -324,8 +324,9 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
             attachments: due.attachments,
             removed_from_ar,
             removed_from_en,
+            // The guests' wishes with an attachment, where each one is downloaded, whichever tab the invitation opens on.
             url: format!(
-                "{}/dashboard/invitations/{}",
+                "{}/dashboard/invitations/{}/wishes?with_media=true",
                 Hosts::current().platform_url(),
                 invitation.slug
             ),
