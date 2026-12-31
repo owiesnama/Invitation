@@ -66,7 +66,7 @@ function submit() {
         <button
             type="submit"
             :disabled="form.processing || !wellFormedSlug(form.slug) || form.slug === invitation.slug"
-            class="cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
+            class="min-h-11 cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
         >
             غيّر العنوان
         </button>

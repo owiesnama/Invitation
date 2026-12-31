@@ -86,7 +86,7 @@ function deleteRsvp(rsvp: Rsvp) {
 }
 
 const button =
-    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line bg-card p-3 sm:p-4';
 </script>
 
@@ -200,10 +200,15 @@ const tile = 'grid min-w-0 content-start gap-0.5 rounded-xl border border-line b
                 </nav>
             </section>
 
-            <p v-if="q && rsvps.total" role="status" class="text-sm text-muted" data-testid="search-results">
-                النتائج: <span class="tabular-nums">{{ rsvps.total }}</span>
+            <!-- Always there, so screen readers announce the count as it changes; out of sight with no search. -->
+            <!-- The term is in it, so a second search with the same count is still announced; a search that finds nothing
+                 shows only the empty message below. -->
+            <p role="status" class="text-sm text-muted" :class="q && rsvps.total ? '' : 'sr-only'" data-testid="search-results">
+                <template v-if="q">
+                    النتائج عن «<span dir="auto">{{ q }}</span>»: <span class="tabular-nums">{{ rsvps.total }}</span>
+                </template>
             </p>
-            <p v-if="!rsvps.data.length" role="status" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
+            <p v-if="!rsvps.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="rsvps-empty">
                 <template v-if="q">لا توجد ردود فيها «<span dir="auto">{{ q }}</span>».</template>
                 <template v-else-if="attending !== null">لا توجد ردود هنا.</template>
                 <template v-else>لا توجد ردود بعد.</template>

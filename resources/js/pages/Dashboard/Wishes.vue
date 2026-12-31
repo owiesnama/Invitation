@@ -146,7 +146,7 @@ function deleteWish(wish: Wish) {
 }
 
 const button =
-    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
+    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>
@@ -250,10 +250,15 @@ const button =
                 </nav>
             </section>
 
-            <p v-if="q && wishes.total" role="status" class="text-sm text-muted" data-testid="search-results">
-                النتائج: <span class="tabular-nums">{{ wishes.total }}</span>
+            <!-- Always there, so screen readers announce the count as it changes; out of sight with no search. -->
+            <!-- The term is in it, so a second search with the same count is still announced; a search that finds nothing
+                 shows only the empty message below. -->
+            <p role="status" class="text-sm text-muted" :class="q && wishes.total ? '' : 'sr-only'" data-testid="search-results">
+                <template v-if="q">
+                    النتائج عن «<span dir="auto">{{ q }}</span>»: <span class="tabular-nums">{{ wishes.total }}</span>
+                </template>
             </p>
-            <p v-if="!wishes.data.length" role="status" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
+            <p v-if="!wishes.data.length" class="rounded-lg border border-dashed border-line p-7 text-center text-muted" data-testid="wishes-empty">
                 <template v-if="q">لا توجد رسائل فيها «<span dir="auto">{{ q }}</span>».</template>
                 <template v-else-if="filtered">لا توجد رسائل هنا.</template>
                 <template v-else>لا توجد رسائل هنا بعد.</template>
@@ -382,7 +387,7 @@ const button =
                     <button
                         type="submit"
                         :disabled="copying.processing || !wellFormedSlug(copying.slug)"
-                        class="cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
+                        class="min-h-11 cursor-pointer justify-self-start rounded-full border border-gold px-5 py-2 text-sm font-medium text-gold disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         انسخ الدعوة
                     </button>
@@ -418,7 +423,7 @@ const button =
                 <button
                     type="submit"
                     :disabled="deletion.processing"
-                    class="cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
+                    class="min-h-11 cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     حذف الدعوة نهائياً
                 </button>

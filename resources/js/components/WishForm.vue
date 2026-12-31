@@ -130,8 +130,8 @@ const confirmedByServer = {
 };
 
 const field =
-    'w-full rounded-(--radius-field) border border-field bg-paper px-3 py-2.5 text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light';
-const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
+    'w-full rounded-(--radius-field) border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light';
+const choice = 'flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink';
 </script>
 
 <template>
@@ -177,7 +177,7 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 <span>{{ ownMediaStatus }}</span>
                 <button
                     type="button"
-                    class="cursor-pointer underline underline-offset-2"
+                    class="min-h-11 cursor-pointer px-1 underline underline-offset-2"
                     :disabled="form.processing"
                     @click="removeOwnMedia"
                 >
@@ -205,7 +205,7 @@ const choice = 'flex cursor-pointer items-center gap-2 text-sm text-ink';
                 type="submit"
                 data-testid="send-wish"
                 :disabled="form.processing"
-                class="cursor-pointer rounded-(--radius-button) border border-gold bg-gold px-5 py-2.5 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
+                class="min-h-11 cursor-pointer rounded-(--radius-button) border border-gold bg-gold px-5 py-2.5 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {{ ownWish ? t.saveChanges : t.send }}
             </button>

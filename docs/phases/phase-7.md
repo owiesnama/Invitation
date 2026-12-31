@@ -1,6 +1,6 @@
 # Phase 7 plan: guests and event management
 
-Status: approved on 2026-12-31, with the decisions as proposed; revised after its review (see [Review of #54](#review-of-54)). Covers backlog items P7-1 to P7-6 and requirements GST-1 to GST-6 and NFR-4.
+Status: done, in #57 to #62; approved on 2026-12-31, with the decisions as proposed; revised after its review (see [Review of #54](#review-of-54)). Covers backlog items P7-1 to P7-6 and requirements GST-1 to GST-6 and NFR-4.
 
 The goal is that the couple manage wishes and attendance from their dashboard:
 - **RSVPs:** guests say whether they will come and how many they will be, from the invitation, and can change their answer later from the same browser.
@@ -140,8 +140,9 @@ So GST-1 and GST-6 already hold for wishes. This phase keeps them holding as the
 ### Phones (P7-6, NFR-4)
 
 - The guest page with both forms is opened with RSVPs on in all 20 themes at 360 px, and at 320 and 390 px in six (Gold, Minimal, Blush, Emerald, Celestial and Art Deco), in Arabic and English. The dashboard's two lists are checked at the same widths. Nothing is wider than the screen.
-- Buttons and the stepper are at least 44 px tall. Fields use 16 px text, so iOS doesn't zoom into them.
+- In the shared forms (`RsvpForm`, `WishForm` and its attachment picker) and on the couple's two lists, buttons and the stepper are at least 44 px tall. Fields use 16 px text, so iOS doesn't zoom into them. The themes' own controls, the invitations list and the builder are left for P11-7.
 - The wish form's recording, upload progress and messages are checked on a phone too, and what the check finds is fixed in its pull request.
+- Left for the owner, by hand: the guest page on a real iPhone (Safari not zooming into fields, recording and uploading in the wish form), and both CSV files opened by double-click in Windows Excel with an Arabic regional format (TD-9).
 
 ## Database changes
 
