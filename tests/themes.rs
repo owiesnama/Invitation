@@ -56,7 +56,7 @@ async fn every_theme_offers_the_rsvp_form_while_rsvps_are_open(_app: Application
             theme.slug
         );
         assert!(
-            layout.contains(r#"v-if="rsvpsOpen""#),
+            layout.contains(r#"<section v-if="rsvpsOpen" id="rsvp""#),
             "the `{}` theme doesn't show its RSVP form only while RSVPs are open",
             theme.slug
         );

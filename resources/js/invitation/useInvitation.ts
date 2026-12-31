@@ -1,4 +1,4 @@
-import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watchEffect } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watch, watchEffect } from 'vue';
 
 import { createMusic, pieceFor } from '@/invitation/music';
 import { RSVPS_OPEN } from '@/invitation/preview';
@@ -89,8 +89,13 @@ export function useInvitation(props: ThemeProps) {
         ].filter((note) => note.text),
     );
 
-    /** Whether the theme shows its RSVP section: only once the couple take answers, and until the day ends. */
-    const rsvpsOpen = inject(RSVPS_OPEN, ref(false));
+    /* Whether the theme shows its RSVP section: once the couple take answers, until the day ends. Once shown it stays
+       for the page's life, so a guest whose answer is refused as closed reads why rather than losing the section. */
+    const rsvpsOpenNow = inject(RSVPS_OPEN, ref(false));
+    const rsvpsOpen = ref(rsvpsOpenNow.value);
+    watch(rsvpsOpenNow, (open) => {
+        if (open) rsvpsOpen.value = true;
+    });
 
     const mapUrl = computed(() => wedding.value.agenda.find((item) => item.map)?.map ?? undefined);
 
