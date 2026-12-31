@@ -1,6 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
-use laravel::http::middleware::{LimitUploads, Throttle};
+use laravel::http::middleware::{LimitUploads, PreventRequestForgery, Throttle};
 use laravel::prelude::*;
+use laravel::session::StartSession;
 
 use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
@@ -38,8 +39,14 @@ pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
 /// What guests see, at each invitation's host.
 fn invitation_routes(route: &mut Router) {
     route.get("/", invitation::show);
-    route.get("/og-card.jpg", share_card::show);
-    route.get("/photo.jpg", photo::show);
+    // Kept for a year by anyone, so they carry no cookie, which a shared cache would keep and hand on with them.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            route.get("/og-card.jpg", share_card::show);
+            route.get("/photo.jpg", photo::show);
+        });
     route
         .middleware(LimitUploads::megabytes(wishes::UPLOAD_LIMIT_MEGABYTES))
         .group(|route| {

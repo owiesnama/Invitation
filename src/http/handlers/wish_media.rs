@@ -1,8 +1,8 @@
 use laravel::prelude::*;
-use laravel::storage::{self, FileResponse};
+use laravel::storage;
 
-use crate::http::CurrentInvitation;
 use crate::http::handlers::wishes;
+use crate::http::{CurrentInvitation, cache};
 use crate::models::Wish;
 
 /// Media is served to everyone once approved; before that, only to the guest who sent it. The couple see every
@@ -11,7 +11,7 @@ pub async fn show(
     CurrentInvitation(invitation): CurrentInvitation,
     wish: Wish,
     session: Session,
-) -> laravel::Result<FileResponse> {
+) -> laravel::Result<Response> {
     let Some(path) = wish.media_path.as_ref().filter(|_| wish.invitation_id == invitation.id) else {
         return Err(laravel::abort(404));
     };
@@ -23,8 +23,13 @@ pub async fn show(
     if !wish.has_public_media() && !is_own_wish {
         return Err(laravel::abort(404));
     }
+    let cache = if wish.has_public_media() {
+        cache::PRIVATE_BRIEFLY
+    } else {
+        cache::NO_STORE
+    };
 
-    storage::response(path)
+    Ok(storage::response(path)?.with_header("cache-control", cache))
 }
 
 pub async fn destroy(CurrentInvitation(invitation): CurrentInvitation, session: Session) -> laravel::Result<Redirect> {
