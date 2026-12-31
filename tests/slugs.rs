@@ -76,6 +76,16 @@ async fn the_owner_moves_an_invitation_and_its_old_links_follow(app: Application
             .assert_status(302)
             .assert_redirect_to(at(&renamed, path));
     }
+    // A file's redirect, whose path a CDN may take for a file's, is never kept, nor does it carry a cookie.
+    for path in ["/og-card.jpg", "/photo.jpg?v=1", &format!("/wishes/{}/media", wish.id)] {
+        let response = app.get(at(&invitation, path)).await;
+        response
+            .assert_status(302)
+            .assert_header("cache-control", "private, no-store");
+        if !path.starts_with("/wishes") {
+            response.assert_header_missing("set-cookie");
+        }
+    }
 
     // ...but a form isn't, as it would arrive as a GET without its wish.
     app.post(at(&invitation, "/wishes"))

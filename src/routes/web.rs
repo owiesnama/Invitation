@@ -1,11 +1,13 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
-use laravel::http::middleware::{LimitUploads, Throttle};
+use laravel::http::middleware::{LimitUploads, PreventRequestForgery, Throttle};
 use laravel::prelude::*;
+use laravel::session::StartSession;
 
 use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
     password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
+use crate::http::middleware::cache_only_files;
 use crate::support::hosts::Hosts;
 
 pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
@@ -38,8 +40,15 @@ pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
 /// What guests see, at each invitation's host.
 fn invitation_routes(route: &mut Router) {
     route.get("/", invitation::show);
-    route.get("/og-card.jpg", share_card::show);
-    route.get("/photo.jpg", photo::show);
+    // Kept for a year, so they carry no cookie, which a shared cache would keep and hand on with them.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .middleware(cache_only_files)
+        .group(|route| {
+            route.get("/og-card.jpg", share_card::show);
+            route.get("/photo.jpg", photo::show);
+        });
     route
         .middleware(LimitUploads::megabytes(wishes::UPLOAD_LIMIT_MEGABYTES))
         .group(|route| {
@@ -47,7 +56,9 @@ fn invitation_routes(route: &mut Router) {
             route.patch("/wishes/mine", wishes::update);
         });
     route.delete("/wishes/mine/media", wish_media::destroy);
-    route.get("/wishes/{wish}/media", wish_media::show);
+    route
+        .get("/wishes/{wish}/media", wish_media::show)
+        .middleware(cache_only_files);
     route.post("/rsvps", rsvps::store);
     route.patch("/rsvps/mine", rsvps::update);
 }

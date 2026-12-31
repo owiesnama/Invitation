@@ -81,6 +81,13 @@ async fn an_invitation_with_a_domain_of_its_own_sends_its_subdomain_there(app: A
             .assert_status(302)
             .assert_redirect_to(format!("http://owies-israa.test{path}"));
     }
+    for path in ["/og-card.jpg", "/photo.jpg"] {
+        app.get(at(&invitation, path))
+            .await
+            .assert_status(302)
+            .assert_header("cache-control", "private, no-store")
+            .assert_header_missing("set-cookie");
+    }
 
     // ...and a form sent to the subdomain isn't redirected, as it would arrive as a GET without its wish.
     app.post(at(&invitation, "/wishes"))
@@ -346,6 +353,55 @@ async fn attachments_are_served_only_at_their_invitations_host(app: Application)
         .with_session(guest_session(&ours, their_wish.id))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn no_attachment_in_any_state_is_served_at_another_invitations_host(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
+    let ours = Invitation::factory().create().await?;
+    let theirs = named("owies-israa").await?;
+    let wish = || {
+        Wish::factory()
+            .for_(Wish::invitation, &theirs)
+            .approved()
+            .with_photo("wishes/photo.png")
+    };
+    let their_wishes = [
+        wish().with_approved_media().create().await?,
+        wish().with_approved_media().with_private_media().create().await?,
+        wish().create().await?,
+        wish()
+            .state(|wish, _| wish.media_status(WishStatus::Rejected))
+            .create()
+            .await?,
+    ];
+
+    for their_wish in their_wishes {
+        let media = format!("/wishes/{}/media", their_wish.id);
+        // Their sender's session, carried to our host, and our own session naming their wish.
+        app.get(at(&theirs, &media))
+            .with_session(guest_session(&theirs, their_wish.id))
+            .await
+            .assert_ok();
+        for session in [
+            guest_session(&theirs, their_wish.id),
+            guest_session(&ours, their_wish.id),
+        ] {
+            app.get(at(&ours, &media))
+                .with_session(session)
+                .await
+                .assert_not_found();
+        }
+        app.get(at(&ours, &media)).await.assert_not_found();
+        app.get(dashboard(&ours, &media))
+            .acting_as(&User::find_or_fail(ours.user_id).await?)
+            .await
+            .assert_not_found();
+    }
 
     Ok(())
 }
