@@ -132,7 +132,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation, the password reset and the notice that guests' attachments will be removed |
-| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload`, `storage:download`, `storage:measure`, `storage:prune` and `storage:expire` commands |
+| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload`, `storage:download`, `storage:measure`, `storage:prune` and `storage:expire` commands, and the daily schedule of the last two |
 | `database/migrations/` | Schema, including the `invitations`, `wishes` and `rsvps` tables |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
@@ -160,7 +160,51 @@ An attachment's file is deleted only after the database has let go of it, and a 
 
 `storage:prune` lists the files in `invitations/{id}/` and `share-cards/{id}/` that nothing points to, with their sizes and why, and changes nothing; `storage:prune --move` moves those unchanged for 7 days into `pruned/{date}/{original key}` and deletes quarantines older than 30 days. It never looks at root `wishes/`, and lists the kept and complimentary invitations, whose files it never touches. It refuses to move anything, and fails, when the database has no invitations, when the disk holds a folder above the highest invitation id the database has given (as with an old database restored), when a file a row names is missing from the listing, when invitations' folders hold files but no row names any, when a slug the configuration keeps has no invitation, when the default disk is `media`, and when more than a quarter of the files in existing invitations' folders would move, which `--force` alone passes after a person has checked the list (folders of deleted invitations don't count toward it). `storage:prune --restore=2027-01-31` moves that day's quarantine back, leaving in it any file whose place has been taken since or whose invitation no longer exists. Each move is logged. Run it without `--move` first and compare its list with a backup. Deleting an invitation or an account deletes its rows, then its files for at most 10 seconds, so a request never waits on hundreds of them; anything left is logged as `Deleting the files of deleted invitations stopped …` with the invitations' ids, and is a folder of an invitation that no longer exists, which the next `storage:prune --move` quarantines. Attachments stored before invitations had folders, at root `wishes/`, go first; prune never looks there, so any left are logged by path, each in a line that ends `delete it by hand`, and are deleted by hand. A deleted account's files are thus gone at once in the usual case, and otherwise about 7 plus 30 days later, while the daily prune runs (a refused run moves nothing).
 
-`storage:expire` applies the retention rule under Packages. It lists the kept and complimentary invitations whose period is over, which it never touches, the invitations due the notice (76 days after their period, with attachments to remove; with the number, size and the day they will be removed from) and those due removal (a notice delivered at least 14 days before, for the current period, and the period over for 90 days). It emails each notice, only to a confirmed address (an owner who changed their email and hasn't confirmed it is listed as waiting for a confirmed email, and is sent nothing, so nothing is removed), and stamps `files_notice_sent_at` only once the mailer accepted it; a bounce still counts, as the provider accepted it; a notice that fails is logged and sent by the next run, and the run fails. Removal clears the wishes' attachments and stamps `files_removed_at` in one transaction, then deletes the files; a file that can't be deleted is logged by path, and as no wish names it the next `storage:prune --move` quarantines it. While `STORAGE_EXPIRE` is off, the default, or the mailer isn't Resend or SES (or a failover through only those), as with `MAIL_MAILER=log`, it only lists and says `Nothing was sent or removed`, so a couple is never left untold: production keeps it off until Phase 11 brings a real mailer. It isn't scheduled yet. A staging copy of production data must keep `STORAGE_EXPIRE` off or have its accounts' emails scrubbed.
+`storage:expire` applies the retention rule under Packages. It lists the kept and complimentary invitations whose period is over, which it never touches, the invitations due the notice (76 days after their period, with attachments to remove; with the number, size and the day they will be removed from) and those due removal (a notice delivered at least 14 days before, for the current period, and the period over for 90 days). It emails each notice, only to a confirmed address (an owner who changed their email and hasn't confirmed it is listed as waiting for a confirmed email, and is sent nothing, so nothing is removed), and stamps `files_notice_sent_at` only once the mailer accepted it; a bounce still counts, as the provider accepted it; a notice that fails is logged and sent by the next run, and the run fails. Removal clears the wishes' attachments and stamps `files_removed_at` in one transaction, then deletes the files; a file that can't be deleted is logged by path, and as no wish names it the next `storage:prune --move` quarantines it. While `STORAGE_EXPIRE` is off, the default, or the mailer isn't Resend or SES (or a failover through only those), as with `MAIL_MAILER=log`, it only lists and says `Nothing was sent or removed`, so a couple is never left untold: production keeps it off until Phase 11 brings a real mailer. A staging copy of production data must keep `STORAGE_EXPIRE` off or have its accounts' emails scrubbed.
+
+### The schedule
+
+`schedule:run` runs the two daily storage tasks, each only while its own setting is on, both off by default:
+
+| Task | Runs while | When (UTC) | In Riyadh / Khartoum |
+| --- | --- | --- | --- |
+| `storage:prune --move --require-backup` | `STORAGE_PRUNE` is on and `BACKUP_PATH` is set | 01:00 | 04:00 / 03:00 |
+| `storage:expire` | `STORAGE_EXPIRE` is on | 01:30 | 04:30 / 03:30 |
+
+The scheduler reads every time in UTC. Both run once guests across the Gulf and Sudan have gone home from the night's weddings, an hour after the backup job below, and half an hour apart, so they never list the bucket at once.
+
+There is no backup on the server unless a scheduled job runs `deploy/backup.sh`, so the scheduled prune requires one. `BACKUP_PATH` is the folder the script writes its dated backups into, `/home/forge/backups/invitation` for the `forge` user (the script's default, `~/backups/invitation`). With `--require-backup`, which the schedule always passes, `storage:prune --move` moves nothing and fails unless that folder holds a backup from the last 26 hours with `database.sqlite`, and with the files in the bucket (`FILESYSTEM_DISK=s3`) `bucket.tar.gz`. A backup is read by its folder's name, the time the script started. Without `BACKUP_PATH` the prune isn't scheduled at all. By hand, `storage:prune --move` doesn't check: a person runs it right after taking a backup.
+
+The schedule never passes `--force`. A refused prune moves nothing and fails, and the scheduler reports it as an error (`storage:prune --move --require-backup failed`, `the process exited with status 1`) after the prune's own reason. It is refused again every day until a person looks. A notification when a task fails waits for Phase 11's mailer; until then, the log below is where failures show.
+
+Each task holds a lock for 12 hours while it runs, so a run still going when the next is due is skipped, and a lock a crashed run left has expired before the next day's run. The lock needs a cache every run of the scheduler shares, as production's `CACHE_STORE=database` is. `schedule:list` shows what is scheduled and when it next runs. `schedule:clear-cache` releases a lock a crashed run left, but only for the tasks registered, those whose settings are on.
+
+A setting is read by each minute's `schedule:run`, so no restart is needed: set `STORAGE_PRUNE=false` and nothing more is scheduled from the next minute. A run already going finishes; to stop one, find its `storage:prune` process and stop it.
+
+On Forge, two scheduled jobs run as the `forge` user. First the backup, `0 0 * * *` (each night at midnight UTC):
+
+```sh
+cd /home/forge/owiesandisraa.space/current && deploy/backup.sh
+```
+
+Then the scheduler, every minute, writing its output into a file of its own (`mkdir -p /home/forge/logs` first):
+
+```sh
+cd /home/forge/owiesandisraa.space/current && ./target/release/wedding-invitation schedule:run --quiet >> /home/forge/logs/schedule.log 2>&1
+```
+
+The binary reads `.env` from the directory it runs in, so it must start in `current`: from anywhere else it finds no settings and silently schedules nothing. `--quiet` writes nothing in a minute with no task due, and keeps each task's output and failures. Forge keeps only a job's last output, which the next minute's run replaces, hence the file. `/home/forge/logs/schedule.log` is where a failed or refused run shows, with the command's own reason; its lines carry no timestamp, as a command writes its errors to the console rather than as log lines, so read them by their order, one night after another. Check it, and `schedule:list`, after the first nights.
+
+Before turning `STORAGE_PRUNE` on in production:
+
+0. Add the backup job above, and confirm that a dated folder with `database.sqlite` and `bucket.tar.gz` appeared in `/home/forge/backups/invitation` on its own on at least one night.
+1. Run `deploy/backup.sh` and check that `bucket.tar.gz` holds as many files as the bucket.
+2. Run `storage:prune` without `--move` and compare its list with the backup: no file of `owies-israa` may be listed, and `wishes/` must not appear at all.
+3. Run `storage:prune --move` by hand and check that the invitations still show every attachment.
+4. Add the scheduler job above, then set `BACKUP_PATH=/home/forge/backups/invitation` and `STORAGE_PRUNE=true` in `.env`; no restart is needed. From `current`, run `./target/release/wedding-invitation schedule:list` and expect the prune at `0 1 * * *`, next at 01:00 UTC. An empty list means the settings weren't read: check the job's directory and `.env`.
+5. The next morning, check `/home/forge/logs/schedule.log` and that a quarantine of that day exists if anything was listed.
+
+If the backup job fails or is removed, set `STORAGE_PRUNE=false`; it takes effect from the next minute. `STORAGE_EXPIRE` stays off until Phase 11 brings a real mailer.
 
 ### On Laravel Forge
 
@@ -203,11 +247,13 @@ To undo the move, stop the daemon, check out and build the `main` commit from be
 
 `deploy/backup.sh` copies the database and every attachment into a dated folder: the server's own files as `private.tar.gz` and, when a bucket is configured, the bucket's as `bucket.tar.gz`. The bucket's files come from a copy kept in `~/backups/invitation/bucket`, which `storage:download` brings up to date each time, removing files the bucket no longer has. A backup whose bucket download fails still holds the rest, and the script exits with an error under `~/backups/invitation` (or the folder given as its argument) and deletes backups older than 30 days (`KEEP_DAYS`). It uses SQLite's own backup, because the database runs in WAL mode and a plain file copy can miss the latest wishes, so it is safe to run while guests are using the site. The server needs the `sqlite3` command (`sudo apt install sqlite3`).
 
-On Forge, add a daily scheduled job that runs, as the `forge` user:
+On Forge, add a scheduled job that runs it each night, `0 0 * * *`, as the `forge` user (until one is added, backups are only those taken by hand):
 
 ```sh
 cd /home/forge/<site>/current && deploy/backup.sh
 ```
+
+The scheduled prune requires a backup from it (see [The schedule](#the-schedule)).
 
 The database is copied before the attachments, so a backup taken while guests are writing may hold an attachment uploaded between the two copies that no wish in the copied database points to. That file is harmless. The other order would be worse: a wish in the backup could point to an attachment the backup doesn't hold.
 

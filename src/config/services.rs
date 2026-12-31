@@ -40,8 +40,21 @@ pub struct Photos {
 
 #[derive(Debug, Clone, Section)]
 pub struct Retention {
+    /// Whether the schedule runs `storage:prune --move` every day. Off until a dry run in production has been checked
+    /// against a backup.
+    #[env("STORAGE_PRUNE", default = false)]
+    pub prune: bool,
     /// Whether `storage:expire` emails its notices and removes guests' attachments once an invitation's period is
-    /// over. Off, and while the mailer is `log`, it only lists what it would do.
+    /// over, and whether the schedule runs it every day. Off, and while the mailer is `log`, it only lists what it would
+    /// do.
     #[env("STORAGE_EXPIRE", default = false)]
     pub expire: bool,
+}
+
+#[derive(Debug, Clone, Section)]
+pub struct Backups {
+    /// The folder `deploy/backup.sh` writes its dated backups into. The scheduled prune runs only while it is set, and
+    /// moves nothing unless a backup there is at most a day old.
+    #[env("BACKUP_PATH")]
+    pub path: Option<String>,
 }
