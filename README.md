@@ -131,7 +131,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation and the password reset |
-| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload`, `storage:download` and `storage:measure` commands |
+| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload`, `storage:download`, `storage:measure` and `storage:prune` commands |
 | `database/migrations/` | Schema, including the `invitations`, `wishes` and `rsvps` tables |
 | `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Home.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
@@ -155,7 +155,9 @@ Files stored before sizes were recorded count as 0 bytes until `storage:measure`
 
 `storage/app/private/` then holds only the old copies, which can be removed by hand once a backup holds the bucket's files. Voice notes and videos are not transcoded.
 
-An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in storage with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing and can be removed by hand; a command to find them comes with the media work in a later phase.
+An attachment's file is deleted only after the database has let go of it, and a new upload is deleted again if its wish can't be saved, so a failure never leaves a wish pointing at a missing file. The one case that leaves something behind is a delete that fails after the database has changed: the file stays in storage with no wish pointing to it, and the app logs `The unused attachment … could not be deleted`. Such files lose nothing, and `storage:prune` finds them.
+
+`storage:prune` lists the files in `invitations/{id}/` and `share-cards/{id}/` that nothing points to, with their sizes and why, and changes nothing; `storage:prune --move` moves those unchanged for 7 days into `pruned/{date}/{original key}` and deletes quarantines older than 30 days. It never looks at root `wishes/`, and lists the kept and complimentary invitations, whose files it never touches. It refuses to move anything, and fails, when the database has no invitations, when the disk holds a folder above the highest invitation id the database has given (as with an old database restored), when a file a row names is missing from the listing, when invitations' folders hold files but no row names any, when a slug the configuration keeps has no invitation, when the default disk is `media`, and when more than a quarter of the files in existing invitations' folders would move, which `--force` alone passes after a person has checked the list (folders of deleted invitations don't count toward it). `storage:prune --restore=2027-01-31` moves that day's quarantine back, leaving in it any file whose place has been taken since or whose invitation no longer exists. Each move is logged. Run it without `--move` first and compare its list with a backup.
 
 ### On Laravel Forge
 

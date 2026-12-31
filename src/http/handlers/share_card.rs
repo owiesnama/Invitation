@@ -10,15 +10,8 @@ pub async fn show(
     CurrentInvitation(invitation): CurrentInvitation,
     Query(version): Query<Version>,
 ) -> laravel::Result<Response> {
-    let wedding = invitation.wedding();
-    let theme = invitation.active_theme();
-    let card = ShareCard::of(
-        invitation.id,
-        &theme,
-        &wedding,
-        &invitation.look(&theme, &invitation.allowance().await?),
-    )?;
-    let path = card.store(&wedding).await?;
+    let card = ShareCard::current(&invitation).await?;
+    let path = card.store(&invitation.wedding()).await?;
 
     Ok(cache::versioned(
         storage::response(&path)?,

@@ -3,8 +3,11 @@ use laravel::console::{Console, command};
 use laravel::db;
 use laravel::storage::{self, Disk, NotFound};
 use laravel::stream::TryStreamExt;
+use laravel::time::civil::Date;
 
+use super::packages::size;
 use crate::models::{Invitation, Wish};
+use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, Quarantine, SETTLE_DAYS, Survey};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -217,4 +220,128 @@ impl Sizes {
             }
         }
     }
+}
+
+/// List the files in invitations' own folders that nothing points to, and with `--move` move them into a dated
+/// quarantine, deleting quarantines older than 30 days. Only `invitations/{id}/` and `share-cards/{id}/` are looked at;
+/// files changed in the last 7 days, and every file of a kept or complimentary invitation, stay where they are.
+#[command("storage:prune")]
+pub async fn prune(
+    /// Move the files listed into `pruned/{today}/`, and delete quarantines older than 30 days.
+    #[arg(long = "move")]
+    quarantine: bool,
+    /// Move them even when they are more than a quarter of the files looked at. Never from the schedule.
+    #[arg(long)]
+    force: bool,
+    /// Move the quarantine of this date, such as 2027-01-31, back where its files were.
+    #[arg(long, value_name = "DATE", conflicts_with_all = ["quarantine", "force"])]
+    restore: Option<Date>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    if let Some(date) = restore {
+        let quarantine = Quarantine::of(date).await?;
+        let restored = quarantine.restore().await?;
+        console.info(format!(
+            "Moved {} files back from `{}/`.",
+            restored.files,
+            quarantine.folder()
+        ));
+        if !restored.taken.is_empty() {
+            console.warn(format!(
+                "{} files stay in the quarantine, since a file has taken their place:",
+                restored.taken.len()
+            ));
+            console.table(["File"], restored.taken.into_iter().map(|path| [path]));
+        }
+        if !restored.gone.is_empty() {
+            console.warn(format!(
+                "{} files stay in the quarantine, since their invitation no longer exists:",
+                restored.gone.len()
+            ));
+            console.table(["File"], restored.gone.into_iter().map(|path| [path]));
+        }
+        if restored.failed > 0 {
+            return Err(laravel::Error::msg(format!(
+                "{} files could not be moved back; see the log, and run it again for them.",
+                restored.failed
+            )));
+        }
+
+        return Ok(());
+    }
+
+    let (disk, _) = orphans::disk()?;
+    console.info(format!("Looking at invitations' own folders on the `{disk}` disk."));
+    let survey = Survey::take().await?;
+
+    if !survey.protected.is_empty() {
+        console.info("Never moved:");
+        console.table(
+            ["Invitation", "Why", "Files"],
+            survey.protected.iter().map(|protected| {
+                [
+                    protected.slug.clone(),
+                    protected.why.clone(),
+                    protected.files.to_string(),
+                ]
+            }),
+        );
+    }
+    console.info(format!(
+        "{} of the {} files looked at have nothing pointing to them, {} in all.",
+        survey.orphans.len(),
+        survey.looked_at,
+        size(survey.bytes())
+    ));
+    if !survey.orphans.is_empty() {
+        console.table(
+            ["File", "Size", "Why"],
+            survey
+                .orphans
+                .iter()
+                .map(|orphan| [orphan.path.clone(), size(orphan.bytes), orphan.why.to_string()]),
+        );
+    }
+    if !survey.unsettled.is_empty() {
+        console.info(format!(
+            "{} more are kept, changed in the last {SETTLE_DAYS} days or of a time that can't be read.",
+            survey.unsettled.len()
+        ));
+    }
+    if !survey.expired.is_empty() {
+        console.info(format!(
+            "Quarantines older than {QUARANTINE_DAYS} days, deleted with --move:"
+        ));
+        console.table(["Folder"], survey.expired.iter().map(|folder| [folder.clone()]));
+    }
+
+    if !quarantine {
+        if let Some(refusal) = survey.refusal(force) {
+            return Err(laravel::Error::msg(refusal));
+        }
+        console.info("Nothing was moved; run it with --move to quarantine them.");
+
+        return Ok(());
+    }
+
+    let moved = survey.quarantine(force).await?;
+    console.info(format!(
+        "Quarantined {} files in `{QUARANTINE}/{}/`; {} had changed or come into use since the listing.",
+        moved.files,
+        laravel::time::today(),
+        moved.kept,
+    ));
+    let purged = survey.purge(force).await;
+    if let Ok(deleted) = purged {
+        console.info(format!("Deleted {deleted} quarantines."));
+    }
+    if moved.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} files could not be quarantined; see the log.",
+            moved.failed
+        )));
+    }
+    purged?;
+
+    Ok(())
 }
