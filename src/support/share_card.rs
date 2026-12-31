@@ -68,6 +68,18 @@ impl ShareCard {
         })
     }
 
+    /// The card the invitation's links show now: its active theme with its applied details.
+    pub async fn current(invitation: &Invitation) -> laravel::Result<Self> {
+        let theme = invitation.active_theme();
+
+        Self::of(
+            invitation.id,
+            &theme,
+            &invitation.wedding(),
+            &invitation.look(&theme, &invitation.allowance().await?),
+        )
+    }
+
     pub fn path(&self) -> String {
         format!("{}/{}-{}.jpg", folder(self.invitation_id), self.theme, self.version)
     }
@@ -125,15 +137,10 @@ pub async fn refresh(invitation: &Invitation) {
 }
 
 async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
-    let wedding = invitation.wedding();
-    let theme = invitation.active_theme();
-    let current = ShareCard::of(
-        invitation.id,
-        &theme,
-        &wedding,
-        &invitation.look(&theme, &invitation.allowance().await?),
-    )?;
-    let kept = current.store(&wedding).await?;
+    let kept = ShareCard::current(invitation)
+        .await?
+        .store(&invitation.wedding())
+        .await?;
 
     let stored: Vec<String> = storage::files(&folder(invitation.id))?.try_collect().await?;
     for card in stored.iter().filter(|card| **card != kept) {

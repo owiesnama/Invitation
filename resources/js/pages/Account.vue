@@ -34,7 +34,14 @@ const notices: Record<string, string> = {
 const notice = computed(() => (props.status ? (notices[props.status] ?? null) : null));
 
 function deleteError(error: string | undefined) {
-    return error === 'mismatch' ? 'اكتب بريد حسابك كما هو.' : error;
+    if (error === 'mismatch') {
+        return 'اكتب بريد حسابك كما هو.';
+    }
+    if (error === 'kept') {
+        return 'لا يُحذف الحساب وإحدى دعواتك تعمل على نطاق خاص بها أو كصفحة المنصة الرئيسية؛ تواصل معنا لتحرّرها المنصة أولاً.';
+    }
+
+    return error;
 }
 
 const field =

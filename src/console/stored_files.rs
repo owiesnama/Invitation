@@ -3,8 +3,13 @@ use laravel::console::{Console, command};
 use laravel::db;
 use laravel::storage::{self, Disk, NotFound};
 use laravel::stream::TryStreamExt;
+use laravel::time::civil::Date;
 
+use super::packages::size;
 use crate::models::{Invitation, Wish};
+use crate::support::backups;
+use crate::support::orphans::{self, QUARANTINE, QUARANTINE_DAYS, Quarantine, SETTLE_DAYS, Survey};
+use crate::support::retention::{self, Expiry};
 
 /// Copy files the bucket doesn't have yet into it: those on the server's private disk from before the move to the
 /// bucket, or, with `--from`, a folder such as one restored from a backup. Files already there are left alone, so
@@ -217,4 +222,243 @@ impl Sizes {
             }
         }
     }
+}
+
+/// List the files in invitations' own folders that nothing points to, and with `--move` move them into a dated
+/// quarantine, deleting quarantines older than 30 days. Only `invitations/{id}/` and `share-cards/{id}/` are looked at;
+/// files changed in the last 7 days, and every file of a kept or complimentary invitation, stay where they are.
+#[command("storage:prune")]
+pub async fn prune(
+    /// Move the files listed into `pruned/{today}/`, and delete quarantines older than 30 days.
+    #[arg(long = "move")]
+    quarantine: bool,
+    /// Move them even when they are more than a quarter of the files looked at. Never from the schedule.
+    #[arg(long)]
+    force: bool,
+    /// Move nothing unless `BACKUP_PATH` holds a backup from the last 26 hours. The schedule always passes it.
+    #[arg(long)]
+    require_backup: bool,
+    /// Move the quarantine of this date, such as 2027-01-31, back where its files were.
+    #[arg(long, value_name = "DATE", conflicts_with_all = ["quarantine", "force", "require_backup"])]
+    restore: Option<Date>,
+    console: &mut Console,
+) -> laravel::Result<()> {
+    if let Some(date) = restore {
+        let quarantine = Quarantine::of(date).await?;
+        let restored = quarantine.restore().await?;
+        console.info(format!(
+            "Moved {} files back from `{}/`.",
+            restored.files,
+            quarantine.folder()
+        ));
+        if !restored.taken.is_empty() {
+            console.warn(format!(
+                "{} files stay in the quarantine, since a file has taken their place:",
+                restored.taken.len()
+            ));
+            console.table(["File"], restored.taken.into_iter().map(|path| [path]));
+        }
+        if !restored.gone.is_empty() {
+            console.warn(format!(
+                "{} files stay in the quarantine, since their invitation no longer exists:",
+                restored.gone.len()
+            ));
+            console.table(["File"], restored.gone.into_iter().map(|path| [path]));
+        }
+        if restored.failed > 0 {
+            return Err(laravel::Error::msg(format!(
+                "{} files could not be moved back; see the log, and run it again for them.",
+                restored.failed
+            )));
+        }
+
+        return Ok(());
+    }
+
+    let (disk, _) = orphans::disk()?;
+    console.info(format!("Looking at invitations' own folders on the `{disk}` disk."));
+    let survey = Survey::take().await?;
+
+    if !survey.protected.is_empty() {
+        console.info("Never moved:");
+        console.table(
+            ["Invitation", "Why", "Files"],
+            survey.protected.iter().map(|protected| {
+                [
+                    protected.slug.clone(),
+                    protected.why.clone(),
+                    protected.files.to_string(),
+                ]
+            }),
+        );
+    }
+    console.info(format!(
+        "{} of the {} files looked at have nothing pointing to them, {} in all.",
+        survey.orphans.len(),
+        survey.looked_at,
+        size(survey.bytes())
+    ));
+    if !survey.orphans.is_empty() {
+        console.table(
+            ["File", "Size", "Why"],
+            survey
+                .orphans
+                .iter()
+                .map(|orphan| [orphan.path.clone(), size(orphan.bytes), orphan.why.to_string()]),
+        );
+    }
+    if !survey.unsettled.is_empty() {
+        console.info(format!(
+            "{} more are kept, changed in the last {SETTLE_DAYS} days or of a time that can't be read.",
+            survey.unsettled.len()
+        ));
+    }
+    if !survey.expired.is_empty() {
+        console.info(format!(
+            "Quarantines older than {QUARANTINE_DAYS} days, deleted with --move:"
+        ));
+        console.table(["Folder"], survey.expired.iter().map(|folder| [folder.clone()]));
+    }
+
+    if !quarantine {
+        if let Some(refusal) = survey.refusal(force) {
+            return Err(laravel::Error::msg(refusal));
+        }
+        console.info("Nothing was moved; run it with --move to quarantine them.");
+
+        return Ok(());
+    }
+    if require_backup && let Some(missing) = backups::missing() {
+        return Err(laravel::Error::msg(format!("{missing}\nNothing was moved.")));
+    }
+
+    let moved = survey.quarantine(force).await?;
+    console.info(format!(
+        "Quarantined {} files in `{QUARANTINE}/{}/`; {} had changed or come into use since the listing.",
+        moved.files,
+        laravel::time::today(),
+        moved.kept,
+    ));
+    let purged = survey.purge(force).await;
+    if let Ok(deleted) = purged {
+        console.info(format!("Deleted {deleted} quarantines."));
+    }
+    if moved.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} files could not be quarantined; see the log.",
+            moved.failed
+        )));
+    }
+    purged?;
+
+    Ok(())
+}
+
+/// Email the couple of each invitation whose period ended 76 days ago that its guests' attachments will be removed,
+/// and remove those of invitations whose notice was delivered at least 14 days before and whose period ended 90 days
+/// ago. Names and messages, the couple's photo and the share card stay; kept and complimentary invitations are never
+/// touched. While `STORAGE_EXPIRE` is off or the mailer is `log`, it only lists what it would do.
+#[command("storage:expire")]
+pub async fn expire(console: &mut Console) -> laravel::Result<()> {
+    let expiry = Expiry::take().await?;
+
+    if !expiry.protected.is_empty() {
+        console.info("Never touched:");
+        console.table(
+            ["Invitation", "Why"],
+            expiry
+                .protected
+                .iter()
+                .map(|protected| [protected.slug.clone(), protected.why.to_string()]),
+        );
+    }
+    console.info(format!(
+        "{} invitations are due the notice that their guests' attachments will be removed.",
+        expiry.notices.len()
+    ));
+    if !expiry.notices.is_empty() {
+        console.table(
+            ["Invitation", "Attachments", "Size", "Removed from"],
+            expiry.notices.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                    retention::removal_from(&due.invitation)
+                        .map_or(String::new(), |from| from.strftime("%Y-%m-%d").to_string()),
+                ]
+            }),
+        );
+    }
+    if !expiry.unconfirmed.is_empty() {
+        console.info(format!(
+            "{} invitations are due the notice, waiting for a confirmed email: their owner's address isn't confirmed, so nothing is sent or removed until it is.",
+            expiry.unconfirmed.len()
+        ));
+        console.table(
+            ["Invitation", "Attachments", "Size"],
+            expiry.unconfirmed.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                ]
+            }),
+        );
+    }
+    console.info(format!(
+        "{} invitations are due the removal of their guests' attachments.",
+        expiry.removals.len()
+    ));
+    if !expiry.removals.is_empty() {
+        console.table(
+            ["Invitation", "Notice sent", "Attachments", "Size"],
+            expiry.removals.iter().map(|due| {
+                [
+                    due.invitation.slug.clone(),
+                    due.invitation
+                        .files_notice_sent_at
+                        .map_or(String::new(), |sent| sent.strftime("%Y-%m-%d").to_string()),
+                    due.attachments.to_string(),
+                    size(due.bytes),
+                ]
+            }),
+        );
+    }
+
+    if let Some(why) = retention::switched_off() {
+        console.warn(format!("Nothing was sent or removed: {why}."));
+
+        return Ok(());
+    }
+
+    let notified = expiry.notify().await;
+    let removed = expiry.remove().await?;
+    console.info(format!(
+        "Sent {} notices. Removed {} attachments of {} invitations, {} in all.",
+        notified.sent,
+        removed.attachments,
+        removed.invitations,
+        size(removed.bytes)
+    ));
+    if notified.stale > 0 {
+        console.warn(format!(
+            "{} notices count for nothing: the notice was already sent or the period changed meanwhile.",
+            notified.stale
+        ));
+    }
+    if notified.unconfirmed > 0 {
+        console.warn(format!(
+            "{} notices were not sent, waiting for a confirmed email.",
+            notified.unconfirmed
+        ));
+    }
+    if notified.failed > 0 || removed.failed > 0 {
+        return Err(laravel::Error::msg(format!(
+            "{} notices could not be sent and {} files could not be deleted; see the log.",
+            notified.failed, removed.failed
+        )));
+    }
+
+    Ok(())
 }

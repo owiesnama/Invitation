@@ -8,6 +8,8 @@ const props = defineProps<{
     storage: StorageUsage;
     /** Whether a pricier package is on sale, to point to from the package panel. */
     canUpgrade: boolean;
+    /** The wedding's time zone, so the removal day is the one the couple's email names. */
+    timeZone: string;
 }>();
 
 const MEGABYTE = 1024 * 1024;
@@ -50,6 +52,10 @@ const kinds = computed(() =>
         .map((kind) => ({ ...kind, width: `${(kind.bytes / scale.value) * 100}%` })),
 );
 
+const day = computed(() => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'long', timeZone: props.timeZone }));
+const removedFrom = computed(() => (props.storage.removal?.removed_from ? day.value.format(new Date(props.storage.removal.removed_from)) : null));
+const removedAt = computed(() => (props.storage.removal?.removed_at ? day.value.format(new Date(props.storage.removal.removed_at)) : null));
+
 const summary = computed(() =>
     props.storage.limit === null ? `${size(props.storage.used)} مستخدمة` : `${size(props.storage.used)} من ${size(props.storage.limit)}`,
 );
@@ -80,10 +86,23 @@ const summary = computed(() =>
             </li>
         </ul>
         <p class="text-xs text-muted">تُحسب صورة الدعوة ومرفقات الضيوف.</p>
-        <p v-if="storage.full" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
-            امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.
-            <template v-if="canUpgrade"><a href="#package" class="font-medium text-gold underline underline-offset-2">رقِّ باقتك</a> لمساحة أكبر.</template>
+        <p v-if="removedAt" class="rounded-xl border border-line bg-paper p-3 text-sm text-ink" role="status" data-testid="storage-removed">
+            حُذفت مرفقات الضيوف في {{ removedAt }}، بعد انتهاء مدة الدعوة. بقيت أسماؤهم ورسائلهم وصورة الدعوة.
         </p>
+        <p v-else-if="removedFrom" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-removal">
+            انتهت مدة الدعوة، وستُحذف مرفقات الضيوف ابتداءً من {{ removedFrom }}. نزّل ما تريد الاحتفاظ به من رسائل الضيوف قبل ذلك؛ وتبقى أسماؤهم ورسائلهم وصورة الدعوة.
+        </p>
+        <div v-if="storage.full" class="grid gap-1 rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
+            <p>امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.</p>
+            <a
+                v-if="canUpgrade"
+                href="#package"
+                class="inline-flex min-h-11 items-center justify-self-start font-medium text-gold underline underline-offset-2"
+                data-testid="storage-upgrade"
+            >
+                رقِّ باقتك لمساحة أكبر
+            </a>
+        </div>
         <p v-else-if="storage.near_limit" class="rounded-xl border border-line bg-gold-wash p-3 text-sm text-ink" role="status" data-testid="storage-near-limit">
             اقتربت الملفات من حدّ مساحة باقتك.
         </p>

@@ -115,6 +115,10 @@ export interface StorageUsage {
     near_limit: boolean;
     /** Less than a megabyte left. */
     full: boolean;
+    /** Whether guests' attachments are removed after the period: retention runs and the invitation isn't kept. */
+    retention: boolean;
+    /** Once the period is over: from when guests' attachments will be removed, or when they were. */
+    removal: { removed_from: string | null; removed_at: string | null } | null;
 }
 
 /** What the couple read of their guests' answers, over the whole invitation. */

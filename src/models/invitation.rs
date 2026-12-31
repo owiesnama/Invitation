@@ -1,4 +1,7 @@
+use std::cell::Cell;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use laravel::auth::policy;
 use laravel::db;
@@ -62,8 +65,15 @@ pub struct Invitation {
     /// Whether its couple have turned on guests' answers to whether they will come.
     #[default]
     pub takes_rsvps: bool,
-    /// When it stops reaching guests, set by its package; empty for one that doesn't end.
+    /// When it stops reaching guests, set by its package; empty for one that doesn't end. Changed only through
+    /// [`Invitation::set_expiry`].
     pub expires_at: Option<Timestamp>,
+    /// When the couple were told their guests' attachments will be removed, for the period `expires_at` ends.
+    #[serde(skip)]
+    pub files_notice_sent_at: Option<Timestamp>,
+    /// When its guests' attachments were removed, after the period `expires_at` ends.
+    #[serde(skip)]
+    pub files_removed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -234,6 +244,26 @@ impl Invitation {
     pub fn lifetime_over(&self) -> bool {
         self.expires_at
             .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
+    }
+
+    /// Sets when its period ends. Each is a new period, so the notice and removal of the last one are forgotten: a
+    /// notice sent for one period never removes attachments in another. Written whatever this copy of the row holds,
+    /// as the stamps may have been written since it was read.
+    pub async fn set_expiry(&mut self, expires_at: Option<Timestamp>) -> laravel::Result<()> {
+        let (id, now) = (self.id, laravel::now().timestamp());
+        db::query!(
+            "UPDATE invitations SET expires_at = {expires_at}, files_notice_sent_at = NULL, files_removed_at = NULL,
+             updated_at = {now} WHERE id = {id}"
+        )
+        .update()
+        .await?;
+
+        self.expires_at = expires_at;
+        self.files_notice_sent_at = None;
+        self.files_removed_at = None;
+        self.updated_at = now;
+
+        Ok(())
     }
 
     /// Whether guests may open it.
@@ -563,24 +593,114 @@ impl Invitation {
         .await
     }
 
-    /// Deletes the files of invitations whose rows are gone. Run only after the rows are committed, so a failure
-    /// leaves an unused file behind, never a wish without its file; failures are logged, since the deletion has
-    /// already happened.
+    /// Deletes the files of invitations whose rows are gone, for at most [`FILE_DELETION_BOUND`]. Run only after the
+    /// rows are committed, so a failure leaves an unused file behind, never a wish without its file. Nothing here fails
+    /// the deletion, which has already happened: a failure is logged, and the folders of invitations not finished in
+    /// time are logged by id and left to the next `storage:prune`, which quarantines a folder whose invitation no
+    /// longer exists. Attachments outside the invitations' folders, which prune never looks at, go first, and any left
+    /// are logged by path to be deleted by hand.
     pub async fn delete_files(ids: &[u64], attachments: &[String]) {
-        for path in attachments {
-            if let Err(error) = storage::delete(path).await {
-                tracing::warn!("The attachment `{path}` of a deleted invitation could not be deleted ({error}).");
+        let stall = STALLING.get();
+        let bound = if stall.is_some() {
+            Duration::from_millis(100)
+        } else {
+            FILE_DELETION_BOUND
+        };
+        let elsewhere: Vec<&String> = attachments
+            .iter()
+            .filter(|path| !ids.iter().any(|id| path.starts_with(&format!("invitations/{id}/"))))
+            .collect();
+        let finished = AtomicUsize::new(0);
+
+        let deleting = Self::delete_files_in_turn(ids, &elsewhere, &finished, stall);
+        if tokio::time::timeout(bound, deleting).await.is_err() {
+            let finished = finished.load(Ordering::SeqCst);
+            if finished == 0 {
+                for path in &elsewhere {
+                    tracing::warn!(
+                        "The attachment `{path}` of a deleted invitation was not deleted within {bound:?}; prune never looks there, so delete it by hand."
+                    );
+                }
+            }
+            let left = &ids[finished.saturating_sub(1)..];
+            tracing::warn!(
+                "Deleting the files of deleted invitations stopped after {bound:?}; the next `storage:prune --move` quarantines what is left of invitations {left:?}."
+            );
+        }
+    }
+
+    /// Deletes in steps, counting each in `finished`: the attachments outside the invitations' folders first, then
+    /// each invitation's folders.
+    async fn delete_files_in_turn(ids: &[u64], elsewhere: &[&String], finished: &AtomicUsize, stall: Option<usize>) {
+        let stall_at = async |step: usize| {
+            if stall == Some(step) {
+                std::future::pending::<()>().await;
+            }
+        };
+
+        stall_at(0).await;
+        if !elsewhere.is_empty()
+            && let Err(error) = storage::delete_many(elsewhere).await
+        {
+            let failures: Vec<(String, String)> = match error.downcast_ref::<storage::DeleteFailed>() {
+                Some(failed) => failed
+                    .failures()
+                    .iter()
+                    .map(|(path, error)| (path.clone(), error.to_string()))
+                    .collect(),
+                None => elsewhere
+                    .iter()
+                    .map(|path| (path.to_string(), error.to_string()))
+                    .collect(),
+            };
+            for (path, error) in failures {
+                tracing::warn!(
+                    "The attachment `{path}` of a deleted invitation could not be deleted ({error}); prune never looks there, so delete it by hand."
+                );
             }
         }
+        finished.store(1, Ordering::SeqCst);
 
-        for id in ids {
+        for (done, id) in ids.iter().enumerate() {
+            stall_at(done + 1).await;
             for folder in [format!("invitations/{id}"), format!("share-cards/{id}")] {
                 if let Err(error) = storage::delete_directory(&folder).await {
                     tracing::warn!("The folder `{folder}` of a deleted invitation could not be deleted ({error}).");
                 }
             }
+            finished.store(done + 2, Ordering::SeqCst);
         }
     }
+
+    /// Makes deletions on this thread stall once `after` steps have finished (the attachments outside the
+    /// invitations' folders are the first, each invitation's folders the next), and give up after a tenth of a second
+    /// rather than [`FILE_DELETION_BOUND`], so a test sees what the bound leaves without waiting for it. Until the
+    /// returned guard is dropped; a `#[laravel::test]` runs on a current-thread runtime, where the request is handled
+    /// too.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn stall_file_deletes(after: usize) -> StallingFileDeletes {
+        STALLING.set(Some(after));
+        StallingFileDeletes(())
+    }
+}
+
+/// Deletions stall until this is dropped; see [`Invitation::stall_file_deletes`].
+#[doc(hidden)]
+pub struct StallingFileDeletes(());
+
+impl Drop for StallingFileDeletes {
+    fn drop(&mut self) {
+        STALLING.set(None);
+    }
+}
+
+/// How long deleting an invitation or an account spends on its files before leaving the rest to `storage:prune`, so
+/// an account with many files never outlasts the proxy's timeout.
+pub const FILE_DELETION_BOUND: Duration = Duration::from_secs(10);
+
+thread_local! {
+    static STALLING: Cell<Option<usize>> = const { Cell::new(None) };
 }
 
 /// The bytes an invitation's files take, by kind.

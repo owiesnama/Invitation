@@ -119,6 +119,19 @@ impl Hosts {
     pub fn is_kept(&self, slug: &str) -> bool {
         self.own_domains.iter().any(|(_, own)| own == slug) || self.home_invitation.as_deref() == Some(slug)
     }
+
+    /// Every slug the configuration keeps, once each.
+    pub fn kept_slugs(&self) -> Vec<String> {
+        let mut slugs: Vec<String> = self
+            .own_domains
+            .iter()
+            .map(|(_, slug)| slug.clone())
+            .chain(self.home_invitation.clone())
+            .collect();
+        slugs.sort();
+        slugs.dedup();
+        slugs
+    }
 }
 
 /// Subdomains the platform keeps for itself. `create` is one because the create page's path would hide the

@@ -250,6 +250,8 @@ async fn the_couple_see_their_usage_against_the_packages_storage(app: Applicatio
                 "allowed_media": ["photo"],
                 "near_limit": false,
                 "full": false,
+                "retention": false,
+                "removal": null,
             }),
         );
 
@@ -383,6 +385,28 @@ async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> la
         .equals("storage.limit", json!(null))
         .equals("storage.full", false)
         .equals("storage.allowed_media", json!(["photo", "audio", "video"]));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_storage_panels_links_are_44_pixels_high(_app: Application) -> laravel::Result<()> {
+    // A tag's name ends at a space or a line break, so `<aside` or `<abbr` is never taken for a link.
+    let panel =
+        std::fs::read_to_string("resources/js/pages/Dashboard/lifecycle/StoragePanel.vue")?.replace("<a\n", "<a ");
+
+    let links: Vec<&str> = panel
+        .split("<a ")
+        .skip(1)
+        .filter_map(|tag| tag.split_once('>').map(|(attributes, _)| attributes))
+        .collect();
+    assert!(!links.is_empty(), "the storage panel has no link to the package panel");
+    for link in links {
+        assert!(
+            link.contains("min-h-11"),
+            "a link in the storage panel is under 44 px: <a{link}>"
+        );
+    }
 
     Ok(())
 }

@@ -7,10 +7,12 @@ use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
 use crate::models::{
-    Allowance, Invitation, InvitationPolicy, MediaKind, Package, Snapshot, StorageUsed, User, Wish, WishStatus,
+    Allowance, Entitlement, Invitation, InvitationPolicy, MediaKind, Package, Snapshot, StorageUsed, User, Wish,
+    WishStatus,
 };
 use crate::support::hosts::Hosts;
 use crate::support::money;
+use crate::support::retention::{self, Removal};
 
 /// Which wishes the couple look at; a value that doesn't read shows them all.
 #[laravel::query]
@@ -82,12 +84,17 @@ struct Storage {
     allowed_media: Vec<MediaKind>,
     near_limit: bool,
     full: bool,
+    /// Whether guests' attachments are removed after the period: retention runs and the invitation isn't protected.
+    retention: bool,
+    /// Once the period is over, from when its guests' attachments will be removed, or when they were.
+    removal: Option<Removal>,
 }
 
 impl Storage {
     async fn of(invitation: &Invitation, allowance: &Allowance) -> laravel::Result<Self> {
         let by_kind = invitation.storage_used().await?;
         let used = by_kind.total();
+        let complimentary = Entitlement::complimentary_invitations().await?;
 
         Ok(Self {
             used,
@@ -96,6 +103,9 @@ impl Storage {
             allowed_media: allowance.media(),
             near_limit: allowance.storage_near_limit(used),
             full: allowance.is_storage_full(used),
+            retention: retention::switched_off().is_none()
+                && retention::protection(invitation, &complimentary).is_none(),
+            removal: Removal::of(invitation, &complimentary).await?,
         })
     }
 }

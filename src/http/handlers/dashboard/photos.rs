@@ -1,9 +1,10 @@
 use laravel::http::UploadedFile;
 use laravel::inertia;
 use laravel::prelude::*;
-use laravel::storage::{self, FileResponse};
+use laravel::storage;
 use laravel::validation::invalid;
 
+use crate::http::cache;
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, InvitationPolicy, User};
 use crate::support::photos::{Photo, PhotoError};
@@ -17,14 +18,14 @@ pub struct PhotoUpload {
 }
 
 /// The photo as the builder's preview shows it, from the dashboard's host.
-pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<FileResponse> {
+pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
     let Some(path) = invitation.photo.as_deref() else {
         return Err(laravel::abort(404));
     };
 
-    storage::response(path)
+    Ok(storage::response(path)?.with_header("cache-control", cache::NO_STORE))
 }
 
 pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>) -> laravel::Result<Redirect> {

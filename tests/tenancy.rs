@@ -3,6 +3,7 @@ use app::models::{Invitation, MediaKind, Rsvp, User, Wish, WishStatus};
 use app::testing::{at, dashboard, guest_session, rsvp_session};
 use laravel::storage;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 const A_WISH: [(&str, &str); 2] = [("name", "Khalid"), ("message", "Mabrouk!")];
 const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false")];
@@ -10,6 +11,17 @@ const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false"
 fn with_its_own_domain() -> Application {
     app::testing::configure()
         .with_env("INVITATION_DOMAINS", "owies-israa.test=owies-israa")
+        .create()
+}
+
+/// With retention switched on and a mailer that delivers; the test fakes it.
+fn retaining() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("STORAGE_EXPIRE", "true"),
+            ("MAIL_MAILER", "resend"),
+            ("RESEND_API_KEY", ""),
+        ])
         .create()
 }
 
@@ -80,6 +92,13 @@ async fn an_invitation_with_a_domain_of_its_own_sends_its_subdomain_there(app: A
             .await
             .assert_status(302)
             .assert_redirect_to(format!("http://owies-israa.test{path}"));
+    }
+    for path in ["/og-card.jpg", "/photo.jpg"] {
+        app.get(at(&invitation, path))
+            .await
+            .assert_status(302)
+            .assert_header("cache-control", "private, no-store")
+            .assert_header_missing("set-cookie");
     }
 
     // ...and a form sent to the subdomain isn't redirected, as it would arrive as a GET without its wish.
@@ -346,6 +365,55 @@ async fn attachments_are_served_only_at_their_invitations_host(app: Application)
         .with_session(guest_session(&ours, their_wish.id))
         .await
         .assert_not_found();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn no_attachment_in_any_state_is_served_at_another_invitations_host(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    storage::put("wishes/photo.png", "a photo").await?;
+
+    let ours = Invitation::factory().create().await?;
+    let theirs = named("owies-israa").await?;
+    let wish = || {
+        Wish::factory()
+            .for_(Wish::invitation, &theirs)
+            .approved()
+            .with_photo("wishes/photo.png")
+    };
+    let their_wishes = [
+        wish().with_approved_media().create().await?,
+        wish().with_approved_media().with_private_media().create().await?,
+        wish().create().await?,
+        wish()
+            .state(|wish, _| wish.media_status(WishStatus::Rejected))
+            .create()
+            .await?,
+    ];
+
+    for their_wish in their_wishes {
+        let media = format!("/wishes/{}/media", their_wish.id);
+        // Their sender's session, carried to our host, and our own session naming their wish.
+        app.get(at(&theirs, &media))
+            .with_session(guest_session(&theirs, their_wish.id))
+            .await
+            .assert_ok();
+        for session in [
+            guest_session(&theirs, their_wish.id),
+            guest_session(&ours, their_wish.id),
+        ] {
+            app.get(at(&ours, &media))
+                .with_session(session)
+                .await
+                .assert_not_found();
+        }
+        app.get(at(&ours, &media)).await.assert_not_found();
+        app.get(dashboard(&ours, &media))
+            .acting_as(&User::find_or_fail(ours.user_id).await?)
+            .await
+            .assert_not_found();
+    }
 
     Ok(())
 }
@@ -971,6 +1039,174 @@ async fn one_invitations_full_storage_never_refuses_anothers_upload(app: Applica
         .await
         .assert_redirect_back_without_errors();
     assert!(roomy.storage_used().await?.photos > 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pruning_one_invitations_unused_files_leaves_anothers_alone(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let ours = Invitation::factory().create().await?;
+    let mut theirs = Invitation::factory().create().await?;
+    let month_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(30 * 24 * 60 * 60);
+    let mut paths = Vec::new();
+    // The same names in both folders: only ours are unused.
+    for invitation in [&ours, &theirs] {
+        for name in [
+            "wishes/photo.png",
+            "photo-01.jpg",
+            "wishes/in-use-0.png",
+            "wishes/in-use-1.png",
+        ] {
+            paths.push(format!("invitations/{}/{name}", invitation.id));
+        }
+    }
+    for path in &paths {
+        disk.put(path, "a file").await?;
+        let file = disk.path(path)?.expect("a fake disk is local");
+        std::fs::File::options()
+            .write(true)
+            .open(file)?
+            .set_modified(month_ago)?;
+    }
+    for (invitation, names) in [
+        (&ours, &["wishes/in-use-0.png", "wishes/in-use-1.png"][..]),
+        (
+            &theirs,
+            &["wishes/photo.png", "wishes/in-use-0.png", "wishes/in-use-1.png"][..],
+        ),
+    ] {
+        for name in names {
+            let path = format!("invitations/{}/{name}", invitation.id);
+            Wish::factory()
+                .for_(Wish::invitation, invitation)
+                .state(move |wish, _| wish.media_kind(Some(MediaKind::Photo)).media_path(Some(path.clone())))
+                .create()
+                .await?;
+        }
+    }
+    let photo = format!("invitations/{}/photo-01.jpg", theirs.id);
+    laravel::model::update!(theirs { photo: Some(photo) }).await?;
+
+    app.command("storage:prune --move")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Quarantined 2 files");
+
+    for path in &paths[..4] {
+        let unused = path.ends_with("/wishes/photo.png") || path.ends_with("/photo-01.jpg");
+        if unused {
+            disk.assert_missing(path).await;
+        } else {
+            disk.assert_exists(path).await;
+        }
+    }
+    for path in &paths[4..] {
+        disk.assert_exists(path).await;
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_an_invitation_never_touches_anothers_files(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    // Theirs at an id that begins with ours, so a folder matched by prefix alone would take its files.
+    let mut theirs = Invitation::factory().create().await?;
+    while theirs.id < ours.id * 10 + 1 {
+        theirs = Invitation::factory().create().await?;
+    }
+    assert_eq!(theirs.id, ours.id * 10 + 1);
+    let mut paths = Vec::new();
+    for invitation in [&ours, &theirs] {
+        let attachment = format!("invitations/{}/wishes/photo.png", invitation.id);
+        for path in [
+            attachment.clone(),
+            format!("invitations/{}/photo-01.jpg", invitation.id),
+            format!("share-cards/{}/card.jpg", invitation.id),
+        ] {
+            disk.put(&path, "a file").await?;
+            paths.push(path);
+        }
+        Wish::factory()
+            .for_(Wish::invitation, invitation)
+            .state(move |wish, _| {
+                wish.media_kind(Some(MediaKind::Photo))
+                    .media_path(Some(attachment.clone()))
+            })
+            .create()
+            .await?;
+    }
+
+    app.delete(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .form([("slug", ours.slug.as_str())])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    for path in &paths[..3] {
+        disk.assert_missing(path).await;
+    }
+    for path in &paths[3..] {
+        disk.assert_exists(path).await;
+    }
+    assert!(theirs.wishes().first().await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test(app = retaining)]
+async fn expiring_one_invitations_attachments_never_touches_anothers(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let mail = laravel::mail::fake();
+    let mut ours = Invitation::factory().create().await?;
+    ours.set_expiry(Some(laravel::now().timestamp())).await?;
+    // Theirs ends a day later, so it is due nothing when ours is removed; and the other, still running, never is.
+    let mut theirs = Invitation::factory().create().await?;
+    theirs
+        .set_expiry(Some(laravel::now().timestamp().checked_add(24.hours())?))
+        .await?;
+    let running = Invitation::factory().create().await?;
+    let mut wishes = Vec::new();
+    for invitation in [&ours, &theirs, &running] {
+        let path = format!("invitations/{}/wishes/photo.png", invitation.id);
+        disk.put(&path, "a file").await?;
+        wishes.push(
+            Wish::factory()
+                .for_(Wish::invitation, invitation)
+                .state(move |wish, _| {
+                    wish.media_kind(Some(MediaKind::Photo))
+                        .media_path(Some(path.clone()))
+                        .media_bytes(Some(6_u64))
+                })
+                .create()
+                .await?,
+        );
+    }
+
+    app.travel((76 * 24).hours());
+    app.command("storage:expire").await.assert_successful();
+    app.travel((14 * 24).hours());
+    app.command("storage:expire")
+        .await
+        .assert_successful()
+        .assert_error_output_contains("Removed 1 attachments of 1 invitations");
+
+    let ours_now = Wish::find_or_fail(wishes[0].id).await?;
+    assert_eq!(ours_now.media_path, None);
+    disk.assert_missing(wishes[0].media_path.as_deref().expect("it had one"))
+        .await;
+    for wish in &wishes[1..] {
+        assert_eq!(Wish::find_or_fail(wish.id).await?.media_path, wish.media_path);
+        disk.assert_exists(wish.media_path.as_deref().expect("it has one"))
+            .await;
+    }
+    assert_eq!(Invitation::find_or_fail(theirs.id).await?.files_removed_at, None);
+    let owner = User::find_or_fail(ours.user_id).await?;
+    mail.assert_sent_times::<app::mail::AttachmentsWillBeRemoved>(2)
+        .assert_sent_to::<app::mail::AttachmentsWillBeRemoved>(&owner);
 
     Ok(())
 }

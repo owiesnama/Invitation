@@ -309,6 +309,17 @@ const ENGLISH_MONTHS: [&str; 12] = [
     "December",
 ];
 
+/// A day as the dashboard and the couple's emails write it, in Arabic with Latin digits and in English: «15 أبريل
+/// 2027» and «15 April 2027».
+pub fn written_day(day: Date) -> (String, String) {
+    let month = day.month() as usize - 1;
+
+    (
+        format!("{} {} {}", day.day(), ARABIC_MONTHS[month], day.year()),
+        format!("{} {} {}", day.day(), ENGLISH_MONTHS[month], day.year()),
+    )
+}
+
 fn arabic_date(day: Date) -> String {
     let weekday = ARABIC_WEEKDAYS[weekday_index(day)];
     let month = ARABIC_MONTHS[day.month() as usize - 1];

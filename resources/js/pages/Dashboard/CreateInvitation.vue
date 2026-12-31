@@ -42,8 +42,8 @@ const field =
 
             <form v-else class="grid gap-4 rounded-xl border border-line bg-card p-6" @submit.prevent="form.post('/dashboard/invitations')">
                 <p class="text-ink">
-                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط. لا يمكن تغييره بعد الإنشاء، فاختره بعناية، مثلاً اسماكما
-                    بالإنجليزية.
+                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً اسماكما بالإنجليزية. يمكنك تغييره لاحقاً من صفحة
+                    الدعوة، وتبقى الروابط القديمة توصل ضيوفك إليها.
                 </p>
                 <label class="grid gap-1 text-sm text-muted" for="slug">
                     عنوان الدعوة

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import AdminLayout from '@/layouts/AdminLayout.vue';
+import { answersCount, peopleComingCount } from '@/pages/Dashboard/counts';
 import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
@@ -48,6 +49,8 @@ const props = defineProps<{
 }>();
 
 const base = computed(() => `/dashboard/invitations/${props.invitation.slug}`);
+const answers = computed(() => answersCount(props.rsvps?.answers ?? 0));
+const peopleComing = computed(() => peopleComingCount(props.rsvps?.people ?? 0));
 
 const deletion = useForm({ slug: '' });
 const deletionError = computed(() => (deletion.errors.slug ? 'اكتب عنوان الدعوة كما هو.' : null));
@@ -187,8 +190,8 @@ const button =
                 حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
             </p>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
-            <PackagePanel :package="package" :packages="packages" />
-            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" />
+            <PackagePanel :package="package" :packages="packages" :retention="storage.retention" />
+            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" :time-zone="time_zone" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
             <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
                 <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
@@ -201,9 +204,16 @@ const button =
                     >
                     <template v-if="rsvps">
                         <span aria-hidden="true">·</span>
-                        <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"><b class="text-ink tabular-nums">{{ rsvps.answers }}</b> رداً</Link>
-                        <span aria-hidden="true">·</span>
-                        <Link :href="`${base}/rsvps`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ rsvps.people }}</b> سيحضرون</Link>
+                        <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"
+                            >{{ answers.before }}<b v-if="answers.count !== null" class="text-ink tabular-nums">{{ answers.count }}</b>{{ answers.after }}</Link
+                        >
+                        <template v-if="rsvps.answers > 0">
+                            <span aria-hidden="true">·</span>
+                            <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-people"
+                                >{{ peopleComing.before }}<b v-if="peopleComing.count !== null" class="text-ink tabular-nums">{{ peopleComing.count }}</b
+                                >{{ peopleComing.after }}</Link
+                            >
+                        </template>
                     </template>
                 </p>
                 <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" package-href="#package" only-full />
