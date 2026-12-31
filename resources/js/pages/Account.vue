@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { Link, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import Field from '@/platform/Field.vue';
+import Notice from '@/platform/Notice.vue';
 import type { ShownCurrency } from '@/types';
 
 const props = defineProps<{
@@ -44,181 +48,160 @@ function deleteError(error: string | undefined) {
     return error;
 }
 
-const field =
-    'w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light';
-const label = 'grid gap-1 text-sm text-muted';
-const error = '-mt-2 text-sm text-rose';
-const section = 'grid gap-3.5 rounded-xl border border-line bg-card p-6';
-const heading = 'font-display-ar text-2xl leading-snug text-gold';
-const button =
-    'cursor-pointer justify-self-start rounded-full border border-gold bg-gold px-5 py-2 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+const heading = 'text-xl leading-snug font-bold';
 </script>
 
 <template>
-    <AdminLayout title="حسابي">
-        <header class="border-b border-line bg-card">
-            <div class="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
-                <h1 class="font-display-ar text-3xl leading-snug text-gold">حسابي</h1>
-                <nav class="flex items-center gap-4 text-sm">
-                    <Link v-if="verified" href="/dashboard" class="text-gold underline underline-offset-4">لوحة التحكم</Link>
-                    <Link v-else href="/verify-email" class="text-gold underline underline-offset-4">تأكيد البريد</Link>
-                    <Link href="/session" method="delete" as="button" class="cursor-pointer text-muted underline underline-offset-4">خروج</Link>
-                </nav>
-            </div>
-        </header>
+    <PlatformLayout title="حسابي">
+        <template #nav>
+            <Button v-if="verified" variant="tertiary" href="/dashboard">لوحة التحكم</Button>
+            <Button v-else variant="tertiary" href="/verify-email">تأكيد البريد</Button>
+            <Button variant="secondary" href="/session" method="delete" as="button">خروج</Button>
+        </template>
 
         <main class="mx-auto grid max-w-2xl gap-5 px-4 pt-5 pb-16 text-start">
-            <p v-if="notice" class="rounded-xl border border-line bg-card p-3 text-sm text-gold" role="status">{{ notice }}</p>
+            <h1 class="text-3xl leading-snug font-bold">حسابي</h1>
 
-            <form :class="section" @submit.prevent="profile.patch('/account/profile', { preserveScroll: true })">
+            <Notice v-if="notice" tone="success">{{ notice }}</Notice>
+
+            <Card as="form" @submit.prevent="profile.patch('/account/profile', { preserveScroll: true })">
                 <h2 :class="heading">الاسم</h2>
-                <label :class="label" for="name">
-                    الاسم
-                    <input id="name" v-model="profile.name" type="text" autocomplete="name" required :class="field" />
-                </label>
-                <p v-if="profile.errors.name" :class="error" role="alert">{{ profile.errors.name }}</p>
-                <button type="submit" :disabled="profile.processing" :class="button">حفظ</button>
-            </form>
+                <Field id="name" v-model="profile.name" label="الاسم" :error="profile.errors.name" type="text" autocomplete="name" required />
+                <Button type="submit" :disabled="profile.processing" class="justify-self-start">حفظ</Button>
+            </Card>
 
-            <form :class="section" @submit.prevent="currency.patch('/account/currency', { preserveScroll: true })">
+            <Card as="form" @submit.prevent="currency.patch('/account/currency', { preserveScroll: true })">
                 <h2 :class="heading">العملة</h2>
-                <p class="text-sm text-muted">
-                    تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال، حين يتوفر لها سعر صرف حديث.
-                </p>
-                <label :class="label" for="currency">
-                    العملة
-                    <select id="currency" v-model="currency.currency" :class="field">
-                        <option value="">الريال السعودي وحده</option>
-                        <option v-for="shown in currencies" :key="shown.code" :value="shown.code">{{ shown.ar }} ({{ shown.code }})</option>
-                    </select>
-                </label>
-                <p v-if="currency.errors.currency" :class="error" role="alert">اختر عملة من القائمة.</p>
-                <button type="submit" :disabled="currency.processing" :class="button">حفظ</button>
-            </form>
+                <Field
+                    id="currency"
+                    label="العملة"
+                    hint="تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال، حين يتوفر لها سعر صرف حديث."
+                    :error="currency.errors.currency ? 'اختر عملة من القائمة.' : null"
+                >
+                    <template #default="{ control }">
+                        <select v-model="currency.currency" v-bind="control">
+                            <option value="">الريال السعودي وحده</option>
+                            <option v-for="shown in currencies" :key="shown.code" :value="shown.code">{{ shown.ar }} ({{ shown.code }})</option>
+                        </select>
+                    </template>
+                </Field>
+                <Button type="submit" :disabled="currency.processing" class="justify-self-start">حفظ</Button>
+            </Card>
 
-            <form
-                :class="section"
+            <Card
+                as="form"
                 @submit.prevent="email.patch('/account/email', { preserveScroll: true, onFinish: () => email.reset('current_password') })"
             >
                 <h2 :class="heading">البريد الإلكتروني</h2>
-                <p class="text-sm text-muted">بعد تغييره نرسل رابط تأكيد إلى العنوان الجديد، ولا تفتح لوحة التحكم حتى تؤكده.</p>
-                <label :class="label" for="email">
-                    البريد الإلكتروني
-                    <input id="email" v-model="email.email" type="email" dir="ltr" autocomplete="email" required :class="field" />
-                </label>
-                <p v-if="email.errors.email" :class="error" role="alert">{{ email.errors.email }}</p>
-                <label :class="label" for="email_current_password">
-                    كلمة المرور الحالية
-                    <input
-                        id="email_current_password"
-                        v-model="email.current_password"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="current-password"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <p v-if="email.errors.current_password" :class="error" role="alert">{{ email.errors.current_password }}</p>
-                <button type="submit" :disabled="email.processing" :class="button">تغيير البريد</button>
-            </form>
+                <p class="text-sm text-ui-muted">بعد تغييره نرسل رابط تأكيد إلى العنوان الجديد، ولا تفتح لوحة التحكم حتى تؤكده.</p>
+                <Field
+                    id="email"
+                    v-model="email.email"
+                    label="البريد الإلكتروني"
+                    :error="email.errors.email"
+                    type="email"
+                    dir="ltr"
+                    autocomplete="email"
+                    required
+                />
+                <Field
+                    id="email_current_password"
+                    v-model="email.current_password"
+                    label="كلمة المرور الحالية"
+                    :error="email.errors.current_password"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="current-password"
+                    required
+                />
+                <Button type="submit" :disabled="email.processing" class="justify-self-start">تغيير البريد</Button>
+            </Card>
 
-            <form :class="section" @submit.prevent="password.patch('/account/password', { preserveScroll: true, onFinish: () => password.reset() })">
+            <Card as="form" @submit.prevent="password.patch('/account/password', { preserveScroll: true, onFinish: () => password.reset() })">
                 <h2 :class="heading">كلمة المرور</h2>
-                <p class="text-sm text-muted">تغييرها يسجّل خروج حسابك من كل الأجهزة الأخرى.</p>
-                <label :class="label" for="current_password">
-                    كلمة المرور الحالية
-                    <input
-                        id="current_password"
-                        v-model="password.current_password"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="current-password"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <p v-if="password.errors.current_password" :class="error" role="alert">{{ password.errors.current_password }}</p>
-                <label :class="label" for="password">
-                    كلمة المرور الجديدة
-                    <input
-                        id="password"
-                        v-model="password.password"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="new-password"
-                        minlength="8"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <p v-if="password.errors.password" :class="error" role="alert">{{ password.errors.password }}</p>
-                <label :class="label" for="password_confirmation">
-                    تأكيد كلمة المرور
-                    <input
-                        id="password_confirmation"
-                        v-model="password.password_confirmation"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="new-password"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <button type="submit" :disabled="password.processing" :class="button">تغيير كلمة المرور</button>
-            </form>
+                <p class="text-sm text-ui-muted">تغييرها يسجّل خروج حسابك من كل الأجهزة الأخرى.</p>
+                <Field
+                    id="current_password"
+                    v-model="password.current_password"
+                    label="كلمة المرور الحالية"
+                    :error="password.errors.current_password"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="current-password"
+                    required
+                />
+                <Field
+                    id="password"
+                    v-model="password.password"
+                    label="كلمة المرور الجديدة"
+                    :error="password.errors.password"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                />
+                <Field
+                    id="password_confirmation"
+                    v-model="password.password_confirmation"
+                    label="تأكيد كلمة المرور"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="new-password"
+                    required
+                />
+                <Button type="submit" :disabled="password.processing" class="justify-self-start">تغيير كلمة المرور</Button>
+            </Card>
 
-            <form :class="section" @submit.prevent="sessions.delete('/account/sessions', { preserveScroll: true, onFinish: () => sessions.reset() })">
+            <Card as="form" @submit.prevent="sessions.delete('/account/sessions', { preserveScroll: true, onFinish: () => sessions.reset() })">
                 <h2 :class="heading">الأجهزة الأخرى</h2>
-                <p class="text-sm text-muted">سجّل خروج حسابك من كل جهاز آخر، ويبقى هذا الجهاز مسجّلاً.</p>
-                <label :class="label" for="sessions_password">
-                    كلمة المرور الحالية
-                    <input
-                        id="sessions_password"
-                        v-model="sessions.password"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="current-password"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <p v-if="sessions.errors.password" :class="error" role="alert">{{ sessions.errors.password }}</p>
-                <button type="submit" :disabled="sessions.processing" :class="button">خروج من الأجهزة الأخرى</button>
-            </form>
+                <p class="text-sm text-ui-muted">سجّل خروج حسابك من كل جهاز آخر، ويبقى هذا الجهاز مسجّلاً.</p>
+                <Field
+                    id="sessions_password"
+                    v-model="sessions.password"
+                    label="كلمة المرور الحالية"
+                    :error="sessions.errors.password"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="current-password"
+                    required
+                />
+                <Button type="submit" :disabled="sessions.processing" class="justify-self-start">خروج من الأجهزة الأخرى</Button>
+            </Card>
 
-            <form v-if="can_delete" :class="[section, 'border-rose/40']" @submit.prevent="deletion.delete('/account', { preserveScroll: true, onFinish: () => deletion.reset('password') })">
-                <h2 class="font-display-ar text-2xl leading-snug text-rose">حذف الحساب</h2>
-                <p class="text-sm text-ink">
+            <Card
+                v-if="can_delete"
+                as="form"
+                danger
+                @submit.prevent="deletion.delete('/account', { preserveScroll: true, onFinish: () => deletion.reset('password') })"
+            >
+                <h2 :class="[heading, 'text-ui-danger']">حذف الحساب</h2>
+                <p class="text-sm">
                     يُحذف حسابك مع كل دعواتك ورسائل ضيوفك ومرفقاتهم، ولا يمكن التراجع. للتأكيد اكتب بريد حسابك وكلمة المرور.
                 </p>
-                <p v-if="packages_owned > 0" class="text-sm text-rose">باقات دعواتك تُحذف معها ولا تُسترد.</p>
-                <label :class="label" for="delete_email">
-                    بريد الحساب
-                    <input id="delete_email" v-model="deletion.email" type="email" dir="ltr" autocomplete="off" required :class="field" />
-                </label>
-                <p v-if="deletion.errors.email" :class="error" role="alert">{{ deleteError(deletion.errors.email) }}</p>
-                <label :class="label" for="delete_password">
-                    كلمة المرور الحالية
-                    <input
-                        id="delete_password"
-                        v-model="deletion.password"
-                        type="password"
-                        dir="ltr"
-                        autocomplete="current-password"
-                        required
-                        :class="field"
-                    />
-                </label>
-                <p v-if="deletion.errors.password" :class="error" role="alert">{{ deletion.errors.password }}</p>
-                <button
-                    type="submit"
-                    :disabled="deletion.processing"
-                    class="cursor-pointer justify-self-start rounded-full border border-rose bg-rose px-5 py-2 text-sm font-medium text-card disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    حذف الحساب نهائياً
-                </button>
-            </form>
+                <p v-if="packages_owned > 0" class="text-sm text-ui-danger">باقات دعواتك تُحذف معها ولا تُسترد.</p>
+                <Field
+                    id="delete_email"
+                    v-model="deletion.email"
+                    label="بريد الحساب"
+                    :error="deleteError(deletion.errors.email)"
+                    type="email"
+                    dir="ltr"
+                    autocomplete="off"
+                    required
+                />
+                <Field
+                    id="delete_password"
+                    v-model="deletion.password"
+                    label="كلمة المرور الحالية"
+                    :error="deletion.errors.password"
+                    type="password"
+                    dir="ltr"
+                    autocomplete="current-password"
+                    required
+                />
+                <Button type="submit" variant="danger" :disabled="deletion.processing" class="justify-self-start">حذف الحساب نهائياً</Button>
+            </Card>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

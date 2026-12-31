@@ -2,48 +2,49 @@
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+import Notice from '@/platform/Notice.vue';
 
 const props = defineProps<{ email: string; status: string | null }>();
 
 const form = useForm({});
 
 const message = computed(() => {
-    if (props.status === 'verification-sent') return 'أرسلنا رابطاً جديداً إلى بريدك.';
-    if (props.status === 'verification-invalid') return 'انتهت صلاحية الرابط أو لم يعد صالحاً. اطلب رابطاً جديداً.';
+    if (props.status === 'verification-sent') return { tone: 'success' as const, text: 'أرسلنا رابطاً جديداً إلى بريدك.' };
+    if (props.status === 'verification-invalid') return { tone: 'warning' as const, text: 'انتهت صلاحية الرابط أو لم يعد صالحاً. اطلب رابطاً جديداً.' };
     return null;
 });
 
-const button =
-    'cursor-pointer rounded-full border border-gold bg-gold px-5 py-2 text-sm font-medium text-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+const link =
+    'inline-flex min-h-11 items-center rounded-lg px-1 text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
 
 <template>
-    <AdminLayout title="تأكيد البريد الإلكتروني">
-        <main class="mx-auto grid max-w-sm gap-1.5 px-4 pt-[12vh] pb-12 text-center">
-            <h1 class="font-display-ar text-4xl leading-snug text-gold">تأكيد البريد الإلكتروني</h1>
+    <PlatformLayout title="تأكيد البريد الإلكتروني">
+        <main class="mx-auto grid max-w-sm gap-1.5 px-4 pt-[8vh] pb-12 text-center">
+            <h1 class="text-3xl leading-snug font-bold">تأكيد البريد الإلكتروني</h1>
 
-            <div class="mt-5 grid gap-4 rounded-xl border border-line bg-card p-6">
-                <p class="text-ink">
+            <Card class="mt-5">
+                <p>
                     أرسلنا رابط التأكيد إلى
                     <bdi dir="ltr" class="font-medium">{{ email }}</bdi>.
                     افتحه لتصل إلى لوحة التحكم.
                 </p>
-                <p v-if="message" class="text-sm text-gold" role="status">{{ message }}</p>
+                <Notice v-if="message" :tone="message.tone">{{ message.text }}</Notice>
 
                 <form @submit.prevent="form.post('/verify-email')">
-                    <button type="submit" :disabled="form.processing" :class="button">أرسل رابطاً جديداً</button>
+                    <Button type="submit" :disabled="form.processing">أرسل رابطاً جديداً</Button>
                 </form>
-            </div>
+            </Card>
 
-            <p class="mt-3 text-sm text-muted">
+            <p class="mt-3 text-sm text-ui-muted">
                 كتبت البريد خطأً؟
-                <Link href="/account" class="text-gold underline underline-offset-4">صحّحه من حسابك</Link>
+                <Link href="/account" :class="link">صحّحه من حسابك</Link>
             </p>
 
-            <Link href="/session" method="delete" as="button" class="mt-1 cursor-pointer text-sm text-muted underline underline-offset-4">
-                خروج
-            </Link>
+            <Button href="/session" method="delete" as="button" variant="tertiary" class="justify-self-center text-sm">خروج</Button>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

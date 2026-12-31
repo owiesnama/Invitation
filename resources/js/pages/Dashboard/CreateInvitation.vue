@@ -2,7 +2,7 @@
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 
 const props = defineProps<{ address: string; limit_reached: boolean }>();
@@ -26,7 +26,7 @@ const field =
 </script>
 
 <template>
-    <AdminLayout title="دعوة جديدة">
+    <PlatformLayout bare title="دعوة جديدة">
         <header class="border-b border-line bg-card">
             <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <h1 class="font-display-ar text-3xl leading-snug text-gold">دعوة جديدة</h1>
@@ -82,5 +82,5 @@ const field =
                 </button>
             </form>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

@@ -2,7 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
 import type { InvitationSummary } from '@/types';
 
@@ -15,7 +15,7 @@ const button =
 </script>
 
 <template>
-    <AdminLayout title="دعواتي">
+    <PlatformLayout bare title="دعواتي">
         <header class="border-b border-line bg-card">
             <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <h1 class="font-display-ar text-3xl leading-snug text-gold">دعواتي</h1>
@@ -67,5 +67,5 @@ const button =
                 <Link :class="[button, 'text-gold']" :href="`/dashboard/invitations/${invitation.slug}`">إدارة الدعوة</Link>
             </article>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>

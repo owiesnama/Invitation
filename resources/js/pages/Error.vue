@@ -12,9 +12,9 @@ defineProps<{
 <template>
     <Head :title="String(error.status)" />
 
-    <div class="flex min-h-screen items-center justify-center bg-paper px-6 font-sans text-ink">
-        <main class="flex items-center gap-4 text-muted">
-            <span class="border-e border-line pe-4 text-lg font-medium text-gold">{{ error.status }}</span>
+    <div class="flex min-h-screen items-center justify-center bg-ui-surface px-6 font-ui text-ui-text">
+        <main class="flex items-center gap-4 text-ui-muted">
+            <span class="border-e border-ui-divider pe-4 text-lg font-bold text-ui-primary">{{ error.status }}</span>
             <p class="text-sm">{{ error.message }}</p>
         </main>
     </div>

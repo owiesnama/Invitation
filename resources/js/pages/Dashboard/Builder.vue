@@ -2,7 +2,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-import AdminLayout from '@/layouts/AdminLayout.vue';
+import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
@@ -231,7 +231,7 @@ const button =
 </script>
 
 <template>
-    <AdminLayout title="تصميم الدعوة">
+    <PlatformLayout bare title="تصميم الدعوة">
         <header class="border-b border-line bg-card">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
                 <div>
@@ -369,5 +369,5 @@ const button =
                 />
             </aside>
         </main>
-    </AdminLayout>
+    </PlatformLayout>
 </template>
