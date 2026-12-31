@@ -157,7 +157,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 9: Marketing site
 
-Plan: [phases/phase-9.md](phases/phase-9.md) (proposed). Six pull requests: languages, the layout and the landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search and conversion counts (P9-6), and the browser check and docs.
+Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6, built after Phases 7 and 8). Six pull requests: languages, the layout and a first landing page (P9-1), gallery and live demos (P9-2), pricing (P9-3), help and legal pages (P9-4, P9-5), search, counts and reserved names (P9-6), and the browser check and docs. MKT-5 covers the marketing pages: sign-in, sign-up and the dashboard stay Arabic in this phase.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
