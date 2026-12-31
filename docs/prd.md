@@ -204,4 +204,4 @@ Owies & Israa's invitation stays at its current address. After the Phase 1 migra
 | Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
 | Packages and prices | Phase 5 | Decided: Basic, Standard and Premium at 99, 199 and 349 SAR, charged in SAR only and shown approximately in 11 Gulf and North African currencies ([plan](phases/phase-5.md)). |
 | After the event | Phase 4 | Keep the invitation readable, or show a closed notice, and for how long. |
-| Media storage | Phase 8 | Local disk or object storage (S3-compatible), and the retention period. |
+| Media storage | Phase 8 | Decided: a private Cloudflare R2 bucket, served only through the app (#29); guests' attachments removed 90 days after the period ends, only after a delivered notice at least 14 days before, built and switched off until Phase 11's mailer ([plan](phases/phase-8.md)). |

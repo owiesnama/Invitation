@@ -388,3 +388,23 @@ async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_storage_panels_links_are_44_pixels_high(_app: Application) -> laravel::Result<()> {
+    let panel = std::fs::read_to_string("resources/js/pages/Dashboard/lifecycle/StoragePanel.vue")?;
+
+    let links: Vec<&str> = panel
+        .split("<a")
+        .skip(1)
+        .filter_map(|tag| tag.split_once('>').map(|(attributes, _)| attributes))
+        .collect();
+    assert!(!links.is_empty(), "the storage panel has no link to the package panel");
+    for link in links {
+        assert!(
+            link.contains("min-h-11"),
+            "a link in the storage panel is under 44 px: <a{link}>"
+        );
+    }
+
+    Ok(())
+}
