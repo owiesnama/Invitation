@@ -46,6 +46,26 @@ async fn every_theme_in_the_library_has_a_layout_and_a_description(_app: Applica
 }
 
 #[laravel::test]
+async fn every_theme_offers_the_rsvp_form_while_rsvps_are_open(_app: Application) -> laravel::Result<()> {
+    for theme in themes::library() {
+        let layout = std::fs::read_to_string(Path::new("resources/js/themes").join(&theme.slug).join("Theme.vue"))?;
+
+        assert!(
+            layout.contains("<RsvpForm"),
+            "the `{}` theme has no RSVP form",
+            theme.slug
+        );
+        assert!(
+            layout.contains(r#"<section v-if="rsvpsOpen" id="rsvp""#),
+            "the `{}` theme doesn't show its RSVP form only while RSVPs are open",
+            theme.slug
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_couple_choose_the_theme_their_guests_see(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     let owner = User::find_or_fail(invitation.user_id).await?;

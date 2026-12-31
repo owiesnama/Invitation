@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -176,6 +178,16 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
                     <div v-if="calendarUrl" class="mt-7 flex justify-center">
                         <a :class="[button, 'bg-gold text-card']" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                     </div>
+                </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="tiled" aria-labelledby="andalusian-rsvp">
+                <div :class="[card, 'grid gap-6']">
+                    <div>
+                        <h2 id="andalusian-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                        <p class="mx-auto mt-2 max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                    </div>
+                    <RsvpForm :t="t" />
                 </div>
             </section>
 

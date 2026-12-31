@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -139,6 +141,18 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                         <span class="font-bold text-gold uppercase">{{ note.label }}:</span> {{ note.text }}
                     </p>
                     <a :class="[button, 'mt-1 border-gold bg-gold text-card']" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
+                </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" class="kraft-tag relative mt-6" aria-labelledby="kraft-rsvp">
+                <svg class="absolute -top-11 left-1/2 z-10 h-[75px] w-32 -translate-x-1/2" aria-hidden="true"><use href="#kraft-loop" /></svg>
+                <div :class="[tagBody, 'gap-6 pt-16 pb-9']">
+                    <span :class="hole" aria-hidden="true"></span>
+                    <div class="text-center">
+                        <h2 id="kraft-rsvp" class="display text-4xl text-gold rtl:leading-relaxed">{{ t.rsvp }}</h2>
+                        <p class="type mx-auto mt-2 max-w-[46ch] text-sm text-muted">{{ t.rsvpLede }}</p>
+                    </div>
+                    <RsvpForm :t="t" />
                 </div>
             </section>
 

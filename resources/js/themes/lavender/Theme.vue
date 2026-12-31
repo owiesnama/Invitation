@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -155,6 +157,14 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                 <div class="mt-6 flex justify-center">
                     <a :class="[pill, 'bg-gold px-5 py-2 text-card']" :href="calendarUrl" target="_blank" rel="noopener">{{ t.addCal }}</a>
                 </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" :class="[bubble, 'grid gap-6']" aria-labelledby="lavender-rsvp">
+                <div>
+                    <h2 id="lavender-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                    <p class="mx-auto mt-2 max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                </div>
+                <RsvpForm :t="t" />
             </section>
 
             <section id="wishes" :class="[bubble, 'grid gap-6']" aria-labelledby="lavender-wishes">

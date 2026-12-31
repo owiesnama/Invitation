@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/vue3';
 
 import ApprovedWishes from '@/components/ApprovedWishes.vue';
 import InvitationPhoto from '@/components/InvitationPhoto.vue';
+import RsvpForm from '@/components/RsvpForm.vue';
 import WishForm from '@/components/WishForm.vue';
 import { useInvitation } from '@/invitation/useInvitation';
 import type { ThemeProps } from '@/types';
@@ -22,6 +23,7 @@ const {
     copy,
     agenda,
     notes,
+    rsvpsOpen,
     calendarUrl,
     remaining,
     dayOver,
@@ -139,6 +141,18 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
                     >
                         {{ t.addCal }}
                     </a>
+                </div>
+            </section>
+
+            <section v-if="rsvpsOpen" id="rsvp" class="letterpress-card bg-card" aria-labelledby="letterpress-rsvp">
+                <div class="grid justify-items-center gap-1 px-6 py-5 text-center">
+                    <svg viewBox="0 0 24 24" class="size-5 text-rose" aria-hidden="true"><path :d="leaf" fill="currentColor" /></svg>
+                    <h2 id="letterpress-rsvp" :class="heading">{{ t.rsvp }}</h2>
+                </div>
+                <div class="letterpress-perforation" aria-hidden="true"></div>
+                <div class="grid gap-6 px-6 pt-6 pb-8 sm:px-10">
+                    <p class="mx-auto max-w-[46ch] text-center text-muted">{{ t.rsvpLede }}</p>
+                    <RsvpForm :t="t" />
                 </div>
             </section>
 
