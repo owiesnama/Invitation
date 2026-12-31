@@ -32,9 +32,9 @@
             <meta name="robots" content="noindex, nofollow">
         {% endif %}
 
-        {# The themes' faces, only where a theme is drawn: an invitation, and the dashboard's preview of one. Either is
-           opened by a full load, at the invitation's host or in a frame or tab of its own, never by a visit from a
-           platform page, which draws with its own faces. #}
+        {# The themes' faces, only where a theme is drawn: an invitation, and the dashboard's preview of one. Only a full
+           load draws this view: the guests' page is visited only from itself, and the preview answers any visit, such
+           as signing in's to the page asked for, with a full load (`dashboard::preview::show`). #}
         {% if page.component == "Invitation" %}
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -176,8 +176,8 @@ async fn dashboard_pages_have_no_link_preview_and_are_not_indexed(app: Applicati
         .assert_dont_see("og:image");
 }
 
-/// The themes' typefaces come from Google Fonts only where a theme is drawn; the platform's own pages draw with the
-/// faces served with the app.
+/// The themes' typefaces come from Google Fonts only on the pages that draw a theme, the guests' page and the preview,
+/// each reached by a full load; the platform's own pages draw with the faces served with the app.
 #[laravel::test]
 async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
@@ -211,6 +211,43 @@ async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Applicatio
     }
 
     Ok(())
+}
+
+/// Signing in follows the page asked for with an Inertia visit, which doesn't draw the root view again, so the
+/// preview answers one with a full load: the page it comes from, the sign-in, links none of the themes' faces.
+#[laravel::test]
+async fn an_inertia_visit_to_the_preview_becomes_a_full_load(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let preview = dashboard(&invitation, "/preview?theme=gold");
+
+    let page = app.get(&preview).acting_as(&owner).await;
+    page.assert_ok().assert_see("fonts.googleapis.com");
+    let version = asset_version(&page.text());
+
+    app.get(&preview)
+        .acting_as(&owner)
+        .header("x-inertia", "true")
+        .header("x-inertia-version", version.as_str())
+        .await
+        .assert_status(409)
+        .assert_header_contains("x-inertia-location", &preview);
+
+    // The guests' page is reached by a visit only from itself, once a wish or an answer is sent, and keeps it.
+    app.get(at(&invitation, "/"))
+        .header("x-inertia", "true")
+        .header("x-inertia-version", version.as_str())
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Invitation");
+
+    Ok(())
+}
+
+fn asset_version(html: &str) -> String {
+    let start = html.find(r#""version":""#).expect("the page names its asset version") + r#""version":""#.len();
+    html[start..][..html[start..].find('"').expect("the version closes")].to_string()
 }
 
 /// Every page of the dashboard has the header with the customer's name.

@@ -44,7 +44,9 @@ const locked = (options: LookChoice[], key: string) => !props.allowed && options
 const swatchesOf = (palette: LookChoice) => (palette.swatches.length ? palette.swatches : props.theme.swatches);
 
 const option =
-    'grid min-h-11 cursor-pointer gap-1.5 rounded-lg border bg-ui-raised p-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary disabled:cursor-not-allowed disabled:border-ui-control disabled:text-ui-control disabled:hover:bg-ui-raised';
+    'grid min-h-11 cursor-pointer gap-1.5 rounded-lg border bg-ui-raised p-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary disabled:cursor-wait disabled:hover:bg-ui-raised';
+// Out of the package: drawn as unavailable, unlike an option only waiting while a choice is saved.
+const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
 </script>
 
 <template>
@@ -64,7 +66,11 @@ const option =
                     v-for="palette in theme.settings.palettes"
                     :key="palette.key"
                     type="button"
-                    :class="[option, palette.key === look.palette ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash']"
+                    :class="[
+                        option,
+                        palette.key === look.palette ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash',
+                        locked(theme.settings.palettes, palette.key) && unavailable,
+                    ]"
                     :aria-pressed="palette.key === look.palette"
                     :disabled="saving || locked(theme.settings.palettes, palette.key)"
                     :data-palette="palette.key"
@@ -86,7 +92,11 @@ const option =
                     v-for="font in theme.settings.fonts"
                     :key="font.key"
                     type="button"
-                    :class="[option, font.key === look.font ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash']"
+                    :class="[
+                        option,
+                        font.key === look.font ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash',
+                        locked(theme.settings.fonts, font.key) && unavailable,
+                    ]"
                     :aria-pressed="font.key === look.font"
                     :disabled="saving || locked(theme.settings.fonts, font.key)"
                     :data-font="font.key"

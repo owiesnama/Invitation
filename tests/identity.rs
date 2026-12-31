@@ -66,6 +66,9 @@ const PAIRS: &[(&str, &str, f64)] = &[
     ("ui-success", "ui-surface", TEXT),
     // The builder's and the share panel's confirmations, on a card.
     ("ui-success", "ui-raised", TEXT),
+    // A state's colour on a hovered option or secondary button, such as a theme's package note.
+    ("ui-danger", "ui-primary-wash", TEXT),
+    ("ui-success", "ui-primary-wash", TEXT),
     ("ui-warning", "ui-surface", TEXT),
     // A field's error and the danger zone's heading, inside a card.
     ("ui-danger", "ui-raised", TEXT),
@@ -399,13 +402,13 @@ async fn only_the_wordmark_draws_in_the_wordmark_face(_app: Application) -> lara
     Ok(())
 }
 
-/// The platform's `.vue` files, and the `.ts` beside its layouts and components.
+/// The platform's `.vue` files, and the `.ts` beside its pages, layouts and components.
 fn platform_files() -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = PLATFORM
         .iter()
         .flat_map(|folder| vue_files(Path::new(folder)))
         .collect();
-    for folder in ["resources/js/layouts", "resources/js/platform"] {
+    for folder in PLATFORM {
         files.extend(files_with(Path::new(folder), "ts"));
     }
     files

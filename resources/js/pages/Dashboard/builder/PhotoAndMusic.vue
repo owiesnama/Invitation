@@ -96,7 +96,9 @@ function chooseMusic(music: MusicChoice) {
 // The file input is out of sight, so its label shows where focus is.
 const picker = 'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ui-primary';
 const option =
-    'grid min-h-11 cursor-pointer gap-0.5 rounded-lg border bg-ui-raised p-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary disabled:cursor-wait disabled:border-ui-control disabled:text-ui-control disabled:hover:bg-ui-raised';
+    'grid min-h-11 cursor-pointer gap-0.5 rounded-lg border bg-ui-raised p-2 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary disabled:cursor-wait disabled:hover:bg-ui-raised';
+// Out of the package: drawn as unavailable, unlike a piece only waiting while a choice is saved.
+const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
 </script>
 
 <template>
@@ -148,7 +150,11 @@ const option =
                     v-for="piece in PIECES"
                     :key="piece.key"
                     type="button"
-                    :class="[option, piece.key === (music ?? 'nahawand') ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash']"
+                    :class="[
+                        option,
+                        piece.key === (music ?? 'nahawand') ? 'border-ui-primary ring-2 ring-ui-primary' : 'border-ui-control hover:bg-ui-primary-wash',
+                        !musicAllowed && piece.key !== 'none' && unavailable,
+                    ]"
                     :aria-pressed="piece.key === (music ?? 'nahawand')"
                     :disabled="savingMusic || (!musicAllowed && piece.key !== 'none')"
                     :data-music="piece.key"
