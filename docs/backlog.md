@@ -140,7 +140,7 @@ Plan: [phases/phase-7.md](phases/phase-7.md) (approved). Six pull requests: RSVP
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P7-1 | Keep wishes, attachments, privacy and moderation per invitation | GST-1 | To do |
-| P7-2 | RSVP with attendance and guest count | GST-2 | To do |
+| P7-2 | RSVP with attendance and guest count | GST-2 | In progress: guests' answers and edits, the couple's switch and the package's limit (PR 1); the form in every theme in PR 2, the couple's page in PR 3 |
 | P7-3 | Guest statistics | GST-3 | To do |
 | P7-4 | Filtering, search and pagination | GST-4 | To do |
 | P7-5 | CSV export | GST-5 | To do |

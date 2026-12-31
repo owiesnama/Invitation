@@ -53,3 +53,8 @@ pub fn dashboard(invitation: &crate::models::Invitation, path: &str) -> String {
 pub fn guest_session(invitation: &crate::models::Invitation, wish_id: u64) -> serde_json::Value {
     serde_json::json!({ crate::http::handlers::wishes::own_wish_key(invitation): wish_id })
 }
+
+/// A guest's session that remembers giving the invitation the answer `rsvp_id`.
+pub fn rsvp_session(invitation: &crate::models::Invitation, rsvp_id: u64) -> serde_json::Value {
+    serde_json::json!({ crate::http::handlers::rsvps::own_rsvp_key(invitation): rsvp_id })
+}

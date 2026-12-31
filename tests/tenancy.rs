@@ -1,10 +1,11 @@
 use app::http::handlers::wishes::own_wish_key;
-use app::models::{Invitation, User, Wish, WishStatus};
-use app::testing::{at, dashboard, guest_session};
+use app::models::{Invitation, Rsvp, User, Wish, WishStatus};
+use app::testing::{at, dashboard, guest_session, rsvp_session};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
 const A_WISH: [(&str, &str); 2] = [("name", "Khalid"), ("message", "Mabrouk!")];
+const AN_ANSWER: [(&str, &str); 2] = [("name", "Mallory"), ("attending", "false")];
 
 fn with_its_own_domain() -> Application {
     app::testing::configure()
@@ -210,6 +211,119 @@ async fn a_guests_session_on_one_invitation_gives_nothing_on_another(app: Applic
     Ok(())
 }
 
+/// A session that remembers another invitation's answer, under its key or forged under ours, finds and changes nothing.
+async fn assert_their_answer_is_out_of_reach(
+    app: &Application,
+    ours: &Invitation,
+    our_address: &str,
+    their_rsvp: &Rsvp,
+) -> laravel::Result<()> {
+    let theirs = Invitation::find_or_fail(their_rsvp.invitation_id).await?;
+
+    for session in [rsvp_session(&theirs, their_rsvp.id), rsvp_session(ours, their_rsvp.id)] {
+        app.get(format!("{our_address}/"))
+            .with_session(session.clone())
+            .await
+            .assert_inertia()
+            .equals("own_rsvp", json!(null));
+
+        app.patch(format!("{our_address}/rsvps/mine"))
+            .from(&format!("{our_address}/"))
+            .with_session(session)
+            .form(AN_ANSWER)
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .equals("errors.rsvp", "not_editable");
+    }
+
+    let untouched = Rsvp::find_or_fail(their_rsvp.id).await?;
+    assert_eq!(
+        (untouched.name, untouched.attending, untouched.guests),
+        (their_rsvp.name.clone(), true, their_rsvp.guests)
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_guests_answer_on_one_invitation_gives_nothing_on_another(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
+
+    assert_their_answer_is_out_of_reach(&app, &ours, &at(&ours, ""), &their_rsvp).await?;
+
+    // Their answer in the session doesn't count as one here, so the guest answers ours anew.
+    app.post(at(&ours, "/rsvps"))
+        .from(&at(&ours, "/"))
+        .with_session(rsvp_session(&ours, their_rsvp.id))
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(ours.rsvps().count().await?, 1);
+    assert_eq!(theirs.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test(app = with_its_own_domain)]
+async fn a_guests_answer_gives_nothing_at_another_invitations_own_domain(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory()
+        .taking_rsvps()
+        .state(|invitation, _| invitation.slug("owies-israa"))
+        .create()
+        .await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
+
+    assert_their_answer_is_out_of_reach(&app, &ours, "http://owies-israa.test", &their_rsvp).await?;
+
+    // An answer sent to its subdomain isn't redirected, as it would arrive as a GET without its answer.
+    app.post(at(&ours, "/rsvps")).form(AN_ANSWER).await.assert_not_found();
+    app.post("http://owies-israa.test/rsvps")
+        .from("http://owies-israa.test/")
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(ours.rsvps().count().await?, 1);
+    assert_eq!(theirs.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_busy_invitation_does_not_use_up_a_guests_answers_on_another(app: Application) -> laravel::Result<()> {
+    let busy = Invitation::factory().taking_rsvps().create().await?;
+    let quiet = Invitation::factory().taking_rsvps().create().await?;
+    let rsvp = Rsvp::factory().for_(Rsvp::invitation, &busy).create().await?;
+
+    for _ in 0..6 {
+        app.patch(at(&busy, "/rsvps/mine"))
+            .from(&at(&busy, "/"))
+            .with_session(rsvp_session(&busy, rsvp.id))
+            .form(AN_ANSWER)
+            .await
+            .assert_redirect_back_without_errors();
+    }
+    app.post(at(&busy, "/rsvps"))
+        .from(&at(&busy, "/"))
+        .form(AN_ANSWER)
+        .follow_redirects()
+        .await
+        .assert_inertia()
+        .equals("errors.rsvp", "throttled");
+
+    app.post(at(&quiet, "/rsvps"))
+        .from(&at(&quiet, "/"))
+        .form(AN_ANSWER)
+        .await
+        .assert_redirect_back_without_errors();
+    assert_eq!(quiet.rsvps().count().await?, 1);
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn attachments_are_served_only_at_their_invitations_host(app: Application) -> laravel::Result<()> {
     storage::fake("local")?;
@@ -305,6 +419,11 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .form([("music", "none")])
         .await
         .assert_forbidden();
+    app.patch(dashboard(&theirs, "/rsvp-settings"))
+        .acting_as(&owner)
+        .form([("takes_rsvps", "true")])
+        .await
+        .assert_forbidden();
     app.delete(dashboard(&theirs, "/photo"))
         .acting_as(&owner)
         .await
@@ -374,6 +493,7 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     assert_eq!(theirs_now.theme, "gold");
     assert_eq!(theirs_now.details, theirs.details);
     assert_eq!(theirs_now.status, theirs.status);
+    assert!(!theirs_now.takes_rsvps);
 
     Ok(())
 }

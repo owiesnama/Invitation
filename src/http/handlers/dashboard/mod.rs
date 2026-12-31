@@ -7,6 +7,7 @@ pub mod music;
 pub mod photos;
 pub mod preview;
 pub mod publication;
+pub mod rsvp_settings;
 pub mod share_card;
 pub mod slugs;
 pub mod theme;

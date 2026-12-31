@@ -13,6 +13,7 @@ export function includes(limits: PackageLimits, withPeriod = true): string[] {
         limits.music ? 'الموسيقى' : 'بلا موسيقى',
         media.length > 0 ? `يرفق الضيوف ${media.join(' و')}` : 'رسائل الضيوف بلا مرفقات',
         limits.wishes === null ? 'رسائل الضيوف بلا حد' : `حتى ${limits.wishes} رسالة من الضيوف`,
+        limits.rsvps === null ? 'ردود الحضور بلا حد' : `حتى ${limits.rsvps} رداً على الحضور`,
         ...(withPeriod ? [limits.days === null ? 'تبقى الدعوة بلا نهاية' : `تبقى الدعوة ${limits.days} يوماً من التفعيل`] : []),
     ];
 }

@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{Allowance, Entitlement, Package, SlugRedirect, User, Wish};
+use crate::models::{Allowance, Entitlement, Package, Rsvp, SlugRedirect, User, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -56,6 +56,9 @@ pub struct Invitation {
     /// Wishes stay open after the day for as long as the invitation does, instead of closing with the window.
     #[default]
     pub wishes_stay_open: bool,
+    /// Whether its couple have turned on guests' answers to whether they will come.
+    #[default]
+    pub takes_rsvps: bool,
     /// When it stops reaching guests, set by its package; empty for one that doesn't end.
     pub expires_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -65,6 +68,8 @@ pub struct Invitation {
     pub user: BelongsTo<User>,
     #[has_many]
     pub wishes: HasMany<Wish>,
+    #[has_many]
+    pub rsvps: HasMany<Rsvp>,
 }
 
 impl Invitation {
@@ -163,9 +168,9 @@ impl Invitation {
         .await
     }
 
-    /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo
-    /// and music. Wishes, guests' files and the share card belong to this one alone; the copy's card is drawn when
-    /// it is first asked for. A copy starts as a draft, whatever the original is.
+    /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo,
+    /// music and whether it takes RSVPs. Wishes, RSVPs, guests' files and the share card belong to this one alone;
+    /// the copy's card is drawn when it is first asked for. A copy starts as a draft, whatever the original is.
     pub async fn copy_for(&self, owner: &User, slug: &str) -> laravel::Result<Self> {
         let mut copy = create!(owner.invitations() {
             slug,
@@ -174,6 +179,7 @@ impl Invitation {
             draft: self.draft.clone(),
             theme_settings: self.theme_settings.clone(),
             music: self.music.clone(),
+            takes_rsvps: self.takes_rsvps,
         })
         .await?;
 
@@ -201,6 +207,18 @@ impl Invitation {
     /// Whether guests may still send wishes, change them or remove their attachment.
     pub fn wishes_open(&self) -> bool {
         self.wishes_stay_open || !self.wedding().days_are_over(Self::WISHES_STAY_OPEN_FOR_DAYS)
+    }
+
+    /// Whether guests may still answer or change their answer: while its couple take RSVPs, until the end of the
+    /// wedding day where it takes place. `wishes_stay_open` doesn't keep them open.
+    pub fn rsvps_open(&self) -> bool {
+        self.takes_rsvps && !self.wedding().days_are_over(0)
+    }
+
+    pub async fn take_rsvps(&mut self, on: bool) -> laravel::Result<()> {
+        update!(self { takes_rsvps: on }).await?;
+
+        Ok(())
     }
 
     /// Whether its period has ended, whatever its status.
@@ -347,6 +365,11 @@ impl Invitation {
         Ok(allowance.is_full(self.wishes().count().await?))
     }
 
+    /// Whether guests may give no more answers: every one counts, coming or not, until the couple delete it.
+    pub async fn rsvps_full(&self, allowance: &Allowance) -> laravel::Result<bool> {
+        Ok(allowance.rsvps_full(self.rsvps().count().await?))
+    }
+
     /// What this invitation may use: its package's limits, or everything before it has one.
     pub async fn allowance(&self) -> laravel::Result<Allowance> {
         Allowance::of(self).await
@@ -434,16 +457,19 @@ impl Invitation {
         Ok(paths.into_iter().map(|(path,)| path).collect())
     }
 
-    /// Deletes these invitations and their wishes together. Called inside a transaction, it joins it, so the rows
+    /// Deletes these invitations with their wishes and RSVPs together. Called inside a transaction, it joins it, so the rows
     /// go with the caller's other writes or not at all.
     pub async fn delete_rows(ids: &[u64]) -> laravel::Result<()> {
         if ids.is_empty() {
             return Ok(());
         }
 
-        // Wishes, old subdomains and packages before invitations, as the foreign keys require.
+        // Wishes, RSVPs, old subdomains and packages before invitations, as the foreign keys require.
         db::transaction(async |tx| {
             db::query!(tx, "DELETE FROM wishes WHERE invitation_id IN ({...ids})")
+                .statement()
+                .await?;
+            db::query!(tx, "DELETE FROM rsvps WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
             db::query!(tx, "DELETE FROM slug_redirects WHERE invitation_id IN ({...ids})")
@@ -503,6 +529,11 @@ impl InvitationFactory {
             details: Some(Invitation::placeholder_details()),
             status: InvitationStatus::Published,
         })
+    }
+
+    /// With RSVPs turned on by its couple.
+    pub fn taking_rsvps(self) -> Self {
+        self.state(|invitation, _| invitation.takes_rsvps(true))
     }
 
     /// With the package activated as `package:grant` would, paid in full.

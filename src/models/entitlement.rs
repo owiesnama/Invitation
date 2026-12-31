@@ -360,4 +360,14 @@ impl Allowance {
             .and_then(|limits| limits.wishes)
             .is_some_and(|most| wishes >= most)
     }
+
+    /// How many RSVPs the invitation may take, or none for no limit.
+    pub fn rsvp_limit(&self) -> Option<u64> {
+        self.limits().and_then(|limits| limits.rsvps)
+    }
+
+    /// Whether an invitation with `answers` RSVPs may take no more.
+    pub fn rsvps_full(&self, answers: u64) -> bool {
+        self.rsvp_limit().is_some_and(|most| answers >= most)
+    }
 }

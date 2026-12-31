@@ -81,6 +81,15 @@ export interface OwnWish {
     media: Media | null;
 }
 
+/** The guest's own answer to whether they will come; guests never see anyone else's. */
+export interface OwnRsvp {
+    name: string;
+    attending: boolean;
+    /** The guest included; 0 when not coming. */
+    guests: number;
+    note: string | null;
+}
+
 /** A wish as the admin panel receives it. */
 export interface Wish {
     id: number;
