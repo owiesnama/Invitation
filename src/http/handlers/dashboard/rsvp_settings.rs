@@ -13,7 +13,12 @@ pub struct RsvpSettings {
 
 pub async fn update(mut invitation: Invitation, Valid(settings): Valid<RsvpSettings>) -> laravel::Result<Redirect> {
     invitation.take_rsvps(settings.takes_rsvps).await?;
-    inertia::flash("rsvps", if settings.takes_rsvps { "on" } else { "off" })?;
+    let flash = match (settings.takes_rsvps, invitation.is_public()) {
+        (false, _) => "off",
+        (true, true) => "on",
+        (true, false) => "on_once_published",
+    };
+    inertia::flash("rsvps", flash)?;
 
     Ok(Redirect::back())
 }

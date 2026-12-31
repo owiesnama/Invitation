@@ -3,6 +3,7 @@ use laravel::model::update;
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, invitations};
 use crate::http::handlers::wishes;
 use crate::models::{Invitation, InvitationPolicy, Package, Snapshot, User, Wish, WishStatus};
@@ -57,6 +58,8 @@ struct Counts {
     approved: u64,
     rejected: u64,
     private: u64,
+    /// Wishes with a photo, voice note or video.
+    with_media: u64,
 }
 
 /// What the owner sends guests, while guests can open the invitation.
@@ -115,8 +118,19 @@ pub async fn index(
             .filter(Wish::message_is_public.eq(false))
             .count()
             .await?,
+        with_media: invitation
+            .wishes()
+            .filter(Wish::media_path.is_not_null())
+            .count()
+            .await?,
     };
     let allowance = invitation.allowance().await?;
+    // An invitation that never took RSVPs shows none of their numbers.
+    let rsvps = if invitation.takes_rsvps || invitation.rsvps().count().await? > 0 {
+        Some(RsvpStatistics::of(&invitation, &allowance).await?)
+    } else {
+        None
+    };
 
     Ok(inertia::render(
         "Dashboard/Wishes",
@@ -124,6 +138,8 @@ pub async fn index(
             invitation => InvitationSummary::of(&invitation),
             wishes,
             counts,
+            rsvps,
+            time_zone => invitation.wedding().shown_time_zone(),
             status => filters.status,
             private => filters.private,
             // An invitation the configuration serves elsewhere has guests depending on it; only the operator deletes it.

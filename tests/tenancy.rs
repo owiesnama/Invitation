@@ -394,10 +394,20 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .with_photo("wishes/photo.png")
         .create()
         .await?;
+    let their_rsvp = Rsvp::factory().for_(Rsvp::invitation, &theirs).create().await?;
     let wish = format!("/wishes/{}", their_wish.id);
     let media = format!("/wishes/{}/media", their_wish.id);
+    let rsvp = format!("/rsvps/{}", their_rsvp.id);
 
-    for page in ["", "/edit", "/theme", "/preview", "/share-card", media.as_str()] {
+    for page in [
+        "",
+        "/edit",
+        "/theme",
+        "/preview",
+        "/share-card",
+        "/rsvps",
+        media.as_str(),
+    ] {
         app.get(dashboard(&theirs, page))
             .acting_as(&owner)
             .await
@@ -447,6 +457,10 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_forbidden();
+    app.delete(dashboard(&theirs, &rsvp))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
     for path in ["/publication", "/archive"] {
         app.post(dashboard(&theirs, path))
             .acting_as(&owner)
@@ -474,6 +488,10 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
         .acting_as(&owner)
         .await
         .assert_not_found();
+    app.delete(dashboard(&ours, &rsvp))
+        .acting_as(&owner)
+        .await
+        .assert_not_found();
     app.get(dashboard(&ours, &media))
         .acting_as(&owner)
         .await
@@ -494,6 +512,7 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
     assert_eq!(theirs_now.details, theirs.details);
     assert_eq!(theirs_now.status, theirs.status);
     assert!(!theirs_now.takes_rsvps);
+    assert!(Rsvp::find(their_rsvp.id).await?.is_some());
 
     Ok(())
 }
@@ -709,6 +728,59 @@ async fn a_package_belongs_to_its_invitation_alone(app: Application) -> laravel:
             .assert_inertia()
             .equals("package", serde_json::Value::Null);
     }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_owners_numbers_count_only_their_own_invitations_answers(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let ours = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .taking_rsvps()
+        .create()
+        .await?;
+    // The same owner's other invitation, and someone else's.
+    let our_other = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .taking_rsvps()
+        .create()
+        .await?;
+    let theirs = Invitation::factory().taking_rsvps().create().await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &ours)
+        .state(|rsvp, _| rsvp.guests(2))
+        .create()
+        .await?;
+    for invitation in [&our_other, &theirs] {
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .state(|rsvp, _| rsvp.guests(5))
+            .count(3)
+            .create()
+            .await?;
+        Rsvp::factory()
+            .for_(Rsvp::invitation, invitation)
+            .declined()
+            .create()
+            .await?;
+    }
+
+    app.get(dashboard(&ours, "/rsvps"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .has_count("rsvps.data", 1)
+        .equals("rsvps.total", 1)
+        .equals("statistics.answers", 1)
+        .equals("statistics.people", 2)
+        .equals("statistics.declined", 0);
+    app.get(dashboard(&ours, ""))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("rsvps.answers", 1)
+        .equals("rsvps.people", 2);
 
     Ok(())
 }

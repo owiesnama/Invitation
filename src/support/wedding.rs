@@ -189,6 +189,15 @@ impl Wedding {
             .is_some_and(|end| laravel::now().timestamp() >= end)
     }
 
+    /// The time zone the dashboard writes times in: the wedding's, or UTC when it no longer reads.
+    pub fn shown_time_zone(&self) -> &str {
+        if laravel::time::tz::TimeZone::get(&self.time_zone).is_ok() {
+            &self.time_zone
+        } else {
+            "UTC"
+        }
+    }
+
     /// The midnight that ends the `days_after`th day after the wedding, in its time zone.
     pub fn end_of_days_after(&self, days_after: i64) -> Option<Timestamp> {
         let next_day = self.day.checked_add((days_after + 1).days()).ok()?;

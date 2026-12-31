@@ -90,6 +90,45 @@ export interface OwnRsvp {
     note: string | null;
 }
 
+/** A guest's answer as the couple's dashboard receives it. */
+export interface Rsvp {
+    id: number;
+    name: string;
+    attending: boolean;
+    /** The guest included; 0 when not coming. */
+    guests: number;
+    note: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+/** What the couple read of their guests' answers, over the whole invitation. */
+export interface RsvpStatistics {
+    answers: number;
+    attending: number;
+    people: number;
+    declined: number;
+    /** How many answers the package takes, or `null` for no limit. */
+    limit: number | null;
+    /** The package takes no more answers. */
+    full: boolean;
+    /** At 90% of the limit or more, but not full. */
+    near_limit: boolean;
+}
+
+/** One page of a list, as the server's paginator sends it. */
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+}
+
 /** A wish as the admin panel receives it. */
 export interface Wish {
     id: number;

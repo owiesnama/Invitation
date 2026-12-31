@@ -8,13 +8,18 @@ import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
 import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
+import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
-import type { ActivePackage, InvitationSummary, PricedOffer, Wish, WishStatus } from '@/types';
+import type { ActivePackage, InvitationSummary, PricedOffer, RsvpStatistics, Wish, WishStatus } from '@/types';
 
 const props = defineProps<{
     invitation: InvitationSummary;
     wishes: Wish[];
-    counts: Record<'all' | 'private' | WishStatus, number>;
+    counts: Record<'all' | 'private' | 'with_media' | WishStatus, number>;
+    /** The guests' answers, once the couple take RSVPs or have any. */
+    rsvps: RsvpStatistics | null;
+    /** The wedding's time zone, or UTC when it doesn't read. */
+    time_zone: string;
     status: WishStatus | null;
     private: boolean;
     can_delete: boolean;
@@ -72,11 +77,14 @@ const badges: Record<WishStatus, string> = {
     rejected: 'bg-rose-wash text-rose',
 };
 
-const sentAt = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Riyadh',
-});
+const sentAt = computed(
+    () =>
+        new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: props.time_zone,
+        }),
+);
 
 function approveWish(wish: Wish) {
     moderate(wish, 'approved');
@@ -130,6 +138,7 @@ const button =
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <Link :class="[button, 'text-gold']" :href="`${base}/edit`">تصميم الدعوة</Link>
+                    <Link :class="[button, 'text-gold']" :href="`${base}/rsvps`">الحضور</Link>
                     <a
                         v-if="invitation.state === 'published'"
                         :class="[button, 'text-gold']"
@@ -153,6 +162,23 @@ const button =
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
             <PackagePanel :package="package" :packages="packages" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
+            <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                    <Link :href="base" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.all }}</b> تهنئة</Link>
+                    <span aria-hidden="true">·</span>
+                    <Link :href="`${base}?status=pending`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ counts.pending }}</b> بانتظار الموافقة</Link>
+                    <span aria-hidden="true">·</span>
+                    <span><b class="text-ink tabular-nums">{{ counts.with_media }}</b> بمرفق</span>
+                    <template v-if="rsvps">
+                        <span aria-hidden="true">·</span>
+                        <Link :href="`${base}/rsvps`" class="hover:text-gold" data-testid="strip-rsvps"><b class="text-ink tabular-nums">{{ rsvps.answers }}</b> رداً</Link>
+                        <span aria-hidden="true">·</span>
+                        <Link :href="`${base}/rsvps`" class="hover:text-gold"><b class="text-ink tabular-nums">{{ rsvps.people }}</b> سيحضرون</Link>
+                    </template>
+                </p>
+                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" package-href="#package" only-full />
+            </section>
+
             <nav class="flex flex-wrap gap-2" aria-label="تصفية الرسائل">
                 <Link
                     v-for="tab in tabs"

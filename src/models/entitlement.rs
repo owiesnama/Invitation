@@ -370,4 +370,11 @@ impl Allowance {
     pub fn rsvps_full(&self, answers: u64) -> bool {
         self.rsvp_limit().is_some_and(|most| answers >= most)
     }
+
+    /// Whether an invitation with `answers` RSVPs has reached 90% of its limit without filling it, so the couple are
+    /// warned in time.
+    pub fn rsvps_near_limit(&self, answers: u64) -> bool {
+        self.rsvp_limit()
+            .is_some_and(|most| answers < most && answers * 10 >= most * 9)
+    }
 }
