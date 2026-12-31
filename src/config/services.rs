@@ -37,3 +37,11 @@ pub struct Photos {
     #[env("PHOTO_DECODING_WAIT_SECONDS", default = 10)]
     pub decoding_wait_seconds: u64,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Retention {
+    /// Whether `storage:expire` emails its notices and removes guests' attachments once an invitation's period is
+    /// over. Off, and while the mailer is `log`, it only lists what it would do.
+    #[env("STORAGE_EXPIRE", default = false)]
+    pub expire: bool,
+}

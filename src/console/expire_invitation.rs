@@ -1,5 +1,4 @@
 use laravel::console::{Console, command};
-use laravel::model::update;
 use laravel::time::civil::Date;
 
 use crate::models::{Entitlement, Invitation};
@@ -79,7 +78,7 @@ pub async fn expire_invitation(
         return Ok(());
     }
 
-    update!(invitation { expires_at }).await?;
+    invitation.set_expiry(expires_at).await?;
 
     match expires_at {
         Some(_) => console.info(format!(

@@ -9,6 +9,8 @@ const props = defineProps<{
     package: ActivePackage | null;
     /** The packages sold now, cheapest first. */
     packages: PricedOffer[];
+    /** Whether guests' attachments are removed after the period. */
+    retention: boolean;
 }>();
 
 const endsAt = computed(() =>
@@ -56,6 +58,9 @@ const ended = computed(() => props.package?.ends_at != null && new Date(props.pa
         </template>
         <p v-if="paidFor" class="text-xs text-muted" data-testid="package-rules">
             تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.
+        </p>
+        <p v-if="retention && package?.ends_at" class="text-xs text-muted" data-testid="retention-rules">
+            بعد انتهاء مدة الدعوة بتسعين يوماً تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف، بعد رسالة إلى بريدك قبل ذلك بأربعة عشر يوماً على الأقل لتنزيلها. تبقى أسماء الضيوف ورسائلهم وصورة الدعوة، وإن بدأت مدة جديدة بباقة جديدة فلا يُحذف شيء.
         </p>
     </section>
 </template>

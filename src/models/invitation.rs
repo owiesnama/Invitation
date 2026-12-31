@@ -65,8 +65,15 @@ pub struct Invitation {
     /// Whether its couple have turned on guests' answers to whether they will come.
     #[default]
     pub takes_rsvps: bool,
-    /// When it stops reaching guests, set by its package; empty for one that doesn't end.
+    /// When it stops reaching guests, set by its package; empty for one that doesn't end. Changed only through
+    /// [`Invitation::set_expiry`].
     pub expires_at: Option<Timestamp>,
+    /// When the couple were told their guests' attachments will be removed, for the period `expires_at` ends.
+    #[serde(skip)]
+    pub files_notice_sent_at: Option<Timestamp>,
+    /// When its guests' attachments were removed, after the period `expires_at` ends.
+    #[serde(skip)]
+    pub files_removed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -237,6 +244,26 @@ impl Invitation {
     pub fn lifetime_over(&self) -> bool {
         self.expires_at
             .is_some_and(|expires_at| expires_at <= laravel::now().timestamp())
+    }
+
+    /// Sets when its period ends. Each is a new period, so the notice and removal of the last one are forgotten: a
+    /// notice sent for one period never removes attachments in another. Written whatever this copy of the row holds,
+    /// as the stamps may have been written since it was read.
+    pub async fn set_expiry(&mut self, expires_at: Option<Timestamp>) -> laravel::Result<()> {
+        let (id, now) = (self.id, laravel::now().timestamp());
+        db::query!(
+            "UPDATE invitations SET expires_at = {expires_at}, files_notice_sent_at = NULL, files_removed_at = NULL,
+             updated_at = {now} WHERE id = {id}"
+        )
+        .update()
+        .await?;
+
+        self.expires_at = expires_at;
+        self.files_notice_sent_at = None;
+        self.files_removed_at = None;
+        self.updated_at = now;
+
+        Ok(())
     }
 
     /// Whether guests may open it.

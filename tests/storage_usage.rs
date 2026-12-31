@@ -250,6 +250,8 @@ async fn the_couple_see_their_usage_against_the_packages_storage(app: Applicatio
                 "allowed_media": ["photo"],
                 "near_limit": false,
                 "full": false,
+                "retention": false,
+                "removal": null,
             }),
         );
 

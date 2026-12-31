@@ -190,8 +190,8 @@ const button =
                 حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.
             </p>
             <StatePanel :invitation="invitation" :problems="publishing_problems" :can-take-offline="can_take_offline" />
-            <PackagePanel :package="package" :packages="packages" />
-            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" />
+            <PackagePanel :package="package" :packages="packages" :retention="storage.retention" />
+            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" :time-zone="time_zone" />
             <SharePanel v-if="share" :url="share.url" :message="share.message" />
             <section class="grid gap-3" aria-label="أرقام الدعوة" data-testid="statistics-strip">
                 <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

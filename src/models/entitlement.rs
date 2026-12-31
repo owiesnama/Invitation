@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use laravel::db;
 use laravel::model::{create, model, update};
 use laravel::prelude::Enum;
@@ -93,6 +95,19 @@ impl Entitlement {
             .filter(Self::ended_at.is_null())
             .first()
             .await
+    }
+
+    /// The invitations given a complimentary package, ended or not, whose files no automated cleanup touches.
+    pub async fn complimentary_invitations() -> laravel::Result<HashSet<u64>> {
+        let entitlements = Self::query()
+            .filter(Self::source.eq(EntitlementSource::Complimentary))
+            .get()
+            .await?;
+
+        Ok(entitlements
+            .into_iter()
+            .map(|entitlement| entitlement.invitation_id)
+            .collect())
     }
 
     /// How many of the account's invitations have a package bought for them that hasn't ended.
@@ -230,7 +245,7 @@ impl Entitlement {
                 started_at,
             })
             .await?;
-            update!(invitation { expires_at }).await?;
+            invitation.set_expiry(expires_at).await?;
             if lapsed && invitation.status == InvitationStatus::Published {
                 invitation.move_to(InvitationStatus::Unpublished).await?;
             }
@@ -266,10 +281,7 @@ impl Entitlement {
         db::transaction(async |_tx| {
             let mut active = active;
             active.end(reason).await?;
-            update!(invitation {
-                expires_at: None::<Timestamp>
-            })
-            .await?;
+            invitation.set_expiry(None).await?;
             if invitation.status == InvitationStatus::Published {
                 invitation.move_to(InvitationStatus::Unpublished).await?;
             }
