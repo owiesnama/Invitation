@@ -146,7 +146,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 8: Media and storage
 
-Plan: [phases/phase-8.md](phases/phase-8.md) (proposed). Seven pull requests: measuring and usage (P8-6), storage limits (P8-2), content checks and photo compression (P8-3), private media (P8-4), orphaned files (P8-5), retention after expiry (P8-5), and the browser check and docs.
+Plan: [phases/phase-8.md](phases/phase-8.md) (approved). Eleven pull requests: sizes and usage (P8-6), storage limits (P8-2), guests' photos (P8-3), audio and video checks, log-only (P8-3), private media and caching (P8-4, TD-4), quarantine of orphaned files (P8-5, TD-2, TD-5), bounded deletes (TD-7), retention, built and switched off (P8-5), the schedule, enforcing the audio and video checks (P8-3), and the browser check and docs.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |

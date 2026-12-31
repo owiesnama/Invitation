@@ -1,12 +1,12 @@
 # Phase 8 plan: media and storage
 
-Status: proposed on 2026-12-31; awaiting approval. Covers backlog items P8-2 to P8-6 and requirements MED-1 to MED-6.
+Status: approved on 2026-12-31, with the decisions as revised after its review (see [Review of #55](#review-of-55)). Covers backlog items P8-2 to P8-6 and requirements MED-1 to MED-6.
 
 The goal is that every invitation's files are its own, checked, private where they should be, removed when nothing needs them, and limited by its package, so storage costs are predictable.
 - **Limits:** the package's `storage_megabytes` (Basic 500 MB, Standard 2 GB, Premium 5 GB), recorded in Phase 5, is enforced from this phase, through `Allowance`.
-- **Cleanup:** files nothing points to, and guests' attachments some time after an invitation expires, are deleted by a command that only reports until told to delete.
+- **Cleanup:** files nothing points to are moved aside and deleted only after 30 days. Guests' attachments are removed some time after an invitation's period ends, by a command that is built in this phase but stays switched off until the platform can send email.
 
-P8-1 is done: files are in the private Cloudflare R2 bucket `owiesandisraa-invitations` (#29). Owies & Israa's invitation, with its 49 wishes and their files, must lose nothing: no file in the bucket is moved, and none is deleted without a backup and a dry run first.
+P8-1 is done: files are in the private Cloudflare R2 bucket `owiesandisraa-invitations` (#29). Owies & Israa's invitation, with its 49 wishes and their files, must lose nothing. No file in the bucket is moved by a layout change. Nothing is deleted from it in this phase except what has sat in quarantine for 30 days after a dry run and a backup.
 
 ## What exists today
 
@@ -15,116 +15,147 @@ P8-1 is done: files are in the private Cloudflare R2 bucket `owiesandisraa-invit
 | Production stores files in the R2 bucket (`FILESYSTEM_DISK=s3`); the `media` disk reads files still on the server while `storage:upload` copies them up. The bucket is never public: every file is served through the app | `src/config/filesystems.rs`, `src/console/stored_files.rs`, README |
 | `deploy/backup.sh` mirrors the bucket into `~/backups/invitation/bucket` with `storage:download`, which removes files the bucket no longer has, and keeps a dated `bucket.tar.gz` for 30 days (`KEEP_DAYS`) | `deploy/backup.sh`, `src/console/stored_files.rs` |
 | Guests' attachments are stored at `invitations/{id}/wishes/{random}.{ext}`. Owies & Israa's attachments from before invitations existed are at `wishes/{random}.{ext}` at the bucket's root; their rows point there and they are served and deleted through them | `wishes::store_media`, `tests/legacy_migration.rs` |
-| The couple's photo is `invitations/{id}/photo-{version}.jpg`, decoded, turned upright, scaled to 2000 px and saved as a JPEG without metadata, within a decoding budget. Share cards are `share-cards/{id}/{theme}-{version}.jpg`, and stale ones are deleted when redrawn | `src/support/photos.rs`, `src/support/share_card.rs` |
-| A guest's attachment is accepted when the type read from its first bytes (`UploadedFile::content_type`) suits its kind: JPEG, PNG or WebP; any `audio/*`, or MP4 or WebM; MP4, WebM or MOV. It is stored as sent, with its metadata (a phone photo's location included). Photos and voice notes may be 10 MB, videos 50 MB, the form 64 MB (`LimitUploads`) | `MediaKind::accepts`, `max_megabytes`, `src/routes/web.rs` |
+| The couple's photo is `invitations/{id}/photo-{version}.jpg`, decoded, turned upright, scaled to 2000 px and saved as a JPEG without metadata. Decoding takes one global permit (`DECODING`) and a 256 MB budget, but the upload's bytes are read into memory before the permit is taken. Share cards are `share-cards/{id}/{theme}-{version}.jpg`, and stale ones are deleted when redrawn | `src/support/photos.rs`, `dashboard/photos.rs`, `src/support/share_card.rs` |
+| A guest's attachment is accepted when the type read from its first bytes (`UploadedFile::content_type`, `docs/requests.md`) suits its kind: JPEG, PNG or WebP; any `audio/*`, or MP4 or WebM; MP4, WebM or MOV. It is stored as sent, with its metadata (a phone photo's location included). Photos and voice notes may be 10 MB, videos 50 MB, the form 64 MB (`LimitUploads`) | `MediaKind::accepts`, `max_megabytes`, `src/routes/web.rs` |
 | A voice note may be an MP4 or WebM with a picture, so a video can be sent as one under a package without videos | comment in `wishes::store_media` |
 | `Allowance::media()` gives the attachments the package allows; nothing counts bytes, and no file's size is recorded | `src/models/entitlement.rs` |
-| Guests see an attachment once it is public and approved, and the guest who sent it sees it before then; the couple see all from the dashboard, behind `InvitationPolicy` and scoped bindings. An expired or unpublished invitation answers 404. No cache header is set | `src/http/handlers/wish_media.rs`, `dashboard/wish_media.rs` |
-| Replacing or removing an attachment or photo, deleting a wish, an invitation or an account deletes the files after the rows, and logs a failed delete. Nothing finds the files those failures leave | `wishes::delete_unused`, `Invitation::delete_files` |
-| Expired invitations keep their dashboard, wishes and files indefinitely. There is no scheduler: the backup is a Forge cron job | `src/models/invitation.rs`, README |
+| Guests see an attachment once it is public and approved, and the guest who sent it sees it before then; the couple see all from the dashboard, behind `InvitationPolicy` and scoped bindings. An expired or unpublished invitation answers 404. No file response sets a cache header (TD-4) | `src/http/handlers/wish_media.rs`, `dashboard/wish_media.rs`, `photo.rs`, `share_card.rs` |
+| Replacing or removing an attachment or photo, deleting a wish, an invitation or an account deletes the files after the rows, and logs a failed delete. Nothing finds the files those failures leave (TD-2, TD-5). Deleting an invitation or account deletes its files one by one inside the request (TD-7) | `wishes::delete_unused`, `Invitation::delete_files` |
+| `expires_at` is set by `Entitlement::grant`, cleared by `end_for` (refund or cancellation) and set by `invitation:expire`. `lifetime_over()` says whether it has passed, whatever the status. Expired invitations keep their dashboard, wishes and files indefinitely | `src/models/entitlement.rs`, `src/console/expire_invitation.rs`, `src/models/invitation.rs` |
+| Production sends no email: `MAIL_MAILER=log` until Phase 11. There is no scheduler: the backup is a Forge cron job | `deploy/production.env.example`, README |
 | Music is one of four built-in pieces; nothing is uploaded | `resources/js/invitation/music.ts` |
 
 So MED-1 holds for everything new, and MED-4 mostly holds. This phase adds sizes, limits, deeper checks, cleanup and the usage shown to the couple.
+
+## Not in this phase
+
+- **Uploaded songs**, deferred here from Phase 3 (P3-5): they wait for a package that sells them, and would count towards storage like any file.
+- **A bulk download of the attachments.** The couple can already open and download each one from the dashboard; a ZIP comes in Phase 10 or on demand, with no new crate now.
+- **Checkout from the storage warnings:** the upgrade prompt is a hint pointing to the package panel; buying is Phase 6's.
+- **Backups that scale with storage** stay Phase 11's (NFR-6). The cleanup's safety net below depends on today's backups, so they must keep working until then.
 
 ## Design
 
 ### Where files live (MED-1)
 
 - **New files keep today's layout:** everything of an invitation under `invitations/{id}/`, and its share cards under `share-cards/{id}/`.
-- **Owies & Israa's early attachments stay at `wishes/`.** Their rows point to them, so they are counted, served and deleted like any other. Moving them would rewrite live production keys for no guest-visible gain; see [Decisions to confirm](#decisions-to-confirm).
+- **Owies & Israa's early attachments stay at `wishes/`.** Their rows point to them, so they are counted, served and deleted like any other. Moving them would rewrite live production keys for no guest-visible gain. No automated cleanup looks outside `invitations/{id}/` and `share-cards/{id}/`, so they are out of its reach by construction.
 - Share cards are drawn by the platform, can be redrawn at any time, and don't count towards storage.
 
 ### Counting bytes (P8-2, P8-6)
 
-- **Each stored file records its size:** `wishes.media_bytes` and `invitations.photo_bytes`, written with the path, from the bytes actually stored.
-- **Usage is summed, not kept in a counter:** `Invitation::storage_used()` is one query, the photo's bytes plus `SUM(media_bytes)` of its wishes grouped by `media_kind`, on the existing `invitation_id` index. An invitation has at most a few hundred wishes, so there is no counter to drift after a failed write, a deleted wish or a cleanup.
-- **Existing files** are measured once by `storage:measure`, which reads each row's file size with `storage::size` (the framework's `docs/filesystem.md`, "File metadata") and fills the empty columns. It only writes sizes, can be run again, and lists rows whose file is missing rather than failing. Until measured, a file counts as 0 bytes.
+- **Each stored file records its size:** `wishes.media_bytes` and `invitations.photo_bytes`, written with the path, from the bytes actually stored. A re-encoded photo counts its JPEG, not the upload.
+- **Usage is summed, not kept in a counter:** `Invitation::storage_used()` is one query, the photo's bytes plus `SUM(media_bytes)` of its wishes grouped by `media_kind`, on the existing `invitation_id` index. Premium has no wish limit, so this is a sum over however many wishes an invitation has, still one indexed aggregate; there is no counter to drift after a failed write, a deleted wish or a cleanup.
+- **Existing files** are measured once by `storage:measure`, which reads each row's file size with `storage::size` (`docs/filesystem.md`, "File metadata") and fills the empty columns. It only writes sizes, can be run again, and lists rows whose file is missing rather than failing. Until measured, a file counts as 0 bytes.
 
 ### Limits (P8-2, MED-2)
 
 - **`Allowance` answers every storage question**, so no handler reads `storage_megabytes`:
   - `storage_limit()`, the package's bytes or `None`, for showing;
   - `has_room(used, bytes)`, whether a new file of `bytes` fits;
+  - `is_storage_full(used)`, true when less than 1 MB is left;
   - `upload_limit(kind)`, the largest file of a kind. It stays 10 MB for photos and voice notes and 50 MB for videos in every package; `MediaKind::max_megabytes` moves behind it.
 - **Guests:**
   - a wish whose attachment doesn't fit is refused at `media` with `storage_full`, in both languages, and the guest can send it without the attachment; the text is never refused for storage;
-  - the page's allowed attachments are empty once the invitation's storage is full, so the form offers none. Guests are never told how much is used;
-  - a replacement is checked against the usage less the file it replaces.
-- **The couple:** a new photo is checked the same way, less the photo it replaces; removing anything is always accepted. A full invitation keeps every file it has.
+  - once `is_storage_full`, the page's allowed attachments are empty, so the form offers none. Guests are never told how much is used.
+- **Replacements** are always allowed when the new file is no larger than the one it replaces, even over the limit; otherwise the usage less the old file plus the new one must fit.
+- **The couple:** a new photo follows the same rule; removing anything is always accepted. A full invitation keeps every file it has.
 - **Two uploads at the same moment** can pass the limit by one file, as with wishes. A video is at most 50 MB, about 2.5% of Standard.
 - **Without a package**, `Allowance` allows everything, as in Phase 5; guests can't reach an unpublished invitation, so only the couple's photo is stored. Owies & Israa's complimentary package has no limit.
 
 ### Checking content (P8-3, MED-3)
 
-The first bytes are already read (`UploadedFile::content_type`, `docs/requests.md`); this phase checks that the rest is what they claim. The checks are in `src/support/media.rs`, beside `photos.rs`, with no new dependency.
+The first bytes are already read; this phase checks that the rest is what they claim. The checks are in `src/support/media.rs`, beside `photos.rs`, with no new dependency.
 
-| Kind | Accepted | Checked by |
-| --- | --- | --- |
-| Photo | JPEG, PNG, WebP | Decoded by `Photo::prepare`, as the couple's photo is; a file that doesn't decode is refused as `unreadable` |
-| Voice note | MP4 (M4A), WebM, Ogg, MP3, WAV, the types browsers record and phones' choosers offer | MP4: its top-level boxes start with `ftyp`, include `moov`, and their sizes add up to the file. WebM: an EBML header whose DocType is `webm`. Ogg, MP3 and WAV: their headers (`OggS`, an ID3 tag or frame sync, `RIFF…WAVE`). An MP4 with a `vide` track or a WebM with a video track is refused, so a video can't come in as a voice note |
-| Video | MP4, WebM, MOV | The same MP4 and WebM structure checks |
+- **The order** in `store_media`: the type from the first bytes, the package's kinds, the file's size, the storage left, the rate limit, and only then the structure check or the photo's decoding, so a flood of uploads costs no decoding.
+- **Accepted types stay as today**, AAC, AMR, FLAC and AIFF voice notes included. The only new refusal is a video sent as a voice note.
+- **The structure checks**, best-effort and limited to what matters:
 
-- `MediaKind::accepts` narrows `audio/*` to the types above.
-- Nothing is played or decoded beyond the containers: decoding sound or video needs ffmpeg, which the server doesn't have.
-- A refused file is logged with the type it was read as, so a phone whose recordings are refused shows up.
+  | Container | Checked |
+  | --- | --- |
+  | MP4, M4A, MOV | The top-level boxes, walked by size: a size of 1 reads the 64-bit `largesize`, a size of 0 runs to the end of the file and must be the last box, and the sizes must add up to the file. MP4 starts with `ftyp`; MOV may start with `wide`, `free`, `skip`, `mdat` or `moov`. A `moov` must be present, wherever it is (at the end, as phones often write it). A fragmented file (`moof` boxes, `mvex` in `moov`) is accepted |
+  | WebM, Matroska | An EBML header whose DocType is `webm` or `matroska`, then a Segment |
+  | Ogg | The first page is a beginning-of-stream page; its codec is read from the first packet (`OpusHead`, `\x01vorbis`, `FLAC`, `Speex`) |
+  | MP3 | After an ID3v2 tag, skipped by its stated size, an MPEG frame sync |
+
+- **A video sent as a voice note** is refused when the file has a video track with real frames: in MP4 a `trak` whose `hdlr` is `vide` and whose sample table holds more than one sample (an M4A's cover art is a single image, and usually not a track at all); in WebM a Tracks entry with TrackType 1; in Ogg a Theora stream (`\x80theora`). This is best-effort: a file whose tracks can't be found within its first few megabytes is logged and accepted.
+- **Log-only for one release.** The audio and video checks first log, with the type read and what failed, every file they would refuse, and refuse nothing. The owner records real voice notes and videos on an iPhone (Safari), an Android phone (Chrome) and Firefox, recorded in the page and picked from the gallery, and sends them as fixtures; once those and a release's logs pass, a later pull request makes the checks refuse. Tests use small, valid MP4 and WebM files built by a shared helper in `src/testing.rs`, with variants (`largesize`, `moov` at the end, fragmented, a video track), so no real recording is committed.
+- **Photos are enforced from the start**, as their decoding is the couple's photo's, proven since Phase 3: a guest's photo that doesn't decode is refused as `unreadable`.
+- Nothing is decoded beyond the containers: decoding sound or video needs ffmpeg, which the server doesn't have.
 
 ### Compression (P8-3)
 
-- **Guests' photos are stored as the couple's photo is**: upright, at most 2000 px, JPEG at quality 85, without metadata. A 3 to 8 MB phone photo becomes well under 1 MB, and the guest's location no longer travels with it. They use the same decoding budget, one at a time.
+- **Guests' photos are stored as the couple's photo is**: upright, at most 2000 px, JPEG at quality 85, without metadata. A 3 to 8 MB phone photo becomes well under 1 MB, and the guest's location no longer travels with it.
+- **Memory:** a photo's bytes are read only once its decoding permit is taken, for guests and the couple alike, so photos waiting their turn hold no memory beyond their temporary file. A photo waits at most 10 seconds for the permit, then is refused as `busy`, «حاول مجدداً» / "try again". At any moment decoding uses at most the 256 MB budget plus one 10 MB upload; the browser-check pull request records the server's memory and confirms it has that free beside the app.
 - **Voice notes and videos are stored as sent.** They are already compressed (Opus, AAC, H.264), and transcoding would need ffmpeg and a queue worker (production runs `QUEUE_CONNECTION=sync`).
 - **Files already stored** are never rewritten.
 
-### Private media (P8-4, MED-4)
+### Private media and caching (P8-4, MED-4, TD-4)
 
 - **Who sees an attachment** stays as today: everyone once the guest made it public and the couple approved it; before that, or if private, only the couple and the guest who sent it, from the same browser session.
-- **No cache keeps a copy:** wish media is served with `Cache-Control: private, no-cache` (`with_header`, `docs/responses.md`), so neither a proxy nor Cloudflare in front of a domain of its own holds a file the couple then reject or a guest makes private. The couple's photo and share cards are part of the public page and keep their own caching.
+- **Cache headers**, with `with_header` on the file response (`IntoResponse::with_header`, `docs/responses.md`; in 0.3.0 the handler's headers win over the served file's, by `in_place_of` in the framework's `errors/boundary.rs`):
+  - approved public media: `Cache-Control: private, max-age=300`, so only the guest's own browser keeps it, and briefly, since the couple can still reject it;
+  - private or pending media, and everything served from the dashboard: `Cache-Control: no-store`;
+  - the couple's photo (`/photo.jpg`) and the share card, whose URLs carry a version: `Cache-Control: public, max-age=31536000, immutable`. That closes TD-4.
 - **No link reaches the bucket:** files are never served by presigned `temporary_url`s (`docs/filesystem.md`, "Temporary URLs"), which would outlive a moderation change. Every request goes through a handler that checks it.
-- **Tests cover every route and state:** each of public, private, pending and rejected media, through the guest route as a stranger, as the sender and from another invitation's host, and through the dashboard as the owner, another account and signed out; and on an expired, archived and unpublished invitation.
+- **Tests cover every route and state:** each of public, private, pending and rejected media, through the guest route as a stranger, as the sender and from another invitation's host, and through the dashboard as the owner, another account and signed out; on an expired, archived and unpublished invitation; and each response's `Cache-Control`.
 - Administrators reach no attachments until Phase 10, with its audit log.
 
-### Orphaned files (P8-5, MED-5)
+### Orphaned files (P8-5, MED-5, TD-2, TD-5)
 
-- **`storage:prune`** lists the files nothing points to, with their sizes, and deletes them only with `--delete`. An orphan is:
+- **`storage:prune`** finds the files nothing points to and moves them into a quarantine, `pruned/{date}/{original key}`. It deletes nothing else in this phase: a later run deletes a `pruned/{date}/` folder once it is more than 30 days old. Without `--move` it only lists, with sizes; `--restore={date}` moves a quarantine back.
+- **What it looks at** is only `invitations/{id}/` and `share-cards/{id}/`. An orphan there is:
   - a file under `invitations/{id}/wishes/` that no wish's `media_path` names;
-  - an `invitations/{id}/photo-*.jpg` other than the invitation's `photo`;
+  - an `invitations/{id}/photo-*.jpg` other than the invitation's `photo` (the loser of two uploads at once, TD-5);
   - a file in `share-cards/{id}/` other than the current card;
-  - anything under `invitations/{id}/` or `share-cards/{id}/` when invitation `{id}` doesn't exist.
-- **It never deletes**:
-  - a file less than a day old (`storage::last_modified`), which may be an upload whose row is still being written;
-  - anything outside those folders, such as `wishes/`, which it lists as unknown for a person to check;
-  - a file of an invitation `Hosts::is_kept` protects, which it lists for a person to remove by hand.
-- **It refuses to delete** if the database has no invitations, or if more than a quarter of the bucket's files would go, unless given `--force`: a misread database must not empty the bucket.
-- Each deletion is logged. A deleted file stays in the dated backups for `KEEP_DAYS`.
+  - anything under those folders when invitation `{id}` doesn't exist.
+- **It keeps**:
+  - a file less than 7 days old, or whose `last_modified` can't be read, which may be an upload whose row is still being written;
+  - every file of an invitation `Hosts::is_kept` protects or with a complimentary entitlement, which it lists for a person to check.
+- **It refuses to move anything**, and exits with an error, when:
+  - the database has no invitations;
+  - the bucket holds an `invitations/{id}/` above the database's highest invitation id, so the database is older than the bucket, as after restoring an old backup;
+  - any key the database names, a wish's `media_path` or an invitation's `photo`, is missing from the listing, so the listing is incomplete or of the wrong bucket;
+  - more than a quarter of the files it looked at would move;
+  - the default disk is `media`, whose listing mixes the server's disk with the bucket.
 
-### Retention after expiry (P8-5, MED-5, NFR-7)
+  `--force` passes the quarter rule only, and the scheduled run never uses it.
+- **Before each move** it reads the row again and asks the bucket for that file's `last_modified`, so an upload made since the listing is never moved. Only candidates are asked, not every file.
+- Each move is logged. The dated backups also hold every file for `KEEP_DAYS`, so a mistake has two ways back.
+- **Deleting an invitation or account (TD-7)** still deletes its rows in the request, then its files for at most 10 seconds. What is left is a folder of an invitation that no longer exists, which the next prune quarantines. A deleted account's files are thus gone at once in the usual case, and within 7 plus 30 days at worst, which the privacy policy states.
 
-An expired invitation keeps its dashboard and wishes (Phase 4). Its guests' attachments are what cost storage.
+### Retention after the period (P8-5, MED-5, NFR-7)
 
-- **Guests' attachments are kept for 90 days after `expires_at`.** Buying again before then moves `expires_at`, so nothing is removed.
-- **What stays:** the wishes' names and messages, the couple's photo and the share card, until the couple delete the invitation or their account. They are small, and the invitation can be brought back with a new package.
-- **Removal** is part of `storage:prune`: for each invitation expired more than 90 days, not kept, and not yet cleared, it clears the wishes' media columns and sets `invitations.files_removed_at` in one transaction, then deletes the files, as every delete does today. The dashboard then says when the attachments were removed.
-- **The couple are told:** the dashboard shows the date the attachments will be removed from expiry on, and one email (Arabic, then English, `src/mail.rs`) goes 14 days before, recorded in `invitations.files_notice_sent_at`.
-- **Downloading first:** the dashboard offers all of an invitation's attachments as one ZIP (`dashboard/media_archive.rs`), written to a temporary file on the server and served with `storage::download`, one at a time per invitation.
-- The rules are written into the README and the package panel.
+An invitation whose period is over keeps its dashboard and wishes (Phase 4). Its guests' attachments are what cost storage.
+
+- **`storage:expire`** is its own command, apart from prune. It is built and tested in this phase but **removes nothing in production** while the mailer is `log` or `STORAGE_EXPIRE` is off: it then lists what it would notify and remove, and sends nothing. It is switched on once Phase 11 brings a real mailer.
+- **Which invitations:** `lifetime_over()`, whatever the status (published, unpublished or archived), and not kept, not complimentary.
+- **The notice:** 76 days after `expires_at`, one email (Arabic, then English, `src/mail.rs`) says the attachments will be removed in 14 days and that each can be downloaded from the dashboard. `files_notice_sent_at` is stamped only after the mailer accepted it.
+- **Removal:** only when a notice was delivered at least 14 days before, for the current `expires_at`. It clears the wishes' media columns and stamps `files_removed_at` in one transaction, then deletes the files, as every delete does today. What stays: the wishes' names and messages, the couple's photo and the share card, until the couple delete the invitation or their account.
+- **A new period resets it:** `Invitation::set_expiry`, the one way `expires_at` changes, used by `grant`, `end_for` and `invitation:expire`, clears both stamps. A notice for an old period never leads to removal in a new one.
+- **Refunded and cancelled invitations** have no `expires_at` after `end_for`, so their attachments are kept until deleted. Whether they too get a retention period is left for Phase 10 or 11.
+- **The dashboard** shows, once the period is over, the date the attachments will be removed, or that they were.
+- The rules go into the README and the package panel, worded so Phase 9's privacy policy (P9-5, MKT-4) can quote them.
 
 ### Running it on a schedule
 
-- **The framework's scheduler** (`docs/scheduling.md`) runs `storage:prune --delete` daily with `without_overlapping`, which works with production's `CACHE_STORE=database`. It needs one cron entry, `schedule:run` every minute, added beside the backup's in Forge.
-- **The schedule is only switched on after a dry run in production** (below). Until then the task is not registered.
+- **The framework's scheduler** (`docs/scheduling.md`): a `#[schedule::tasks]` function in `src/console/mod.rs` registers `storage:prune --move` and `storage:expire` daily, each `without_overlapping`, which works with production's `CACHE_STORE=database`. It needs one cron entry, `schedule:run` every minute, added beside the backup's in Forge.
+- **Each is switched on by its own setting**, `STORAGE_PRUNE` and `STORAGE_EXPIRE`, off by default. `STORAGE_PRUNE` is turned on only after a dry run in production has been checked (below).
+- **A refusal is an error**: the scheduler reports a failed task to the error handler, so the log has it at error level and the operator sees it.
 
 ### Usage for the couple (P8-6, MED-6)
 
 - **The invitation's page in the dashboard** shows the storage used, in the reader's digits, as a bar against the package's limit («٣١٢ م.ب من ٢ غ.ب»), split into photos, voice notes and videos. Without a limit it shows the usage alone.
-- **Near the limit:** from 80% it says so; when full, it says guests can no longer attach files and offers an upgrade, as the package panel does.
+- **Near the limit:** from 80% it says so; when full, it says guests can no longer attach files and points to an upgrade in the package panel.
 - **`package:list`** shows each invitation's usage for the operator.
 - At 360 px the bar and its labels fit without horizontal scrolling (NFR-4).
 
 ### Production, step by step
 
 1. Run `deploy/backup.sh` and check that `bucket.tar.gz` holds as many files as the bucket.
-2. Deploy the measuring pull request and run `storage:measure`. It writes only sizes; the previous binary ignores the columns.
-3. Deploy cleanup and run `storage:prune` without `--delete`. Compare its list with the backup: no file a wish of `owies-israa` names may be listed, and `wishes/` appears only as unknown.
-4. Only then run it with `--delete`, and switch on the schedule.
+2. Deploy the sizes pull request and run `storage:measure`. It writes only sizes; the previous binary ignores the columns.
+3. Deploy the quarantine and run `storage:prune` without `--move`. Compare its list with the backup: no file of `owies-israa` may be listed, and `wishes/` must not appear at all.
+4. Only then run it with `--move`, check the invitations still show every attachment, and turn on `STORAGE_PRUNE`.
 
 ## Database changes
 
@@ -137,89 +168,126 @@ They only add nullable columns, so the previous release's binary still runs on t
 
 ## Routes
 
-- `GET /dashboard/invitations/{invitation}/media-archive`, by `dashboard::media_archive::show`, behind `InvitationPolicy` and scoped bindings like its siblings.
-- The dashboard's invitation page (`dashboard::wishes::index`) gets a `storage` prop: used, by kind, the limit, and the removal date. The guest page's allowed attachments also follow the storage left.
-- Console: `storage:measure` and `storage:prune [--delete] [--force]`; the scheduled task.
+- No new routes. The dashboard's invitation page (`dashboard::wishes::index`) gets a `storage` prop: used, by kind, the limit, and the removal date. The guest page's allowed attachments also follow `is_storage_full`.
+- `wish_media::show`, `dashboard::wish_media::show`, `photo::show`, `share_card::show` and their dashboard siblings return the file with its `Cache-Control`.
+- Console: `storage:measure`, `storage:prune [--move] [--force] [--restore=DATE]`, `storage:expire`; the scheduled tasks.
 
 ## Affected files
 
 | File | Change |
 | --- | --- |
-| `src/models/entitlement.rs` | `Allowance::storage_limit`, `has_room`, `upload_limit` |
-| `src/models/wish.rs`, `src/models/invitation.rs` | `media_bytes`, `photo_bytes`, `storage_used`, retention dates, sizes on copy |
-| `src/http/handlers/wishes.rs` | Sizes, the storage check, photos through `Photo`, the content checks |
-| `src/http/handlers/wish_media.rs`, `dashboard/wish_media.rs` | `Cache-Control` |
-| `src/http/handlers/dashboard/photos.rs`, `dashboard/wishes.rs` | The photo's size and room; the `storage` prop |
-| `src/http/handlers/dashboard/media_archive.rs`, `src/routes/web.rs` | New: the ZIP of attachments |
-| `src/support/media.rs` | New: the audio and video structure checks |
-| `src/console/stored_files.rs`, `src/console/packages.rs` | `storage:measure`, `storage:prune`; usage in `package:list` |
-| `src/app.rs` | The scheduled task |
+| `src/models/entitlement.rs` | `Allowance::storage_limit`, `has_room`, `is_storage_full`, `upload_limit`; `set_expiry` in `grant` and `end_for` |
+| `src/models/wish.rs`, `src/models/invitation.rs` | `media_bytes`, `photo_bytes`, `storage_used`, `set_expiry`, the retention stamps, sizes on copy, bounded file deletes |
+| `src/http/handlers/wishes.rs` | Sizes, the storage check and replacement rule, the order of checks, photos through `Photo` |
+| `src/http/handlers/wish_media.rs`, `photo.rs`, `share_card.rs`, `dashboard/wish_media.rs`, `dashboard/photos.rs`, `dashboard/share_card.rs` | `Cache-Control`; the photo's size and room |
+| `src/http/handlers/dashboard/wishes.rs` | The `storage` prop |
+| `src/support/photos.rs` | Reading the bytes after the permit; the wait bound |
+| `src/support/media.rs` | New: the container checks |
+| `src/console/stored_files.rs`, `src/console/packages.rs`, `src/console/expire_invitation.rs`, `src/console/mod.rs` | `storage:measure`, `storage:prune`, `storage:expire`; usage in `package:list`; `set_expiry`; the scheduled tasks |
+| `src/config/services.rs` | `STORAGE_PRUNE`, `STORAGE_EXPIRE` |
 | `src/mail.rs`, `resources/views/mail/` | The 14-day notice |
-| `resources/js/pages/Dashboard/Wishes.vue`, `lifecycle/StoragePanel.vue`, `PackagePanel.vue` | Usage, warnings, removal date, the archive link |
-| `resources/js/components/WishForm.vue`, `WishMediaPicker.vue`, `translations.ts`, `resources/js/types.ts` | `storage_full`, `unreadable`, the new props |
-| `tests/` | The scenarios below; fixture recordings from Chrome, Safari and Firefox |
-| `README.md`, `AGENTS.md`, `deploy/`, `docs/backlog.md`, this file | Limits, retention, the commands, the cron entry |
+| `src/testing.rs` | Minimal MP4 and WebM builders |
+| `resources/js/pages/Dashboard/Wishes.vue`, `lifecycle/StoragePanel.vue`, `PackagePanel.vue` | Usage, warnings, removal date |
+| `resources/js/components/WishForm.vue`, `WishMediaPicker.vue`, `translations.ts`, `resources/js/types.ts` | `storage_full`, `unreadable`, `busy`, the new props |
+| `tests/` | The scenarios below |
+| `README.md`, `AGENTS.md`, `deploy/`, `docs/backlog.md`, this file | Limits, retention, the commands, the settings, the cron entry; P8 and TD rows each updated in the pull request that changes them |
 
 ## Acceptance criteria
 
 - Each invitation's usage counts only its own files, and matches the bytes stored.
-- Guests can't attach a file that would take an invitation past its package's storage, and can still send their wish without it; the couple can't upload a photo that doesn't fit, and can always remove files.
-- A file whose content isn't the kind claimed is refused, including a renamed file, a truncated MP4 and a video sent as a voice note.
-- New guests' photos are stored without metadata and at most 2000 px.
-- Private and unapproved media are served only to the couple and the sender, never cached by a shared cache, and never from another invitation's host.
-- `storage:prune` without `--delete` changes nothing; with it, it removes orphans older than a day and nothing else, and refuses when the database is empty or a quarter of the bucket would go.
-- Guests' attachments of an invitation expired more than 90 days are removed, after a notice 14 days before; its wishes' text, photo and dashboard remain.
+- Guests can't attach a file that would take an invitation past its package's storage, and can still send their wish without it; a replacement no larger than the old file is always accepted; the couple can always remove files.
+- A guest's photo that doesn't decode is refused; new guests' photos are stored without metadata and at most 2000 px.
+- The audio and video checks log, and after their enforcing pull request refuse, a renamed file, a truncated MP4 and a video sent as a voice note, while every owner-supplied phone recording passes.
+- Private and unapproved media are served only to the couple and the sender, with `no-store`, and never from another invitation's host; the photo and share card are cached for a year.
+- `storage:prune` without `--move` changes nothing; with it, it quarantines only orphans older than 7 days in invitations' own folders, and refuses in each case listed above. Nothing leaves the quarantine for 30 days, and `--restore` brings it back.
+- `storage:expire` removes nothing while the mailer is `log` or its setting is off; once on, it removes attachments only after a delivered notice for the current period, at least 14 days old.
 - The couple see their usage against the limit, in Arabic and English, at 360 px.
-- Owies & Israa's invitation keeps every wish and every file, has no limit, and is never cleaned by the schedule.
+- Owies & Israa's invitation keeps every wish and every file, has no limit, and is never touched by prune or expiry.
 
 ## Test scenarios
 
 - `storage:measure` on rows with files, a missing file and already measured rows; run twice.
-- Usage with a photo, each kind of attachment, a replaced attachment and a deleted wish; two invitations side by side.
-- Guests at the limit: a wish with an attachment that doesn't fit, the same without it, a replacement that fits only less the old file, and the page offering no attachments when full. The couple's photo at the limit and its removal.
+- Usage with a photo, each kind of attachment, a re-encoded photo, a replaced attachment and a deleted wish; two invitations side by side.
+- Guests at the limit: a wish with an attachment that doesn't fit, the same without it, a replacement smaller than the old file over the limit, a larger one that fits only less the old file, and the page offering no attachments with less than 1 MB left. The couple's photo at the limit and its removal.
 - An upgrade raising the limit; a complimentary invitation with no limit.
-- Content: a PNG renamed `.mp4`, a truncated MP4, an MP4 voice note with a video track, a WebM voice note with one, an HTML file named `.jpg`, a photo that doesn't decode, and real recordings from each browser accepted.
-- A guest photo with location metadata, stored without it and scaled.
-- Media responses' `Cache-Control`, and each access case listed under [Private media](#private-media-p8-4-med-4).
-- `storage:prune` with each kind of orphan, a file less than a day old, files under `wishes/`, a kept invitation's orphan, an empty database, more than a quarter of the bucket orphaned, with and without `--force`.
-- Retention with `app.travel_to`: 76 days after expiry (the notice, sent once), 90 days (removal), a renewal before then (nothing removed), and a kept invitation (nothing).
-- The ZIP for the owner, another account and signed out; an invitation without attachments.
-- Tenancy: one invitation's usage, prune and retention never touch another's files.
+- The order of checks: an oversized file and a throttled guest never reach decoding.
+- Content, with the test helper's files: valid MP4, MOV without `ftyp`, `largesize`, size 0 as the last box, `moov` at the end, fragmented; truncated; a PNG renamed `.mp4`; an M4A with cover art (accepted); MP4 and WebM voice notes with a video track; Ogg Opus and Theora; MP3 after ID3 with and without a frame sync. Each logged only, then refused once enforcing.
+- A guest photo with location metadata, stored without it and scaled; one that doesn't decode; one that waits past the bound (`busy`).
+- Media responses' `Cache-Control`, and each access case listed under [Private media](#private-media-and-caching-p8-4-med-4-td-4).
+- `storage:prune` with each kind of orphan, a file less than 7 days old, one without `last_modified`, files under `wishes/` (never listed), a kept and a complimentary invitation's orphan, an empty database, a folder above the highest id, a named key missing from the listing, more than a quarter, the `media` disk, with and without `--force`; a row that points to a candidate between the listing and the move; quarantine older and younger than 30 days; `--restore`.
+- Deleting an account with more files than 10 seconds allows: the rest quarantined by the next prune.
+- `storage:expire` with `app.travel_to` and `mail::fake`: with the mailer `log` and the setting off (nothing sent or removed); the notice at 76 days, sent once; removal at 90 days only after a delivered notice; a failed send (no stamp, no removal); a new period after the notice (stamps cleared, nothing removed); an unpublished and an archived invitation whose period is over; a refunded one (nothing); a kept one (nothing).
+- The scheduled tasks registered only with their settings on; a refusal reported as an error.
+- Tenancy: one invitation's usage, prune and expiry never touch another's files.
 - The migrations and `storage:measure` on a copy of the production database and bucket listing: nothing but sizes changes.
 
 ## Pull requests
 
-1. **Measuring and usage** (P8-6): the columns, sizes written on upload, `storage:measure`, `storage_used`, the storage panel and `package:list`.
-2. **Storage limits** (P8-2): `Allowance`'s storage and upload limits, guests and the couple at the limit.
-3. **Content checks and photo compression** (P8-3): `src/support/media.rs`, narrowed types, guests' photos through `Photo`.
-4. **Private media** (P8-4): cache headers and the access tests.
-5. **Orphaned files** (P8-5): `storage:prune` with its guards, then the production dry run.
-6. **Retention after expiry** (P8-5): removal, the notice, the ZIP, the scheduler and its cron entry.
-7. **Browser check and docs.**
+1. **Sizes and usage** (P8-6): the columns, sizes written on upload, `storage:measure`, `storage_used`, the storage panel and `package:list`. The bar shows the usage against the limit before the next pull request enforces it.
+2. **Storage limits** (P8-2): `Allowance`'s storage and upload limits, guests and the couple at the limit, replacements, "full".
+3. **Guests' photos** (P8-3): re-encoded through `Photo`, bytes read after the permit, the wait bound, the order of checks.
+4. **Audio and video checks, log-only** (P8-3): `src/support/media.rs` and the test helper.
+5. **Private media and caching** (P8-4, TD-4): cache headers and the access tests.
+6. **Quarantine of orphaned files** (P8-5, TD-2, TD-5): `storage:prune` with its guards, `--restore` and the 30-day purge; then the production dry run.
+7. **Bounded deletes** (TD-7): deleting an invitation or account leaves what it can't finish to prune.
+8. **Retention, built and switched off** (P8-5): `storage:expire`, `set_expiry`, the notice, the dashboard's dates.
+9. **The schedule**: the tasks, their settings and the cron entry.
+10. **Enforcing the audio and video checks** (P8-3), after a release's logs and the owner's recordings pass.
+11. **Browser check and docs.**
 
-Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval, and the steps under [Production, step by step](#production-step-by-step) run with each release.
+Each is reviewable alone and follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval, and the steps under [Production, step by step](#production-step-by-step) run with the releases they name.
 
 ## Decisions to confirm
+
+Approved on 2026-12-31 as below, revised after the review.
 
 | Decision | Proposed |
 | --- | --- |
 | Counting bytes | Each file's size on its row, summed per invitation; no running counter |
 | Upload size per file | Fixed for every package: 10 MB photos and voice notes, 50 MB videos; packages differ in total storage |
-| At the limit | Guests' attachments refused, their text accepted; the couple can always remove; nothing deleted for being over |
-| Owies & Israa's early files at `wishes/` | Left where they are, counted through their rows; never moved or pruned automatically |
+| At the limit | Guests' attachments refused, their text accepted; replacements no larger than the old file always accepted; the couple can always remove; nothing deleted for being over |
+| Owies & Israa's early files at `wishes/` | Left where they are, counted through their rows; out of every automated cleanup's reach |
 | Guests' photos | Re-encoded like the couple's photo: upright, 2000 px, JPEG 85, no metadata; existing files untouched |
-| Video and voice transcoding | None; checked by container structure only |
+| Audio and video checks | Container structure only, best-effort; logged for one release, enforced after the owner's phone recordings pass; accepted types unchanged except a video sent as a voice note |
+| Video and voice transcoding | None |
 | Who sees private media | The couple and the guest who sent it, as today |
-| Retention after expiry | Guests' attachments kept 90 days after expiry, with a notice 14 days before; texts, photo and dashboard kept until deleted |
-| Download before removal | One ZIP of the attachments from the dashboard |
-| Orphan cleanup | `storage:prune`, a dry run by default; files older than a day; refuses on an empty database or more than a quarter of the bucket |
-| Running it | The framework's scheduler, daily, switched on only after a dry run in production has been checked |
+| Orphan cleanup | `storage:prune` quarantines orphans older than 7 days, in invitations' own folders only, with the guards above; deletes a quarantine only after 30 days |
+| Retention after the period | Attachments removed 90 days after it ends, only after a delivered notice 14 days before; built now, switched off until Phase 11's mailer |
+| Refunded or cancelled invitations | Attachments kept until deleted; revisited in Phase 10 or 11 |
+| Bulk download | Not in this phase; each attachment downloads from the dashboard |
+| Running it | The framework's scheduler, each task behind its own setting, off by default; never `--force` |
 
 ## Risks
 
-- **Deleting Owies & Israa's files.** A backup comes first; `storage:prune` reports until told to delete, never touches `wishes/` or a kept invitation, and refuses on an empty database or a large share of the bucket. Dated backups keep deleted files for 30 days.
+- **Moving or losing Owies & Israa's files.** A backup comes first; prune only lists until told to move, never looks outside invitations' own folders, skips kept and complimentary invitations, refuses on a database older than the bucket or a listing missing a named key, and only quarantines. A quarantine is kept 30 days, and dated backups another 30.
+- **The safety net depends on backups.** The quarantine and the backups are the way back from a mistake; if `deploy/backup.sh` stops, prune must be switched off until it runs again.
 - **A size missing or wrong.** Usage is summed from rows, so a failed write can't leave a counter behind; `storage:measure` fills and reports what's missing.
-- **Real recordings refused.** The structure checks are tested on fixtures recorded by Chrome on Android, Safari on iPhone and Firefox, and a refusal logs the type read.
-- **Decoding guests' photos under load.** They share the photo budget, one at a time; a wedding day's burst waits briefly rather than exhausting memory.
-- **Backups growing with storage.** Each day's `bucket.tar.gz` holds the whole bucket, which with many 2 to 5 GB invitations becomes costly. The backup scheme needs revisiting before launch (NFR-6); this phase only measures it.
+- **Real recordings refused.** The checks log only until the owner's recordings and a release's logs pass, and the "video as voice note" check is best-effort.
+- **Decoding guests' photos under load.** One at a time, with no memory held while waiting, and refused as `busy` after 10 seconds rather than exhausting memory.
+- **Removing attachments couples didn't know about.** Removal needs a delivered notice for the current period, and is off until real email exists.
+- **Backups growing with storage.** Each day's `bucket.tar.gz` holds the whole bucket, which with many 2 to 5 GB invitations becomes costly; Phase 11 revisits it (NFR-6).
 - **A limit enforced only in the browser.** The checks are in `Allowance`, on the server, with tests that send the request directly.
+
+## Review of #55
+
+A Fable review of the plan, before any code, found these; the lead's decisions on them are written into the design.
+
+| Found | Now |
+| --- | --- |
+| A ZIP of every attachment needed a new crate and a temporary file of up to 5 GB on the server | Not in this phase; each attachment already downloads from the dashboard |
+| Removal could happen without the couple being told: production's mailer is `log`, and the notice wasn't required to have been delivered | `storage:expire` removes only after a delivered notice at least 14 days old, and stays off while the mailer is `log` |
+| A notice stamped for one period would have allowed removal in the next, after a renewal | `Invitation::set_expiry` clears the stamps whenever `expires_at` changes, in `grant`, `end_for` and `invitation:expire` |
+| Prune's guards wouldn't catch a database older than the bucket or a partial listing; one day was too short; `--force` and an unknown `last_modified` were open | Refuses on a folder above the highest id or a named key missing from the listing; 7 days; no `--force` from the schedule; an unknown `last_modified` keeps the file |
+| Prune deleted for good | It quarantines in `pruned/{date}/`, with `--restore`; only a quarantine older than 30 days is deleted |
+| The structure checks missed `largesize`, size 0, fragmented files, MOV without `ftyp` and `moov` at the end; a `vide` handler alone would refuse cover art; Theora and MP3 after ID3 weren't handled | Each handled as in the table; a video track must hold real frames; Ogg's codec and MP3's frame sync read; the check is best-effort |
+| Real phone recordings were promised as committed fixtures, and narrowing `audio/*` would refuse AAC, AMR, FLAC and AIFF | The owner supplies recordings; tests build minimal files with a shared helper; types stay as today; the checks log for a release before refusing |
+| Decoding guests' photos under the one global permit, with bytes read before it, could hold many uploads in memory | Bytes are read after the permit; a 10-second wait bound answers `busy`; the memory needed is stated and checked |
+| Retention and orphan cleanup were one command | `storage:expire` and `storage:prune` |
+| Automation could reach root `wishes/`, and complimentary invitations weren't skipped | Only `invitations/{id}/` and `share-cards/{id}/` are looked at; kept and complimentary invitations are skipped |
+| TD-7 (deletes inside the request) and TD-4 (no cache headers) were not covered; TD-2 and TD-5 weren't named | Bounded deletes with the rest left to prune; a year's cache for the versioned photo and share card, verified to work on file responses in 0.3.0; TD-2 and TD-5 closed by prune |
+| "Expired" meant `is_expired()`, which is published only | `lifetime_over()`, whatever the status |
+| Pull requests were too large to review alone | Eleven, each reviewable alone; the usage bar ships before enforcement |
+| "Full" wasn't defined, and a replacement could be refused over the limit even when smaller | Full is less than 1 MB left; a replacement no larger than the old file is always accepted; tested |
+| "At most a few hundred wishes" ignored Premium's no limit; one cache header for all media | The sum is one indexed aggregate whatever the count; `private, max-age=300` for approved public media, `no-store` for the rest |
+| Moving or listing on the `media` disk, and moving a file a new row points to since the listing | Refused on `media`; the row and `last_modified` are read again before each move, for candidates only |
+| Uploaded songs, the bulk download, checkout from the warnings, the privacy page and backup growth were unplaced | Listed under [Not in this phase](#not-in-this-phase), with Phase 9's privacy page quoting the retention rules and backups left to Phase 11 |
