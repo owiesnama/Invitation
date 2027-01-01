@@ -24,7 +24,7 @@
                 "paragraphs": [
                     "الحساب لشخص واحد. اكتب اسمك الحقيقي وبريداً إلكترونياً تقرؤه، فإليه نرسل رابط تأكيده ورابط إعادة تعيين كلمة المرور، ونكتب إليك فيه عن دعواتك.",
                     "احتفظ بكلمة المرور لنفسك، فأنت مسؤول عمّا يجري بحسابك. وإن ظننت أن غيرك استخدمه فغيّر كلمة المرور، فيُسجَّل الخروج من كل الأجهزة الأخرى، وأخبرنا.",
-                    "يجب أن يكون عمرك [للمالك: الحد الأدنى للعمر] سنة على الأقل لإنشاء حساب.",
+                    "يجب أن يكون عمرك 18 سنة على الأقل لإنشاء حساب.",
                     "وفي المرحلة التجريبية قد نفتح لك الحساب بأنفسنا بناءً على طلبك."
                 ]
             },
@@ -82,7 +82,11 @@
             {
                 "heading": "المسؤولية",
                 "paragraphs": [
-                    "[للمالك: حدود المسؤولية، تُكتب مع محامٍ وفق القانون الذي يسري]"
+                    "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك محفوظة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
+                    "لسنا مسؤولين عمّا ينشره الأزواج أو الضيوف، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
+                    "احتفظ بنسخة خاصة بك من كل ما يهمّك، مثل تهاني الضيوف وردودهم على الحضور، إذ تتيح لك لوحة التحكم تنزيلها.",
+                    "في الحدود التي يسمح بها القانون، لسنا مسؤولين عن أي خسارة غير مباشرة أو تبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، ولا تتجاوز مسؤوليتنا الكاملة عن أي مطالبة تخص دعوة المبلغ الذي دفعته لباقة تلك الدعوة.",
+                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا يجيز القانون الحدّ منها، مثل المسؤولية عن الاحتيال أو عن ضرر مقصود."
                 ]
             },
             {
@@ -135,7 +139,7 @@
                 "paragraphs": [
                     "An account is for one person. Give your real name and an email address you read: we send the links to confirm it and to reset your password there, and write to you there about your invitations.",
                     "Keep your password to yourself: you are responsible for what is done with your account. If you think someone else has used it, change your password, which signs out every other device, and tell us.",
-                    "You must be at least [owner: minimum age] years old to make an account.",
+                    "You must be at least 18 years old to make an account.",
                     "During the beta, we may also open your account for you when you ask."
                 ]
             },
@@ -193,7 +197,11 @@
             {
                 "heading": "Liability",
                 "paragraphs": [
-                    "[owner: the limits of liability, written with a lawyer for the law that applies]"
+                    "Marhab is provided as it is and as available. We work to keep it running and your data safe, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
+                    "We are not responsible for what couples or guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
+                    "Keep your own copy of anything that matters to you, such as guests' wishes and RSVPs, which the dashboard lets you download.",
+                    "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability for any claim about an invitation is limited to the amount you paid for that invitation's package.",
+                    "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud or for harm caused on purpose."
                 ]
             },
             {
