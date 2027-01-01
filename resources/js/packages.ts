@@ -92,7 +92,7 @@ export const packageRules: Record<Lang, { upgrade: (periodCounted: boolean) => s
     ar: {
         upgrade: (periodCounted) => `يمكن الترقية إلى باقة أعلى بفرق السعر${periodCounted ? '، وتبقى المدة محسوبة من أول تفعيل' : ''}.`,
         renew: 'وبعد انتهاء المدة تبدأ الباقة الجديدة مدة جديدة بسعرها الكامل.',
-        refund: 'تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.',
+        refund: 'تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 14 يوماً من تفعيلها، ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد من الضيوف. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.',
         retention:
             'بعد انتهاء مدة الدعوة بتسعين يوماً تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف، بعد رسالة إلى بريد صاحب الدعوة قبل ذلك بأربعة عشر يوماً على الأقل لتنزيلها. تبقى أسماء الضيوف ورسائلهم وصورة الدعوة، وإن بدأت مدة جديدة بباقة جديدة فلا يُحذف شيء.',
     },
@@ -100,7 +100,7 @@ export const packageRules: Record<Lang, { upgrade: (periodCounted: boolean) => s
         upgrade: (periodCounted) =>
             `You can upgrade to a higher package for the difference in price${periodCounted ? ', and the period still counts from the first activation' : ''}.`,
         renew: 'Once the period is over, a new package starts a new period at its full price.',
-        refund: 'A package is refunded in full within 7 days of its activation if the invitation has not been published. On a refund or cancellation the invitation is hidden from guests, and nothing is deleted.',
+        refund: 'A package is refunded in full if you ask within 14 days of its activation, as long as the invitation has never been published and has no RSVPs. On a refund or cancellation the invitation is hidden from guests, and nothing is deleted.',
         retention:
             'Ninety days after the invitation’s period ends, the photos, voice notes and videos guests attached are deleted, after an email to the invitation’s owner at least fourteen days before so they can download them. Guests’ names and wishes and the invitation’s photo stay, and if a new package starts a new period nothing is deleted.',
     },

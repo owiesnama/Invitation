@@ -12,7 +12,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{Allowance, Entitlement, MediaKind, Package, Rsvp, SlugRedirect, User, Wish};
+use crate::models::{Allowance, Entitlement, MediaKind, Order, OrderStatus, Package, Rsvp, SlugRedirect, User, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -592,6 +592,16 @@ impl Invitation {
             db::query!(tx, "DELETE FROM slug_redirects WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
+            // Their orders stay, the key unsetting the invitation, for the purchase history and any later refund; an
+            // open one is cancelled, as nothing is left to buy.
+            update!(Order::query()
+                .filter(Order::invitation_id.is_in(ids.iter().copied().map(Some)))
+                .filter(Order::status.is_in(OrderStatus::OPEN))
+            {
+                status: OrderStatus::Cancelled,
+                status_at: laravel::now(),
+            })
+            .await?;
             db::query!(tx, "DELETE FROM entitlements WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;

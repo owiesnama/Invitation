@@ -16,6 +16,8 @@ pub enum EntitlementSource {
     Manual,
     /// Given without a package or a payment, such as to the wedding the platform began with.
     Complimentary,
+    /// Activated by a paid order, which `orders.entitlement_id` links to it.
+    Order,
 }
 
 /// Why an entitlement stopped counting.
@@ -148,8 +150,9 @@ impl Entitlement {
     }
 
     /// What granting `package` would do: a first grant or one after the last has lapsed, at full price for a period
-    /// from now, or an upgrade, for the difference in price and counted from the first start.
-    pub async fn quote(invitation: &Invitation, package: &Package) -> laravel::Result<Result<Quote, GrantRefused>> {
+    /// from now, or an upgrade, for the difference in price and counted from the first start. It is given the package
+    /// as it is to be bought, the live one's snapshot or an order's own, so an edit in between changes neither.
+    pub async fn quote(invitation: &Invitation, package: &Snapshot) -> laravel::Result<Result<Quote, GrantRefused>> {
         let now = laravel::now().timestamp();
         let fresh = |replaces| Quote {
             due: package.price,
@@ -200,17 +203,33 @@ impl Entitlement {
         paid: u64,
         note: &str,
     ) -> laravel::Result<Result<Self, GrantRefused>> {
-        match Self::quote(invitation, package).await? {
-            Ok(quote) => Self::grant_as_quoted(invitation, package, paid, note, &quote).await,
+        let snapshot = package.snapshot();
+
+        match Self::quote(invitation, &snapshot).await? {
+            Ok(quote) => {
+                Self::grant_as_quoted(
+                    invitation,
+                    package.id,
+                    &snapshot,
+                    paid,
+                    EntitlementSource::Manual,
+                    note,
+                    &quote,
+                )
+                .await
+            }
             Err(refused) => Ok(Err(refused)),
         }
     }
 
-    /// Grants as `confirmed` said it would, or refuses with `Changed` if what is due has changed since.
+    /// Grants `package`, the package `package_id` as it is to be bought, as `confirmed` said it would, or refuses with
+    /// `Changed` if what is due has changed since.
     pub async fn grant_as_quoted(
         invitation: &mut Invitation,
-        package: &Package,
+        package_id: u64,
+        package: &Snapshot,
         paid: u64,
+        source: EntitlementSource,
         note: &str,
         confirmed: &Quote,
     ) -> laravel::Result<Result<Self, GrantRefused>> {
@@ -221,7 +240,7 @@ impl Entitlement {
         if !quote.same_as(confirmed) {
             return Ok(Err(GrantRefused::Changed));
         }
-        let snapshot = serde_json::to_string(&package.snapshot()).expect("a snapshot serializes");
+        let snapshot = serde_json::to_string(package).expect("a snapshot serializes");
         let invitation_id = invitation.id;
         let Quote {
             starts: started_at,
@@ -237,10 +256,10 @@ impl Entitlement {
             }
             let entitlement = create!(Entitlement {
                 invitation_id,
-                package_id: Some(package.id),
+                package_id: Some(package_id),
                 snapshot,
                 paid,
-                source: EntitlementSource::Manual,
+                source,
                 note,
                 started_at,
             })
@@ -278,6 +297,29 @@ impl Entitlement {
             return Ok(false);
         };
 
+        Self::end_active(invitation, active, reason, note).await
+    }
+
+    /// Ends entitlement `id` as `end_for` does, only while it is the invitation's active one, so a refund of a payment
+    /// ends the package that payment bought and never one that has replaced it since.
+    pub async fn end_by_id(
+        invitation: &mut Invitation,
+        id: u64,
+        reason: EntitlementEnd,
+        note: &str,
+    ) -> laravel::Result<bool> {
+        match Self::active_for(invitation).await? {
+            Some(active) if active.id == id => Self::end_active(invitation, active, reason, note).await,
+            _ => Ok(false),
+        }
+    }
+
+    async fn end_active(
+        invitation: &mut Invitation,
+        active: Self,
+        reason: EntitlementEnd,
+        note: &str,
+    ) -> laravel::Result<bool> {
         db::transaction(async |_tx| {
             let mut active = active;
             active.end(reason).await?;

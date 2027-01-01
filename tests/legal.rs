@@ -339,10 +339,10 @@ fn the_policies_are_well_formed_in_both_languages() {
 fn the_policies_state_what_the_app_does() {
     let rules = fs::read_to_string("resources/js/packages.ts").unwrap();
     let days = number_before(&rules, " days of its activation");
-    assert_eq!(number_before(&rules, " أيام من تفعيلها"), days);
+    assert_eq!(number_before(&rules, " يوماً من تفعيلها"), days);
     let refunds = fs::read_to_string("resources/legal/refunds.json").unwrap();
     assert_eq!(number_before(&refunds, " days of its activation"), days);
-    assert_eq!(number_before(&refunds, " أيام من تفعيلها"), days);
+    assert_eq!(number_before(&refunds, " يوماً من تفعيلها"), days);
 
     let privacy = fs::read_to_string("resources/legal/privacy.json").unwrap();
     for name in [
@@ -422,4 +422,42 @@ async fn sign_up_and_the_footer_link_to_pages_that_answer(app: Application) {
             app.get(&address).await.assert_ok();
         }
     }
+}
+
+/// The refund rule reads the same on the Package tab, the pricing page, the FAQ and the refund policy, which also says
+/// Paddle may refund on its own; the privacy policy names Paddle, and the terms keep purchase records after deletion.
+#[test]
+fn the_policies_say_the_refund_rule_and_paddles_part_as_the_pages_do() {
+    let refunds = Policy::read(std::path::Path::new("resources/legal"), "refunds").unwrap();
+    let said = |policy: &Policy, lang: Lang| -> String {
+        policy
+            .text(lang)
+            .sections
+            .iter()
+            .flat_map(|section| section.paragraphs.iter().chain(&section.items))
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    for (lang, rule) in [Lang::Ar, Lang::En]
+        .into_iter()
+        .zip(app::http::handlers::marketing::faq::REFUND)
+    {
+        // The rule's own sentence, before what a refund does.
+        let sentence = &rule[..rule.find('.').unwrap() + 1];
+        assert!(
+            said(&refunds, lang).contains(sentence),
+            "the refund policy says {sentence}"
+        );
+    }
+    assert!(said(&refunds, Lang::En).contains("Paddle may also refund the buyer on its own"));
+    assert!(said(&refunds, Lang::Ar).contains("فقد يردّ المبلغ للمشتري من تلقاء نفسه"));
+
+    let privacy = Policy::read(std::path::Path::new("resources/legal"), "privacy").unwrap();
+    assert!(said(&privacy, Lang::En).contains("Paddle.com, the seller (merchant of record)"));
+    assert!(said(&privacy, Lang::Ar).contains("Paddle.com، بائع الباقات"));
+
+    let terms = Policy::read(std::path::Path::new("resources/legal"), "terms").unwrap();
+    assert!(said(&terms, Lang::En).contains("is kept after the deletion, without the invitation or the account"));
+    assert!(said(&terms, Lang::Ar).contains("ويبقى بعد الحذف سجل كل دفع عبر الإنترنت"));
 }
