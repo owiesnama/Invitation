@@ -15,7 +15,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::config::services::Retention;
-use crate::mail::AttachmentsWillBeRemoved;
+use crate::mail::{AttachmentsWillBeRemoved, support_reply_to};
 use crate::models::{Entitlement, Invitation, User};
 use crate::support::cloudflare_email;
 use crate::support::hosts::Hosts;
@@ -332,6 +332,7 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
                 Hosts::current().platform_url(),
                 invitation.slug
             ),
+            reply_to: support_reply_to(),
         })
         .await?;
 

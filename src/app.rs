@@ -72,6 +72,7 @@ pub fn configure() -> ApplicationBuilder {
                 ))
                 .chain(cloudflare_email::startup_warnings(
                     config.section::<laravel::config::mail::Mail>(),
+                    config.section::<laravel::config::queue::Queue>(),
                     config.section::<CloudflareEmail>(),
                 ));
             for warning in warnings {

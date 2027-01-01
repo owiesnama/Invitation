@@ -2,9 +2,10 @@ use app::config::services::CloudflareEmail;
 use app::models::User;
 use app::support::cloudflare_email::{self, CloudflareTransport};
 use laravel::config::mail::{Mail, MailerConfig};
+use laravel::config::queue::Queue;
 use laravel::http::Method;
 use laravel::http::client::{self, HttpFake, Request};
-use laravel::mail::{self, Attachment, Email, Message, Transport};
+use laravel::mail::{self, Address, Attachment, Email, Message, Transport};
 use laravel::queue::Refused;
 use laravel::testing::prelude::*;
 
@@ -30,6 +31,7 @@ fn through_cloudflare() -> Application {
             ("MAIL_MAILER", "cloudflare"),
             ("CLOUDFLARE_EMAIL_ACCOUNT_ID", ACCOUNT),
             ("CLOUDFLARE_EMAIL_API_TOKEN", TOKEN),
+            ("SUPPORT_EMAIL", "help@example.com"),
         ])
         .create()
 }
@@ -112,39 +114,67 @@ fn the_token_is_never_in_debug_output() {
 }
 
 #[test]
-fn startup_warns_only_when_cloudflare_is_chosen_without_its_settings() {
+fn startup_warns_only_when_cloudflare_is_chosen_without_what_it_needs() {
     let mut mail = Mail::default();
     mail.add_mailer("cloudflare", MailerConfig::custom("cloudflare"));
+    let queue = Queue::default();
     let nothing = CloudflareEmail {
         account_id: None,
         api_token: None,
     };
 
     assert!(
-        cloudflare_email::startup_warnings(&mail, &nothing).is_empty(),
+        cloudflare_email::startup_warnings(&mail, &queue, &nothing).is_empty(),
         "the default is `log`"
     );
 
     mail.default = "cloudflare".into();
-    assert!(cloudflare_email::startup_warnings(&mail, &settings()).is_empty());
-
-    let warnings = cloudflare_email::startup_warnings(&mail, &nothing);
+    let warnings = cloudflare_email::startup_warnings(&mail, &queue, &nothing);
     assert_eq!(
         warnings,
         [
             "MAIL_MAILER is `cloudflare`, and CLOUDFLARE_EMAIL_ACCOUNT_ID, CLOUDFLARE_EMAIL_API_TOKEN are unset, so no \
-          email can be sent."
+             email can be sent.",
+            "MAIL_FROM_ADDRESS is unset, so email is sent from hello@example.com, which Cloudflare refuses: set it to \
+             an address at the sending domain.",
         ]
     );
+
+    mail.from = Address::new("no-reply@example.com").with_name("Marhab");
+    assert!(cloudflare_email::startup_warnings(&mail, &queue, &settings()).is_empty());
 
     let without_token = CloudflareEmail {
         api_token: Some(String::new()),
         ..settings()
     };
-    let warnings = cloudflare_email::startup_warnings(&mail, &without_token);
+    let warnings = cloudflare_email::startup_warnings(&mail, &queue, &without_token);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
     assert!(warnings[0].contains("CLOUDFLARE_EMAIL_API_TOKEN is unset"));
     assert!(!warnings[0].contains("made-up"), "no value is logged");
+}
+
+#[test]
+fn startup_warns_that_a_sync_mail_queue_sends_while_the_request_waits() {
+    let mut mail = Mail::default();
+    mail.add_mailer("cloudflare", MailerConfig::custom("cloudflare"));
+    mail.default = "cloudflare".into();
+    mail.from = Address::new("no-reply@example.com");
+    let mut queue = Queue {
+        default: "sync".into(),
+        ..Queue::default()
+    };
+
+    let warnings = cloudflare_email::startup_warnings(&mail, &queue, &settings());
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].starts_with("Mail is sent on the `sync` queue connection `sync`"));
+    assert!(warnings[0].contains("only logged, never tried again"));
+
+    mail.queue_connection = Some("database".into());
+    assert!(cloudflare_email::startup_warnings(&mail, &queue, &settings()).is_empty());
+
+    queue.default = "database".into();
+    mail.queue_connection = Some("sync".into());
+    assert_eq!(cloudflare_email::startup_warnings(&mail, &queue, &settings()).len(), 1);
 }
 
 #[laravel::test]
@@ -215,7 +245,7 @@ async fn a_password_reset_goes_through_cloudflare(app: Application) -> laravel::
             && has_link("html")
             && has_link("text")
             && body.get("cc").is_none()
-            && body.get("reply_to").is_none()
+            && body["reply_to"] == json!({ "address": "help@example.com" })
     });
 
     Ok(())
@@ -362,6 +392,79 @@ async fn what_cloudflare_cannot_take_is_refused_before_sending(_app: Application
         assert_eq!(error.to_string(), reason);
     }
     http.assert_nothing_sent();
+
+    Ok(())
+}
+
+#[laravel::test(app = through_cloudflare)]
+async fn a_link_that_cannot_be_sent_still_saves_the_account_and_its_new_address(
+    app: Application,
+) -> laravel::Result<()> {
+    // The test queue is `sync`, so an outage at Cloudflare, which a worker would try again, reaches the request that
+    // sends the link.
+    let http = cloudflare(refused(500, 10002, "email.sending.error.internal_server"));
+
+    app.post("/register")
+        .form([
+            ("name", "Israa"),
+            ("email", "israa@example.com"),
+            ("password", "a long secret"),
+            ("password_confirmation", "a long secret"),
+        ])
+        .await
+        .assert_redirect_to("/verify-email");
+    let user = User::query()
+        .filter(User::email.eq("israa@example.com"))
+        .first()
+        .await?
+        .expect("the account was created");
+
+    app.post("/verify-email")
+        .acting_as(&user)
+        .from("/verify-email")
+        .await
+        .assert_redirect_to("/verify-email")
+        .assert_session_has("status", "verification-sent");
+
+    app.patch("/account/email")
+        .acting_as(&user)
+        .from("/account")
+        .form([("email", "new@example.com"), ("current_password", "a long secret")])
+        .await
+        .assert_redirect_to("/account")
+        .assert_session_has("status", "email-updated");
+    assert_eq!(User::find_or_fail(user.id).await?.email, "new@example.com");
+
+    http.assert_sent_count(3);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_accepted_email_is_sent_whatever_its_answer_leaves_out(_app: Application) -> laravel::Result<()> {
+    let email = mail::render(message())?;
+
+    for answer in [
+        json!({ "success": true, "errors": [], "messages": [], "result": {} }),
+        json!({ "success": true, "result": null }),
+        json!({ "success": true, "result": { "queued": ["guest@example.com"] } }),
+    ] {
+        let _http = cloudflare(answer.clone());
+
+        let sent = transport().send(&email).await.expect("an accepted email is sent");
+
+        assert_eq!(sent.id(), None, "{answer}");
+    }
+
+    let _http = cloudflare(client::response().status(200).body("accepted"));
+    assert!(
+        transport().send(&email).await.is_ok(),
+        "a 200 is Cloudflare's acceptance"
+    );
+
+    let _http = cloudflare(json!({ "success": false, "errors": [], "result": null }));
+    let error = transport().send(&email).await.unwrap_err();
+    assert!(error.is::<Refused>());
 
     Ok(())
 }
