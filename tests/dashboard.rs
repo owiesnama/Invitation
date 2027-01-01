@@ -6,26 +6,6 @@ use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 
 #[laravel::test]
-async fn the_home_page_leads_to_the_dashboard_once_signed_in(app: Application) -> laravel::Result<()> {
-    let owner = User::factory().create().await?;
-
-    app.get("/")
-        .await
-        .assert_inertia()
-        .component("Home")
-        .equals("signed_in", false);
-
-    app.get("/")
-        .acting_as(&owner)
-        .await
-        .assert_inertia()
-        .component("Home")
-        .equals("signed_in", true);
-
-    Ok(())
-}
-
-#[laravel::test]
 async fn guests_are_sent_to_the_login_page(app: Application) {
     app.get("/dashboard").await.assert_redirect_to("/login");
     app.get("/login").await.assert_inertia().component("Login");

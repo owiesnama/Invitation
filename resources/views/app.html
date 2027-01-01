@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+{#- A marketing page gives its language, so the HTML a crawler reads says it; every other page is Arabic. #}
+<html lang="{{ lang | default("ar") }}" dir="{{ dir | default("rtl") }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,7 +29,8 @@
             <meta name="twitter:title" content="{{ link_preview.title }}">
             <meta name="twitter:description" content="{{ link_preview.summary }}">
             <meta name="twitter:image" content="{{ url("/og-card.jpg") }}?v={{ share_card_version }}">
-        {% else %}
+        {% elif not indexable %}
+            {# Only the marketing pages and invitations are for search engines: not sign-in, the dashboard or errors. #}
             <meta name="robots" content="noindex, nofollow">
         {% endif %}
 
