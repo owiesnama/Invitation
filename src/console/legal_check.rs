@@ -5,8 +5,8 @@ use laravel::console::{Console, command};
 use crate::support::legal::{self, Policy};
 
 /// Check that the terms, privacy and refund policies are ready to release: each approved by the owner, with no
-/// «[للمالك: …]» or "[owner: …]" left in either language. Fails while any is a draft, so CI into `main` and the deploy
-/// script stop a release that would publish one.
+/// «[للمالك: …]» or "[owner: …]" left in either language. Fails while any is a draft; CI and the deploy script only
+/// report that until Phase 6's pull request 8 (the owner released the site with draft policies on 2027-01-01).
 #[command("legal:check")]
 pub async fn check_legal_texts(
     /// The folder the policies are read from, instead of `resources/legal/` or `LEGAL_PATH`.
