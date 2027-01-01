@@ -4,6 +4,7 @@ import { computed } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
+import { occasions } from '@/occasions';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import SearchBox from '@/pages/Dashboard/SearchBox.vue';
 import { buttonClass } from '@/platform/button';
@@ -55,7 +56,7 @@ const mediaToggle = computed(() =>
 );
 const filtered = computed(() => Boolean(props.q || props.with_media || activeTab.value));
 
-const PRIVATE_LABEL = 'خاصة · للعروسين فقط';
+const privateLabel = computed(() => (occasions[props.invitation.occasion].honoree ? 'خاصة · لأصحاب الدعوة فقط' : 'خاصة · للعروسين فقط'));
 const PRIVATE_BADGE = 'border-ui-control bg-ui-raised text-ui-text';
 
 const labels: Record<WishStatus, string> = {
@@ -204,7 +205,7 @@ const chipHidden = 'border-ui-control bg-ui-raised text-ui-text hover:bg-ui-prim
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ui-muted">
                                 <span>{{ mediaNames[wish.media_kind] }}</span>
                                 <span :class="[badge, wish.media_is_public ? badges[wish.media_status] : PRIVATE_BADGE]">
-                                    {{ wish.media_is_public ? labels[wish.media_status] : PRIVATE_LABEL }}
+                                    {{ wish.media_is_public ? labels[wish.media_status] : privateLabel }}
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
@@ -222,7 +223,7 @@ const chipHidden = 'border-ui-control bg-ui-raised text-ui-text hover:bg-ui-prim
                                 {{ sentAt.format(new Date(wish.created_at)) }}
                             </time>
                             <span :class="[badge, wish.message_is_public ? badges[wish.status] : PRIVATE_BADGE]">
-                                {{ wish.message_is_public ? labels[wish.status] : PRIVATE_LABEL }}
+                                {{ wish.message_is_public ? labels[wish.status] : privateLabel }}
                             </span>
                         </div>
                         <div class="flex flex-wrap items-center gap-1.5">

@@ -8,8 +8,6 @@
     {%- set gold = t["--color-gold"] | default("#a4441f") %}
     {%- set gold_light = t["--color-gold-light"] | default("#d9a066") %}
     {%- set sage = t["--color-sage"] | default("#1f5c5a") %}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <pattern id="weave" width="80" height="40" patternUnits="userSpaceOnUse">
             <rect width="80" height="40" fill="{{ gold_light }}" />
@@ -76,9 +74,9 @@
     {%- endif %}
 
     <text x="600" y="282" text-anchor="middle" font-family="Reem Kufi" font-weight="700" fill="{{ gold }}"
-        font-size="{{ fit(names, 'Reem Kufi', 100, 700, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Reem Kufi', 100, 700, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="346" text-anchor="middle" font-family="Marcellus" fill="{{ ink }}" letter-spacing="3"
-        font-size="{{ fit(names_en, 'Marcellus', 38, 640 - 3 * names_en|length) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Marcellus', 38, 640 - 3 * names.en|length) }}">{{ names.en }}</text>
 
     <rect x="420" y="376" width="360" height="20" fill="url(#weave-narrow)" />
     <rect x="420" y="374" width="360" height="2" fill="{{ ink }}" />

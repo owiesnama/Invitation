@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
+import { occasions } from '@/occasions';
 import AddressForm from '@/pages/Dashboard/lifecycle/AddressForm.vue';
 import ArchivePanel from '@/pages/Dashboard/lifecycle/ArchivePanel.vue';
 import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
@@ -39,6 +40,15 @@ const copyError = computed(() => slugErrorMessage(copying.errors.slug));
     <InvitationLayout :invitation="invitation" :customer="customer" tab="settings">
         <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
             <AddressForm v-if="can_change_address" :invitation="invitation" :address="address" />
+
+            <Card data-testid="occasion">
+                <h2 class="text-xl leading-snug font-bold">نوع المناسبة</h2>
+                <p>{{ occasions[invitation.occasion].name }}</p>
+                <p v-if="invitation.state === 'draft'" class="text-sm text-ui-muted">يمكنك تغييره من «التصميم» حتى تنشر الدعوة أول مرة.</p>
+                <p v-else class="text-sm text-ui-muted">
+                    لا يتغيّر بعد نشر الدعوة أول مرة، فقد قرأها ضيوفك. لمناسبة أخرى، انسخ الدعوة وغيّر نوع النسخة قبل نشرها.
+                </p>
+            </Card>
 
             <Card as="form" @submit.prevent="copying.post(`${base}/copies`, { preserveScroll: true })">
                 <h2 class="text-xl leading-snug font-bold">نسخ الدعوة</h2>

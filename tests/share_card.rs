@@ -1,4 +1,4 @@
-use app::models::{Invitation, User};
+use app::models::{Invitation, Occasion, User};
 use app::support::photos::Photo;
 use app::support::share_card::ShareCard;
 use app::support::themes::{self, Chosen, Look};
@@ -97,6 +97,7 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
     let full = full_details();
     let sparse = sparse_details();
     let placeholder = wedding::placeholder();
+    let one_name = wedding::placeholder_for(Occasion::Graduation);
 
     for theme in themes::library() {
         assert!(
@@ -109,7 +110,7 @@ async fn every_theme_draws_a_share_card_from_any_details(_app: Application) -> l
         );
 
         for look in every_look(theme) {
-            for details in [&full, &sparse, &placeholder] {
+            for details in [&full, &sparse, &placeholder, &one_name] {
                 let card = ShareCard::of(1, &theme.slug, details, &look)?
                     .draw(details)
                     .unwrap_or_else(|error| {
@@ -162,7 +163,7 @@ async fn every_theme_shows_its_page_with_any_details_photo_and_look(app: Applica
                         .equals("theme", theme.slug.as_str())
                         .equals("look.palette", json!(look.palette))
                         .equals("look.font", json!(look.font))
-                        .equals("wedding.groom.en", details.groom.en.as_str());
+                        .equals("wedding.groom.en", details.names().first.en);
                     if with_photo {
                         page.equals("photo", format!("/photo.jpg?v={}", photo.version));
                     } else {

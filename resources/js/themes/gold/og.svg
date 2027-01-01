@@ -11,8 +11,6 @@
     {%- set rose = t["--color-rose"] | default("#b4766a") %}
     {%- set display_ar = t["--font-display-ar"] | default("Aref Ruqaa") %}
     {%- set display_en = t["--font-display-en"] | default("Marcellus") %}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="glow" cx="50%" cy="20%" r="70%">
             <stop offset="0" stop-color="{{ card }}" />
@@ -47,9 +45,9 @@
     {%- endif %}
 
     <text x="600" y="320" text-anchor="middle" font-family="{{ display_ar }}" font-weight="700" fill="{{ gold }}"
-        font-size="{{ fit(names, display_ar, 104, 600, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, display_ar, 104, 600, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="382" text-anchor="middle" font-family="{{ display_en }}" fill="{{ ink }}" letter-spacing="3"
-        font-size="{{ fit(names_en, display_en, 38, 560 - 3 * names_en|length) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, display_en, 38, 560 - 3 * names.en|length) }}">{{ names.en }}</text>
 
     <path d="M470 418 H570 M630 418 H730" stroke="{{ gold }}" stroke-width="1" />
     <path d="M600 408 L610 418 L600 428 L590 418 Z" fill="none" stroke="{{ gold }}" stroke-width="1.2" />

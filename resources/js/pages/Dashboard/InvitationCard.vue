@@ -7,6 +7,7 @@ import Badge from '@/platform/Badge.vue';
 import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
+import Names from '@/platform/Names.vue';
 import type { InvitationCard, NextStep } from '@/types';
 
 /* One invitation in the list: its link preview picture, names, wedding day, state and last change, what it needs
@@ -88,7 +89,7 @@ const announcement = computed(() =>
                 <Link
                     :href="base"
                     class="inline-flex min-h-11 items-center rounded-lg hover:text-ui-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
-                    ><span>{{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}</span></Link
+                    ><span><Names :names="invitation.names" /></span></Link
                 >
             </h2>
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-muted">

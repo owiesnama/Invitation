@@ -208,7 +208,7 @@ const heading = 'text-xl leading-snug font-bold';
                             <a
                                 :href="`/dashboard/invitations/${invitation.slug}/package`"
                                 class="inline-flex min-h-11 items-center rounded-lg text-ui-primary underline underline-offset-4 wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
-                                >باقة دعوة {{ invitation.groom }} و{{ invitation.bride }}</a
+                                >باقة دعوة {{ invitation.names.join(' و') }}</a
                             >
                         </li>
                     </ul>

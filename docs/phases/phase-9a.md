@@ -1,6 +1,6 @@
 # Phase 9a plan: occasions beyond weddings
 
-Status: in progress. The owner asked for the work to start on 2027-01-01, ahead of the rest of Phase 6, so it is built with the decisions proposed in [Decisions to confirm](#decisions-to-confirm), which the owner can still change. Part 1 (pull requests 1 to 3, sent as one) is built; [Progress](#progress) has what was done and what is next. Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
+Status: in progress. The owner asked for the work to start on 2027-01-01, ahead of the rest of Phase 6, so it is built with the decisions proposed in [Decisions to confirm](#decisions-to-confirm), which the owner can still change. Part 1 (pull requests 1 to 3, sent as one) is merged into `saas` and pull requests 4 to 6, also sent as one, are in review; [Progress](#progress) has what was done and what is next. Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
 
 The problem: the platform is for anyone hosting an event, "at first a wedding" ([product requirements](../prd.md)), but every invitation is a wedding. There is no occasion type. «عنوان المناسبة» is free text, so someone can write «حفل تخرج» there and still has to name a groom and a bride, and their guests still read «تهاني للعروسين».
 
@@ -158,17 +158,27 @@ Each is reviewed, merged into `saas` on green CI and released with the owner's a
 
 ## Progress
 
-**Part 1, built on 2027-01-01** (P9a-1 to P9a-3), in one pull request instead of three, since the words and the choice are small and only make sense together. Where it differs from the design above:
+**Part 1, built on 2027-01-01 and merged into `saas` as #105** (P9a-1 to P9a-3), in one pull request instead of three, since the words and the choice are small and only make sense together. Where it differs from the design above:
 
-- There is no `offered()` yet: the enum (`src/models/occasion.rs`) holds only the three couple occasions, so anything else is refused as unknown. Part 2 adds it, as its occasions exist in the code before they open.
+- There is no `offered()`: the enum (`src/models/occasion.rs`) holds only what is open, so anything else is refused as unknown.
 - The platform's names for each occasion and the verse are in `resources/js/occasions.ts`; guests' sentences in `translations.ts` (`wordsFor`); the starter text in `wedding::placeholder_for`. A new occasion needs all three, and `Occasion::invitation_ar`.
 - The dashboard names each occasion's own day («يوم الخطوبة», «يوم عقد القران») instead of «يوم المناسبة».
-- After publishing, the builder no longer shows the choice. The Settings tab doesn't explain it yet; left for P9a-6.
+- After publishing, the builder no longer shows the choice.
 - The retention email names only the couple, so it didn't change.
 
 Checked: the 20 themes' wedding demos in both languages read the same, with the same calendar entry and page height, before and after; an engagement in every theme in both languages shows no wedding word and no verse; creating, changing, and a failed change offline, in a browser at 390 px.
 
-**Next:** P9a-4, one name. It starts with the test that details saved before it still read.
+**One name, built on 2027-01-01** (P9a-4 to P9a-6), in one pull request instead of three: the names, the themes and the four occasions can only be seen working together, and nothing unfinished is merged. Where it differs from the design above:
+
+- Applied details keep only the names of the invitation's own kind, so a guest's page never carries the others. The draft keeps both, so changing the occasion and back loses none; names typed for the other kind are lost only once details are applied without them.
+- A name still at its starter text is replaced with the new occasion's when it changes, as the wording is.
+- مناسبة أخرى starts with no title, since its name may already be one («لقاء العائلة»).
+- One family alone no longer shows a stray «و», for weddings too. The calendar entry's description and the photo's `alt` now say «يوسف وسارة» where they had «يوسف و سارة». Nothing else a wedding's guests see changed.
+- The Settings tab names the occasion and says when it can change.
+
+Checked: 80 wedding share cards (20 themes, four sets of details) are byte for byte the same, and the 20 wedding demos in both languages read the same at the same height; details stored before read and are stored back the same; the four occasions in every theme in both languages (160 pages) show no wedding word, verse or stray «و»; one name in every theme at 320, 390, 768 and 1280 px doesn't scroll sideways; creating, changing and applying in a browser.
+
+**Next:** P9a-7, the public site and the policies. The landing page is also changed by #104, so start once that is merged. The policies' text needs the owner's approval.
 
 ## What it changes in Phase 9b
 

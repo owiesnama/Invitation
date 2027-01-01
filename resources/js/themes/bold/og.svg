@@ -5,8 +5,7 @@
     {%- set ink = t["--color-ink"] | default("#111111") %}
     {%- set muted = t["--color-muted"] | default("#4f4b45") %}
     {%- set gold_light = t["--color-gold-light"] | default("#ff4a1c") %}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = (wedding.groom.en ~ " & " ~ wedding.bride.en) | upper %}
+    {%- set names_en = names.en | upper %}
     {%- if venue and venue.ar %}
     {%- set place = venue.ar ~ "، الساعة " ~ date.ar.time %}
     {%- else %}
@@ -24,7 +23,7 @@
     {%- endif %}
 
     <text x="1100" y="268" text-anchor="end" font-family="Cairo" font-weight="900" fill="{{ ink }}"
-        font-size="{{ fit(names, 'Cairo', 140, 1000, 900) }}">{{ wedding.groom.ar }}<tspan fill="{{ gold_light }}">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Cairo', 140, 1000, 900) }}">{{ names.first.ar }}{% if names.second %}<tspan fill="{{ gold_light }}">&#160;و&#160;</tspan>{{ names.second.ar }}{% endif %}</text>
     <text x="1100" y="362" text-anchor="end" font-family="Anton" fill="{{ ink }}" letter-spacing="2"
         font-size="{{ fit(names_en, 'Anton', 58, 1000) }}">{{ names_en }}</text>
 

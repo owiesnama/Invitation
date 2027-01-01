@@ -163,8 +163,8 @@ async fn an_expired_invitation_shows_only_that_it_has_ended(app: Application) ->
     let page = app.get(at(&invitation, "/")).await;
     page.assert_inertia()
         .component("Closed")
-        .equals("groom.ar", wedding.groom.ar.as_str())
-        .equals("bride.en", wedding.bride.en.as_str())
+        .equals("names.ar", wedding.names().ar)
+        .equals("names.en", wedding.names().en)
         .missing("approved_wishes")
         .missing("photo")
         .missing("music");

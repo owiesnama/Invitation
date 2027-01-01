@@ -315,6 +315,7 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
         return Ok(Sent::Unconfirmed);
     }
     let wedding = invitation.wedding();
+    let names = wedding.names();
     let from = removal_from(invitation).unwrap_or(Timestamp::MAX);
     let (removed_from_ar, removed_from_en) = wedding::written_day(from.to_zoned_datetime(wedding.shown_tz()).date());
 
@@ -322,8 +323,8 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
     mail::to(&owner)
         .send(AttachmentsWillBeRemoved {
             name: owner.name.clone(),
-            couple_ar: format!("{} و{}", wedding.groom.ar, wedding.bride.ar),
-            couple_en: format!("{} & {}", wedding.groom.en, wedding.bride.en),
+            names_ar: names.ar,
+            names_en: names.en,
             attachments: due.attachments,
             removed_from_ar,
             removed_from_en,

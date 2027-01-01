@@ -9,8 +9,6 @@
     {%- set gold_light = t["--color-gold-light"] | default("#7880c8") %}
     {%- set lilac = t["--color-rose"] | default("#b9b4f0") %}
     {%- set rose = t["--color-rose"] | default("#f2a7c3") %}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     {%- set stars = [
         [40, 580, 1.3, 0.47], [875, 336, 1.3, 0.6], [980, 152, 1.4, 0.74], [838, 34, 1.9, 0.61], [1107, 509, 1, 0.63],
         [1108, 434, 1.8, 0.67], [1094, 572, 1.4, 0.53], [1005, 209, 1, 0.51], [875, 553, 0.9, 0.5], [1091, 35, 1.4, 0.54],
@@ -70,7 +68,7 @@
     {%- endif %}
 
     <text x="600" y="310" text-anchor="middle" font-family="El Messiri" font-weight="700" fill="{{ ink }}"
-        font-size="{{ fit(names, 'El Messiri', 96, 860, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'El Messiri', 96, 860, 700) }}">{{ names.spaced_ar }}</text>
 
     {#- A constellation joining the names, its brightest star in the middle. -#}
     <g transform="translate(360 330) scale(1.5 0.9)">
@@ -81,7 +79,7 @@
     {%- endfor %}
 
     <text x="600" y="436" text-anchor="middle" font-family="Cinzel" font-weight="500" fill="{{ lilac }}" letter-spacing="3"
-        font-size="{{ fit(names_en, 'Cinzel', 36, 600, 500) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Cinzel', 36, 600, 500) }}">{{ names.en }}</text>
 
     <rect x="400" y="458" width="400" height="1" fill="url(#rule)" />
 

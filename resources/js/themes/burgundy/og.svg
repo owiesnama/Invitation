@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Burgundy velvet: deep wine with a soft sheen, a double-ruled champagne frame with flourished corners. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="glow-top" cx="30%" cy="0%" r="70%">
             <stop offset="0" stop-color="#96223e" stop-opacity=".6" />
@@ -55,9 +53,9 @@
     {%- endif %}
 
     <text x="600" y="294" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#dcc08a"
-        font-size="{{ fit(names, 'Amiri', 100, 760, 700) }}">{{ wedding.groom.ar }}<tspan fill="#f0a7ae">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Amiri', 100, 760, 700) }}">{{ names.first.ar }}{% if names.second %}<tspan fill="#f0a7ae">&#160;و&#160;</tspan>{{ names.second.ar }}{% endif %}</text>
     <text x="600" y="376" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-weight="500" fill="#f6ead6"
-        font-size="{{ fit(names_en, 'Cormorant Garamond', 50, 700, 500) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Cormorant Garamond', 50, 700, 500) }}">{{ names.en }}</text>
 
     <g transform="translate(490 396)" fill="none" stroke="#9c7d52" stroke-width="1.4" stroke-linecap="round">
         <path d="M4 12h72M144 12h72" />

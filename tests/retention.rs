@@ -679,8 +679,8 @@ async fn the_dashboard_promises_no_removal_while_retention_is_off(app: Applicati
 async fn the_notice_reads_in_arabic_then_english(_app: Application) -> laravel::Result<()> {
     let email = mail::render(AttachmentsWillBeRemoved {
         name: "Sara".into(),
-        couple_ar: "سارة وعمر".into(),
-        couple_en: "Sara & Omar".into(),
+        names_ar: "سارة وعمر".into(),
+        names_en: "Sara & Omar".into(),
         attachments: 12,
         removed_from_ar: "15 أبريل 2027".into(),
         removed_from_en: "15 April 2027".into(),

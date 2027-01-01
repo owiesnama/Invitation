@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Andalusian courtyard: a whitewashed horseshoe arch, edged in terracotta and cobalt, set in a wall of zellige. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <pattern id="zellige" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(0 -5) scale(1.5)">
             <rect width="40" height="40" fill="#f7f3ea" />
@@ -33,9 +31,9 @@
     {%- endif %}
 
     <text x="600" y="300" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#1f4e9c"
-        font-size="{{ fit(names, 'Amiri', 96, 680, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Amiri', 96, 680, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="380" text-anchor="middle" font-family="Cormorant Garamond" font-weight="600" fill="#2b2a33" letter-spacing="1"
-        font-size="{{ fit(names_en, 'Cormorant Garamond', 44, 600 - 1 * names_en|length, 600) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Cormorant Garamond', 44, 600 - 1 * names.en|length, 600) }}">{{ names.en }}</text>
 
     <path d="M470 416H578M622 416H730" stroke="#b5532f" stroke-width="1.2" />
     <path transform="translate(589 405) scale(0.55)" d="M10 10h20v20H10ZM20 5.860 34.140 20 20 34.140 5.860 20Z" fill="#e0a526" />

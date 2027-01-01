@@ -167,14 +167,17 @@ impl Invitation {
             return wedding::placeholder_for(self.occasion);
         };
 
-        serde_json::from_str(saved).unwrap_or_else(|error| {
-            tracing::warn!(
-                "The details of `{}` no longer read ({error}); showing the placeholder.",
-                self.slug
-            );
+        let problem = match serde_json::from_str::<Wedding>(saved) {
+            Ok(wedding) if wedding.is_named_for(self.occasion) => return wedding,
+            Ok(_) => "it lacks its names".to_string(),
+            Err(error) => error.to_string(),
+        };
+        tracing::warn!(
+            "The details of `{}` no longer read ({problem}); showing the placeholder.",
+            self.slug
+        );
 
-            wedding::placeholder_for(self.occasion)
-        })
+        wedding::placeholder_for(self.occasion)
     }
 
     /// A new draft in the default theme, showing the placeholder until its owner applies details of their own.
@@ -343,7 +346,7 @@ impl Invitation {
 
     /// Applies details that passed full validation, for guests to see, and lets the draft they came from go.
     pub async fn save_wedding(&mut self, wedding: &Wedding) -> laravel::Result<()> {
-        let details = serde_json::to_string(wedding)?;
+        let details = serde_json::to_string(&wedding.clone().only_for(self.occasion))?;
 
         update!(self {
             details: Some(details),

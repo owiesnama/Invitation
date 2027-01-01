@@ -11,15 +11,30 @@ pub enum Occasion {
     Engagement,
     /// عقد قران, held on a day of its own.
     MarriageContract,
+    Graduation,
+    Birthday,
+    /// مولود, most often its عقيقة.
+    Newborn,
+    /// Anything else, named by whose it is or what it is.
+    Other,
 }
 
 impl Occasion {
-    /// What its invitation is called in Arabic, before the couple's names.
+    /// Whether it joins two names, a groom's and a bride's; any other has one.
+    pub fn is_for_a_couple(self) -> bool {
+        matches!(self, Self::Wedding | Self::Engagement | Self::MarriageContract)
+    }
+
+    /// What its invitation is called in Arabic, before the names.
     pub fn invitation_ar(self) -> &'static str {
         match self {
             Self::Wedding => "دعوة زفاف",
             Self::Engagement => "دعوة خطوبة",
             Self::MarriageContract => "دعوة عقد قران",
+            Self::Graduation => "دعوة حفل تخرج",
+            Self::Birthday => "دعوة عيد ميلاد",
+            Self::Newborn => "دعوة عقيقة",
+            Self::Other => "دعوة:",
         }
     }
 }

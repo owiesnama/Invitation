@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -88,8 +89,8 @@ const heading = 'display text-center text-3xl text-gold';
                     <p class="text-xs text-muted">{{ verse.reference }}</p>
                 </template>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 rounded-full bg-card px-4 py-1 text-sm font-medium">
-                    {{ copy.groomFamily }} <span class="text-(--nubian-clay)">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="mt-2 rounded-full bg-card px-4 py-1 text-sm font-medium">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-(--nubian-clay)">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch] text-lg">{{ copy.invite }}</p>
 
@@ -100,9 +101,11 @@ const heading = 'display text-center text-3xl text-gold';
                     <div class="nubian-door mt-8 grid w-[calc(100%-3.5rem)] max-w-sm justify-items-center gap-3 px-5 pt-20 pb-8">
                         <p v-if="copy.title" class="text-sm font-medium tracking-[0.2em] text-(--nubian-clay) uppercase rtl:tracking-normal">{{ copy.title }}</p>
                         <h1 class="display grid justify-items-center text-5xl leading-tight text-gold sm:text-6xl rtl:leading-[1.5]">
-                            <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
-                            <span class="my-1 grid size-12 place-content-center rounded-full bg-(--nubian-sun) text-2xl text-(--nubian-night)">{{ t.and }}</span>
-                            <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
+                            <span class="max-w-full break-words"><span class="couple-name">{{ names.first }}</span></span>
+                            <template v-if="names.second">
+                                <span class="my-1 grid size-12 place-content-center rounded-full bg-(--nubian-sun) text-2xl text-(--nubian-night)">{{ t.and }}</span>
+                                <span class="max-w-full break-words"><span class="couple-name">{{ names.second }}</span></span>
+                            </template>
                         </h1>
                     </div>
                     <div class="nubian-chequer w-full max-w-md" aria-hidden="true"></div>
@@ -116,7 +119,7 @@ const heading = 'display text-center text-3xl text-gold';
                 </p>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'nubian-countdown'" class="grid gap-4">
                 <h2 v-if="!dayOver" id="nubian-countdown" class="display text-center text-2xl text-(--nubian-night)">{{ t.countdownTitle }}</h2>
@@ -174,7 +177,7 @@ const heading = 'display text-center text-3xl text-gold';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center">
-                <p class="display text-3xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing" class="text-sm">{{ copy.closing }}</p>
             </footer>
         </div>
