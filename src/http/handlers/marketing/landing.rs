@@ -6,10 +6,15 @@ use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
+use crate::http::handlers::marketing::templates::ThemeCard;
 use crate::http::handlers::marketing::{self, About, starts};
-use crate::models::User;
+use crate::models::{Package, User};
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
+use crate::support::themes;
+
+/// How many themes the landing page shows before leading to the gallery.
+const THEMES_SHOWN: usize = 6;
 
 /// Who is looking, for what the calls to action say: `/start` sends each of them on.
 #[derive(Serialize)]
@@ -62,6 +67,7 @@ pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -
                 "Design your wedding invitation in Arabic and English and share it with your guests in one link on \
                  WhatsApp. They open it on their phones, leave you their wishes and tell you whether they are coming.",
             ),
+            picture: None,
         },
         props! {
             lang => lang,
@@ -73,6 +79,9 @@ pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -
             // Made-up names, as no real couple's are shown.
             example_address => hosts.url_of(EXAMPLE_SLUG).split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
             join => join(lang, asks_to_join, &Contact::current()),
+            themes => ThemeCard::all_of(themes::library().iter().take(THEMES_SHOWN), lang, &Package::on_sale().await?)?,
+            theme_count => themes::library().len(),
+            gallery => lang.path("/templates"),
         },
     )
     .into_response())

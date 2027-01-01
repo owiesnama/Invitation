@@ -8,9 +8,16 @@ import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
 
-const props = defineProps<{ customer: string; address: string; limit_reached: boolean }>();
+const props = defineProps<{
+    customer: string;
+    address: string;
+    limit_reached: boolean;
+    themes: { slug: string; name: string; swatches: string[] }[];
+    /** Preselected: the one a demo chose, or the default. */
+    theme: string;
+}>();
 
-const form = useForm({ slug: '' });
+const form = useForm({ slug: '', theme: props.theme });
 
 const wellFormed = computed(() => wellFormedSlug(form.slug));
 const preview = computed(() => props.address.replace('{slug}', form.slug || 'your-names'));
@@ -66,6 +73,28 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
                     استخدم حروفاً إنجليزية صغيرة وأرقاماً وشرطات فقط، من ٣ إلى ٦٣ حرفاً.
                 </p>
                 <p v-if="slugError" class="-mt-2 text-sm text-ui-danger" role="alert">{{ slugError }}</p>
+                <fieldset class="grid gap-3" aria-describedby="theme_help">
+                    <legend class="text-sm font-medium">التصميم</legend>
+                    <p id="theme_help" class="-mt-1 text-sm text-ui-muted">تبدأ الدعوة به، ويمكنك تغييره متى شئت من «التصميم».</p>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="theme-picker">
+                        <label
+                            v-for="choice in themes"
+                            :key="choice.slug"
+                            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-ui-control bg-ui-raised px-3 py-2 text-sm hover:bg-ui-primary-wash has-checked:border-ui-primary has-checked:bg-ui-primary-wash has-checked:font-bold has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ui-primary"
+                        >
+                            <input v-model="form.theme" type="radio" name="theme" :value="choice.slug" class="size-4 flex-none accent-ui-primary" />
+                            <span class="flex flex-none -space-x-1.5 rtl:space-x-reverse" aria-hidden="true">
+                                <span
+                                    v-for="swatch in choice.swatches.slice(0, 3)"
+                                    :key="swatch"
+                                    class="size-4 rounded-full border border-ui-control"
+                                    :style="{ backgroundColor: swatch }"
+                                />
+                            </span>
+                            <span class="min-w-0">{{ choice.name }}</span>
+                        </label>
+                    </div>
+                </fieldset>
                 <Button type="submit" :disabled="form.processing || !wellFormed" class="justify-self-start">إنشاء الدعوة</Button>
             </Card>
         </main>

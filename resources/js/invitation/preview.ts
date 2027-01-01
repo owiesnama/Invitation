@@ -1,6 +1,6 @@
 import type { InjectionKey, Ref } from 'vue';
 
-import type { MediaKind, OwnRsvp } from '@/types';
+import type { Lang, MediaKind, OwnRsvp } from '@/types';
 
 /* The two messages between the dashboard and the invitation it previews in a frame. */
 
@@ -12,6 +12,12 @@ export const PREVIEW_DRAFT = 'wedding-preview-draft';
 
 /** Whether the page is the couple's preview, where nothing a guest does is sent. */
 export const PREVIEWING: InjectionKey<boolean> = Symbol('previewing');
+
+/** Whether the page is a theme's demo on the marketing site, with made-up details; nothing is sent there either. */
+export const DEMO: InjectionKey<boolean> = Symbol('demo');
+
+/** The language a demo opens in, its address's. Given one, the page neither reads nor remembers a guest's choice. */
+export const START_LANG: InjectionKey<Lang> = Symbol('start-lang');
 
 /** Whether guests may still send, change and take back wishes, as the server decides after the wedding day. */
 export const WISHES_OPEN: InjectionKey<boolean> = Symbol('wishes-open');

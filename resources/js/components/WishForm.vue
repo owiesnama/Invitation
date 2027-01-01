@@ -4,7 +4,7 @@ import { computed, inject, ref } from 'vue';
 
 import WishMedia from '@/components/WishMedia.vue';
 import WishMediaPicker from '@/components/WishMediaPicker.vue';
-import { PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
+import { DEMO, PREVIEWING, WISH_MEDIA, WISHES_FULL, WISHES_OPEN } from '@/invitation/preview';
 import type { Translation } from '@/invitation/translations';
 import type { ChosenMedia, MediaKind, OwnWish } from '@/types';
 
@@ -19,6 +19,8 @@ defineEmits<{ recording: [] }>();
 
 // The couple's preview shows the form as guests see it, but there is nowhere for it to send to.
 const previewing = inject(PREVIEWING, false);
+// A theme's demo on the marketing site sends nothing either, and says so in its own words.
+const demo = inject(DEMO, false);
 const wishesOpen = inject(WISHES_OPEN, true);
 const wishesFull = inject(WISHES_FULL, false);
 const wishMedia = inject(WISH_MEDIA, ref<MediaKind[]>(['photo', 'audio', 'video']));
@@ -150,7 +152,7 @@ const choice = 'flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink
     </p>
     <form v-else class="grid gap-3" novalidate @submit.prevent="submitWish">
         <p v-if="previewing" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="preview-only">
-            {{ t.previewOnly }}
+            {{ demo ? t.demoOnly : t.previewOnly }}
         </p>
         <fieldset class="contents" :disabled="previewing">
         <label class="grid gap-1 text-[13px] text-muted" for="w-name">

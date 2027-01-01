@@ -266,3 +266,18 @@ export interface PackageRequest {
     /** A mailto link with the same message, or null without an address. */
     email: string | null;
 }
+
+/** A theme as the marketing site's gallery and landing page show it, in the page's language. */
+export interface ThemeCard {
+    slug: string;
+    name: string;
+    description: string;
+    swatches: string[];
+    /** Its half-size share card, drawn with the sample details. */
+    picture: string;
+    /** Its demo's address. */
+    demo: string;
+    /** The packages that include it, cheapest first, by name. */
+    packages: string[];
+    in_every_package: boolean;
+}

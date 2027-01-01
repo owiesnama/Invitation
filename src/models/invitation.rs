@@ -174,9 +174,20 @@ impl Invitation {
 
     /// A new draft in the default theme, showing the placeholder until its owner applies details of their own.
     pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
+        Self::create_in(owner, slug, themes::DEFAULT_THEME).await
+    }
+
+    /// A new draft in `theme`, such as one chosen from its demo, or the default theme for one the library doesn't have.
+    pub async fn create_in(owner: &User, slug: &str, theme: &str) -> laravel::Result<Self> {
+        let theme = if themes::exists(theme) {
+            theme
+        } else {
+            themes::DEFAULT_THEME
+        };
+
         create!(owner.invitations() {
             slug,
-            theme: themes::DEFAULT_THEME,
+            theme,
         })
         .await
     }
