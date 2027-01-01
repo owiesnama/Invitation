@@ -11,7 +11,8 @@ use crate::http::handlers::dashboard::{self, InvitationSummary, overviews, wishe
 use crate::models::{Allowance, Invitation, InvitationPolicy, InvitationStatus, Occasion, Package, User, WishStatus};
 use crate::support::hosts::Hosts;
 use crate::support::share_card::ShareCard;
-use crate::support::{themes, wedding};
+use crate::support::themes;
+use crate::support::wedding::{self, WeddingDraft};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -24,6 +25,13 @@ pub struct NewInvitation {
     pub theme: Option<String>,
     /// What it is for; a wedding when the form doesn't say.
     pub occasion: Option<Occasion>,
+    /// What the customer tried an invitation with on the landing page, if anything, for the draft to start from.
+    #[validate(max_length(120).message("اكتب :max حرفاً على الأكثر."))]
+    pub groom: Option<String>,
+    #[validate(max_length(120).message("اكتب :max حرفاً على الأكثر."))]
+    pub bride: Option<String>,
+    #[validate(invalid = "اختر اليوم من التقويم.")]
+    pub day: Option<Date>,
 }
 
 #[laravel::query]
@@ -146,11 +154,14 @@ pub async fn store(
 
     let theme = form.theme.as_deref().unwrap_or(themes::DEFAULT_THEME);
     let occasion = form.occasion.unwrap_or_default();
-    let invitation = open_at(
-        &user,
-        &form.slug,
-        Invitation::create_in(&user, &form.slug, theme, occasion),
-    )
+    let draft = WeddingDraft::started(occasion, form.groom.as_deref(), form.bride.as_deref(), form.day);
+    let invitation = open_at(&user, &form.slug, async {
+        let mut invitation = Invitation::create_in(&user, &form.slug, theme, occasion).await?;
+        if let Some(draft) = draft {
+            invitation.save_draft(&draft).await?;
+        }
+        Ok(invitation)
+    })
     .await?;
 
     Ok(redirect!(edit, &invitation).with("status", "invitation-created"))

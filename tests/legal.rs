@@ -384,6 +384,9 @@ fn the_policies_state_what_the_app_does() {
     );
     let invitation = fs::read_to_string("resources/js/invitation/useInvitation.ts").unwrap();
     assert!(invitation.contains("'wedding-lang'"));
+    let tried = fs::read_to_string("resources/js/tried.ts").unwrap();
+    assert!(tried.contains("'marhab-tried'") && tried.contains("DAYS_KEPT = 30;"));
+    assert!(privacy.contains("marhab-tried") && privacy.contains("for 30 days from the last change"));
 }
 
 /// The number written just before `after` in `text`.
