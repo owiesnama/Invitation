@@ -94,7 +94,7 @@ async fn an_unfinished_draft_is_kept_and_guests_never_see_it(app: Application) -
         .await
         .assert_inertia()
         .equals("wedding.groom.ar", "اسم العريس");
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()

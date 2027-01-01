@@ -58,3 +58,14 @@ pub struct Backups {
     #[env("BACKUP_PATH")]
     pub path: Option<String>,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Support {
+    /// The WhatsApp number couples ask for a package at, in international form, such as the country code and the
+    /// number without the leading zero. Spaces, dashes and a leading `+` are ignored.
+    #[env("SUPPORT_WHATSAPP")]
+    pub whatsapp: Option<String>,
+    /// The email address couples ask for a package at, beside WhatsApp or in its place.
+    #[env("SUPPORT_EMAIL")]
+    pub email: Option<String>,
+}

@@ -145,6 +145,17 @@
     /* The couple's names. `fitNames` shrinks them until no word runs onto a second line; this breaks a word only if
        half the theme's size is still too large. A box of their own lets that break narrow the page's columns, and
        spaces their lines for the size they end up at. */
+    /* The shared guest components draw with a theme's tokens; on the dashboard, where the couple see guests'
+       attachments, those tokens take the platform's colours, on this element and inside it alone. */
+    .ui-guest-components {
+        --color-paper: var(--color-ui-surface);
+        --color-card: var(--color-ui-raised);
+        --color-ink: var(--color-ui-text);
+        --color-muted: var(--color-ui-muted);
+        --color-gold: var(--color-ui-primary);
+        --color-line: var(--color-ui-divider);
+    }
+
     .couple-name {
         display: inline-block;
         max-width: 100%;

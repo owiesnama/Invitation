@@ -193,7 +193,8 @@ async fn the_couple_are_told_76_days_after_the_period_once(app: Application) -> 
     let mail = mail::fake();
     let (invitation, wish) = ending_now(&disk).await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
-    let ends = fresh(&invitation).await?.expires_at.expect("it ends");
+    let before = fresh(&invitation).await?;
+    let ends = before.expires_at.expect("it ends");
 
     app.travel(days(75));
     app.command("storage:expire")
@@ -211,10 +212,16 @@ async fn the_couple_are_told_76_days_after_the_period_once(app: Application) -> 
         let notice = sent.mailable();
         sent.has_to(&owner.email)
             && notice.attachments == 1
-            && notice.url == format!("http://localhost:8000/dashboard/invitations/{}", invitation.slug)
+            && notice.url
+                == format!(
+                    "http://localhost:8000/dashboard/invitations/{}/wishes?with_media=true",
+                    invitation.slug
+                )
     });
     let notified = fresh(&invitation).await?;
     let sent_at = notified.files_notice_sent_at.expect("the notice is stamped");
+    // The platform's stamp isn't the couple's change, which the list of invitations shows.
+    assert_eq!(notified.updated_at, before.updated_at);
     let removed_from = app::support::retention::removal_from(&notified).expect("it ends");
     assert_eq!(removed_from, sent_at.checked_add(days(14))?);
     assert!(removed_from >= ends.checked_add(days(90))?);
@@ -236,6 +243,7 @@ async fn attachments_are_removed_90_days_after_the_period_once_the_notice_is_14_
     let (invitation, wish) = ending_now(&disk).await?;
     let second = attach(&disk, &invitation, "second.png").await?;
     let message_only = Wish::factory().for_(Wish::invitation, &invitation).create().await?;
+    let before = fresh(&invitation).await?;
 
     app.travel(days(76));
     app.command("storage:expire").await.assert_successful();
@@ -257,6 +265,7 @@ async fn attachments_are_removed_90_days_after_the_period_once_the_notice_is_14_
     assert_removed(&disk, &second).await?;
     let removed = fresh(&invitation).await?;
     assert!(removed.files_removed_at.is_some());
+    assert_eq!(removed.updated_at, before.updated_at);
     assert_eq!(removed.storage_used().await?.total(), 18);
     disk.assert_exists(removed.photo.as_deref().expect("the photo stays"))
         .await;
@@ -477,11 +486,11 @@ async fn kept_and_complimentary_invitations_are_never_touched(app: Application) 
 }
 
 async fn assert_removal(app: &Application, invitation: &Invitation, owner: &User, removal: serde_json::Value) {
-    app.get(dashboard(invitation, ""))
+    app.get(dashboard(invitation, "/package"))
         .acting_as(owner)
         .await
         .assert_inertia()
-        .component("Dashboard/Wishes")
+        .component("Dashboard/Package")
         .equals("storage.retention", true)
         .equals("storage.removal", removal);
 }
@@ -536,7 +545,7 @@ async fn the_dashboard_promises_no_removal_while_retention_is_off(app: Applicati
     let owner = User::find_or_fail(invitation.user_id).await?;
 
     app.travel(days(80));
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -555,7 +564,7 @@ async fn the_notice_reads_in_arabic_then_english(_app: Application) -> laravel::
         attachments: 12,
         removed_from_ar: "15 أبريل 2027".into(),
         removed_from_en: "15 April 2027".into(),
-        url: "https://example.test/dashboard/invitations/sara-omar".into(),
+        url: "https://example.test/dashboard/invitations/sara-omar/wishes?with_media=true".into(),
     })?;
 
     assert_eq!(
@@ -570,7 +579,7 @@ async fn the_notice_reads_in_arabic_then_english(_app: Application) -> laravel::
     assert!(arabic < english, "Arabic comes first");
     assert!(html.contains("سارة وعمر") && html.contains("Sara &amp; Omar"));
     assert!(html.contains("وعددها 12") && html.contains("the 12 photos"));
-    assert!(html.contains("https://example.test/dashboard/invitations/sara-omar"));
+    assert!(html.contains("https://example.test/dashboard/invitations/sara-omar/wishes?with_media=true"));
     assert!(email.text().expect("a text body").contains("15 April 2027"));
 
     Ok(())

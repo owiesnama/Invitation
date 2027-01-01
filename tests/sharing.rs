@@ -28,7 +28,7 @@ async fn the_owner_shares_a_published_invitations_address(app: Application) -> l
     wedding.bride.ar = "سارة".to_string();
     invitation.save_wedding(&wedding).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -49,7 +49,7 @@ async fn only_the_address_is_shared_while_the_details_are_the_placeholders(app: 
         .await?;
     update!(invitation { details: None }).await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -67,7 +67,7 @@ async fn nothing_is_offered_for_sharing_once_it_has_expired(app: Application) ->
     .await?;
     app.travel(1.hour());
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -84,7 +84,7 @@ async fn an_invitation_at_a_domain_of_its_own_is_shared_there(app: Application) 
         .create()
         .await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -105,7 +105,7 @@ async fn nothing_is_offered_for_sharing_while_guests_cant_open_it(app: Applicati
             .create()
             .await?;
 
-        app.get(dashboard(&invitation, ""))
+        app.get(dashboard(&invitation, "/overview"))
             .acting_as(&owner_of(&invitation).await?)
             .await
             .assert_inertia()
@@ -144,7 +144,7 @@ async fn the_link_preview_follows_the_invitation_to_its_new_address(app: Applica
         .await
         .assert_ok()
         .assert_header("content-type", "image/jpeg");
-    app.get(dashboard(&moved, ""))
+    app.get(dashboard(&moved, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()

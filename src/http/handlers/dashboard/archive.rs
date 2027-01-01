@@ -2,7 +2,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::dashboard;
+use crate::http::handlers::dashboard::{self, settings};
 use crate::models::{Invitation, InvitationStatus, User};
 use crate::support::hosts::Hosts;
 
@@ -19,7 +19,7 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
     invitation.move_to(InvitationStatus::Archived).await?;
     inertia::flash("state", "archived")?;
 
-    Ok(Redirect::back())
+    Ok(redirect!(settings::show, &invitation))
 }
 
 /// Brings an archived invitation back, unpublished, for its owner to publish again when it's ready.
@@ -35,5 +35,5 @@ pub async fn destroy(
     invitation.move_to(InvitationStatus::Unpublished).await?;
     inertia::flash("state", "restored")?;
 
-    Ok(Redirect::back())
+    Ok(redirect!(settings::show, &invitation))
 }

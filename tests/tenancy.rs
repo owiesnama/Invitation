@@ -469,6 +469,10 @@ async fn an_owner_cannot_reach_another_owners_invitation(app: Application) -> la
 
     for page in [
         "",
+        "/overview",
+        "/wishes",
+        "/package",
+        "/settings",
         "/edit",
         "/theme",
         "/preview",
@@ -764,7 +768,9 @@ async fn the_platform_home_can_send_visitors_to_an_invitation(app: Application) 
     app.get("/dashboard")
         .acting_as(&owner)
         .await
-        .assert_redirect_to(dashboard(&invitation, ""));
+        .assert_inertia()
+        .component("Dashboard/Invitations")
+        .equals("invitations.0.slug", invitation.slug.as_str());
 
     Ok(())
 }
@@ -781,13 +787,13 @@ async fn a_package_belongs_to_its_invitation_alone(app: Application) -> laravel:
     // The owner's second invitation has no package of its own either.
     let second = Invitation::factory().for_(Invitation::user, &owner).create().await?;
 
-    app.get(dashboard(&bought, ""))
+    app.get(dashboard(&bought, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("package.slug", "premium");
     for (invitation, user) in [(&theirs, &other), (&second, &owner)] {
-        app.get(dashboard(invitation, ""))
+        app.get(dashboard(invitation, "/package"))
             .acting_as(user)
             .await
             .assert_inertia()
@@ -845,7 +851,7 @@ async fn an_owners_numbers_count_only_their_own_invitations_answers(app: Applica
         .equals("statistics.answers", 1)
         .equals("statistics.people", 2)
         .equals("statistics.declined", 0);
-    app.get(dashboard(&ours, ""))
+    app.get(dashboard(&ours, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -881,7 +887,7 @@ async fn searching_finds_only_the_invitations_own_wishes_and_answers(app: Applic
         .create()
         .await?;
 
-    app.get(dashboard(&ours, "?q=Khalid&page=2"))
+    app.get(dashboard(&ours, "/wishes?q=Khalid&page=2"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -1000,7 +1006,7 @@ async fn an_invitations_storage_counts_only_its_own_files(app: Application) -> l
 
     assert_eq!(ours.storage_used().await?.total(), 1000);
     assert_eq!(theirs.storage_used().await?.total(), 120_000);
-    app.get(dashboard(&ours, ""))
+    app.get(dashboard(&ours, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -1207,6 +1213,129 @@ async fn expiring_one_invitations_attachments_never_touches_anothers(app: Applic
     let owner = User::find_or_fail(ours.user_id).await?;
     mail.assert_sent_times::<app::mail::AttachmentsWillBeRemoved>(2)
         .assert_sent_to::<app::mail::AttachmentsWillBeRemoved>(&owner);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_tab_shows_only_its_own_invitation(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().taking_rsvps().create().await?;
+    let owner = User::find_or_fail(ours.user_id).await?;
+    let theirs = Invitation::factory()
+        .with_package("premium")
+        .taking_rsvps()
+        .create()
+        .await?;
+    let waiting = Wish::factory().for_(Wish::invitation, &ours).create().await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .count(3)
+        .create()
+        .await?;
+    Wish::factory()
+        .for_(Wish::invitation, &theirs)
+        .with_media(MediaKind::Video, "invitations/2/wishes/theirs.mp4", 70_000)
+        .create()
+        .await?;
+    Rsvp::factory()
+        .for_(Rsvp::invitation, &theirs)
+        .count(2)
+        .create()
+        .await?;
+
+    app.get(dashboard(&ours, "/overview"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .component("Dashboard/Overview")
+        .equals("invitation.slug", ours.slug.as_str())
+        .equals("counts.all", 1)
+        .equals("counts.pending", 1)
+        .equals("counts.with_media", 0)
+        .has_count("waiting", 1)
+        .equals("waiting.0.id", waiting.id)
+        .equals("rsvps.answers", 0)
+        .equals("share.url", at(&ours, ""));
+    app.get(dashboard(&ours, "/wishes"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitation.slug", ours.slug.as_str())
+        .equals("wishes.total", 1)
+        .equals("counts.all", 1);
+    app.get(dashboard(&ours, "/package"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitation.slug", ours.slug.as_str())
+        .equals("package", json!(null))
+        .equals("storage.used", 0);
+    app.get(dashboard(&ours, "/settings"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitation.slug", ours.slug.as_str())
+        .equals("has_package", false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_holds_only_the_accounts_invitations_and_their_own_numbers(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(ours.user_id).await?;
+    let theirs = Invitation::factory().create().await?;
+    Wish::factory().for_(Wish::invitation, &theirs).create().await?;
+
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    response
+        .assert_inertia()
+        .has_count("invitations", 1)
+        .equals("invitations.0.slug", ours.slug.as_str())
+        // Another invitation's wish waiting is not this one's next step.
+        .equals("invitations.0.next", "share");
+    assert!(!response.text().contains(&theirs.slug));
+
+    app.get(dashboard(&theirs, "/share-card"))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_accounts_old_address_answers_as_an_unknown_one(app: Application) -> laravel::Result<()> {
+    let theirs = Invitation::factory()
+        .state(|invitation, _| invitation.slug("their-first-address"))
+        .create()
+        .await?;
+    let their_owner = User::find_or_fail(theirs.user_id).await?;
+    app.patch(dashboard(&theirs, "/slug"))
+        .acting_as(&their_owner)
+        .form([("slug", "their-second-address")])
+        .await
+        .assert_redirect();
+    let stranger = User::factory().create().await?;
+
+    for path in ["", "/overview", "/settings", "/wishes?status=pending"] {
+        let unknown = app
+            .get(format!("/dashboard/invitations/never-anyones{path}"))
+            .acting_as(&stranger)
+            .await;
+        let former = app
+            .get(format!("/dashboard/invitations/their-first-address{path}"))
+            .acting_as(&stranger)
+            .await;
+        unknown.assert_not_found();
+        former.assert_not_found();
+        // The same page, but for the address it echoes.
+        assert_eq!(
+            former.text().replace("their-first-address", "never-anyones"),
+            unknown.text(),
+            "{path}"
+        );
+    }
 
     Ok(())
 }

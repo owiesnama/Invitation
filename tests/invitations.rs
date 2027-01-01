@@ -190,7 +190,7 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
     let theirs = Invitation::factory().create().await?;
     let their_wish = Wish::factory().for_(Wish::invitation, &theirs).create().await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -198,7 +198,7 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
 
     app.delete(dashboard(&invitation, ""))
         .acting_as(&owner)
-        .from(&dashboard(&invitation, ""))
+        .from(&dashboard(&invitation, "/settings"))
         .form([("slug", kept.slug.as_str())])
         .follow_redirects()
         .await
@@ -206,12 +206,11 @@ async fn deleting_an_invitation_takes_its_wishes_and_files_and_nothing_else(app:
         .equals("errors.slug", "mismatch");
     assert!(Invitation::find_by_slug(&invitation.slug).await?.is_some());
 
-    // With one invitation left, the owner lands on it straight away, and is told the other went.
     app.delete(dashboard(&invitation, ""))
         .acting_as(&owner)
         .form([("slug", invitation.slug.to_uppercase().as_str())])
         .await
-        .assert_redirect_to(dashboard(&kept, ""));
+        .assert_redirect_to("/dashboard");
 
     assert!(Invitation::find_by_slug(&invitation.slug).await?.is_none());
     let id = invitation.id;
@@ -265,7 +264,7 @@ async fn the_wedding_at_its_own_domain_is_not_deleted_from_the_dashboard(app: Ap
         .create()
         .await?;
 
-    app.get(dashboard(&wedding, ""))
+    app.get(dashboard(&wedding, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -305,40 +304,26 @@ async fn the_owner_is_told_the_invitation_went(app: Application) -> laravel::Res
     let gone = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     let left = Invitation::factory().for_(Invitation::user, &owner).create().await?;
 
+    // The list, even with one left, which it shows.
     app.delete(dashboard(&gone, ""))
         .acting_as(&owner)
         .form([("slug", gone.slug.as_str())])
         .follow_redirects()
         .await
         .assert_inertia()
-        .component("Dashboard/Wishes")
-        .equals("invitation.slug", left.slug.as_str())
+        .component("Dashboard/Invitations")
+        .has_count("invitations", 1)
+        .equals("invitations.0.slug", left.slug.as_str())
         .flash("invitation", "deleted");
 
-    let also = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     app.delete(dashboard(&left, ""))
         .acting_as(&owner)
         .form([("slug", left.slug.as_str())])
         .follow_redirects()
         .await
         .assert_inertia()
-        .component("Dashboard/Wishes")
-        .equals("invitation.slug", also.slug.as_str())
-        .flash("invitation", "deleted");
-
-    // With more than one left, the list says so instead.
-    Invitation::factory()
-        .for_(Invitation::user, &owner)
-        .count(2)
-        .create()
-        .await?;
-    app.delete(dashboard(&also, ""))
-        .acting_as(&owner)
-        .form([("slug", also.slug.as_str())])
-        .follow_redirects()
-        .await
-        .assert_inertia()
         .component("Dashboard/Invitations")
+        .has_count("invitations", 0)
         .flash("invitation", "deleted");
 
     Ok(())
@@ -394,7 +379,7 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
         .await?;
     storage::put("wishes/theirs.png", "a guest's photo").await?;
 
-    app.get(dashboard(&original, ""))
+    app.get(dashboard(&original, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -518,7 +503,7 @@ async fn a_copy_never_takes_an_address_the_configuration_serves(app: Application
 
     app.post(dashboard(&original, "/copies"))
         .acting_as(&owner)
-        .from(&dashboard(&original, ""))
+        .from(&dashboard(&original, "/settings"))
         .form([("slug", "owies-israa")])
         .follow_redirects()
         .await
@@ -543,7 +528,7 @@ async fn a_copy_needs_a_free_address_and_room_for_another_invitation(app: Applic
     ] {
         app.post(dashboard(&original, "/copies"))
             .acting_as(&owner)
-            .from(&dashboard(&original, ""))
+            .from(&dashboard(&original, "/settings"))
             .form([("slug", slug)])
             .follow_redirects()
             .await
@@ -558,14 +543,14 @@ async fn a_copy_needs_a_free_address_and_room_for_another_invitation(app: Applic
         .assert_redirect();
 
     // Two of two: the page says so, and a third copy is refused.
-    app.get(dashboard(&original, ""))
+    app.get(dashboard(&original, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("can_copy", false);
     app.post(dashboard(&original, "/copies"))
         .acting_as(&owner)
-        .from(&dashboard(&original, ""))
+        .from(&dashboard(&original, "/settings"))
         .form([("slug", "the-third")])
         .follow_redirects()
         .await

@@ -170,6 +170,20 @@ async fn the_wedding_moves_into_its_invitation_with_every_wish_as_it_was(app: Ap
         .await?;
     assert_eq!(unowned, Some(0));
 
+    // Its wedding day is over, so its dashboard opens on the wishes, as it did before the tabs.
+    let now = laravel::now().timestamp();
+    db::query!("UPDATE users SET email_verified_at = {now}, created_at = {now}, updated_at = {now}")
+        .update()
+        .await?;
+    let owner = app::models::User::find_or_fail(1).await?;
+    let invitation = app::models::Invitation::find_by_slug("owies-israa")
+        .await?
+        .expect("the invitation was created");
+    app.get(app::testing::dashboard(&invitation, ""))
+        .acting_as(&owner)
+        .await
+        .assert_redirect_to(app::testing::dashboard(&invitation, "/wishes"));
+
     Ok(())
 }
 

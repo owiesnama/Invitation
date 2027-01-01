@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, InvitationSummary};
 use crate::models::{Allowance, Invitation, Rsvp, User};
+use crate::support::package_requests;
 
 /// What the couple read of their guests' answers, counted over the whole invitation.
 #[derive(Serialize)]
@@ -79,11 +80,13 @@ pub async fn index(
     Ok(inertia::render(
         "Dashboard/Rsvps",
         props! {
+            customer => &user.name,
             invitation => InvitationSummary::of(&invitation),
             rsvps,
             attending => filters.attending,
             q => q.unwrap_or_default(),
             statistics => RsvpStatistics::of(&invitation, &allowance).await?,
+            has_offers => package_requests::has_offers(&invitation).await?,
             takes_rsvps => invitation.takes_rsvps,
             rsvps_open => invitation.rsvps_open(),
             // Guests see the form only once the invitation is published, whatever the switch says.

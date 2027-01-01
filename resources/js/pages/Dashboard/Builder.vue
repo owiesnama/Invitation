@@ -2,8 +2,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
-import PlatformLayout from '@/layouts/PlatformLayout.vue';
-import StateBadge from '@/pages/Dashboard/lifecycle/StateBadge.vue';
+import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
 import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
 import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
@@ -11,9 +10,13 @@ import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
 import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
 import { packageNote } from '@/pages/Dashboard/packages';
+import { buttonClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
+import Notice from '@/platform/Notice.vue';
 import type { InvitationSummary, Look, PackageOffer, ThemeManifest, Wedding } from '@/types';
 
 const props = defineProps<{
+    customer: string;
     invitation: InvitationSummary;
     themes: ThemeManifest[];
     active_theme: string;
@@ -226,43 +229,25 @@ const device = ref<'phone' | 'desktop'>('phone');
 /* On a phone the editor and the preview take turns. */
 const showing = ref<'details' | 'preview'>('details');
 
-const button =
-    'inline-flex cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:cursor-not-allowed disabled:opacity-50';
+// The phone's two views take turns: the one shown is filled.
+const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary');
 </script>
 
 <template>
-    <PlatformLayout bare title="تصميم الدعوة">
-        <header class="border-b border-line bg-card">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-4">
-                <div>
-                    <h1 class="font-display-ar text-3xl leading-snug text-gold">تصميم الدعوة</h1>
-                    <p class="text-sm text-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
-                    <p v-if="invitation.state !== 'published'" class="mt-1 flex flex-wrap items-center gap-2 text-sm" data-testid="builder-state">
-                        <StateBadge :state="invitation.state" />
-                        <span class="text-muted">لا يراها الضيوف حتى تنشرها من صفحة الدعوة.</span>
-                    </p>
-                </div>
-                <Link :class="[button, 'text-gold']" :href="base">صفحة الدعوة ونشرها</Link>
-            </div>
-        </header>
+    <InvitationLayout :invitation="invitation" :customer="customer" tab="design" wide>
+        <div class="mx-auto max-w-6xl px-4 pt-5 pb-2">
+            <h2 class="text-xl leading-snug font-bold">تصميم الدعوة</h2>
+            <p class="text-ui-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
+            <p v-if="invitation.state !== 'published'" class="mt-1 text-sm text-ui-muted" data-testid="builder-state">
+                لا يراها الضيوف حتى تنشرها من <Link :href="`${base}/overview`" class="inline-flex min-h-11 items-center rounded-sm font-medium text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary">نظرة عامة</Link>.
+            </p>
+        </div>
 
-        <div class="sticky top-0 z-20 flex gap-2 border-b border-line bg-paper/95 px-4 py-2 backdrop-blur lg:hidden" role="tablist">
-            <button
-                type="button"
-                role="tab"
-                :aria-selected="showing === 'details'"
-                :class="[button, showing === 'details' ? 'bg-gold text-card' : 'text-gold']"
-                @click="showing = 'details'"
-            >
+        <div class="sticky top-0 z-20 flex gap-2 border-b border-ui-divider bg-ui-surface/95 px-4 py-2 backdrop-blur lg:hidden" role="tablist">
+            <button type="button" role="tab" :aria-selected="showing === 'details'" :class="viewTab(showing === 'details')" @click="showing = 'details'">
                 التفاصيل
             </button>
-            <button
-                type="button"
-                role="tab"
-                :aria-selected="showing === 'preview'"
-                :class="[button, showing === 'preview' ? 'bg-gold text-card' : 'text-gold']"
-                @click="showing = 'preview'"
-            >
+            <button type="button" role="tab" :aria-selected="showing === 'preview'" :class="viewTab(showing === 'preview')" @click="showing = 'preview'">
                 المعاينة
             </button>
         </div>
@@ -272,17 +257,17 @@ const button =
             :class="device === 'desktop' ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]' : 'lg:grid-cols-[minmax(0,1fr)_390px]'"
         >
             <form class="grid content-start gap-5" :class="{ 'max-lg:hidden': showing !== 'details' }" novalidate @submit.prevent="apply">
-                <p v-if="justCopied" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
+                <Notice v-if="justCopied" tone="success">
                     نُسخت الدعوة إلى عنوانها الجديد، ولم تُنسخ رسائل الضيوف. غيّر ما تريد، ثم احفظ ليراه ضيوف هذه النسخة.
-                </p>
+                </Notice>
 
-                <p v-if="justCreated" class="rounded-xl border border-line bg-card p-4 text-sm text-ink" role="status">
+                <Notice v-if="justCreated" tone="success">
                     أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظها وانشر الدعوة ليراها ضيوفك.
-                </p>
+                </Notice>
 
-                <section v-if="hasDraft" class="grid gap-2 rounded-xl border border-gold-light bg-gold-wash p-4 text-sm" aria-labelledby="draft-heading">
-                    <h2 id="draft-heading" class="font-bold text-ink">لديك مسودة لم تُحفظ بعد</h2>
-                    <p class="text-ink">
+                <section v-if="hasDraft" class="grid gap-2 rounded-lg border-s-4 border-ui-warning bg-ui-warning-wash px-4 py-3 text-sm" aria-labelledby="draft-heading">
+                    <h2 id="draft-heading" class="font-bold">لديك مسودة لم تُحفظ بعد</h2>
+                    <p>
                         <template v-if="live">
                             ما تكتبه يُحفظ تلقائياً مسودةً لا يراها ضيوفك. يرى ضيوفك التفاصيل المنشورة حتى تضغط «احفظ وانشر للضيوف».
                         </template>
@@ -291,12 +276,16 @@ const button =
                         </template>
                     </p>
                     <div v-if="missing.length" class="grid gap-1">
-                        <p class="text-ink">قبل الحفظ، أكمل:</p>
-                        <ul class="list-inside list-disc text-rose">
+                        <p>قبل الحفظ، أكمل:</p>
+                        <ul class="list-inside list-disc font-medium">
                             <li v-for="path in missing" :key="path">{{ missingLabel(path) }}</li>
                         </ul>
                     </div>
-                    <button type="button" class="cursor-pointer justify-self-start text-rose underline underline-offset-4" @click="discard">
+                    <button
+                        type="button"
+                        class="inline-flex min-h-11 cursor-pointer items-center justify-self-start rounded-lg font-medium text-ui-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
+                        @click="discard"
+                    >
                         احذف المسودة وارجع إلى المنشور
                     </button>
                 </section>
@@ -334,26 +323,26 @@ const button =
                 <DetailsForm :form="form" />
 
                 <div
-                    class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 backdrop-blur"
+                    class="fixed inset-x-0 bottom-0 z-30 border-t border-ui-divider bg-ui-raised/95 backdrop-blur"
                     :class="{ 'max-lg:hidden': showing !== 'details' }"
                 >
                     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-                        <button type="submit" :class="[button, 'bg-gold text-card']" :disabled="!canApply">
+                        <Button type="submit" :disabled="!canApply">
                             <template v-if="live">{{ form.processing ? 'جارٍ النشر…' : 'احفظ وانشر للضيوف' }}</template>
                             <template v-else>{{ form.processing ? 'جارٍ الحفظ…' : 'احفظ التفاصيل' }}</template>
-                        </button>
+                        </Button>
                         <p class="text-sm" role="status">
-                            <span v-if="drafting === 'refused' || (hasErrors && drafting !== 'waiting')" class="text-rose">
+                            <span v-if="drafting === 'refused' || (hasErrors && drafting !== 'waiting')" class="text-ui-danger">
                                 راجع الحقول المعلّمة بالأحمر.
                             </span>
-                            <span v-else-if="drafting === 'signed-out'" class="text-rose">
+                            <span v-else-if="drafting === 'signed-out'" class="text-ui-danger">
                                 لم تُحفظ المسودة لأن جلستك انتهت. سجّل الدخول من جديد في نافذة أخرى، ثم عدّل أي حقل ليُحفظ ما كتبته.
                             </span>
-                            <span v-else-if="drafting === 'failed'" class="text-rose">تعذّر حفظ المسودة. تحقّق من اتصالك، وسنحاول مجدداً عند التعديل التالي.</span>
-                            <span v-else-if="drafting === 'waiting' || drafting === 'saving'" class="text-muted">جارٍ حفظ المسودة…</span>
-                            <span v-else-if="drafting === 'saved'" class="text-muted">حُفظت المسودة. ضيوفك لا يرونها بعد.</span>
-                            <span v-else-if="applied && live" class="text-sage">نُشرت التفاصيل، ويراها ضيوفك الآن.</span>
-                            <span v-else-if="applied" class="text-sage">حُفظت التفاصيل. انشر الدعوة من صفحتها ليراها ضيوفك.</span>
+                            <span v-else-if="drafting === 'failed'" class="text-ui-danger">تعذّر حفظ المسودة. تحقّق من اتصالك، وسنحاول مجدداً عند التعديل التالي.</span>
+                            <span v-else-if="drafting === 'waiting' || drafting === 'saving'" class="text-ui-muted">جارٍ حفظ المسودة…</span>
+                            <span v-else-if="drafting === 'saved'" class="text-ui-muted">حُفظت المسودة. ضيوفك لا يرونها بعد.</span>
+                            <span v-else-if="applied && live" class="text-ui-success">نُشرت التفاصيل، ويراها ضيوفك الآن.</span>
+                            <span v-else-if="applied" class="text-ui-success">حُفظت التفاصيل. انشر الدعوة من صفحتها ليراها ضيوفك.</span>
                         </p>
                     </div>
                 </div>
@@ -369,5 +358,5 @@ const button =
                 />
             </aside>
         </main>
-    </PlatformLayout>
+    </InvitationLayout>
 </template>

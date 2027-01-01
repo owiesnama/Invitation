@@ -28,7 +28,7 @@ async fn at_slug(slug: &str) -> laravel::Result<Invitation> {
 async fn rename(app: &Application, owner: &User, invitation: &Invitation, slug: &str) -> TestResponse {
     app.patch(dashboard(invitation, "/slug"))
         .acting_as(owner)
-        .from(&dashboard(invitation, ""))
+        .from(&dashboard(invitation, "/settings"))
         .form([("slug", slug)])
         .await
 }
@@ -48,11 +48,11 @@ async fn the_owner_moves_an_invitation_and_its_old_links_follow(app: Application
 
     let moved = rename(&app, &owner, &invitation, "Sara-Omar-2027").await;
     let renamed = at_slug("sara-omar-2027").await?;
-    moved.assert_redirect_to(dashboard(&renamed, ""));
+    moved.assert_redirect_to(dashboard(&renamed, "/settings"));
     assert_eq!(renamed.id, invitation.id);
     assert_eq!(renamed.wishes().count().await?, 1);
 
-    app.get(dashboard(&renamed, ""))
+    app.get(dashboard(&renamed, "/settings"))
         .acting_as(&owner)
         .with_session(json!({}))
         .await
@@ -101,11 +101,11 @@ async fn the_owner_moves_an_invitation_and_its_old_links_follow(app: Application
         .assert_not_found();
     assert_eq!(renamed.wishes().count().await?, 1);
 
-    // The old dashboard address is gone with it.
-    app.get(dashboard(&invitation, ""))
+    // The owner's old dashboard address follows it.
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
-        .assert_not_found();
+        .assert_redirect_to(dashboard(&renamed, "/settings"));
 
     Ok(())
 }
@@ -121,7 +121,7 @@ async fn the_owner_is_told_the_address_changed(app: Application) -> laravel::Res
         .follow_redirects()
         .await
         .assert_inertia()
-        .component("Dashboard/Wishes")
+        .component("Dashboard/Settings")
         .flash("address", "changed")
         .equals("can_change_address", true);
 
@@ -153,7 +153,7 @@ async fn an_old_address_stays_its_invitations_and_can_be_taken_back(app: Applica
         .equals("errors.slug", "taken");
     app.post(dashboard(&theirs, "/copies"))
         .acting_as(&someone)
-        .from(&dashboard(&theirs, ""))
+        .from(&dashboard(&theirs, "/settings"))
         .form([("slug", "first-address")])
         .follow_redirects()
         .await
@@ -161,8 +161,8 @@ async fn an_old_address_stays_its_invitations_and_can_be_taken_back(app: Applica
         .equals("errors.slug", "taken");
     rename(&app, &someone, &theirs, "first-address")
         .await
-        .assert_redirect_to(dashboard(&theirs, ""));
-    app.get(dashboard(&theirs, ""))
+        .assert_redirect_to(dashboard(&theirs, "/settings"));
+    app.get(dashboard(&theirs, "/settings"))
         .acting_as(&someone)
         .await
         .assert_status(200);
@@ -206,7 +206,7 @@ async fn a_new_address_follows_the_same_rules_as_a_new_invitations(app: Applicat
     ] {
         app.patch(dashboard(&invitation, "/slug"))
             .acting_as(&owner)
-            .from(&dashboard(&invitation, ""))
+            .from(&dashboard(&invitation, "/settings"))
             .form([("slug", slug)])
             .follow_redirects()
             .await
@@ -217,7 +217,7 @@ async fn a_new_address_follows_the_same_rules_as_a_new_invitations(app: Applicat
     // Asking for the address it has changes nothing.
     rename(&app, &owner, &invitation, "our-wedding")
         .await
-        .assert_redirect_to(dashboard(&invitation, ""));
+        .assert_redirect_to(dashboard(&invitation, "/settings"));
     assert_eq!(at_slug("our-wedding").await?.id, invitation.id);
 
     Ok(())
@@ -266,7 +266,7 @@ async fn an_invitation_at_a_domain_of_its_own_keeps_its_address(app: Application
         .form([("slug", "owies-and-israa")])
         .await
         .assert_forbidden();
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/settings"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -292,14 +292,14 @@ async fn an_invitation_leaves_only_a_few_addresses_behind(app: Application) -> l
     for n in 1..=5 {
         rename(&app, &owner, &current, &format!("address-{n}"))
             .await
-            .assert_redirect_to(format!("/dashboard/invitations/address-{n}"));
+            .assert_redirect_to(format!("/dashboard/invitations/address-{n}/settings"));
         current = at_slug(&format!("address-{n}")).await?;
     }
 
     // A sixth would keep one more from everyone else...
     app.patch(dashboard(&current, "/slug"))
         .acting_as(&owner)
-        .from(&dashboard(&current, ""))
+        .from(&dashboard(&current, "/settings"))
         .form([("slug", "address-6")])
         .follow_redirects()
         .await
@@ -309,7 +309,7 @@ async fn an_invitation_leaves_only_a_few_addresses_behind(app: Application) -> l
     // ...but going back to one it had, in any order, doesn't, and leaves the others redirecting to it.
     rename(&app, &owner, &current, "address-0")
         .await
-        .assert_redirect_to("/dashboard/invitations/address-0");
+        .assert_redirect_to("/dashboard/invitations/address-0/settings");
     let back = at_slug("address-0").await?;
     assert_eq!(back.id, invitation.id);
     for n in 1..=5 {

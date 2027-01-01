@@ -257,7 +257,7 @@ async fn the_invitations_page_sums_wishes_and_answers(app: Application) -> larav
         .await?;
 
     // An invitation that never took RSVPs shows none of their numbers.
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -268,7 +268,7 @@ async fn the_invitations_page_sums_wishes_and_answers(app: Application) -> larav
 
     let mut invitation = Invitation::find_or_fail(invitation.id).await?;
     invitation.take_rsvps(true).await?;
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -282,7 +282,7 @@ async fn the_invitations_page_sums_wishes_and_answers(app: Application) -> larav
         .await?;
     // Answers given stay counted once the couple turn RSVPs off.
     invitation.take_rsvps(false).await?;
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -298,7 +298,7 @@ async fn both_lists_write_times_in_the_weddings_time_zone(app: Application) -> l
     let mut invitation = on_the_tenth_of_june().await?;
     let owner = owner_of(&invitation).await?;
 
-    for page in ["", "/rsvps"] {
+    for page in ["/wishes", "/overview", "/package", "/rsvps"] {
         app.get(dashboard(&invitation, page))
             .acting_as(&owner)
             .await
@@ -310,7 +310,7 @@ async fn both_lists_write_times_in_the_weddings_time_zone(app: Application) -> l
     let mut wedding = invitation.wedding();
     wedding.time_zone = "Mars/Olympus".to_string();
     invitation.save_wedding(&wedding).await?;
-    for page in ["", "/rsvps"] {
+    for page in ["/wishes", "/overview", "/package", "/rsvps"] {
         app.get(dashboard(&invitation, page))
             .acting_as(&owner)
             .await
@@ -525,7 +525,7 @@ async fn the_strip_shows_the_packages_limit(app: Application) -> laravel::Result
         .create()
         .await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -583,7 +583,7 @@ async fn the_couple_search_wishes_by_name_and_message(app: Application) -> larav
         ("احمد", vec![]),
     ] {
         let response = app
-            .get(dashboard(&invitation, &format!("?q={}", urlencoding(q))))
+            .get(dashboard(&invitation, &format!("/wishes?q={}", urlencoding(q))))
             .acting_as(&owner)
             .await;
         assert_eq!(messages(&response), found, "searching {q:?}");
@@ -645,7 +645,10 @@ async fn private_wishes_stay_out_of_the_status_tabs_also_when_searching(app: App
             vec!["Mabrouk, private", "Mabrouk, private", "Mabrouk, private"],
         ),
     ] {
-        let response = app.get(dashboard(&invitation, filters)).acting_as(&owner).await;
+        let response = app
+            .get(dashboard(&invitation, &format!("/wishes{filters}")))
+            .acting_as(&owner)
+            .await;
         assert_eq!(messages(&response), found, "{filters}");
     }
 
@@ -669,7 +672,7 @@ async fn wishes_come_in_pages_of_twenty_that_keep_their_filters(app: Application
         .create()
         .await?;
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/wishes"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -678,7 +681,7 @@ async fn wishes_come_in_pages_of_twenty_that_keep_their_filters(app: Application
         .equals("wishes.last_page", 3);
 
     let response = app
-        .get(dashboard(&invitation, "?status=pending&q=Mabrouk&page=2"))
+        .get(dashboard(&invitation, "/wishes?status=pending&q=Mabrouk&page=2"))
         .acting_as(&owner)
         .await;
     response
@@ -699,7 +702,7 @@ async fn wishes_come_in_pages_of_twenty_that_keep_their_filters(app: Application
 
     // Past the last page is the last page, keeping the filters.
     let response = app
-        .get(dashboard(&invitation, "?status=pending&q=Mabrouk&page=9"))
+        .get(dashboard(&invitation, "/wishes?status=pending&q=Mabrouk&page=9"))
         .acting_as(&owner)
         .await;
     response.assert_redirect();
@@ -733,7 +736,7 @@ async fn the_couple_filter_wishes_with_an_attachment(app: Application) -> larave
     }
 
     let response = app
-        .get(dashboard(&invitation, "?with_media=true"))
+        .get(dashboard(&invitation, "/wishes?with_media=true"))
         .acting_as(&owner)
         .await;
     assert_eq!(messages(&response), ["A photo", "An approved photo"]);
@@ -742,7 +745,7 @@ async fn the_couple_filter_wishes_with_an_attachment(app: Application) -> larave
         .equals("with_media", true)
         .equals("counts.with_media", 2);
     let response = app
-        .get(dashboard(&invitation, "?with_media=true&status=approved"))
+        .get(dashboard(&invitation, "/wishes?with_media=true&status=approved"))
         .acting_as(&owner)
         .await;
     assert_eq!(messages(&response), ["An approved photo"]);
@@ -776,7 +779,7 @@ async fn filters_that_do_not_read_show_the_whole_list(app: Application) -> larav
         "?q=".to_string(),
         "?page=abc".to_string(),
     ] {
-        app.get(dashboard(&invitation, &filters))
+        app.get(dashboard(&invitation, &format!("/wishes{filters}")))
             .acting_as(&owner)
             .await
             .assert_inertia()
@@ -808,7 +811,7 @@ async fn moderating_from_a_filtered_page_returns_to_it(app: Application) -> lara
         .create()
         .await?;
     let wishes = invitation.wishes().order_by(Wish::id).get().await?;
-    let view = dashboard(&invitation, "?status=pending&q=Mabrouk&page=2");
+    let view = dashboard(&invitation, "/wishes?status=pending&q=Mabrouk&page=2");
 
     app.patch(dashboard(&invitation, &format!("/wishes/{}", wishes[0].id)))
         .acting_as(&owner)

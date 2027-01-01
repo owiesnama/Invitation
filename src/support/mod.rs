@@ -4,6 +4,7 @@ pub mod hosts;
 pub mod media;
 pub mod money;
 pub mod orphans;
+pub mod package_requests;
 pub mod photos;
 pub mod retention;
 pub mod share_card;

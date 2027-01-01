@@ -114,7 +114,7 @@ async fn wishes_stay_open_for_thirty_days_after_the_day_where_it_takes_place(app
         .await
         .assert_inertia()
         .component("Invitation");
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/wishes"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()
@@ -179,7 +179,7 @@ async fn an_expired_invitation_shows_only_that_it_has_ended(app: Application) ->
         .assert_not_found();
 
     // The couple keep everything.
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/wishes"))
         .acting_as(&owner_of(&invitation).await?)
         .await
         .assert_inertia()

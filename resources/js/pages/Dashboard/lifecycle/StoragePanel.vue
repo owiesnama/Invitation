@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import Card from '@/platform/Card.vue';
+import Notice from '@/platform/Notice.vue';
 import type { StorageUsage } from '@/types';
 
 /* The space the invitation's photo and guests' attachments take, against the package's storage. */
 const props = defineProps<{
     storage: StorageUsage;
-    /** Whether a pricier package is on sale, to point to from the package panel. */
+    /** Whether the invitation can ask for a package in the package panel now. */
     canUpgrade: boolean;
     /** The wedding's time zone, so the removal day is the one the couple's email names. */
     timeZone: string;
@@ -32,19 +34,19 @@ const scale = computed(() => Math.max(props.storage.limit ?? 0, props.storage.us
 // The couple's photo is always counted; a kind the package excludes shows only if it holds files from before.
 const kinds = computed(() =>
     [
-        { key: 'photos', label: 'الصور', bytes: props.storage.by_kind.photos, colour: 'bg-gold', shown: true },
+        { key: 'photos', label: 'الصور', bytes: props.storage.by_kind.photos, colour: 'bg-ui-primary', shown: true },
         {
             key: 'audio',
             label: 'الرسائل الصوتية',
             bytes: props.storage.by_kind.audio,
-            colour: 'bg-sage',
+            colour: 'bg-ui-accent',
             shown: props.storage.allowed_media.includes('audio'),
         },
         {
             key: 'video',
             label: 'الفيديو',
             bytes: props.storage.by_kind.video,
-            colour: 'bg-rose',
+            colour: 'bg-ui-warning',
             shown: props.storage.allowed_media.includes('video'),
         },
     ]
@@ -62,14 +64,14 @@ const summary = computed(() =>
 </script>
 
 <template>
-    <section class="grid gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="storage-heading" data-testid="storage-panel">
+    <Card aria-labelledby="storage-heading" data-testid="storage-panel">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="storage-heading" class="font-display-ar text-2xl leading-snug text-gold">مساحة الملفات</h2>
-            <p class="text-sm font-bold text-ink tabular-nums" data-testid="storage-summary">{{ summary }}</p>
+            <h2 id="storage-heading" class="text-xl leading-snug font-bold">مساحة الملفات</h2>
+            <p class="text-sm font-bold text-ui-text tabular-nums" data-testid="storage-summary">{{ summary }}</p>
         </div>
         <div
             v-if="storage.limit !== null"
-            class="flex h-3 overflow-hidden rounded-full bg-paper ring-1 ring-line"
+            class="flex h-3 overflow-hidden rounded-full bg-ui-surface ring-1 ring-ui-control"
             role="meter"
             :aria-valuenow="Math.min(storage.used, storage.limit)"
             aria-valuemin="0"
@@ -79,32 +81,32 @@ const summary = computed(() =>
         >
             <span v-for="kind in kinds" :key="kind.key" :class="kind.colour" :style="{ width: kind.width }" />
         </div>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ui-muted">
             <li v-for="kind in kinds" :key="kind.key" class="inline-flex items-center gap-1.5">
                 <span class="size-2.5 shrink-0 rounded-full" :class="kind.colour" aria-hidden="true" />
-                {{ kind.label }} <b class="font-medium text-ink tabular-nums">{{ size(kind.bytes) }}</b>
+                {{ kind.label }} <b class="font-medium text-ui-text tabular-nums">{{ size(kind.bytes) }}</b>
             </li>
         </ul>
-        <p class="text-xs text-muted">تُحسب صورة الدعوة ومرفقات الضيوف.</p>
-        <p v-if="removedAt" class="rounded-xl border border-line bg-paper p-3 text-sm text-ink" role="status" data-testid="storage-removed">
+        <p class="text-xs text-ui-muted">تُحسب صورة الدعوة ومرفقات الضيوف.</p>
+        <Notice v-if="removedAt" data-testid="storage-removed">
             حُذفت مرفقات الضيوف في {{ removedAt }}، بعد انتهاء مدة الدعوة. بقيت أسماؤهم ورسائلهم وصورة الدعوة.
-        </p>
-        <p v-else-if="removedFrom" class="rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-removal">
+        </Notice>
+        <Notice v-else-if="removedFrom" tone="warning" data-testid="storage-removal">
             انتهت مدة الدعوة، وستُحذف مرفقات الضيوف ابتداءً من {{ removedFrom }}. نزّل ما تريد الاحتفاظ به من رسائل الضيوف قبل ذلك؛ وتبقى أسماؤهم ورسائلهم وصورة الدعوة.
-        </p>
-        <div v-if="storage.full" class="grid gap-1 rounded-xl border border-rose/40 bg-rose-wash p-3 text-sm text-ink" role="status" data-testid="storage-full">
+        </Notice>
+        <Notice v-if="storage.full" tone="error" role="status" class="grid gap-1" data-testid="storage-full">
             <p>امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.</p>
             <a
                 v-if="canUpgrade"
-                href="#package"
-                class="inline-flex min-h-11 items-center justify-self-start font-medium text-gold underline underline-offset-2"
+                href="#packages"
+                class="inline-flex min-h-11 items-center justify-self-start rounded-lg font-medium text-ui-danger underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                 data-testid="storage-upgrade"
             >
                 رقِّ باقتك لمساحة أكبر
             </a>
-        </div>
-        <p v-else-if="storage.near_limit" class="rounded-xl border border-line bg-gold-wash p-3 text-sm text-ink" role="status" data-testid="storage-near-limit">
+        </Notice>
+        <Notice v-else-if="storage.near_limit" tone="warning" data-testid="storage-near-limit">
             اقتربت الملفات من حدّ مساحة باقتك.
-        </p>
-    </section>
+        </Notice>
+    </Card>
 </template>

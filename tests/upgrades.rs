@@ -199,7 +199,7 @@ async fn after_a_lapse_the_new_package_decides_the_theme(app: Application) -> la
         .assert_successful();
 
     assert_eq!(reload(&invitation).await?.status, InvitationStatus::Unpublished);
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/overview"))
         .acting_as(&owner)
         .await
         .assert_inertia()
@@ -243,11 +243,15 @@ async fn a_refund_unpublishes_and_deletes_nothing(app: Application) -> laravel::
     let ended = entitlements_of(&invitation).await?;
     assert_eq!(ended[0].end_reason, Some(EntitlementEnd::Refunded));
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("package", json!(null))
+        .equals("package", json!(null));
+    app.get(dashboard(&invitation, "/overview"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
         .equals("publishing_problems", json!(["package"]));
     app.command(&command)
         .await
@@ -327,7 +331,7 @@ async fn the_dashboard_says_how_to_come_back_after_a_lapse(app: Application) -> 
     let owner = User::find_or_fail(invitation.user_id).await?;
     app.travel(91.days());
 
-    app.get(dashboard(&invitation, ""))
+    app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
         .await
         .assert_inertia()

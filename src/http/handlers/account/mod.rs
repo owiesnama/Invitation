@@ -11,6 +11,7 @@ use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::http::handlers::dashboard::InvitationSummary;
 use crate::http::handlers::home;
 use crate::models::{Entitlement, Invitation, User};
 use crate::support::hosts::Hosts;
@@ -27,11 +28,29 @@ pub struct DeleteAccount {
     email: String,
 }
 
-/// The account's own settings. Reachable before the address is confirmed, so a mistyped one can be fixed.
+/// The account's own settings, in sections: the profile, security, packages and, last, deleting it. Reachable before
+/// the address is confirmed, so a mistyped one can be fixed.
 pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+    // The dashboard's header and the links to its Package tabs once it opens for them; administrators and an
+    // unconfirmed address keep the page's own links.
+    let customer = (user.has_verified_email() && !user.is_admin()).then_some(&user.name);
+    let invitations = match customer {
+        Some(_) => {
+            user.invitations()
+                .order_by(Invitation::created_at.desc())
+                .order_by(Invitation::id.desc())
+                .get()
+                .await?
+        }
+        None => Vec::new(),
+    };
+
     Ok(inertia::render(
         "Account",
         props! {
+            customer,
+            // Each one's packages are on its Package tab, until purchases are kept here.
+            invitations => invitations.iter().map(InvitationSummary::of).collect::<Vec<_>>(),
             name => &user.name,
             email => &user.email,
             verified => user.has_verified_email(),

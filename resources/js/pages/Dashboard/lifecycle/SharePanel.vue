@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 
+import { buttonClass, fieldClass } from '@/platform/button';
+import Button from '@/platform/Button.vue';
+import Card from '@/platform/Card.vue';
+
 const props = defineProps<{
     url: string;
     /** The message WhatsApp opens with: the invitation's title and names, then its address. */
@@ -37,33 +41,20 @@ function selectAddress() {
 const announcement = computed(() =>
     copied.value ? 'نُسخ الرابط. ألصقه حيث تشاء.' : refused.value ? 'لم يسمح المتصفح بالنسخ. الرابط محدد في الحقل أعلاه، فانسخه يدوياً.' : '',
 );
-
-const button =
-    'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-gold px-4.5 py-1.5 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold';
 </script>
 
 <template>
-    <section class="mt-6 grid gap-3 rounded-xl border border-line bg-card p-5" aria-labelledby="share-heading" data-testid="share-panel">
-        <h2 id="share-heading" class="font-display-ar text-2xl leading-snug text-gold">شارك الدعوة</h2>
-        <label class="grid gap-1 text-sm text-muted" for="share_url">
+    <Card id="share" class="scroll-mt-4" aria-labelledby="share-heading" data-testid="share-panel">
+        <h2 id="share-heading" class="text-xl leading-snug font-bold">شارك الدعوة</h2>
+        <label class="grid gap-1.5 text-sm font-medium" for="share_url">
             رابط الدعوة
-            <input
-                id="share_url"
-                ref="field"
-                :value="url"
-                dir="ltr"
-                readonly
-                class="w-full rounded-md border border-field bg-paper px-3 py-2.5 text-base text-ink outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold-light"
-                @focus="selectAddress"
-            />
+            <input id="share_url" ref="field" :value="url" dir="ltr" readonly :class="fieldClass" @focus="selectAddress" />
         </label>
         <div class="flex flex-wrap gap-2">
-            <button type="button" :class="[button, 'bg-gold text-paper']" @click="copy">
-                {{ copied ? 'نُسخ الرابط' : 'انسخ الرابط' }}
-            </button>
-            <a :href="whatsapp" target="_blank" rel="noopener noreferrer" :class="[button, 'text-gold']" data-testid="share-whatsapp">أرسلها عبر واتساب</a>
+            <Button @click="copy">{{ copied ? 'نُسخ الرابط' : 'انسخ الرابط' }}</Button>
+            <a :href="whatsapp" target="_blank" rel="noopener noreferrer" :class="buttonClass('secondary')" data-testid="share-whatsapp">أرسلها عبر واتساب</a>
         </div>
         <!-- Always there, so screen readers announce what changes in it. -->
-        <p class="text-sm" :class="copied ? 'text-sage' : 'text-muted'" role="status" aria-live="polite">{{ announcement }}</p>
-    </section>
+        <p class="text-sm" :class="copied ? 'text-ui-success' : 'text-ui-muted'" role="status" aria-live="polite">{{ announcement }}</p>
+    </Card>
 </template>
