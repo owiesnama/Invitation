@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::http::handlers::admin;
 use crate::http::handlers::dashboard::{self, InvitationSummary, overviews, wishes};
-use crate::models::{Allowance, Invitation, InvitationPolicy, InvitationStatus, Package, User, WishStatus};
+use crate::models::{Allowance, Invitation, InvitationPolicy, InvitationStatus, Occasion, Package, User, WishStatus};
 use crate::support::hosts::Hosts;
 use crate::support::share_card::ShareCard;
 use crate::support::{themes, wedding};
@@ -22,6 +22,8 @@ pub struct NewInvitation {
     pub slug: String,
     /// The theme to start in, picked on the page or from a demo; one the library doesn't have starts in the default.
     pub theme: Option<String>,
+    /// What it is for; a wedding when the form doesn't say.
+    pub occasion: Option<Occasion>,
 }
 
 #[laravel::query]
@@ -143,7 +145,13 @@ pub async fn store(
     refuse_administrators(&user)?;
 
     let theme = form.theme.as_deref().unwrap_or(themes::DEFAULT_THEME);
-    let invitation = open_at(&user, &form.slug, Invitation::create_in(&user, &form.slug, theme)).await?;
+    let occasion = form.occasion.unwrap_or_default();
+    let invitation = open_at(
+        &user,
+        &form.slug,
+        Invitation::create_in(&user, &form.slug, theme, occasion),
+    )
+    .await?;
 
     Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
 }
@@ -231,7 +239,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             missing => draft.as_ref().map(|draft| draft.missing()),
             draft,
             // What the preview shows in place of a required field the draft leaves empty.
-            placeholder => wedding::placeholder(),
+            placeholder => wedding::placeholder_for(invitation.occasion),
+            can_change_occasion => invitation.can_change_occasion(),
         },
     ))
 }

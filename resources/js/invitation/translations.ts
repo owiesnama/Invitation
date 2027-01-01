@@ -1,10 +1,8 @@
-import type { Lang } from '@/types';
+import type { Lang, Occasion } from '@/types';
 
-export const translations = {
+const translations = {
   en: {
     and: "&",
-    verseEn: "“And among His signs is that He created for you, from among yourselves, spouses so that you may find tranquility in them; and He placed between you affection and mercy.”",
-    verseRef: "Surat Ar-Rum, 30:21",
     playMusic: "Play music", pauseMusic: "Pause music", navWish: "Wishes", navMap: "Location", navMusic: "Music", navCal: "Save date",
     countdownTitle: "Counting down to the day", days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds",
     married: "Today we celebrate. Thank you for being part of our joy.",
@@ -81,7 +79,6 @@ export const translations = {
   },
   ar: {
     and: "و",
-    verseEn: "", verseRef: "سورة الروم، الآية ٢١",
     playMusic: "تشغيل الموسيقى", pauseMusic: "إيقاف الموسيقى", navWish: "التهاني", navMap: "الموقع", navMusic: "موسيقى", navCal: "احفظ الموعد",
     countdownTitle: "العدّ التنازلي لليوم الموعود", days: "يوم", hours: "ساعة", minutes: "دقيقة", seconds: "ثانية",
     married: "اليوم نحتفل. شكراً لكونكم جزءاً من فرحتنا.",
@@ -159,3 +156,38 @@ export const translations = {
 };
 
 export type Translation = (typeof translations)[Lang];
+
+/* The sentences that name the occasion, where it isn't the wedding the ones above are written for. */
+const byOccasion: Record<Exclude<Occasion, 'wedding'>, Record<Lang, Partial<Translation>>> = {
+  engagement: {
+    en: {
+      celebrated: "The engagement has taken place. Thank you for being part of our joy.",
+      detailsTitle: "Engagement Details",
+      wishesLede: "Leave a few kind words for the couple. Wishes appear here once they have seen them.",
+      calTitle: (g: string, b: string) => `Engagement of ${g} & ${b}`,
+    },
+    ar: {
+      celebrated: "تمّت الخطوبة بحمد الله. شكراً لكونكم جزءاً من فرحتنا.",
+      detailsTitle: "تفاصيل حفل الخطوبة",
+      wishesLede: "اترك كلمات طيبة للعروسين. تظهر التهاني هنا بعد اطلاعهما عليها.",
+      calTitle: (g: string, b: string) => `خطوبة ${g} و${b}`,
+    },
+  },
+  marriage_contract: {
+    en: {
+      celebrated: "The marriage contract has taken place. Thank you for being part of our joy.",
+      detailsTitle: "Marriage Contract Details",
+      calTitle: (g: string, b: string) => `Marriage contract of ${g} & ${b}`,
+    },
+    ar: {
+      celebrated: "تمّ عقد القران بحمد الله. شكراً لكونكم جزءاً من فرحتنا.",
+      detailsTitle: "تفاصيل عقد القران",
+      calTitle: (g: string, b: string) => `عقد قران ${g} و${b}`,
+    },
+  },
+};
+
+/** Everything the page says to guests in a language, in the words of what the invitation is for. */
+export function wordsFor(occasion: Occasion, lang: Lang): Translation {
+  return occasion === 'wedding' ? translations[lang] : { ...translations[lang], ...byOccasion[occasion][lang] };
+}

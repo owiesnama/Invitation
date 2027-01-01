@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const pill =
@@ -91,12 +92,11 @@ const heading = 'display text-center text-3xl text-gold';
                 </div>
 
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-muted">{{ verse.reference }}</p>
+                </template>
 
                 <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
                     {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}

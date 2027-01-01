@@ -4,6 +4,7 @@ pub mod drafts;
 pub mod invitation_copies;
 pub mod invitations;
 pub mod music;
+pub mod occasion;
 pub mod overviews;
 pub mod packages;
 pub mod photos;
@@ -25,7 +26,7 @@ use laravel::pagination::Paginator;
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{Invitation, InvitationPolicy, User};
+use crate::models::{Invitation, InvitationPolicy, Occasion, User};
 use crate::support::hosts::Hosts;
 
 /// What every dashboard page knows about the invitation it shows.
@@ -34,6 +35,7 @@ pub struct InvitationSummary {
     pub slug: String,
     /// Where guests open it.
     pub url: String,
+    pub occasion: Occasion,
     /// The couple's names in Arabic, to tell their invitation apart.
     pub groom: String,
     pub bride: String,
@@ -48,6 +50,7 @@ impl InvitationSummary {
         Self {
             slug: invitation.slug.clone(),
             url: Hosts::current().invitation_url(invitation),
+            occasion: invitation.occasion,
             groom: wedding.groom.ar,
             bride: wedding.bride.ar,
             state: invitation.state(),

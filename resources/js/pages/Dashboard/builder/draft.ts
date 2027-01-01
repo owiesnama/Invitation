@@ -1,4 +1,5 @@
-import type { AgendaItem, Bilingual, Wedding } from '@/types';
+import { occasions } from '@/occasions';
+import type { AgendaItem, Bilingual, Occasion, Wedding } from '@/types';
 
 /** The details as a draft keeps them: like a `Wedding`, but any required field may be missing. */
 export interface WeddingDraft extends Omit<Wedding, 'groom' | 'bride' | 'day' | 'time_zone' | 'agenda'> {
@@ -46,7 +47,7 @@ export function previewable(form: Wedding, placeholder: Wedding): Wedding {
 }
 
 /** What the builder calls each required field the draft lacks, as `WeddingDraft::missing` names them. */
-export function missingLabel(path: string): string {
+export function missingLabel(path: string, occasion: Occasion): string {
     const language = path.endsWith('.ar') ? 'بالعربية' : 'بالإنجليزية';
     const item = /^agenda\.(\d+)\.(title|start)/.exec(path);
 
@@ -57,7 +58,7 @@ export function missingLabel(path: string): string {
     }
     if (path.startsWith('groom.')) return `اسم العريس ${language}`;
     if (path.startsWith('bride.')) return `اسم العروس ${language}`;
-    if (path === 'day') return 'يوم الزفاف';
+    if (path === 'day') return occasions[occasion].day;
     if (path === 'time_zone') return 'المنطقة الزمنية';
     if (path === 'agenda') return 'فقرة واحدة على الأقل في البرنامج';
 

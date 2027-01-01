@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const leaf = 'M12 21C6 16 3 12 3 8.5 3 5.5 5.4 3.5 8 3.5c1.7 0 3.2.9 4 2.3.8-1.4 2.3-2.3 4-2.3 2.6 0 5 2 5 5 0 3.5-3 7.5-9 12.5Z';
@@ -71,12 +72,11 @@ const heading = 'display letterpress-press text-center text-3xl text-ink rtl:lea
             <header :class="sheet">
                 <div class="letterpress-frame grid justify-items-center gap-4 px-4 py-8 text-center sm:px-8">
                     <p class="verse letterpress-press text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                        ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                        وَرَحْمَةً﴾
-                    </p>
-                    <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ t.verseEn }}</p>
-                    <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                    <template v-if="verse">
+                        <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                        <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ verse.translation }}</p>
+                        <p class="text-xs text-muted">{{ verse.reference }}</p>
+                    </template>
 
                     <div class="flex w-full max-w-60 items-center gap-2 text-rose" aria-hidden="true">
                         <span class="h-px flex-1 bg-current"></span>
