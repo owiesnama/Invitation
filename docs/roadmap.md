@@ -41,10 +41,10 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 3 | Invitation builder | Customers create and customize a whole invitation in the app | Done ([plan](phases/phase-3.md)) |
 | 4 | Publishing and lifecycle | Invitations are previewed privately, published at their own URL, shared and expire | Done ([plan](phases/phase-4.md)) |
 | 5 | Packages and entitlements | Paid packages decide what each invitation may use, enforced in one place | Done ([plan](phases/phase-5.md)) |
-| 6 | Payments and checkout | Customers pay once and their package activates only after verified payment | Not started |
+| 6 | Payments and checkout | Customers pay once and their package activates only after verified payment | Not started ([plan](phases/phase-6.md), awaiting approval); the provider is Paddle |
 | 7 | Guests and event management | RSVPs, guest counts, statistics and exports on top of today's wishes | Done ([plan](phases/phase-7.md)) |
 | 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | All done but enforcing the audio and video checks, which waits for the owner's phone recordings and a release's logs ([plan](phases/phase-8.md)) |
-| 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Not started ([plan](phases/phase-9.md), revised for the audit and approved 2027-01-01) |
+| 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Done ([plan](phases/phase-9.md)); the public site goes live once the owner approves the policies ([Production, step by step](phases/phase-9.md#production-step-by-step)) |
 | 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), approved 2027-01-01) |
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |
 | 11 | Production readiness | Security, backups, monitoring and a limited beta launch | Not started |
@@ -146,7 +146,7 @@ Done when: every limit in a package is enforced on the server.
 - A request for a package becomes an order: until then requests are messages (Phase 9, P9-9), and nothing claims automatic payment.
 - Built after Phase 9 and before Phase 9b. The audit's M-02 stays open as a P0 until this phase is released.
 
-Choosing the payment provider is a separate business and technical decision, made before this phase starts.
+Choosing the payment provider is a separate business and technical decision, made before this phase starts. Decided on 2027-01-01: Paddle (Paddle Billing, as merchant of record). The plan is [phases/phase-6.md](phases/phase-6.md).
 
 Done when: a customer can pay and publish without anyone stepping in.
 

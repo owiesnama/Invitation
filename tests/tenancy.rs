@@ -41,7 +41,7 @@ async fn an_invitation_answers_only_at_its_own_subdomain(app: Application) -> la
         .assert_inertia()
         .component("Invitation");
     app.get("http://nobody-here.localhost:8000/").await.assert_not_found();
-    app.get("/").await.assert_inertia().component("Home");
+    app.get("/").await.assert_inertia().component("Marketing/Landing");
     app.get(at(&invitation, "/dashboard")).await.assert_not_found();
 
     Ok(())

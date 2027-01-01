@@ -3,7 +3,9 @@ mod create_admin;
 mod create_invitation;
 mod currency_rate;
 mod expire_invitation;
+mod legal_check;
 mod packages;
+mod site_stats;
 mod stored_files;
 
 use laravel::config::Config;

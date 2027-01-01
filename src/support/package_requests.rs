@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::config::services::Support;
 use crate::models::{Entitlement, Invitation, Package};
 
-/// Where couples ask for a package, as the configuration gives it.
+/// Where couples ask for a package, and visitors to join while sign-up is closed, as the configuration gives it.
 #[derive(Clone, Debug, Default)]
 pub struct Contact {
     /// The WhatsApp number in digits, as `wa.me` takes it.
@@ -29,24 +29,32 @@ impl Contact {
         }
     }
 
+    pub fn has_whatsapp(&self) -> bool {
+        self.whatsapp.is_some()
+    }
+
     pub fn is_set(&self) -> bool {
         self.whatsapp.is_some() || self.email.is_some()
     }
 
     /// The links that send this request, either of them none when its contact isn't set.
     pub fn links(&self, request: &Request) -> Links {
-        let text = request.message();
+        self.message_links(&request.subject(), &request.message())
+    }
 
+    /// The links that open a message to the platform already written, with lines broken by `\n`, either of them none
+    /// when its contact isn't set.
+    pub fn message_links(&self, subject: &str, text: &str) -> Links {
         Links {
             whatsapp: self
                 .whatsapp
                 .as_ref()
-                .map(|number| format!("https://wa.me/{number}?text={}", encoded(&text))),
+                .map(|number| format!("https://wa.me/{number}?text={}", encoded(text))),
             // RFC 6068 writes a line break in a body as CRLF...
             email: self.email.as_ref().map(|email| {
                 format!(
                     "mailto:{email}?subject={}&body={}",
-                    encoded(&request.subject()),
+                    encoded(subject),
                     encoded(&text.replace('\n', "\r\n"))
                 )
             }),
@@ -112,7 +120,7 @@ pub fn startup_warnings(environment: &Environment, support: &Support) -> Vec<Str
 /// Whether the invitation can ask for any package now, as `package:grant` would take it.
 pub async fn has_offers(invitation: &Invitation) -> laravel::Result<bool> {
     for package in Package::sold().await? {
-        if Entitlement::quote(invitation, &package).await?.is_ok() {
+        if Entitlement::quote(invitation, &package.snapshot()).await?.is_ok() {
             return Ok(true);
         }
     }

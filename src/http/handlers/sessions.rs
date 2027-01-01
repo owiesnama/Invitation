@@ -8,8 +8,9 @@ use laravel::validation::ValidRequest;
 use sha2::{Digest, Sha256};
 
 use crate::config::services::Registration;
+use crate::http::Lang;
 use crate::http::handlers::dashboard::invitations;
-use crate::http::handlers::home;
+use crate::http::handlers::marketing;
 use crate::models::User;
 
 /// The account this browser last signed in to, with a fingerprint of that account's password. Encrypted and signed like
@@ -95,5 +96,5 @@ pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redi
     auth.logout().await?;
     inertia.clear_history();
 
-    Ok(redirect!(home::show))
+    Ok(Redirect::to(marketing::landing(Lang::Ar, "")))
 }

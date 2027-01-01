@@ -403,3 +403,47 @@ fn wording(en: &str, ar: &str) -> Wording {
         ar: Some(ar.to_string()),
     }
 }
+
+/// The made-up couple every demo shows: invented names, families, wording and hall, with no address or map link, and
+/// a fixed day well ahead, so a demo's share card changes only when its theme's does. A test fails a year before
+/// the day arrives.
+pub fn sample() -> Wedding {
+    Wedding {
+        groom: name("Yousif", "يوسف"),
+        bride: name("Sara", "سارة"),
+        groom_family: wording("The family of Khalid Al-Amin", "آل خالد الأمين"),
+        bride_family: wording("The family of Hamza Al-Nour", "آل حمزة النور"),
+        title: wording("Wedding Celebration", "حفل زفاف"),
+        invite: wording(
+            "With hearts full of joy, we are delighted to invite you to share the wedding of",
+            "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
+        ),
+        blessing: wording(
+            "May Allah bless them both and bring them together in goodness.",
+            "بارك الله لهما وبارك عليهما وجمع بينهما في خير.",
+        ),
+        closing: wording("Your presence completes our joy", "حضوركم يكتمل به الفرح"),
+        day: laravel::time::civil::date(2031, 4, 17),
+        time_zone: "Asia/Riyadh".to_string(),
+        agenda: vec![
+            AgendaItem {
+                title: name("Welcoming the guests", "استقبال الضيوف"),
+                start: "19:30".to_string(),
+                end: Some("20:30".to_string()),
+                place: wording("Jasmine Hall", "قاعة الياسمين"),
+                address: Wording::default(),
+                map: None,
+            },
+            AgendaItem {
+                title: name("Wedding Celebration", "حفل الزفاف"),
+                start: "20:30".to_string(),
+                end: Some("23:30".to_string()),
+                place: wording("Jasmine Hall", "قاعة الياسمين"),
+                address: Wording::default(),
+                map: None,
+            },
+        ],
+        dress_code: wording("Formal", "رسمي"),
+        rsvp_by: wording("Kindly reply by 1 April", "نرجو الرد قبل ١ أبريل"),
+    }
+}

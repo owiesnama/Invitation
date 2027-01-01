@@ -2,7 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, inject, nextTick, ref, watch } from 'vue';
 
-import { OWN_RSVP, OWN_WISH_NAME, PREVIEWING, RSVPS_FULL, RSVPS_OPEN } from '@/invitation/preview';
+import { DEMO, OWN_RSVP, OWN_WISH_NAME, PREVIEWING, RSVPS_FULL, RSVPS_OPEN } from '@/invitation/preview';
 import type { Translation } from '@/invitation/translations';
 
 /* The guest's answer to whether they will come, shared by every theme and coloured by its tokens like the wish form.
@@ -11,6 +11,8 @@ const props = defineProps<{ t: Translation }>();
 
 // The couple's preview shows the form as guests see it, but there is nowhere for it to send to.
 const previewing = inject(PREVIEWING, false);
+// A theme's demo on the marketing site sends nothing either, and says so in its own words.
+const demo = inject(DEMO, false);
 const rsvpsOpen = inject(RSVPS_OPEN, ref(true));
 const rsvpsFull = inject(RSVPS_FULL, ref(false));
 const ownRsvp = inject(OWN_RSVP, ref(null));
@@ -187,7 +189,7 @@ const secondary = `min-h-11 cursor-pointer rounded-(--radius-button) border bord
         </div>
         <form v-else class="grid gap-4" novalidate @submit.prevent="submit">
             <p v-if="previewing" class="rounded-(--radius-field) bg-gold-wash px-3 py-2.5 text-sm" data-testid="rsvp-preview-only">
-                {{ t.rsvpPreviewOnly }}
+                {{ demo ? t.rsvpDemoOnly : t.rsvpPreviewOnly }}
             </p>
             <fieldset class="contents" :disabled="previewing || form.processing">
                 <label class="grid gap-1 text-[13px] text-muted" for="r-name">

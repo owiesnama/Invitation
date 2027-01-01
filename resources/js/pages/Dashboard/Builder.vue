@@ -9,7 +9,7 @@ import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
 import ThemeSettings from '@/pages/Dashboard/builder/ThemeSettings.vue';
-import { packageNote } from '@/pages/Dashboard/packages';
+import { packageNote } from '@/packages';
 import { buttonClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Notice from '@/platform/Notice.vue';

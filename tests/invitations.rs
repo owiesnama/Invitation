@@ -88,6 +88,8 @@ async fn a_slug_must_be_free_well_formed_and_not_the_platforms(app: Application)
         ("www", "unavailable"),
         ("create", "unavailable"),
         ("dashboard", "unavailable"),
+        // The landing page's example address.
+        ("sara-yousif", "unavailable"),
         // Served at a domain of its own and as the platform's home, even though no row has it yet.
         ("owies-israa", "unavailable"),
     ] {

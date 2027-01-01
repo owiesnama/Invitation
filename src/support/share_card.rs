@@ -1,5 +1,6 @@
 use std::fs;
 use std::sync::LazyLock;
+use std::time::{Duration, SystemTime};
 
 use laravel::storage;
 use laravel::stream::TryStreamExt;
@@ -9,7 +10,7 @@ use sha2::{Digest, Sha256};
 
 use crate::models::Invitation;
 use crate::support::themes::{self, DEFAULT_THEME, Look};
-use crate::support::wedding::Wedding;
+use crate::support::wedding::{self, Wedding};
 
 /// The picture messaging apps show beside the invitation's link. Each theme draws its own in `og.svg`, a template
 /// filled with the couple's details and drawn here, because crawlers never run the invitation's JavaScript.
@@ -36,10 +37,27 @@ static FONT_LIBRARY: LazyLock<usvg::FontdbResolver> = LazyLock::new(|| {
     })
 });
 
-/// A card for one invitation's theme and details. Its version changes whenever either does, so messaging apps that
-/// cache a link's picture fetch the new one.
+/// How large a card is drawn: in full for link previews, or at half its size for the gallery's pictures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Size {
+    Full,
+    Half,
+}
+
+impl Size {
+    fn scale(self) -> u32 {
+        match self {
+            Self::Full => 1,
+            Self::Half => 2,
+        }
+    }
+}
+
+/// A card for one invitation's theme and details, or for a theme's demo. Its version changes whenever either does,
+/// so messaging apps that cache a link's picture fetch the new one.
 pub struct ShareCard {
-    invitation_id: u64,
+    /// Where its files are kept: one folder per invitation, and one per theme's demo.
+    folder: String,
     theme: String,
     template: String,
     look: Look,
@@ -60,7 +78,7 @@ impl ShareCard {
         let version = hex::encode(&fingerprint.finalize()[..8]);
 
         Ok(Self {
-            invitation_id,
+            folder: folder(invitation_id),
             theme: theme.to_string(),
             template,
             look: look.clone(),
@@ -80,8 +98,31 @@ impl ShareCard {
         )
     }
 
+    /// The card a theme's demo shows: the theme's default look with the sample details, which only the theme's card
+    /// itself can change. `None` for a theme the library doesn't have.
+    pub fn demo(theme: &str) -> laravel::Result<Option<Self>> {
+        let Some(found) = themes::find(theme) else {
+            return Ok(None);
+        };
+        let card = Self::of(0, theme, &wedding::sample(), &found.look(None))?;
+
+        Ok(Some(Self {
+            folder: format!("{FOLDER}/demos/{theme}"),
+            ..card
+        }))
+    }
+
     pub fn path(&self) -> String {
-        format!("{}/{}-{}.jpg", folder(self.invitation_id), self.theme, self.version)
+        self.path_at(Size::Full)
+    }
+
+    pub fn path_at(&self, size: Size) -> String {
+        let suffix = match size {
+            Size::Full => "",
+            Size::Half => "-half",
+        };
+
+        format!("{}/{}-{}{suffix}.jpg", self.folder, self.theme, self.version)
     }
 
     /// Draws the card unless it is already stored, and returns where it is.
@@ -95,33 +136,71 @@ impl ShareCard {
         Ok(path)
     }
 
+    /// Draws the demo's card at this size unless it is already stored, clearing away the cards of the theme's
+    /// earlier versions, and returns where it is.
+    pub async fn store_demo(&self, size: Size) -> laravel::Result<String> {
+        let path = self.path_at(size);
+        if !storage::missing(&path).await? {
+            return Ok(path);
+        }
+
+        storage::put(&path, self.draw_at(&wedding::sample(), size)?).await?;
+        let kept = [self.path_at(Size::Full), self.path_at(Size::Half)];
+        let stored: Vec<String> = storage::files(&self.folder)?.try_collect().await?;
+        for card in stored.iter().filter(|card| !kept.contains(card)) {
+            // During a release the previous one may still serve, and draw, the version it knows: a card drawn in the
+            // last few minutes is left for the next redraw, so neither deletes what the other is serving.
+            if is_recent(storage::last_modified(card).await?) {
+                continue;
+            }
+            storage::delete(card).await?;
+        }
+
+        Ok(path)
+    }
+
     /// Draws the card as a JPEG.
     pub fn draw(&self, wedding: &Wedding) -> laravel::Result<Vec<u8>> {
-        let svg = fill(&self.template, wedding, &self.look)?;
-        let tree = parse(&svg)?;
-
-        let mut pixels = tiny_skia::Pixmap::new(WIDTH, HEIGHT).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
-        pixels.fill(tiny_skia::Color::WHITE);
-        resvg::render(&tree, tiny_skia::Transform::default(), &mut pixels.as_mut());
-
-        let rgb: Vec<u8> = pixels
-            .pixels()
-            .iter()
-            .flat_map(|pixel| {
-                let colour = pixel.demultiply();
-                [colour.red(), colour.green(), colour.blue()]
-            })
-            .collect();
-        let mut jpeg = Vec::new();
-        jpeg_encoder::Encoder::new(&mut jpeg, JPEG_QUALITY).encode(
-            &rgb,
-            WIDTH as u16,
-            HEIGHT as u16,
-            jpeg_encoder::ColorType::Rgb,
-        )?;
-
-        Ok(jpeg)
+        self.draw_at(wedding, Size::Full)
     }
+
+    pub fn draw_at(&self, wedding: &Wedding, size: Size) -> laravel::Result<Vec<u8>> {
+        draw_svg(&fill(&self.template, wedding, &self.look)?, size)
+    }
+}
+
+/// Draws a picture from an SVG at the card's size, with the fonts in `resources/fonts/`, as a JPEG: a card, or the
+/// site's own link preview picture.
+pub fn draw_svg(svg: &str, size: Size) -> laravel::Result<Vec<u8>> {
+    let tree = parse(svg)?;
+    let (width, height) = (WIDTH / size.scale(), HEIGHT / size.scale());
+    let shrink = 1.0 / size.scale() as f32;
+
+    let mut pixels = tiny_skia::Pixmap::new(width, height).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
+    pixels.fill(tiny_skia::Color::WHITE);
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(shrink, shrink),
+        &mut pixels.as_mut(),
+    );
+
+    let rgb: Vec<u8> = pixels
+        .pixels()
+        .iter()
+        .flat_map(|pixel| {
+            let colour = pixel.demultiply();
+            [colour.red(), colour.green(), colour.blue()]
+        })
+        .collect();
+    let mut jpeg = Vec::new();
+    jpeg_encoder::Encoder::new(&mut jpeg, JPEG_QUALITY).encode(
+        &rgb,
+        width as u16,
+        height as u16,
+        jpeg_encoder::ColorType::Rgb,
+    )?;
+
+    Ok(jpeg)
 }
 
 /// Draws the card an invitation's links will show and clears away the cards it replaces. The change that called for it
@@ -148,6 +227,16 @@ async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// How long a demo card another version drew is kept before a redraw may delete it.
+const DEMO_CARD_GRACE: Duration = Duration::from_secs(15 * 60);
+
+/// Whether a file changed within the grace period; a time that can't be read counts as recent, so it is kept.
+fn is_recent(modified: Option<SystemTime>) -> bool {
+    modified
+        .and_then(|modified| SystemTime::now().duration_since(modified).ok())
+        .is_none_or(|age| age < DEMO_CARD_GRACE)
 }
 
 fn folder(invitation_id: u64) -> String {

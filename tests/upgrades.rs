@@ -1,4 +1,6 @@
-use app::models::{Entitlement, EntitlementEnd, Invitation, InvitationStatus, Limits, Package, User};
+use app::models::{
+    Entitlement, EntitlementEnd, EntitlementSource, Invitation, InvitationStatus, Limits, Package, User,
+};
 use app::testing::dashboard;
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -432,11 +434,22 @@ async fn a_grant_refuses_when_what_is_due_changed_after_it_was_confirmed(app: Ap
     let invitation = Invitation::factory().with_package("basic").create().await?;
     let mut invitation = reload(&invitation).await?;
     let standard = Package::find_by_slug("standard").await?.expect("the package exists");
-    let confirmed = Entitlement::quote(&invitation, &standard).await?.expect("an upgrade");
+    let confirmed = Entitlement::quote(&invitation, &standard.snapshot())
+        .await?
+        .expect("an upgrade");
 
     // The period ends while the operator is confirming.
     app.travel_to(noon(2027, 5, 1));
-    let granted = Entitlement::grant_as_quoted(&mut invitation, &standard, 10_000, "x", &confirmed).await?;
+    let granted = Entitlement::grant_as_quoted(
+        &mut invitation,
+        standard.id,
+        &standard.snapshot(),
+        10_000,
+        EntitlementSource::Manual,
+        "x",
+        &confirmed,
+    )
+    .await?;
 
     assert_eq!(granted.err(), Some(app::models::GrantRefused::Changed));
     let ends: Vec<_> = entitlements_of(&invitation)

@@ -235,6 +235,8 @@ export interface PackageOffer {
     /** In halalas; 0 for a complimentary package. */
     price: number;
     limits: PackageLimits;
+    /** How many of the library's themes its limits allow. */
+    themes_included?: number;
 }
 
 export interface ActivePackage extends PackageOffer {
@@ -247,6 +249,18 @@ export interface ActivePackage extends PackageOffer {
 export interface ShownCurrency {
     code: string;
     ar: string;
+}
+
+/** A package on sale as the marketing site shows it, in the page's language. */
+export interface PackagePrice {
+    slug: string;
+    name: string;
+    /** In SAR: «99 ر.س» or "99 SAR". */
+    price: string;
+    /** In the visitor's currency, in brackets: «(تقريباً 96 ر.ق)» or "(approx. 96 QAR)"; null for SAR alone. */
+    approximately: string | null;
+    limits: PackageLimits;
+    themes_included: number;
 }
 
 /** A package on sale, with its price as the account reads it. */
@@ -265,4 +279,28 @@ export interface PackageRequest {
     whatsapp: string | null;
     /** A mailto link with the same message, or null without an address. */
     email: string | null;
+}
+
+/** A theme as the marketing site's gallery and landing page show it, in the page's language. */
+export interface ThemeCard {
+    slug: string;
+    name: string;
+    description: string;
+    swatches: string[];
+    /** Its half-size share card, drawn with the sample details. */
+    picture: string;
+    /** Its demo's address. */
+    demo: string;
+    /** The packages that include it, cheapest first, by name; left out where the page doesn't say. */
+    packages?: string[];
+    in_every_package?: boolean;
+}
+
+/** One of the FAQ's questions, written on the server (`marketing::faq`) in the page's language. */
+export interface Question {
+    id: string;
+    question: string;
+    answer: string[];
+    items?: string[];
+    link?: { text: string; href: string };
 }

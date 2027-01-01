@@ -388,6 +388,62 @@ async fn the_check_finds_a_colour_from_outside_the_tokens(_app: Application) -> 
     Ok(())
 }
 
+/// A checkbox or radio keeps the browser's own look, so the platform's focus ring must be written on it or on the
+/// label around it (`has-focus-visible:`); the sign-in page's «تذكّرني» had neither (found by Phase 9's browser check).
+#[laravel::test]
+async fn every_checkbox_and_radio_shows_the_focus_ring(_app: Application) -> laravel::Result<()> {
+    let mut found = Vec::new();
+    for file in platform_files() {
+        let path = file.to_string_lossy().replace('\\', "/");
+        let source = fs::read_to_string(&file)?;
+        found.extend(
+            unringed_choices_in(&source)
+                .into_iter()
+                .map(|input| format!("{path}: {input}")),
+        );
+    }
+
+    assert!(
+        found.is_empty(),
+        "checkboxes and radios without a focus ring:\n{}",
+        found.join("\n")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_check_finds_a_checkbox_without_a_focus_ring(_app: Application) -> laravel::Result<()> {
+    let source = r#"
+        <label class="flex"><input type="checkbox" class="size-5" /> Bare</label>
+        <label class="flex"><input type="checkbox" class="size-5 focus-visible:outline-ui-primary" /> Its own</label>
+        <label class="flex has-focus-visible:outline-ui-primary"><input type="radio" class="size-4" /> The label's</label>
+        <label class="flex"><input type="checkbox" class="focus-visible:outline-none" /> None</label>
+        <label class="flex has-focus-visible:outline-hidden"><input type="radio" /> Hidden</label>
+        <input @change="count > 0 && save()" type="checkbox" class="size-4" />
+        <input :type="kind" class="size-4" />
+        <input type='radio' class='size-4' />
+        <label class="flex"><span class="focus-visible:outline-ui-primary">Not the label</span><input type="checkbox" /></label>
+        <input data-type="checkbox" type="text" class="w-full" />
+        <input type="text" class="w-full" />
+    "#;
+
+    assert_eq!(
+        unringed_choices_in(source),
+        vec![
+            r#"<input type="checkbox" class="size-5" />"#,
+            r#"<input type="checkbox" class="focus-visible:outline-none" />"#,
+            r#"<input type="radio" />"#,
+            r#"<input @change="count > 0 && save()" type="checkbox" class="size-4" />"#,
+            r#"<input :type="kind" class="size-4" />"#,
+            "<input type='radio' class='size-4' />",
+            r#"<input type="checkbox" />"#,
+        ]
+    );
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn only_the_wordmark_draws_in_the_wordmark_face(_app: Application) -> laravel::Result<()> {
     let users: Vec<String> = platform_files()
@@ -436,6 +492,91 @@ fn files_with(folder: &Path, kind: &str) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
+}
+
+/// Each checkbox or radio `<input …>` in `source` with no platform focus ring (`focus-visible:outline-ui-…`) of its own
+/// or on the opening tag of the nearest unclosed `<label` before it. An input whose type is bound (`:type`) counts as a
+/// choice, since it may be one.
+fn unringed_choices_in(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for (start, _) in source.match_indices("<input") {
+        let input = opening_tag(&source[start..]);
+        let attributes = attributes_of(input);
+        let is_choice = attributes.iter().any(|(name, value)| match *name {
+            "type" => matches!(*value, "checkbox" | "radio"),
+            ":type" | "v-bind:type" => true,
+            _ => false,
+        });
+        if !is_choice {
+            continue;
+        }
+        let label = source[..start]
+            .rfind("<label")
+            .filter(|&at| !source[at..start].contains("</label>"))
+            .map(|at| opening_tag(&source[at..]));
+        let ringed =
+            has_ring(input, "focus-visible") || label.is_some_and(|label| has_ring(label, "has-focus-visible"));
+        if !ringed {
+            found.push(input.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    found
+}
+
+/// The tag `source` starts with, up to the `>` that closes it outside any quoted attribute value.
+fn opening_tag(source: &str) -> &str {
+    let mut quote = None;
+    for (at, c) in source.char_indices() {
+        match (quote, c) {
+            (None, '"' | '\'') => quote = Some(c),
+            (Some(open), _) if c == open => quote = None,
+            (None, '>') => return &source[..=at],
+            _ => {}
+        }
+    }
+    source
+}
+
+/// A tag's attributes as (name, value), values without their quotes and an attribute without a value given as "".
+fn attributes_of(tag: &str) -> Vec<(&str, &str)> {
+    let inner = tag.trim_start_matches('<').trim_end_matches('>').trim_end_matches('/');
+    let mut rest = inner.trim_start_matches(|c: char| !c.is_whitespace());
+    let mut attributes = Vec::new();
+    loop {
+        rest = rest.trim_start();
+        let name_end = rest.find(|c: char| c.is_whitespace() || c == '=').unwrap_or(rest.len());
+        if name_end == 0 {
+            break;
+        }
+        let name = &rest[..name_end];
+        rest = rest[name_end..].trim_start();
+        let Some(after) = rest.strip_prefix('=') else {
+            attributes.push((name, ""));
+            continue;
+        };
+        let after = after.trim_start();
+        let (value, remainder) = match after.chars().next() {
+            Some(quote @ ('"' | '\'')) => {
+                let close = after[1..].find(quote).map_or(after.len(), |at| at + 1);
+                (&after[1..close], after.get(close + 1..).unwrap_or(""))
+            }
+            _ => {
+                let end = after.find(char::is_whitespace).unwrap_or(after.len());
+                (&after[..end], &after[end..])
+            }
+        };
+        attributes.push((name, value));
+        rest = remainder;
+    }
+    attributes
+}
+
+/// Whether `tag` has a class drawing the platform's outline on `variant` (`focus-visible`, `has-focus-visible`), with
+/// or without other variants before it; `outline-none` and `outline-hidden` are no ring.
+fn has_ring(tag: &str, variant: &str) -> bool {
+    let ring = format!("{variant}:outline-ui-");
+    tag.split(|c: char| c.is_whitespace() || "\"'`".contains(c))
+        .any(|class| class.starts_with(&ring) || class.contains(&format!(":{ring}")))
 }
 
 /// Each class or CSS variable in `source` that names a theme's colour, font or radius.

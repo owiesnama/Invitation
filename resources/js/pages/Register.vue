@@ -60,7 +60,13 @@ const link =
                     required
                 />
 
-                <Button type="submit" :disabled="form.processing">إنشاء الحساب</Button>
+                <p id="register-terms" class="text-sm text-ui-muted">
+                    بإنشاء الحساب توافق على
+                    <a href="/terms" target="_blank" rel="noopener" :class="link" data-testid="terms-link">شروط الاستخدام<span class="sr-only"> (تفتح في نافذة جديدة)</span></a>
+                    و<a href="/privacy" target="_blank" rel="noopener" :class="link" data-testid="privacy-link">سياسة الخصوصية<span class="sr-only"> (تفتح في نافذة جديدة)</span></a>.
+                </p>
+
+                <Button type="submit" :disabled="form.processing" aria-describedby="register-terms">إنشاء الحساب</Button>
             </Card>
 
             <p class="mt-3 text-sm text-ui-muted">

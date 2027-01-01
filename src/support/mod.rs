@@ -1,10 +1,13 @@
 pub mod backups;
+pub mod checkout;
 pub mod csv;
 pub mod hosts;
+pub mod legal;
 pub mod media;
 pub mod money;
 pub mod orphans;
 pub mod package_requests;
+pub mod paddle;
 pub mod photos;
 pub mod retention;
 pub mod share_card;

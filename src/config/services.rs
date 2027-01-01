@@ -69,3 +69,40 @@ pub struct Support {
     #[env("SUPPORT_EMAIL")]
     pub email: Option<String>,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Legal {
+    /// The folder the terms, privacy and refund policies are read from, by their pages and `legal:check`.
+    #[env("LEGAL_PATH", default = "resources/legal")]
+    pub path: String,
+}
+
+/// Paddle, the merchant of record that sells packages at checkout. The key and the secrets are read only from the
+/// environment, the server's `.env`, and are never written to a log; the section has no `Debug` so none can be.
+#[derive(Clone, Section)]
+pub struct Paddle {
+    /// `sandbox` or `live`.
+    #[env("PADDLE_ENVIRONMENT")]
+    pub environment: Option<String>,
+    /// The server's API key, for creating and reading transactions.
+    #[env("PADDLE_API_KEY")]
+    pub api_key: Option<String>,
+    /// The client-side token Paddle.js opens the checkout with, which pages may see.
+    #[env("PADDLE_CLIENT_TOKEN")]
+    pub client_token: Option<String>,
+    /// The key webhooks are signed with. While it is unset, the webhook refuses every request.
+    #[env("PADDLE_WEBHOOK_SECRET")]
+    pub webhook_secret: Option<String>,
+    /// The catalog product the packages' prices are given on, if one is used.
+    #[env("PADDLE_PRODUCT_ID")]
+    pub product_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Section)]
+pub struct Checkout {
+    /// Who pays online: `requests` (nobody: couples ask for a package, as before checkout), `admins` (administrators
+    /// only, for the owner's live test) or `open` (everyone). Anything but `requests` needs Paddle configured, and
+    /// counts as `requests` without it.
+    #[env("CHECKOUT", default = "requests")]
+    pub mode: String,
+}

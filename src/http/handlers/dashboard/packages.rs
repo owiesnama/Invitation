@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::http::Lang;
 use crate::http::handlers::dashboard::{self, InvitationSummary};
 use crate::models::{
     Allowance, Entitlement, EntitlementEnd, Invitation, MediaKind, Package, Snapshot, StorageUsed, User,
@@ -16,6 +17,8 @@ use crate::support::retention::{self, Removal};
 struct Priced {
     #[serde(flatten)]
     package: Snapshot,
+    /// The library's themes it allows, counted as the pricing page counts them.
+    themes_included: usize,
     price_shown: String,
     /// None when the invitation can't take it now: it has this one, a pricier one or a complimentary one.
     request: Option<Requested>,
@@ -39,8 +42,9 @@ async fn priced(
     let mut offers = Vec::new();
 
     for package in Package::sold().await? {
-        let request = Entitlement::quote(invitation, &package).await?.ok().map(|quote| {
-            let due_shown = money::price(quote.due, also);
+        let snapshot = package.snapshot();
+        let request = Entitlement::quote(invitation, &snapshot).await?.ok().map(|quote| {
+            let due_shown = money::price(quote.due, also, Lang::Ar);
             let upgrade = matches!(quote.replaces, Some((_, EntitlementEnd::Upgraded)));
             let links = contact.links(&Request {
                 address: &address,
@@ -57,8 +61,9 @@ async fn priced(
         });
 
         offers.push(Priced {
-            price_shown: money::price(package.price, also),
-            package: package.snapshot(),
+            price_shown: money::price(package.price, also, Lang::Ar),
+            themes_included: package.limits.themes_included(),
+            package: snapshot,
             request,
         });
     }
@@ -71,6 +76,7 @@ async fn priced(
 struct ActivePackage<'a> {
     #[serde(flatten)]
     package: &'a Snapshot,
+    themes_included: usize,
     ends_at: Option<laravel::time::Timestamp>,
     ends_before_wishes_close: bool,
 }
@@ -128,6 +134,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
             time_zone => invitation.wedding().shown_time_zone(),
             package => allowance.package().map(|package| ActivePackage {
                 package,
+                themes_included: package.limits.themes_included(),
                 ends_at: invitation.expires_at,
                 ends_before_wishes_close: invitation.ends_before_wishes_close(),
             }),

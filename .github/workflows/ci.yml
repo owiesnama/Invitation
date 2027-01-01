@@ -41,6 +41,14 @@ jobs:
             - name: Test
               run: cargo test
 
+            # The policies are the owner's text. The owner chose on 2027-01-01 to release the public site with them
+            # as drafts (marked as such and served noindex, with sign-up closed), so for now the check only reports
+            # what is left, on every branch. Phase 6's pull request 8 makes it fail into `main` again before checkout
+            # opens.
+            - name: Legal texts approved
+              continue-on-error: true
+              run: cargo run --quiet -- legal:check || { echo "::warning::The policies are still drafts (see legal:check above)."; exit 1; }
+
     frontend:
         name: Frontend
         runs-on: ubuntu-latest

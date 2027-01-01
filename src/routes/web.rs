@@ -4,10 +4,10 @@ use laravel::prelude::*;
 use laravel::session::StartSession;
 
 use crate::http::handlers::{
-    account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
-    password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
+    account, admin, dashboard, email_verification, email_verification_link, invitation, marketing,
+    password_reset_links, password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
-use crate::http::middleware::{cache_only_files, follow_renamed_invitations};
+use crate::http::middleware::{cache_only_files, count_views, follow_renamed_invitations};
 use crate::support::hosts::Hosts;
 
 pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
@@ -24,11 +24,16 @@ pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
         });
     }
 
-    // `www` is kept from invitations, so it only ever names the platform.
-    route.domain(&format!("www.{}", hosts.platform)).group(|route| {
-        route.permanent_redirect("/", &hosts.platform_url());
-        route.permanent_redirect("/{*path}", &format!("{}/{{*path}}", hosts.platform_url()));
-    });
+    // `www` is kept from invitations, so it only ever names the platform. Its redirects start no session, so a crawler
+    // following one gets no cookie.
+    route
+        .domain(&format!("www.{}", hosts.platform))
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            route.permanent_redirect("/", &hosts.platform_url());
+            route.permanent_redirect("/{*path}", &format!("{}/{{*path}}", hosts.platform_url()));
+        });
 
     route
         .domain(&format!("{{invitation}}.{}", hosts.platform))
@@ -63,12 +68,51 @@ fn invitation_routes(route: &mut Router) {
     route.patch("/rsvps/mine", rsvps::update);
 }
 
+/// The marketing site's pages, registered once for each language: Arabic at their own addresses, English under `/en`.
+/// Each handler reads the language from the path (`Lang`), and each page served is counted as a `view`.
+fn marketing_pages(route: &mut Router, landing: bool) {
+    route.middleware(count_views).group(|route| {
+        if landing {
+            route.get("/", marketing::landing::show);
+        }
+        route.get("/templates", marketing::templates::index);
+        route.get("/templates/{theme}", marketing::templates::show);
+        route.get("/pricing", marketing::pricing::show);
+        route.get("/help", marketing::help::show);
+        for policy in ["/terms", "/privacy", "/refunds"] {
+            route.get(policy, marketing::legal::show);
+        }
+    });
+}
+
 /// The platform's own pages, at `APP_URL`'s host.
 fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
+    // With `PLATFORM_HOME_INVITATION` set, Arabic's `/` alone redirects; every other marketing page still answers.
     match &hosts.home_invitation {
-        Some(slug) => route.redirect("/", &hosts.url_of(slug)),
-        None => route.get("/", home::show),
-    };
+        Some(slug) => {
+            route.redirect("/", &hosts.url_of(slug));
+            marketing_pages(route, false);
+        }
+        None => marketing_pages(route, true),
+    }
+    route.prefix("/en").group(|route| marketing_pages(route, true));
+    route.get("/start", marketing::starts::show);
+    // A file kept for a year, fetched by link previews and the gallery: no session, so no cookie, for a crawler.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .middleware(cache_only_files)
+        .group(|route| {
+            route.get("/templates/{theme}/card.jpg", marketing::template_cards::show);
+        });
+    // Fetched by crawlers, which would otherwise leave a session row each time.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            route.get("/robots.txt", marketing::robots::show);
+            route.get("/sitemap.xml", marketing::sitemap::show);
+        });
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);

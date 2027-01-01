@@ -1,0 +1,232 @@
+{
+    "approved": false,
+    "updated": "2027-01-01",
+    "ar": {
+        "title": "شروط الاستخدام",
+        "summary": "شروط استخدام مرحب لتصميم دعوات الزفاف ونشرها ومشاركتها: الحساب، وما يجوز نشره، والباقات ومددها، وإنهاء الحساب، والمسؤولية، والقانون الحاكم.",
+        "sections": [
+            {
+                "heading": "من يدير مرحب",
+                "paragraphs": [
+                    "يدير منصة مرحب على العنوان marhab.app [للمالك: الاسم القانوني للجهة أو الشخص الذي يدير مرحب]، وعنوانه [للمالك: العنوان المسجّل]، [للمالك: رقم السجل التجاري أو رقم تعريف آخر، إن وُجد] («نحن»).",
+                    "تسري هذه الشروط من [للمالك: تاريخ السريان]. وبإنشاء حساب أو استخدام لوحة تحكم دعوة فإنك توافق عليها. أما الضيوف الذين يفتحون الدعوة أو يرسلون تهنئة أو يردّون عليها فلا يحتاجون إلى حساب، وتسري عليهم سياسة الخصوصية."
+                ]
+            },
+            {
+                "heading": "الخدمة",
+                "paragraphs": [
+                    "يتيح مرحب للعروسين تصميم دعوة زفاف بالعربية والإنجليزية، ومعاينتها معاينة خاصة، ونشرها على عنوان خاص بها، ومشاركة هذا العنوان مع ضيوفهما، فيقرؤونها ويتركون تهانيهم، ومعها مرفق إن شملته الباقة، ويردّون بالحضور أو الاعتذار.",
+                    "مرحب منصة جديدة، وقد نضيف مزايا أو نغيّرها أو نزيلها مع نموّها. أما ما تشمله باقة اشتريتها فلا يتغيّر (انظر «الباقات والدفع»)."
+                ]
+            },
+            {
+                "heading": "حسابك",
+                "paragraphs": [
+                    "الحساب لشخص واحد. اكتب اسمك الحقيقي وبريداً إلكترونياً تقرؤه، فإليه نرسل رابط تأكيده ورابط إعادة تعيين كلمة المرور، ونكتب إليك فيه عن دعواتك.",
+                    "احتفظ بكلمة المرور لنفسك، فأنت مسؤول عمّا يجري بحسابك. وإن ظننت أن غيرك استخدمه فغيّر كلمة المرور، فيُسجَّل الخروج من كل الأجهزة الأخرى، وأخبرنا.",
+                    "يجب أن يكون عمرك 18 سنة على الأقل لإنشاء حساب.",
+                    "وفي المرحلة التجريبية قد نفتح لك الحساب بأنفسنا بناءً على طلبك."
+                ]
+            },
+            {
+                "heading": "ما يجوز نشره",
+                "paragraphs": [
+                    "أنت مسؤول عن دعوتك: أسمائها وكلماتها وصورتها وبرنامجها وعناوينها، وعن التهاني التي توافق على عرضها فيها.",
+                    "لا تنشر إلا ما يحق لك نشره، ولا تنشر ما يخالف القانون، أو يحضّ على الكراهية، أو يخدش الحياء، أو يضلّل أو يؤذي، ولا بيانات شخص آخر الخاصة دون إذنه.",
+                    "يجوز لنا أن نحجب الدعوة عن الضيوف، أو نزيل محتوى، أو ننهي حساباً يخالف هذه الشروط أو القانون، وأن ننهي الباقة دون استرداد بعد إساءة الاستخدام. [للمالك: هل تُخطر صاحب الحساب قبل ذلك، وكيف]"
+                ]
+            },
+            {
+                "heading": "تهاني الضيوف وردودهم",
+                "paragraphs": [
+                    "لا تظهر تهنئة الضيف في الدعوة إلا بعد موافقتك عليها، ويجوز للضيف أن يجعل رسالته أو مرفقه خاصاً فلا يراه غيرك. فلا توافق إلا على ما ترضى أن يراه كل من لديه عنوان الدعوة.",
+                    "استخدم أسماء الضيوف وتهانيهم وردودهم لزفافك وحده، لا للتسويق ولا لغيره."
+                ]
+            },
+            {
+                "heading": "الباقات والدفع",
+                "paragraphs": [
+                    "تصميم الدعوة ومعاينتها مجانيان، بكل التصاميم والخيارات. أما نشرها للضيوف فيحتاج إلى باقة، تُشترى مرة واحدة لكل دعوة، وتُسعَّر بالريال السعودي، وما يظهر بعملة أخرى تقريبي.",
+                    "ولا يتوفر الدفع عبر الإنترنت بعد. تطلب الباقة من تبويب «الباقة» في صفحة الدعوة، أو تراسلنا من وسائل التواصل في صفحة المساعدة، فنردّ عليك بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة يدوياً. ولا نعد بمدة محددة لذلك. [للمالك: هل تشمل الأسعار ضريبة القيمة المضافة، وما الإيصال أو الفاتورة التي تعطيها عن الدفع]",
+                    "تشمل الباقة ما كان في وصفها يوم تفعيلها، ولا يغيّر تعديلٌ لاحق على الباقة ما اشتُري منها قبله.",
+                    "يمكنك الترقية إلى باقة أعلى بفرق السعر، وتبقى المدة محسوبة من أول تفعيل. ولا يمكن الانتقال إلى باقة أدنى."
+                ]
+            },
+            {
+                "heading": "مدة الدعوة",
+                "paragraphs": [
+                    "تبقى الدعوة مفتوحة للضيوف طوال مدة باقتها، محسوبة من تفعيلها. فإذا انتهت المدة لم يظهر على عنوان الدعوة إلا صفحة تقول إنها انتهت، وتبقى لك لوحة التحكم والتهاني والردود.",
+                    "والباقة الجديدة بعد انتهاء المدة تبدأ مدة جديدة بسعرها الكامل.",
+                    "وبعد انتهاء المدة بوقت قد تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف، كما تقول سياسة الخصوصية، ولا يكون ذلك إلا بعد رسالة إلى بريدك قبله بأربعة عشر يوماً على الأقل."
+                ]
+            },
+            {
+                "heading": "الاسترداد",
+                "paragraphs": [
+                    "يخضع الاسترداد لسياسة الاسترداد: كاملاً خلال 14 يوماً من التفعيل ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد، وفيما عدا ذلك وفق تقديرنا."
+                ]
+            },
+            {
+                "heading": "حذف الدعوة أو الحساب",
+                "paragraphs": [
+                    "يمكنك حذف الدعوة من إعداداتها، أو حذف حسابك من صفحة حسابك، في أي وقت، إلا الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فنحذفهما نحن عند طلبك. ويُحذف بذلك ما فيها من تهانٍ وردود وملفات وباقات فوراً، ولا يمكن التراجع عنه. والحذف لا يردّ ثمن الباقة، فاطلب الاسترداد أولاً إن كان لك.",
+                    "[للمالك: كم تمنح من مهلة قبل إنهاء حساب أو إيقاف الخدمة، وما مصير الباقات المدفوعة إن توقّف مرحب]"
+                ]
+            },
+            {
+                "heading": "توفر الخدمة",
+                "paragraphs": [
+                    "نعمل على إبقاء الدعوات متاحة، وننسخ قاعدة البيانات والملفات احتياطياً كل ليلة [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل]، لكننا لا نضمن ألا تنقطع المنصة أو تفقد بيانات. فاحتفظ بنسختك مما يهمّك: تتيح لوحة التحكم تنزيل كل التهاني والردود."
+                ]
+            },
+            {
+                "heading": "المسؤولية",
+                "paragraphs": [
+                    "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك سليمة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
+                    "لسنا مسؤولين عمّا ينشره العروسان أو ضيوفهما، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
+                    "في الحدود التي تسمح بها الأنظمة، لسنا مسؤولين عن الخسارة غير المباشرة أو التبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، وأقصى مسؤوليتنا الإجمالية تجاهك عن جميع المطالبات هو مجموع ما دفعته لنا مقابل الباقات في الاثني عشر شهراً السابقة لنشوء المطالبة.",
+                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا تجيز الأنظمة الحدّ منها، مثل المسؤولية عن الغش أو الخطأ الجسيم أو الضرر المتعمَّد."
+                ]
+            },
+            {
+                "heading": "المحتوى والحقوق",
+                "paragraphs": [
+                    "تبقى تفاصيل دعوتك وصورتها لك، وما يرسله الضيوف لهم ولك. وتأذن لنا بحفظها ونسخها وعرضها بقدر ما يلزم لتشغيل المنصة لك فقط: لعرض الدعوة، ورسم صورة معاينة رابطها، ونسخها احتياطياً، وإرسالها إليك.",
+                    "المنصة وتصاميمها وبرمجياتها ملك لنا أو مستخدمة بترخيص، ولا تستخدمها إلا من خلال المنصة. [للمالك: أكّد هذه الفقرة]"
+                ]
+            },
+            {
+                "heading": "تغيير هذه الشروط",
+                "paragraphs": [
+                    "قد نغيّر هذه الشروط، والتاريخ في أعلى الصفحة يبيّن آخر تغيير لها. [للمالك: كيف يُبلَّغ أصحاب الحسابات بالتغيير، وكم قبل أن يسري]"
+                ]
+            },
+            {
+                "heading": "القانون الحاكم",
+                "paragraphs": [
+                    "تخضع هذه الشروط لأنظمة المملكة العربية السعودية، وتختص بالنظر في النزاعات المحاكم المختصة في مدينة الرياض."
+                ]
+            },
+            {
+                "heading": "التواصل",
+                "paragraphs": [
+                    "لأسئلتك عن هذه الشروط: [للمالك: عنوان الإشعارات القانونية]، أو وسائل التواصل في صفحة المساعدة."
+                ]
+            }
+        ]
+    },
+    "en": {
+        "title": "Terms of use",
+        "summary": "The terms for using Marhab to design, publish and share wedding invitations: the account, what may be published, packages and their periods, ending an account, liability and the governing law.",
+        "sections": [
+            {
+                "heading": "Who runs Marhab",
+                "paragraphs": [
+                    "Marhab, at marhab.app, is run by [owner: the legal name of the business or person running Marhab], of [owner: registered address], [owner: commercial registration or other identification number, if any] (“we”).",
+                    "These terms apply from [owner: effective date]. By making an account or using an invitation’s dashboard, you accept them. Guests who open an invitation, send a wish or answer it need no account, and the privacy policy applies to them."
+                ]
+            },
+            {
+                "heading": "The service",
+                "paragraphs": [
+                    "Marhab lets a couple design a wedding invitation in Arabic and English, preview it privately, publish it at an address of its own and share that address with their guests, who read it, leave their wishes, with an attachment where the package includes one, and say whether they are coming.",
+                    "Marhab is new, and we may add, change or remove features as it grows. What a package you bought includes does not change (see “Packages and payment”)."
+                ]
+            },
+            {
+                "heading": "Your account",
+                "paragraphs": [
+                    "An account is for one person. Give your real name and an email address you read: we send the links to confirm it and to reset your password there, and write to you there about your invitations.",
+                    "Keep your password to yourself: you are responsible for what is done with your account. If you think someone else has used it, change your password, which signs out every other device, and tell us.",
+                    "You must be at least 18 years old to make an account.",
+                    "During the beta, we may also open your account for you when you ask."
+                ]
+            },
+            {
+                "heading": "What you may publish",
+                "paragraphs": [
+                    "You are responsible for your invitation: its names, words, photo, programme and addresses, and the wishes you approve to show on it.",
+                    "Publish only what you have the right to publish, and nothing unlawful, hateful, obscene, misleading or harmful, nor another person’s private details without their permission.",
+                    "We may hide an invitation from guests, remove content or end an account that breaks these terms or the law, and, after abuse, end its package without a refund. [owner: whether and how the account holder is told first]"
+                ]
+            },
+            {
+                "heading": "Guests’ wishes and answers",
+                "paragraphs": [
+                    "A guest’s wish shows on the invitation only once you approve it, and a guest may keep their message or attachment private, for you alone. Approve only what you are happy for everyone with the invitation’s address to see.",
+                    "Use guests’ names, wishes and answers for your wedding alone, not for marketing or anything else."
+                ]
+            },
+            {
+                "heading": "Packages and payment",
+                "paragraphs": [
+                    "Designing and previewing an invitation are free, with every design and option. Publishing it to guests needs a package, bought once per invitation and priced in Saudi riyals; a price shown in another currency is approximate.",
+                    "Online payment is not offered yet. You ask for a package from the invitation’s Package tab, or write to us from the contact details on the help page, we reply with how to pay, and once the payment reaches us we activate the package by hand. We do not promise how soon. [owner: whether prices include VAT, and what receipt or invoice you give for a payment]",
+                    "A package includes what its description said on the day it was activated; a later change to the package does not change one already bought.",
+                    "You can upgrade to a higher package for the difference in price, and the period still counts from the first activation. There are no downgrades."
+                ]
+            },
+            {
+                "heading": "The invitation’s period",
+                "paragraphs": [
+                    "An invitation stays open to guests for its package’s period, counted from activation. When the period ends, the invitation’s address shows only a page saying it has ended, and you keep the dashboard, the wishes and the answers.",
+                    "A new package after the period starts a new period at its full price.",
+                    "Some time after the period ends, the photos, voice notes and videos guests attached may be deleted, as the privacy policy says, and only after an email to you at least fourteen days before."
+                ]
+            },
+            {
+                "heading": "Refunds",
+                "paragraphs": [
+                    "Refunds follow the refund policy: in full within 14 days of activation as long as the invitation has never been published and has no RSVPs, and otherwise at our discretion."
+                ]
+            },
+            {
+                "heading": "Deleting an invitation or your account",
+                "paragraphs": [
+                    "You can delete an invitation from its settings, or your account from your account page, at any time, except an invitation served at a domain of its own or as the platform’s home page, and its owner’s account, which we delete when you ask. Its wishes, answers, files and packages are deleted with it at once, and this cannot be undone. Deleting does not refund a package, so ask for any refund first.",
+                    "[owner: how much notice is given before an account is ended or the service stops, and what happens to paid packages if Marhab closes]"
+                ]
+            },
+            {
+                "heading": "Availability",
+                "paragraphs": [
+                    "We work to keep invitations available and back up the database and files every night [owner: confirm the nightly backup job runs], but we cannot promise that the platform will never be interrupted or lose data. Keep your own copy of what matters to you: the dashboard downloads every wish and answer."
+                ]
+            },
+            {
+                "heading": "Liability",
+                "paragraphs": [
+                    "Marhab is provided as it is and as available. We work to keep it available and your data intact, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
+                    "We are not responsible for what couples or their guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
+                    "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability to you for all claims is limited to the total you paid us for packages in the twelve months before the claim arose.",
+                    "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud, gross negligence or harm caused on purpose."
+                ]
+            },
+            {
+                "heading": "Content and rights",
+                "paragraphs": [
+                    "Your invitation’s details and photo stay yours, and what guests send stays theirs and yours. You allow us to store, copy and show them only as far as running the platform for you needs: to show the invitation, draw its link preview picture, back it up and send it to you.",
+                    "The platform, its designs and its code are ours or used under licence, and you may use them only through the platform. [owner: confirm this paragraph]"
+                ]
+            },
+            {
+                "heading": "Changes to these terms",
+                "paragraphs": [
+                    "We may change these terms; the date at the top of the page says when they last changed. [owner: how account holders are told of a change, and how long before it applies]"
+                ]
+            },
+            {
+                "heading": "Governing law",
+                "paragraphs": [
+                    "These terms are governed by the laws of the Kingdom of Saudi Arabia, and disputes are decided by the competent courts in Riyadh."
+                ]
+            },
+            {
+                "heading": "Contact",
+                "paragraphs": [
+                    "For questions about these terms: [owner: the address for legal notices], or the contact details on the help page."
+                ]
+            }
+        ]
+    }
+}

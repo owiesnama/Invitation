@@ -1,0 +1,142 @@
+{
+    "approved": false,
+    "updated": "2027-01-01",
+    "ar": {
+        "title": "سياسة الاسترداد",
+        "summary": "متى تُسترد قيمة باقة مرحب: كاملة خلال 14 يوماً من التفعيل ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد، وفيما عدا ذلك وفق تقديرنا، وكيف يُردّ المبلغ، وما يحدث للدعوة عند الاسترداد.",
+        "sections": [
+            {
+                "heading": "نطاق السياسة",
+                "paragraphs": [
+                    "تسري هذه السياسة على الباقات التي تُشترى لدعوات مرحب من [للمالك: الاسم القانوني للجهة أو الشخص الذي يدير مرحب]، من [للمالك: تاريخ السريان].",
+                    "الأسعار بالريال السعودي. ولا يتوفر الدفع عبر الإنترنت بعد: يُدفع كل مبلغ خارج المنصة، بالطريقة التي نذكرها في ردّنا على طلبك، ويُردّ المبلغ المسترد خارجها كذلك."
+                ]
+            },
+            {
+                "heading": "الاسترداد الكامل",
+                "paragraphs": [
+                    "تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 14 يوماً من تفعيلها، ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد من الضيوف."
+                ]
+            },
+            {
+                "heading": "الحالات الأخرى",
+                "paragraphs": [
+                    "فيما عدا ذلك، يكون الاسترداد وفق تقديرنا. [للمالك: الحالات التي تنظر فيها، كعطل من جهتنا منع الدعوة من العمل]"
+                ]
+            },
+            {
+                "heading": "كيف يُردّ المبلغ",
+                "paragraphs": [
+                    "يُردّ المبلغ المسترد خارج المنصة، كما نذكر في ردّنا على طلبك. [للمالك: كيف يُردّ المبلغ، وخلال كم يوماً من ردّنا]"
+                ]
+            },
+            {
+                "heading": "الترقية",
+                "paragraphs": [
+                    "يُعامَل كل مبلغ دُفع لدعوة وحده بالقاعدة نفسها: قيمة الباقة الأولى، وفرق السعر في كل ترقية، وتُحسب الأيام الأربعة عشر لكلٍّ منها من التفعيل الذي دُفع له."
+                ]
+            },
+            {
+                "heading": "ما يحدث عند الاسترداد",
+                "items": [
+                    "تنتهي الباقة التي دُفع ذلك المبلغ لها، ولا تعود للدعوة مدة تنتهي بها.",
+                    "تُحجب الدعوة المنشورة عن الضيوف، وتبقى المسودة مسودة.",
+                    "لا يُحذف شيء: تبقى الدعوة وتهانيها وردودها وملفاتها في لوحة التحكم، ويمكنك الحصول على باقة لها من جديد لاحقاً."
+                ]
+            },
+            {
+                "heading": "الحذف قبل الاسترداد",
+                "paragraphs": [
+                    "حذف الدعوة أو الحساب يحذف باقاتها دون استرداد، فاطلب الاسترداد قبل الحذف."
+                ]
+            },
+            {
+                "heading": "الإلغاء",
+                "paragraphs": [
+                    "يجوز لنا إنهاء الباقة دون استرداد بعد إساءة استخدام تخالف شروط الاستخدام، ويكون أثر ذلك على الدعوة كأثر الاسترداد."
+                ]
+            },
+            {
+                "heading": "الباقات المجانية",
+                "paragraphs": [
+                    "الباقة التي تُمنح دون دفع ليس فيها ما يُسترد."
+                ]
+            },
+            {
+                "heading": "كيف تطلب الاسترداد",
+                "paragraphs": [
+                    "راسلنا من وسائل التواصل في صفحة المساعدة، واذكر عنوان الدعوة والباقة."
+                ]
+            }
+        ]
+    },
+    "en": {
+        "title": "Refund policy",
+        "summary": "When a Marhab package is refunded: in full within 14 days of activation as long as the invitation has never been published and has no RSVPs, otherwise at our discretion, how the money is paid back, and what a refund does to the invitation.",
+        "sections": [
+            {
+                "heading": "What this policy covers",
+                "paragraphs": [
+                    "This policy applies to packages bought for invitations on Marhab from [owner: the legal name of the business or person running Marhab], from [owner: effective date].",
+                    "Prices are in Saudi riyals. Online payment is not offered yet: every payment is made outside the platform, by the means our reply to your request gives, and a refund is paid back outside it too."
+                ]
+            },
+            {
+                "heading": "A full refund",
+                "paragraphs": [
+                    "A package is refunded in full if you ask within 14 days of its activation, as long as the invitation has never been published and has no RSVPs."
+                ]
+            },
+            {
+                "heading": "Other cases",
+                "paragraphs": [
+                    "Otherwise, a refund is at our discretion. [owner: the cases you will consider, such as a fault on our side that kept the invitation from working]"
+                ]
+            },
+            {
+                "heading": "How the money is paid back",
+                "paragraphs": [
+                    "A refund is paid back outside the platform, as our reply to your request says. [owner: how the money is paid back, and within how many days of our answer]"
+                ]
+            },
+            {
+                "heading": "Upgrades",
+                "paragraphs": [
+                    "Each payment for an invitation is judged by the same rule on its own: the first package’s price, and the difference paid for each upgrade, each counting its 14 days from the activation it paid for."
+                ]
+            },
+            {
+                "heading": "What a refund does",
+                "items": [
+                    "The package that payment bought ends, and the invitation no longer has a period that ends.",
+                    "A published invitation is hidden from guests; a draft stays a draft.",
+                    "Nothing is deleted: the invitation, its wishes, answers and files stay in your dashboard, and you can get a package for it again later."
+                ]
+            },
+            {
+                "heading": "Deleting before a refund",
+                "paragraphs": [
+                    "Deleting an invitation or your account deletes its packages without a refund, so ask for a refund before deleting."
+                ]
+            },
+            {
+                "heading": "Cancellation",
+                "paragraphs": [
+                    "We may end a package without a refund after abuse that breaks the terms of use, with the same effect on the invitation as a refund."
+                ]
+            },
+            {
+                "heading": "Complimentary packages",
+                "paragraphs": [
+                    "A package given without payment has nothing to refund."
+                ]
+            },
+            {
+                "heading": "How to ask for a refund",
+                "paragraphs": [
+                    "Write to us from the contact details on the help page, with the invitation’s address and the package."
+                ]
+            }
+        ]
+    }
+}

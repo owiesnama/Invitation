@@ -12,7 +12,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{Allowance, Entitlement, MediaKind, Package, Rsvp, SlugRedirect, User, Wish};
+use crate::models::{Allowance, Entitlement, MediaKind, Order, OrderStatus, Package, Rsvp, SlugRedirect, User, Wish};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -174,9 +174,20 @@ impl Invitation {
 
     /// A new draft in the default theme, showing the placeholder until its owner applies details of their own.
     pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
+        Self::create_in(owner, slug, themes::DEFAULT_THEME).await
+    }
+
+    /// A new draft in `theme`, such as one chosen from its demo, or the default theme for one the library doesn't have.
+    pub async fn create_in(owner: &User, slug: &str, theme: &str) -> laravel::Result<Self> {
+        let theme = if themes::exists(theme) {
+            theme
+        } else {
+            themes::DEFAULT_THEME
+        };
+
         create!(owner.invitations() {
             slug,
-            theme: themes::DEFAULT_THEME,
+            theme,
         })
         .await
     }
@@ -581,6 +592,16 @@ impl Invitation {
             db::query!(tx, "DELETE FROM slug_redirects WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
+            // Their orders stay, the key unsetting the invitation, for the purchase history and any later refund; an
+            // open one is cancelled, as nothing is left to buy.
+            update!(Order::query()
+                .filter(Order::invitation_id.is_in(ids.iter().copied().map(Some)))
+                .filter(Order::status.is_in(OrderStatus::OPEN))
+            {
+                status: OrderStatus::Cancelled,
+                status_at: laravel::now(),
+            })
+            .await?;
             db::query!(tx, "DELETE FROM entitlements WHERE invitation_id IN ({...ids})")
                 .statement()
                 .await?;
