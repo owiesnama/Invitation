@@ -66,6 +66,7 @@ Checked on 2027-01-01 through search results quoting Paddle's documentation (dev
 | A `draft` or `ready` transaction can be cancelled through the API | developer.paddle.com/api-reference/transactions | **To verify.** If it can't, a cancelled order stays payable at Paddle (see [Recovery](#interrupted-checkout-p6-5-pay-8)) |
 | Webhook retries: how often and for how long Paddle retries after an answer other than 2xx, and the addresses it sends from | developer.paddle.com/webhooks | **To verify.** Reconciliation catches a lost event whatever the answer |
 | Fees (public pricing: about 5% plus 50 US cents a transaction), whether wedding invitations, a digital service, fit the Acceptable Use Policy, and whether a live purchase by the seller for their own test is allowed | paddle.com/pricing, paddle.com/support/aup | **To verify** by the owner while opening the account |
+| **The client's request and response fields** (pull request 2, `src/support/paddle.rs`), written from Paddle's API reference as the search results quoted it. Every request sends `Authorization: Bearer`, `Accept: application/json` and `Paddle-Version: 1`. `POST /transactions`: `items[0]` with `quantity: 1` and a non-catalog `price` (`name` and `description` both the item's name, `unit_price.amount` as text in the smallest unit, `unit_price.currency_code`, `tax_mode: internal`, `quantity: {minimum: 1, maximum: 1}`, and `product_id`, or a non-catalog `product` with `name` and `tax_category: standard`), the transaction's `currency_code`, and `custom_data.order_id` as text. Read from a transaction: `id`, `status`, `currency_code`, `custom_data`, `items[].quantity`, `items[].price.id` and `.unit_price`, `details.totals.total`, `.tax` and `.currency_code` (amounts as text), `details.line_items[].id`, `checkout.url` and `updated_at`. Cancelling: `PATCH /transactions/{id}` with `status: canceled`. The invoice: `GET /transactions/{id}/invoice` gives `data.url`. Adjustments: `GET /adjustments` filtered by `transaction_id` (comma-separated), `id`, `action`, the cursor `after` and `per_page`, in the order `order_by=id[ASC]` (the form of `order_by` is itself to confirm), with `meta.pagination.has_more` required, read as `id`, `action`, `transaction_id`, `status`, `totals.total`, `totals.currency_code`, `created_at` and `updated_at`; one adjustment is read through the list by `id`, since no single-adjustment read was found. A refund: `POST /adjustments` with `action: refund`, `transaction_id`, `reason` and `type: full`, or `type: partial` with `items: [{item_id, type: partial, amount}]`. A refusal: `error.code`, `error.detail` and `error.errors[].field` and `.message`. The item's name holds the invitation's host twice, in Arabic and English: Paddle's length limit on a price's and a product's name is to check | developer.paddle.com/api-reference (transactions, adjustments), as quoted in search results | **To confirm in the sandbox run** ([below](#sandbox-run)), each field. A required field the answer lacks or names differently makes the call fail as unreadable, naming the field. But `details`, `line_items`, `checkout`, `custom_data` and a price's `id` are read as optional, and an unknown status or action as `Other`, so a renamed one of those reads as missing without failing: the sandbox tests print a `CHECK:` line for each |
 
 ## Design
 
@@ -310,12 +311,50 @@ Pull requests 1 and 2 can be built first. **Pull request 3 doesn't start until e
 4. **Cancelling `draft` and `ready` transactions** through the API.
 5. **The default payment link** (`/pay`) and **domain approval** for `marhab.app`: what Paddle needs on the page and for the approval.
 6. **A non-catalog price on a catalog product** (or a non-catalog product) in one transaction.
-7. **Webhook retries:** whether each is signed again with a fresh `ts`, and the retry schedule.
+7. **Webhook retries:** whether each is signed again with a fresh `ts`, and the retry schedule. Also how long Paddle waits for the webhook's answer (reportedly about 5 seconds, to confirm): the handler's read of the transaction may take up to the client's 10 seconds, so if Paddle's budget is shorter, pull request 3 lowers the webhook's read timeout below it, or answers `200` once the event is recorded and applies it after, relying on reconciliation.
 8. **Reading adjustments through the API**, by transaction and by date.
 9. **The refund window** Paddle accepts for this account, and whether it accepts the owner's condition (only while the invitation has not been published and has no RSVPs).
 10. **mada and Apple Pay** for Saudi buyers (and Google Pay, STC Pay).
 11. **Buyer countries:** which of the eleven shown currencies' countries Paddle sells to (Sudan and Libya above all). The pages stop suggesting those it blocks can pay online, and point them to asking.
 12. **A live purchase by the seller** for testing: whether Paddle allows it.
+
+Items 2 to 8, and the fields pull request 2's client sends and reads (marked "to confirm in the sandbox run" in [the facts](#paddle-facts-this-plan-relies-on)), are answered by the [sandbox run](#sandbox-run) (item 7 only once pull request 3's webhook can receive). Items 1 and 9 to 12 are answered by Paddle, through the owner.
+
+## Sandbox run
+
+Pull request 2's client, run by the developer against a disposable sandbox account to answer the gate's items 2 to 8 and the client's fields marked "to confirm in the sandbox run" in [the facts](#paddle-facts-this-plan-relies-on). It needs a machine that reaches `sandbox-api.paddle.com` (the developer's or staging; this cloud environment's network doesn't allow it). Items 1 and 9 to 12 are settled with Paddle by the owner, not here.
+
+The runs are `tests/paddle_sandbox.rs`, tests ignored by `cargo test`. They build the client for the sandbox only, whatever `.env` says, refuse a key starting `pdl_live`, and print ids, statuses and amounts, never the key. A `CHECK:` line marks a field that came back missing, empty or unknown (`details`, `line_items`, `checkout.url`, `custom_data.order_id`, a status or action read as `Other`): look it up in the API reference, since it may have been renamed. A call that fails as unreadable names the missing or mistyped field and its position in serde's words; a refusal gives Paddle's code, detail and the fields it refused.
+
+The key is given to each command in a subshell, so it is in no file, history or message, and gone when the command ends:
+
+```sh
+( read -rs KEY && PADDLE_SANDBOX_API_KEY=$KEY cargo test --test paddle_sandbox sandbox_transactions -- --ignored --nocapture )
+```
+
+The variables below (`PADDLE_SANDBOX_KEEP=1`, `PADDLE_SANDBOX_TRANSACTION=txn_…` and so on) go beside `PADDLE_SANDBOX_API_KEY=$KEY` in that subshell.
+
+1. **The account.** At sandbox-vendors.paddle.com:
+   - an API key (Developer Tools › Authentication) with read and write on transactions and adjustments. The invoice link is probably read under transactions' read permission (to confirm: note whether a separate permission was needed);
+   - a client-side token;
+   - a default payment link (Checkout › Checkout settings) on a page of the developer's machine or staging that loads Paddle.js with that token. Item 5: note whether Paddle refuses to create a transaction before the link is set, and what it asks of the page;
+   - optionally a catalog product with tax category Standard, for its `pro_` id (`PADDLE_SANDBOX_PRODUCT_ID`).
+2. **Transactions:** `sandbox_transactions`, once without `PADDLE_SANDBOX_PRODUCT_ID` and once with it. It creates a Basic order's transaction in USD (26.40) and in SAR (99.00), reads each back, lists its adjustments and cancels it. Write down:
+   - item 6: whether the non-catalog price was accepted with a non-catalog product, and with the catalog one, and whether the item's name (the host twice) was within Paddle's length limit;
+   - item 2: whether the SAR transaction was created, or Paddle's refusal code;
+   - item 3: the printed totals with `tax_mode: internal` (total, tax, currency), knowing the tax may only be worked out once the buyer's country is known at checkout (step 4);
+   - item 4, for a transaction never opened: whether each cancel answered `Canceled`;
+   - item 8: whether listing adjustments by `transaction_id`, with `order_by=id[ASC]`, was accepted;
+   - every `CHECK:` line, unreadable call or refusal, with the field it names.
+3. **Cancelling an opened checkout (item 4).** `sandbox_transactions` with `PADDLE_SANDBOX_KEEP=1` keeps the USD transaction open. Open its printed `checkout.url`, enter an email and a country, and close the checkout without paying. Then `sandbox_cancel_opened_transaction` with `PADDLE_SANDBOX_CANCEL=txn_…` prints its status before (`ready`?), the cancel's answer and its status after. Open the checkout link again: if it can still be paid, a cancelled order stays payable, as [Recovery](#interrupted-checkout-p6-5-pay-8) plans for.
+4. **Two payments.** Keep two more USD transactions with `PADDLE_SANDBOX_KEEP=1` (one run each). Open each printed `checkout.url` (the default payment link with `?_ptxn=`; item 5: does the page open the checkout?), give a Saudi address, and pay with Paddle's test card. Note which payment methods the overlay offers (item 10, for the sandbox only) and whether it shows the amount in another currency (item 2's automatic conversion).
+5. **The first paid transaction, partly then fully refunded:** `sandbox_paid_transaction` with `PADDLE_SANDBOX_TRANSACTION=txn_…` (the first):
+   - without `PADDLE_SANDBOX_REFUND`: the status (`Completed`), the totals and tax for the Saudi address (item 3), whether an invoice link was given, and the adjustments (none);
+   - with `PADDLE_SANDBOX_REFUND=partial` (1.00 USD of the line item). Wait for the sandbox to approve it (about ten minutes), and run it again without the variable to see it `Approved` and read by its id;
+   - with `PADDLE_SANDBOX_REFUND=full`: note Paddle's answer to a full refund after a partial one. If it refuses, write down its code: pull request 7's "full" refund of a partly refunded order is then a partial one for the remainder.
+6. **The second paid transaction, fully refunded:** the same test with the second transaction and `PADDLE_SANDBOX_REFUND=full`, then again without it once approved. After each run with adjustments, the test pages through them with `per_page=1`, following `after`: the number of pages must equal the number of adjustments, and each must be found by its id. Item 8: also look in the API reference for a date filter on listing adjustments; without one, the daily read uses the 120-day fallback.
+7. **Retries (item 7).** Needs a webhook receiver, so it waits for pull request 3 on staging or the developer's machine with a tunnel: a notification destination whose endpoint answers `500` (and one that answers after 6 to 10 seconds), logging the `Paddle-Signature` header and the time of each attempt, shows whether a retry is signed again with a fresh `ts`, how far apart the attempts are, and how long Paddle waits for an answer.
+8. **After.** Revoke the key if it was ever written anywhere. The transactions kept, paid and refunded stay in the disposable sandbox account, which is for this run only. Write the answers into the facts table and [the gate](#the-gate-before-pull-request-3), drop their "to confirm" marks, and change the client in pull request 3 where a field turned out different.
 
 ## Database changes
 
@@ -348,7 +387,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 | `src/models/entitlement.rs` | `EntitlementSource::Order`. `quote` and `grant_as_quoted` take a `Snapshot` and the package's id, and the grant takes its source. New `end_by_id` |
 | `src/console/packages.rs` | Passes the live package's snapshot. Adds `--order` and `package:end`'s refusal |
 | `src/models/invitation.rs`, `src/models/user.rs` | Deleting cancels open orders. Orders are kept with the invitation or account unset |
-| `src/support/paddle.rs` | New: the Paddle client (create, read and cancel a transaction, its invoice, read and create adjustments, currencies) and the signature check |
+| `src/support/paddle.rs` | New: the Paddle client (create, read and cancel a transaction, its invoice, read adjustments and ask for a refund), in pull request 2, and the signature check, in pull request 3. It has no call for `GET /currencies`: no later pull request needs one, and whether SAR is charged is answered by the sandbox run's SAR transaction |
 | `src/support/money.rs` | `charged`: SAR halalas to the charge currency at the peg, and its wording |
 | `src/support/checkout.rs` | New: the `CHECKOUT` setting, `is_open_for`, and the startup warnings |
 | `src/config/services.rs` | The `Paddle` and `Checkout` sections |
@@ -364,7 +403,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 | `resources/legal/terms.json`, `refunds.json`, `privacy.json` | As described [above](#legal-text-pull-request-1) |
 | `Cargo.toml` | `hmac = "0.13"`, with the reason |
 | `deploy/production.env.example` | `CHECKOUT` and the `PADDLE_*` names, empty |
-| `tests/` | `orders.rs`, `checkout.rs`, `paddle_webhooks.rs`, `reconciliation.rs`, `receipts.rs`, `refunds.rs`, and orders in `tenancy.rs` |
+| `tests/` | `paddle.rs` (each call through `client::fake()`), `paddle_sandbox.rs` (the sandbox run, ignored), `orders.rs`, `checkout.rs`, `paddle_webhooks.rs`, `reconciliation.rs`, `receipts.rs`, `refunds.rs`, and orders in `tenancy.rs` |
 | `README.md`, `AGENTS.md`, `docs/prd.md`, `docs/backlog.md`, this file | The flow, the commands, the settings, the rules and the charge currency |
 
 ## Acceptance criteria
@@ -479,7 +518,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
    - the three policies rewritten, true in every state, with owner markers, and the refund rule in `packageRules`, the FAQ and the README.
 
    There is no Paddle call and no checkout page yet. It is merged into `saas` before Phase 9's site release, so the owner approves the policies once.
-2. **The Paddle client** (P6-3): `src/support/paddle.rs` on the framework's HTTP client, with timeouts and no secret in a log, each call tested with `client::fake()`. The developer runs it against a sandbox account and writes the answers of [the gate](#the-gate-before-pull-request-3) into this plan.
+2. **The Paddle client** (P6-3): `src/support/paddle.rs` on the framework's HTTP client, with timeouts and no secret in a log, each call tested with `client::fake()`. The developer runs it against a sandbox account, as [Sandbox run](#sandbox-run) says, and writes the answers of [the gate](#the-gate-before-pull-request-3) into this plan.
 
    **Gate:** pull request 3 starts only once every item of the gate is settled, the Paddle account first.
 3. **Applying Paddle's state** (P6-4):
@@ -487,7 +526,8 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
    - the webhook route, the signature (and the `hmac` dependency) and the refusal without a secret;
    - the API read before acting;
    - `payment_events` and the forward-only statuses;
-   - refunds ending the order's own entitlement, and the problems.
+   - refunds ending the order's own entitlement, and the problems;
+   - an adjustment's `totals.currency_code` checked against the order's charged currency before its amount is recorded: under Paddle's automatic currency conversion it may be in the currency the buyer saw, and an amount in another currency is listed for the operator, never compared with `charged_amount`.
 4. **Checkout, for admins first** (P6-3, P6-9):
    - `orders::store`, `show` and `destroy`, with its refusals and throttle;
    - `Order.vue`, Paddle.js and `/pay`;
@@ -496,7 +536,9 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
    - the Package tab's pay buttons under `CHECKOUT=admins`.
 5. **Interrupted checkout and reconciliation** (P6-5, P6-8): the open order on the tab and the Overview, retrying, stale quotes, `payments:reconcile` with its hourly and daily runs, `order:list`, and the stats.
 6. **Purchase history and receipts** (P6-6): the account's purchases, the tab's history and the receipt.
-7. **Refunds and manual activation** (P6-7, PAY-11): `order:refund`, chargebacks and their reversals, `package:grant --order`, and `package:end`'s refusal.
+7. **Refunds and manual activation** (P6-7, PAY-11): `order:refund`, chargebacks and their reversals, `package:grant --order`, and `package:end`'s refusal. Two points from pull request 2:
+   - a refund's `POST /adjustments` that timed out may still have reached Paddle, so `order:refund` lists the transaction's adjustments before asking again, and asks only if none is pending or approved for that request;
+   - a "full" refund of an order already partly refunded may have to be asked as a partial one for the remainder (the sandbox run's step 5 says).
 8. **Open checkout and its words** (P6-9, PAY-12):
    - every dynamic page's wording following `CHECKOUT`;
    - the "can't pay online?" link;

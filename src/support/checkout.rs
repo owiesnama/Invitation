@@ -4,6 +4,7 @@
 
 use crate::config::services::{Checkout, Paddle};
 use crate::models::User;
+use crate::support::paddle::Environment;
 
 /// What `CHECKOUT` says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,10 +62,7 @@ pub fn open_for(mode: Mode, user: &User) -> bool {
 /// packages' prices are given on one, which the sandbox decides, so it isn't among them.
 pub fn missing(paddle: &Paddle) -> Vec<&'static str> {
     let given = |value: &Option<String>| value.as_deref().is_some_and(|value| !value.trim().is_empty());
-    let environment = paddle
-        .environment
-        .as_deref()
-        .is_some_and(|environment| matches!(environment.trim(), "sandbox" | "live"));
+    let environment = paddle.environment.as_deref().and_then(Environment::named).is_some();
 
     [
         ("PADDLE_ENVIRONMENT", environment),
