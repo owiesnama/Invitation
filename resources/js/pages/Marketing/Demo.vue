@@ -93,7 +93,7 @@ const wedding = computed(() => {
 });
 /* The made-up guests congratulate the couple by name. */
 const wishes = computed(() => {
-    const names = (['groom', 'bride'] as const).map((who) => [props.wedding[who][props.lang], wedding.value[who][props.lang]]);
+    const names = (['groom', 'bride'] as const).map((who) => [props.wedding[who]?.[props.lang] ?? '', wedding.value[who]?.[props.lang] ?? '']);
 
     return props.approved_wishes.map((wish) => ({
         ...wish,

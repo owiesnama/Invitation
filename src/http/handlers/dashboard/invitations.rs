@@ -236,7 +236,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             package => allowance.package(),
             packages => Package::on_sale().await?,
             wedding => invitation.wedding(),
-            missing => draft.as_ref().map(|draft| draft.missing()),
+            missing => draft.as_ref().map(|draft| draft.missing(invitation.occasion)),
             draft,
             // What the preview shows in place of a required field the draft leaves empty.
             placeholder => wedding::placeholder_for(invitation.occasion),

@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Lavender field: watercolour washes of lilac and sage behind a soft rounded card, with bunches of lavender either side. -#}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
     <defs>
         <radialGradient id="wash-lilac" cx="50%" cy="50%" r="50%">
             <stop offset="0" stop-color="#cdb6ef" />
@@ -54,9 +52,9 @@
     {%- endif %}
 
     <text x="600" y="290" text-anchor="middle" font-family="Amiri" font-weight="700" fill="#3e3352"
-        font-size="{{ fit(names, 'Amiri', 96, 640, 700) }}">{{ wedding.groom.ar }}<tspan fill="#7a5ea8">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Amiri', 96, 640, 700) }}">{{ names.first.ar }}{% if names.second %}<tspan fill="#7a5ea8">&#160;و&#160;</tspan>{{ names.second.ar }}{% endif %}</text>
     <text x="600" y="380" text-anchor="middle" font-family="Italiana" fill="#3e3352" letter-spacing="2"
-        font-size="{{ fit(names_en, 'Italiana', 46, 600) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Italiana', 46, 600) }}">{{ names.en }}</text>
 
     <path d="M520 414 H578 M622 414 H680" stroke="#c9b8e3" stroke-width="1.5" stroke-linecap="round" />
     <circle cx="600" cy="414" r="6" fill="#b7a1e0" />

@@ -75,7 +75,7 @@ const translations = {
     rsvpPreviewOnly: "Preview: only guests can answer.",
     rsvpDemoOnly: "This is a demo; no answer is sent.",
     count: (n: number) => String(n),
-    calTitle: (g: string, b: string) => `Wedding of ${g} & ${b}`
+    calTitle: (names: string) => `Wedding of ${names}`
   },
   ar: {
     and: "و",
@@ -151,11 +151,51 @@ const translations = {
     rsvpPreviewOnly: "معاينة — الرد متاح للضيوف فقط.",
     rsvpDemoOnly: "هذا نموذج تجريبي، لا يُرسل الرد.",
     count: (n: number) => n.toLocaleString('ar-SD'),
-    calTitle: (g: string, b: string) => `زفاف ${g} و${b}`
+    calTitle: (names: string) => `زفاف ${names}`
   }
 };
 
 export type Translation = (typeof translations)[Lang];
+
+/* Who the hosts are where there is no couple: «أصحاب الدعوة», which guesses neither their number nor their gender. */
+const withOneName: Record<Lang, Partial<Translation>> = {
+  en: {
+    wishesTitle: "Wishes",
+    wishesLede: "Leave a few kind words. Wishes appear here once the hosts have seen them.",
+    sent: "Thank you! Your wish will appear once the hosts approve it.",
+    ownWishPending: "Your wish is waiting for the hosts' approval.",
+    updated: "Your changes are saved. Your wish will appear again once the hosts approve it.",
+    ownMediaPending: "Your attachment is waiting for the hosts' approval.",
+    ownMediaRejected: "The hosts chose not to display your attachment.",
+    savedPrivately: "Thank you! Your message has reached the hosts, and only they will see it.",
+    privateHint: "Untick to keep it private: only the hosts will see it.",
+    ownWishPrivate: "Your message is private. Only the hosts will see it.",
+    ownMediaPrivate: "Your attachment is private. Only the hosts will see it.",
+    rsvpLede: "Let the hosts know whether you can come, and how many of you there will be.",
+    rsvpNote: "A note for the hosts (optional)",
+    rsvpComing: (n: number) => (n === 1 ? "You're coming. The hosts look forward to seeing you." : `You're coming, ${n} of you. The hosts look forward to seeing you.`),
+    rsvpNotComing: "You've let the hosts know you can't come.",
+    rsvpSent: "Thank you! The hosts have your answer.",
+  },
+  ar: {
+    wishesTitle: "التهاني",
+    wishesLede: "اترك كلمات طيبة. تظهر التهاني هنا بعد اطلاع أصحاب الدعوة عليها.",
+    sent: "شكراً لك! ستظهر تهنئتك بعد موافقة أصحاب الدعوة.",
+    ownWishPending: "تهنئتك بانتظار موافقة أصحاب الدعوة.",
+    updated: "حُفظت تعديلاتك. ستظهر تهنئتك من جديد بعد موافقة أصحاب الدعوة.",
+    ownMediaPending: "مرفقك بانتظار موافقة أصحاب الدعوة.",
+    ownMediaRejected: "اختار أصحاب الدعوة عدم عرض مرفقك.",
+    savedPrivately: "شكراً لك! وصلت رسالتك إلى أصحاب الدعوة، ولن يراها سواهم.",
+    privateHint: "ألغِ التحديد لتبقى خاصة: يراها أصحاب الدعوة فقط.",
+    ownWishPrivate: "رسالتك خاصة. يراها أصحاب الدعوة فقط.",
+    ownMediaPrivate: "مرفقك خاص. يراه أصحاب الدعوة فقط.",
+    rsvpLede: "أخبر أصحاب الدعوة إن كنت ستحضر، وكم سيكون عددكم.",
+    rsvpNote: "ملاحظة لأصحاب الدعوة (اختياري)",
+    rsvpComing: (n: number) => (n === 1 ? "ستحضر. أصحاب الدعوة بانتظارك." : `ستحضرون، وعددكم ${n.toLocaleString('ar-SD')}. أصحاب الدعوة بانتظاركم.`),
+    rsvpNotComing: "أخبرت أصحاب الدعوة أنك لن تحضر.",
+    rsvpSent: "شكراً لك! وصل ردّك إلى أصحاب الدعوة.",
+  },
+};
 
 /* The sentences that name the occasion, where it isn't the wedding the ones above are written for. */
 const byOccasion: Record<Exclude<Occasion, 'wedding'>, Record<Lang, Partial<Translation>>> = {
@@ -164,25 +204,81 @@ const byOccasion: Record<Exclude<Occasion, 'wedding'>, Record<Lang, Partial<Tran
       celebrated: "The engagement has taken place. Thank you for being part of our joy.",
       detailsTitle: "Engagement Details",
       wishesLede: "Leave a few kind words for the couple. Wishes appear here once they have seen them.",
-      calTitle: (g: string, b: string) => `Engagement of ${g} & ${b}`,
+      calTitle: (names: string) => `Engagement of ${names}`,
     },
     ar: {
       celebrated: "تمّت الخطوبة بحمد الله. شكراً لكونكم جزءاً من فرحتنا.",
       detailsTitle: "تفاصيل حفل الخطوبة",
       wishesLede: "اترك كلمات طيبة للعروسين. تظهر التهاني هنا بعد اطلاعهما عليها.",
-      calTitle: (g: string, b: string) => `خطوبة ${g} و${b}`,
+      calTitle: (names: string) => `خطوبة ${names}`,
     },
   },
   marriage_contract: {
     en: {
       celebrated: "The marriage contract has taken place. Thank you for being part of our joy.",
       detailsTitle: "Marriage Contract Details",
-      calTitle: (g: string, b: string) => `Marriage contract of ${g} & ${b}`,
+      calTitle: (names: string) => `Marriage contract of ${names}`,
     },
     ar: {
       celebrated: "تمّ عقد القران بحمد الله. شكراً لكونكم جزءاً من فرحتنا.",
       detailsTitle: "تفاصيل عقد القران",
-      calTitle: (g: string, b: string) => `عقد قران ${g} و${b}`,
+      calTitle: (names: string) => `عقد قران ${names}`,
+    },
+  },
+  graduation: {
+    en: {
+      ...withOneName.en,
+      celebrated: "The graduation has been celebrated. Thank you for sharing our joy.",
+      detailsTitle: "Event Details",
+      calTitle: (names: string) => `Graduation of ${names}`,
+    },
+    ar: {
+      ...withOneName.ar,
+      celebrated: "تمّ حفل التخرج بحمد الله. شكراً لمشاركتكم فرحتنا.",
+      detailsTitle: "تفاصيل حفل التخرج",
+      calTitle: (names: string) => `حفل تخرج ${names}`,
+    },
+  },
+  birthday: {
+    en: {
+      ...withOneName.en,
+      celebrated: "The celebration is over. Thank you for sharing our joy.",
+      detailsTitle: "Event Details",
+      calTitle: (names: string) => `Birthday of ${names}`,
+    },
+    ar: {
+      ...withOneName.ar,
+      celebrated: "انتهى الحفل. شكراً لمشاركتكم فرحتنا.",
+      detailsTitle: "تفاصيل الحفل",
+      calTitle: (names: string) => `عيد ميلاد ${names}`,
+    },
+  },
+  newborn: {
+    en: {
+      ...withOneName.en,
+      celebrated: "The aqiqah has taken place. Thank you for sharing our joy.",
+      detailsTitle: "Aqiqah Details",
+      calTitle: (names: string) => `Aqiqah of ${names}`,
+    },
+    ar: {
+      ...withOneName.ar,
+      celebrated: "تمّت العقيقة بحمد الله. شكراً لمشاركتكم فرحتنا.",
+      detailsTitle: "تفاصيل العقيقة",
+      calTitle: (names: string) => `عقيقة ${names}`,
+    },
+  },
+  other: {
+    en: {
+      ...withOneName.en,
+      celebrated: "The occasion has passed. Thank you for coming.",
+      detailsTitle: "Details",
+      calTitle: (names: string) => names,
+    },
+    ar: {
+      ...withOneName.ar,
+      celebrated: "انتهت المناسبة. شكراً لحضوركم.",
+      detailsTitle: "تفاصيل المناسبة",
+      calTitle: (names: string) => names,
     },
   },
 };

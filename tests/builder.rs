@@ -98,7 +98,7 @@ async fn an_unfinished_draft_is_kept_and_guests_never_see_it(app: Application) -
         .acting_as(&owner)
         .await
         .assert_inertia()
-        .equals("invitation.groom", "اسم العريس");
+        .equals("invitation.names.0", "اسم العريس");
 
     Ok(())
 }
@@ -150,7 +150,7 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
         .assert_invalid(&["bride.ar", "bride.en", "day", "agenda.0.start"]);
     let kept = Invitation::find_or_fail(invitation.id).await?;
     assert!(kept.draft.is_some());
-    assert_eq!(kept.wedding().groom.ar, "اسم العريس");
+    assert_eq!(kept.wedding().names().first.ar, "اسم العريس");
 
     app.put(dashboard(&invitation, "/draft"))
         .acting_as(&owner)
@@ -167,7 +167,7 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
 
     let applied = Invitation::find_or_fail(invitation.id).await?;
     assert!(applied.draft.is_none());
-    assert_eq!(applied.wedding().bride.ar, "هدى");
+    assert_eq!(applied.wedding().names().second.expect("a bride").ar, "هدى");
     let theme = applied.active_theme();
     let card = ShareCard::of(
         applied.id,

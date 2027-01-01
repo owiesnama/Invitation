@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Ink & parchment: a manuscript page between red ruled margins, very large black calligraphic names and a brush-stroke divider. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="aged" cx="50%" cy="45%" r="75%">
             <stop offset=".55" stop-color="#78542a" stop-opacity="0" />
@@ -33,9 +31,9 @@
     {%- endif %}
 
     <text x="600" y="306" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#1d1712"
-        font-size="{{ fit(names, 'Aref Ruqaa', 150, 880, 700) }}">{{ wedding.groom.ar }} <tspan fill="#9b1c1c">و</tspan> {{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Aref Ruqaa', 150, 880, 700) }}">{{ names.first.ar }}{% if names.second %} <tspan fill="#9b1c1c">و</tspan> {{ names.second.ar }}{% endif %}</text>
     <text x="600" y="380" text-anchor="middle" font-family="IM FELL English" font-style="italic" fill="#5a4c3c"
-        font-size="{{ fit(names_en, 'IM FELL English', 42, 640) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'IM FELL English', 42, 640) }}">{{ names.en }}</text>
 
     <g transform="translate(360 398) scale(1.5)">
         <path d="M3 15C40 7 96 3 160 6c52 2 104 2 157-2-30 9-82 15-150 14C110 17 55 15 3 15Z" fill="#1d1712" />

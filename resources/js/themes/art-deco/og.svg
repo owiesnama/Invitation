@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Art deco: metallic gold on black, a sunburst crown inside a stepped double-ruled frame. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = (wedding.groom.en ~ " & " ~ wedding.bride.en) | upper %}
+    {%- set names_en = names.en | upper %}
     <defs>
         <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="0" y1="40" x2="0" y2="150">
             <stop offset="0" stop-color="#f7e7a1" />
@@ -69,7 +68,7 @@
     {%- endif %}
 
     <text x="600" y="322" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="url(#metal-names)"
-        font-size="{{ fit(names, 'Aref Ruqaa', 100, 760, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Aref Ruqaa', 100, 760, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="384" text-anchor="middle" font-family="Marcellus" fill="#f4ecd8" letter-spacing="4"
         font-size="{{ fit(names_en, 'Marcellus', 34, 800 - 4 * names_en|length) }}">{{ names_en }}</text>
 

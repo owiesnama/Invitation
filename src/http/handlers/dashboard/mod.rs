@@ -36,23 +36,24 @@ pub struct InvitationSummary {
     /// Where guests open it.
     pub url: String,
     pub occasion: Occasion,
-    /// The couple's names in Arabic, to tell their invitation apart.
-    pub groom: String,
-    pub bride: String,
+    /// The names in Arabic, a couple's two or the one, to tell the invitation apart.
+    pub names: Vec<String>,
     /// `draft`, `published`, `unpublished`, `archived` or `expired`.
     pub state: &'static str,
 }
 
 impl InvitationSummary {
     pub fn of(invitation: &Invitation) -> Self {
-        let wedding = invitation.wedding();
+        let names = invitation.wedding().names();
 
         Self {
             slug: invitation.slug.clone(),
             url: Hosts::current().invitation_url(invitation),
             occasion: invitation.occasion,
-            groom: wedding.groom.ar,
-            bride: wedding.bride.ar,
+            names: std::iter::once(names.first)
+                .chain(names.second)
+                .map(|name| name.ar)
+                .collect(),
             state: invitation.state(),
         }
     }

@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Olive grove: the names inside a hand-drawn olive wreath on cream, tied with an antique gold ribbon. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="light" cx="50%" cy="30%" r="65%">
             <stop offset="0" stop-color="#fbf8ee" />
@@ -60,9 +58,9 @@
     {%- endif %}
 
     <text x="600" y="300" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#4b5a2a"
-        font-size="{{ fit(names, 'Aref Ruqaa', 100, 580, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Aref Ruqaa', 100, 580, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="366" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-weight="500" fill="#33361f"
-        font-size="{{ fit(names_en, 'EB Garamond', 44, 540, 500) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'EB Garamond', 44, 540, 500) }}">{{ names.en }}</text>
 
     <path d="M500 400 H572 M628 400 H700" stroke="#b5bf93" stroke-width="1.5" />
     <path d="M582 400C587 394 595 393 600 400C595 407 587 406 582 400Z M618 400C613 394 605 393 600 400C605 407 613 406 618 400Z" fill="#8f9e5f" />

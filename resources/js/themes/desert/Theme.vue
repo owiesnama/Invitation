@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -72,15 +73,17 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                         <p class="text-xs">{{ verse.reference }}</p>
                     </template>
 
-                    <p v-if="copy.groomFamily || copy.brideFamily" class="mt-4 text-sm">
-                        {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                    <p v-if="families.first || families.second" class="mt-4 text-sm">
+                        {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                     </p>
                     <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="text-sm tracking-[0.25em] text-gold uppercase rtl:tracking-normal">{{ copy.title }}</p>
                     <h1 id="desert-names" class="display grid justify-items-center text-6xl leading-tight sm:text-7xl rtl:text-5xl rtl:leading-[1.7] sm:rtl:text-6xl">
-                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
-                        <span class="text-3xl text-gold">{{ t.and }}</span>
-                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ names.first }}</span></span>
+                        <template v-if="names.second">
+                            <span class="text-3xl text-gold">{{ t.and }}</span>
+                            <span class="wrap-anywhere"><span class="couple-name">{{ names.second }}</span></span>
+                        </template>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[40ch]">{{ copy.blessing }}</p>
                     <p class="mt-2 grid gap-1 tabular-nums">
@@ -99,7 +102,7 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
         </section>
 
         <div class="mx-auto grid max-w-xl gap-10 px-4 pt-4 pb-16">
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'desert-countdown'" class="grid gap-5">
                 <h2 v-if="!dayOver" id="desert-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
@@ -167,7 +170,7 @@ const heading = 'display text-3xl text-gold rtl:leading-relaxed';
                     <path d="M36 28a24 24 0 0 1 48 0Z" fill="currentColor" opacity="0.8" />
                     <path d="M0 30C30 22 50 26 64 30S100 24 120 28" fill="none" stroke="currentColor" stroke-width="1.5" />
                 </svg>
-                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

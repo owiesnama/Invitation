@@ -267,6 +267,7 @@ fn fill(template: &str, wedding: &Wedding, look: &Look) -> laravel::Result<Strin
         .and_then(|card| {
             card.render(context! {
                 wedding => Value::from_serialize(wedding),
+                names => Value::from_serialize(wedding.names()),
                 settings => Value::from_serialize(look),
                 date => context! {
                     ar => Value::from_serialize(wedding.date_in_arabic()),

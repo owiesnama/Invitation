@@ -1,7 +1,7 @@
 use app::models::{Invitation, Rsvp, User, Wish, WishStatus};
 use app::support::share_card::{ShareCard, Size};
 use app::support::themes;
-use app::support::wedding;
+use app::support::wedding::{self, Name};
 use app::testing::{at, dashboard};
 use laravel::model::update;
 use laravel::storage;
@@ -140,8 +140,8 @@ async fn every_theme_has_a_demo_in_each_language_with_the_sample_details(app: Ap
                 .component("Marketing/Demo")
                 .equals("lang", lang)
                 .equals("theme", theme.slug.as_str())
-                .equals("wedding.groom.en", sample.groom.en.as_str())
-                .equals("wedding.bride.ar", sample.bride.ar.as_str())
+                .equals("wedding.groom.en", sample.names().first.en)
+                .equals("wedding.bride.ar", sample.names().second.expect("a couple").ar)
                 .equals("wedding.day", "2031-04-17")
                 .equals("photo", json!(null))
                 .equals("music", json!(null))
@@ -195,9 +195,11 @@ async fn an_inertia_visit_to_a_demo_becomes_a_full_load(app: Application) {
 async fn a_demo_shows_nothing_of_any_invitation(app: Application) -> laravel::Result<()> {
     let mut invitation = Invitation::factory().create().await?;
     let mut details = wedding::sample();
-    details.groom.en = "Zebedee-Groom".to_string();
-    details.groom.ar = "زبدي-العريس".to_string();
-    details.bride.en = "Quintessa-Bride".to_string();
+    details.groom = Some(Name {
+        en: "Zebedee-Groom".to_string(),
+        ar: "زبدي-العريس".to_string(),
+    });
+    details.bride.as_mut().expect("a bride").en = "Quintessa-Bride".to_string();
     invitation.save_wedding(&details).await?;
     Wish::factory()
         .for_(Wish::invitation, &invitation)

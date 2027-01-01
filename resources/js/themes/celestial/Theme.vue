@@ -20,7 +20,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -112,21 +113,23 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                     <p class="text-xs text-muted">{{ verse.reference }}</p>
                 </template>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
-                    {{ copy.groomFamily }} <span class="text-(--celestial-lilac)">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="mt-2 text-sm text-muted">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-(--celestial-lilac)">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-xs tracking-[0.35em] text-(--celestial-lilac) uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
                 <h1 class="display grid w-full gap-1 text-gold">
-                    <span class="text-start text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]"><span class="couple-name">{{ couple.groom }}</span></span>
-                    <svg viewBox="0 0 320 72" class="w-full text-gold" aria-hidden="true">
-                        <polyline :points="constellation.map(([x, y]) => `${x},${y}`).join(' ')" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="0.8" />
-                        <circle v-for="([x, y], index) in constellation" :key="index" class="celestial-star" :cx="x" :cy="y" :r="index === 3 ? 3.2 : 1.8" fill="currentColor" />
-                        <text x="160" y="56" text-anchor="middle" class="display" font-size="20" fill="var(--celestial-lilac)">{{ t.and }}</text>
-                    </svg>
-                    <span class="sr-only">{{ t.and }}</span>
-                    <span class="text-end text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]"><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span class="text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]" :class="names.second ? 'text-start' : 'text-center'"><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <svg viewBox="0 0 320 72" class="w-full text-gold" aria-hidden="true">
+                            <polyline :points="constellation.map(([x, y]) => `${x},${y}`).join(' ')" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="0.8" />
+                            <circle v-for="([x, y], index) in constellation" :key="index" class="celestial-star" :cx="x" :cy="y" :r="index === 3 ? 3.2 : 1.8" fill="currentColor" />
+                            <text x="160" y="56" text-anchor="middle" class="display" font-size="20" fill="var(--celestial-lilac)">{{ t.and }}</text>
+                        </svg>
+                        <span class="sr-only">{{ t.and }}</span>
+                        <span class="text-end text-5xl leading-tight break-words sm:text-6xl rtl:leading-[1.5]"><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
@@ -139,7 +142,7 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'celestial-countdown'" class="grid gap-5">
                 <h2 v-if="!dayOver" id="celestial-countdown" :class="heading">{{ t.countdownTitle }}</h2>
@@ -201,7 +204,7 @@ const heading = 'display text-center text-2xl tracking-[0.12em] text-gold rtl:tr
                     <polyline :points="footerStars.map(([x, y]) => `${x},${y}`).join(' ')" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="0.8" />
                     <circle v-for="([x, y], index) in footerStars" :key="index" :cx="x" :cy="y" r="1.8" fill="currentColor" />
                 </svg>
-                <p class="display text-2xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-2xl text-gold rtl:leading-[1.6]"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

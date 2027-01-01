@@ -12,7 +12,7 @@ pub async fn update(
 ) -> laravel::Result<Json<serde_json::Value>> {
     invitation.save_draft(&draft).await?;
 
-    Ok(Json(json!({ "missing": draft.missing() })))
+    Ok(Json(json!({ "missing": draft.missing(invitation.occasion) })))
 }
 
 pub async fn destroy(

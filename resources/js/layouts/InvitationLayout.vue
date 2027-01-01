@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import Badge from '@/platform/Badge.vue';
 import { buttonClass } from '@/platform/button';
+import Names from '@/platform/Names.vue';
 import Tabs from '@/platform/Tabs.vue';
 import type { InvitationSummary } from '@/types';
 
@@ -42,12 +43,12 @@ const tabs = computed(() =>
 </script>
 
 <template>
-    <PlatformLayout :title="`${names[tab]} · ${invitation.groom} و${invitation.bride}`" :customer="customer" :wide="wide">
+    <PlatformLayout :title="`${names[tab]} · ${invitation.names.join(' و')}`" :customer="customer" :wide="wide">
         <div :class="['mx-auto grid gap-3 px-4 pt-6', width]" data-testid="invitation-header">
             <div class="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
                 <div class="grid min-w-0 gap-1">
                     <h1 class="text-3xl leading-snug font-bold wrap-anywhere">
-                        {{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}
+                        <Names :names="invitation.names" />
                     </h1>
                     <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-muted">
                         <Badge :state="invitation.state" />

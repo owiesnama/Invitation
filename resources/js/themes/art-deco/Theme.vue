@@ -18,7 +18,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -113,21 +114,23 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <div :class="ruleGap">
                         <div :class="ruleInner">
                             <div :class="[panel, 'grid justify-items-center gap-5']">
-                                <p v-if="copy.groomFamily || copy.brideFamily" class="text-sm text-muted">
-                                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                                <p v-if="families.first || families.second" class="text-sm text-muted">
+                                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                                 </p>
                                 <p v-if="copy.invite" class="max-w-[36ch] leading-relaxed">{{ copy.invite }}</p>
                                 <p v-if="copy.title" class="text-xs tracking-[0.35em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ copy.title }}</p>
                                 <h1 class="display grid justify-items-center gap-3 text-[clamp(1.9rem,8vw,3.25rem)] leading-tight tracking-[0.22em] uppercase rtl:text-[clamp(2.5rem,11vw,4rem)] rtl:leading-[1.7] rtl:tracking-normal">
-                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
-                                    <span class="flex w-full max-w-60 items-center gap-3 text-xl text-gold rtl:text-2xl">
-                                        <span class="h-px flex-1 bg-gold-light"></span>
-                                        <span class="art-deco-diamond grid size-9 place-content-center border border-gold">
-                                            <span class="art-deco-undiamond">{{ t.and }}</span>
+                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ names.first }}</span></span>
+                                    <template v-if="names.second">
+                                        <span class="flex w-full max-w-60 items-center gap-3 text-xl text-gold rtl:text-2xl">
+                                            <span class="h-px flex-1 bg-gold-light"></span>
+                                            <span class="art-deco-diamond grid size-9 place-content-center border border-gold">
+                                                <span class="art-deco-undiamond">{{ t.and }}</span>
+                                            </span>
+                                            <span class="h-px flex-1 bg-gold-light"></span>
                                         </span>
-                                        <span class="h-px flex-1 bg-gold-light"></span>
-                                    </span>
-                                    <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
+                                        <span class="art-deco-metal wrap-anywhere"><span class="couple-name">{{ names.second }}</span></span>
+                                    </template>
                                 </h1>
                                 <p v-if="copy.blessing" class="max-w-[38ch] text-muted">{{ copy.blessing }}</p>
                             </div>
@@ -144,7 +147,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <svg viewBox="0 0 320 24" class="mx-auto w-full max-w-xs text-gold" aria-hidden="true">
                 <path d="M0 12h128M192 12h128M40 7h88M192 7h88M40 17h88M192 17h88" stroke="currentColor" stroke-width="1" />
@@ -226,7 +229,7 @@ const heading = 'display text-center text-2xl tracking-[0.3em] text-gold upperca
                     <path d="M60 2 60 38M60 38 20 2M60 38 100 2M60 38 40 2M60 38 80 2M4 38h112" fill="none" stroke="currentColor" stroke-width="1" />
                 </svg>
                 <p class="display text-2xl tracking-[0.2em] text-gold uppercase rtl:text-3xl rtl:leading-relaxed rtl:tracking-normal">
-                    <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span>
+                    <span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template>
                 </p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
