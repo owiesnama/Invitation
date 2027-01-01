@@ -8,7 +8,7 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::pricing::{self, PackagePrice};
 use crate::http::handlers::marketing::templates::ThemeCard;
-use crate::http::handlers::marketing::{self, About, Visitor, starts};
+use crate::http::handlers::marketing::{self, About, Visitor, help, starts};
 use crate::models::User;
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
@@ -20,7 +20,7 @@ const THEMES_SHOWN: usize = 6;
 /// How to reach the platform, for the join section: to ask to join while sign-up is closed and the visitor has no
 /// account, otherwise to ask anything.
 #[derive(Serialize)]
-struct Join {
+pub struct Join {
     whatsapp: Option<String>,
     email_link: Option<String>,
     email: Option<String>,
@@ -84,12 +84,13 @@ pub async fn show(
             gallery => lang.path("/templates"),
             packages => PackagePrice::on_sale(lang, pricing::shown_currency(None, user.as_ref()).await?).await?,
             pricing => lang.path("/pricing"),
+            faq => help::Facts::now(lang, user.as_ref()).await?,
         },
     )
     .into_response())
 }
 
-fn join(lang: Lang, asks_to_join: bool, contact: &Contact, theme: Option<&Theme>) -> Join {
+pub fn join(lang: Lang, asks_to_join: bool, contact: &Contact, theme: Option<&Theme>) -> Join {
     let (subject, text) = match (asks_to_join, lang) {
         (true, Lang::Ar) => (
             "طلب الانضمام إلى مرحب",

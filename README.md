@@ -115,6 +115,12 @@ A rate is shown for 30 days after it is set, so a stale price is never presented
 
 Owies & Israa's has a complimentary one with everything and no end. A copy of an invitation starts without a package, and deleting an invitation or an account deletes its packages, unrefunded, as the delete forms say.
 
+## Help and the legal pages
+
+`/help` (and `/en/help`) answers the questions couples ask, written from what the app does, and gives the WhatsApp and email links from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL`; there is no contact form. The landing page shows its first four questions, and every marketing page's footer links to help, contact and the three policies.
+
+`/terms`, `/privacy` and `/refunds` (and under `/en`) are drawn from `resources/legal/{terms,privacy,refunds}.json`. The text is a draft written from what the platform stores and does; everything only the owner can give (the legal entity, its address, the governing law, the contact for legal and privacy requests, the effective date and the rest) is marked «[للمالك: …]» in Arabic and "[owner: …]" in English. While any marker is left, or `approved` is `false`, a page says «مسودة: لم يُعتمد هذا النص بعد» / "Draft: this text is not yet approved", highlights the markers and is served `noindex`. To approve: replace every marker in both languages, set `updated` to the day, set `approved` to `true`, and run `laravel legal:check`, which lists what is left and fails until nothing is. CI runs it on every pull request into `main` and push to it, failing there, and only reports on other branches; the deploy script runs it before migrating, so a draft never reaches production. The policies must change with the code they describe: a new cookie, a service data reaches, or a change to retention or refunds.
+
 ## Domains
 
 The platform answers on `APP_URL`'s host, and an invitation on `{slug}.` that host, so production needs DNS (a wildcard `*` record), Nginx and a TLS certificate for both the domain and its subdomains. Any other host gets a 404.
@@ -137,7 +143,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/http/handlers/invitation.rs`, `wishes.rs`, `rsvps.rs` | The public page, the guest wish form and guests' RSVPs |
 | `src/http/current_invitation.rs` | Finds the invitation a request's host names |
 | `src/http/handlers/sessions.rs` | Sign-in |
-| `src/http/handlers/marketing/`, `src/http/lang.rs` | The marketing site (the landing page, the gallery, the demos and their cards, pricing, and `/start`), and `Lang`, the page's language from its address, with `Lang::path` for every marketing address |
+| `src/http/handlers/marketing/`, `src/http/lang.rs` | The marketing site (the landing page, the gallery, the demos and their cards, pricing, help, the legal pages and `/start`), and `Lang`, the page's language from its address, with `Lang::path` for every marketing address |
 | `src/http/handlers/dashboard/` | The couple's dashboard: their invitations, each one's tabs (overview, wishes, RSVPs, package, settings), wish moderation, the CSV downloads, theme and details |
 | `src/models/invitation.rs` | The `Invitation` model, who may change it, and its details and theme |
 | `src/models/wish.rs`, `rsvp.rs` | The `Wish` model and its status, and the `Rsvp` model |
@@ -146,13 +152,14 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `src/support/package_requests.rs` | The WhatsApp and email links that ask for a package, from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL`, and the startup warning without either |
+| `resources/legal/`, `src/support/legal.rs` | The terms, privacy and refund policies, in Arabic and English, and the check that they are approved |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `resources/css/fonts/` | The platform's own faces, Tajawal and the wordmark's Aref Ruqaa |
 | `resources/js/platform/`, `resources/js/layouts/PlatformLayout.vue`, `MarketingLayout.vue` | The platform's components, its frame and the marketing site's |
 | `src/mail.rs`, `resources/views/mail/` | Emails the platform sends: the address confirmation, the password reset and the notice that guests' attachments will be removed |
-| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `storage:upload`, `storage:download`, `storage:measure`, `storage:prune` and `storage:expire` commands, and the daily schedule of the last two |
+| `src/console/` | The `account:create`, `admin:create`, `invitation:create`, `invitation:expire`, `package:grant`, `package:end`, `package:list`, `currency:rate`, `legal:check`, `storage:upload`, `storage:download`, `storage:measure`, `storage:prune` and `storage:expire` commands, and the daily schedule of the last two |
 | `database/migrations/` | Schema, including the `invitations`, `wishes` and `rsvps` tables |
-| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Marketing/Landing.vue`, `Marketing/Templates.vue` (the gallery, its cards in `ThemeCard.vue`), `Marketing/Demo.vue` (a theme's demo), `Marketing/Pricing.vue`, `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
+| `resources/js/pages/` | Inertia pages: `Invitation.vue`, `Marketing/Landing.vue`, `Marketing/Templates.vue` (the gallery, its cards in `ThemeCard.vue`), `Marketing/Demo.vue` (a theme's demo), `Marketing/Pricing.vue`, `Marketing/Help.vue` (the FAQ, from `Marketing/faq.ts`, and contact), `Marketing/Legal.vue` (the terms, privacy and refund policies), `Login.vue`, `Register.vue`, `VerifyEmail.vue`, `ForgotPassword.vue`, `ResetPassword.vue`, `ResetLinkExpired.vue`, `Account.vue`, `Closed.vue` (an invitation past its end), `Error.vue`, `Admin/` and `Dashboard/` |
 | `resources/js/themes/` | The theme library, one folder per theme |
 | `src/support/themes.rs` | Reads the theme library |
 | `resources/views/app.html` | The Inertia root view |
@@ -160,7 +167,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 
 ## Deploying
 
-Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` holds every guest message, and back it up as described below, always before a deploy that runs new migrations.
+Run `npm run build` and `cargo build --release`, then run `target/release/wedding-invitation` from the project directory with a production `.env`. The app needs `resources/views/`, `resources/legal/`, each theme's `resources/js/themes/*/theme.json` and `og.svg`, `resources/fonts/`, `public/` (including `public/build/`) and a writable `storage/` next to it, and listens on `127.0.0.1:8000`. `storage/app/database.sqlite` holds every guest message, and back it up as described below, always before a deploy that runs new migrations.
 
 Guests' attachments, couples' photos and share cards are kept in a private Cloudflare R2 bucket with `FILESYSTEM_DISK=s3` and the `AWS_*` variables that name it (see `deploy/production.env.example`), or in `storage/app/private/` with `FILESYSTEM_DISK=local`. The bucket is never public: every file is still served through the app, which checks who may see it. If the bucket is out of reach, files can't be shown or uploaded until it is back, while the invitation's page and wishes without attachments keep working; a share card that can't be redrawn is logged and drawn when next asked for.
 
@@ -226,7 +233,7 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | File | Where it goes |
 | --- | --- |
 | `deploy/production.env.example` | The site's environment file, with `APP_KEY` filled in from `key:generate --show` |
-| `deploy/forge-deploy.sh` | The site's deploy script |
+| `deploy/forge-deploy.sh` | The site's deploy script, which stops at `legal:check` while a policy is a draft (paste it into Forge with the release that brings the site, once the owner has approved the policies) |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration, and a `location /build/` that lets browsers keep the fingerprinted assets for a year |
 | `deploy/backup.sh` | A Forge scheduled job each night, `0 0 * * *` (see [Backups](#backups)) |
 | `deploy/schedule.sh` | A Forge scheduled job every minute (see [The schedule](#the-schedule)) |

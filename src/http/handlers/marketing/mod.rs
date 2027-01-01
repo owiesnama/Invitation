@@ -8,9 +8,12 @@ use serde::Serialize;
 use crate::http::Lang;
 use crate::models::User;
 use crate::support::hosts::Hosts;
+use crate::support::package_requests::Contact;
 use crate::support::share_card;
 
+pub mod help;
 pub mod landing;
+pub mod legal;
 pub mod pricing;
 pub mod starts;
 pub mod template_cards;
@@ -35,6 +38,22 @@ impl Visitor {
     }
 }
 
+/// How a couple can ask for a package now, so a page points only at buttons the Package tab shows.
+#[derive(Serialize)]
+pub struct RequestBy {
+    whatsapp: bool,
+    email: bool,
+}
+
+impl RequestBy {
+    pub fn of(contact: &Contact) -> Self {
+        Self {
+            whatsapp: contact.has_whatsapp(),
+            email: contact.email.is_some(),
+        }
+    }
+}
+
 /// What a page says of itself in search results and link previews, in its language.
 pub struct About<'a> {
     /// The page's Arabic address, which `Lang::path` turns into each language's.
@@ -54,12 +73,21 @@ pub struct Picture {
 /// Renders a marketing page: its head, drawn on the server for crawlers and link previews (the title, description,
 /// canonical link and the other language's address), and the root view's language, direction and indexing.
 pub fn render(lang: Lang, component: &str, about: About, props: impl IntoProps) -> Page {
+    page(lang, component, about, props, true)
+}
+
+/// Renders a marketing page search engines are kept from, as a legal text is while it is a draft.
+pub fn render_unindexed(lang: Lang, component: &str, about: About, props: impl IntoProps) -> Page {
+    page(lang, component, about, props, false)
+}
+
+fn page(lang: Lang, component: &str, about: About, props: impl IntoProps, indexable: bool) -> Page {
     head::merge(head(lang, &about, &Hosts::current()));
 
     inertia::render(component, props)
         .with_view_data("lang", lang.code())
         .with_view_data("dir", lang.dir())
-        .with_view_data("indexable", true)
+        .with_view_data("indexable", indexable)
 }
 
 fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
