@@ -120,7 +120,7 @@ pub fn startup_warnings(environment: &Environment, support: &Support) -> Vec<Str
 /// Whether the invitation can ask for any package now, as `package:grant` would take it.
 pub async fn has_offers(invitation: &Invitation) -> laravel::Result<bool> {
     for package in Package::sold().await? {
-        if Entitlement::quote(invitation, &package).await?.is_ok() {
+        if Entitlement::quote(invitation, &package.snapshot()).await?.is_ok() {
             return Ok(true);
         }
     }

@@ -3,12 +3,12 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
-use crate::config::services::{Registration, Support};
+use crate::config::services::{Checkout, Paddle, Registration, Support};
 use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
 use crate::support::hosts::Hosts;
-use crate::support::package_requests;
+use crate::support::{checkout, package_requests};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -58,7 +58,13 @@ pub fn configure() -> ApplicationBuilder {
                 return;
             }
             let config = laravel::config();
-            for warning in package_requests::startup_warnings(&config.app.env, config.section::<Support>()) {
+            let warnings = package_requests::startup_warnings(&config.app.env, config.section::<Support>())
+                .into_iter()
+                .chain(checkout::startup_warnings(
+                    config.section::<Checkout>(),
+                    config.section::<Paddle>(),
+                ));
+            for warning in warnings {
                 tracing::warn!("{warning}");
             }
         })

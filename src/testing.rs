@@ -39,6 +39,14 @@ pub fn on_database(url: &str) -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            // Nor does a developer's own checkout or Paddle account: no test holds a real key, and checkout is asking
+            // unless a test sets made-up values.
+            ("CHECKOUT", "requests"),
+            ("PADDLE_ENVIRONMENT", ""),
+            ("PADDLE_API_KEY", ""),
+            ("PADDLE_CLIENT_TOKEN", ""),
+            ("PADDLE_WEBHOOK_SECRET", ""),
+            ("PADDLE_PRODUCT_ID", ""),
             // A developer's own contact never reaches a test; tests that need one set a made-up one...
             ("SUPPORT_EMAIL", ""),
             ("SUPPORT_WHATSAPP", ""),

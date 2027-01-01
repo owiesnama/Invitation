@@ -42,7 +42,8 @@ async fn priced(
     let mut offers = Vec::new();
 
     for package in Package::sold().await? {
-        let request = Entitlement::quote(invitation, &package).await?.ok().map(|quote| {
+        let snapshot = package.snapshot();
+        let request = Entitlement::quote(invitation, &snapshot).await?.ok().map(|quote| {
             let due_shown = money::price(quote.due, also, Lang::Ar);
             let upgrade = matches!(quote.replaces, Some((_, EntitlementEnd::Upgraded)));
             let links = contact.links(&Request {
@@ -62,7 +63,7 @@ async fn priced(
         offers.push(Priced {
             price_shown: money::price(package.price, also, Lang::Ar),
             themes_included: package.limits.themes_included(),
-            package: package.snapshot(),
+            package: snapshot,
             request,
         });
     }

@@ -1,4 +1,4 @@
-//! Amounts in SAR, which packages are priced and charged in, held as integer halalas.
+//! Amounts in SAR, which packages are priced in, held as integer halalas, and what Paddle is asked to charge for them.
 
 use crate::http::Lang;
 use crate::models::{ExchangeRate, User};
@@ -32,6 +32,69 @@ pub fn sar(halalas: u64) -> String {
 /// Writes halalas as a decimal number of SAR with two places, such as `99.00`, as structured data gives a price.
 pub fn sar_decimal(halalas: u64) -> String {
     format!("{}.{:02}", halalas / 100, halalas % 100)
+}
+
+/// The currency Paddle charges in. Paddle's list of currencies doesn't show SAR, so until the Phase 6 gate finds it
+/// does, it charges US dollars at the riyal's fixed peg, never at a market rate.
+pub const CHARGED_IN: Charge = Charge::Usd;
+
+/// A currency Paddle can be asked to charge a package's price in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Charge {
+    Sar,
+    /// At the Saudi Central Bank's peg of 3.75 SAR to the dollar.
+    Usd,
+}
+
+impl Charge {
+    /// Its ISO 4217 code, as Paddle takes it.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Sar => "SAR",
+            Self::Usd => "USD",
+        }
+    }
+}
+
+/// An amount to charge, in the smallest unit of its currency.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Charged {
+    pub amount: u64,
+    pub currency: Charge,
+}
+
+/// What Paddle is asked to charge for `halalas`: the only place the amount is worked out.
+pub fn charged(halalas: u64) -> Charged {
+    charged_in(halalas, CHARGED_IN)
+}
+
+/// `halalas` in `currency`: as they are in SAR, or in cents at the peg, `halalas × 4 / 15` rounded half up, in
+/// integers, so 99 SAR is 26.40 USD.
+pub fn charged_in(halalas: u64, currency: Charge) -> Charged {
+    let amount = match currency {
+        Charge::Sar => halalas,
+        Charge::Usd => (halalas * 4 + 7) / 15,
+    };
+
+    Charged { amount, currency }
+}
+
+/// A fee as it is stated before paying: its SAR price, and what Paddle charges when that isn't SAR, «99 ر.س، تُدفع
+/// 26.40 دولاراً أمريكياً عبر Paddle» or "99 SAR, paid as 26.40 USD through Paddle".
+pub fn fee(halalas: u64, lang: Lang) -> String {
+    fee_in(halalas, CHARGED_IN, lang)
+}
+
+pub fn fee_in(halalas: u64, currency: Charge, lang: Lang) -> String {
+    let sar = in_sar(halalas, lang);
+    let charged = charged_in(halalas, currency);
+    let amount = format!("{}.{:02}", charged.amount / 100, charged.amount % 100);
+
+    match (currency, lang) {
+        (Charge::Sar, _) => sar,
+        (Charge::Usd, Lang::Ar) => format!("{sar}، تُدفع {amount} دولاراً أمريكياً عبر Paddle"),
+        (Charge::Usd, Lang::En) => format!("{sar}, paid as {amount} USD through Paddle"),
+    }
 }
 
 /// A currency prices are shown in beside SAR, approximately.

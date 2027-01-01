@@ -19,8 +19,8 @@ pub const LANDING_QUESTIONS: usize = 4;
 /// The refund rule and the removal of attachments, word for word as the Package tab and the pricing page say them
 /// (`packageRules` in `resources/js/packages.ts`, which a test holds to these).
 pub const REFUND: [&str; 2] = [
-    "تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.",
-    "A package is refunded in full within 7 days of its activation if the invitation has not been published. On a refund or cancellation the invitation is hidden from guests, and nothing is deleted.",
+    "تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 14 يوماً من تفعيلها، ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد من الضيوف. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.",
+    "A package is refunded in full if you ask within 14 days of its activation, as long as the invitation has never been published and has no RSVPs. On a refund or cancellation the invitation is hidden from guests, and nothing is deleted.",
 ];
 pub const RETENTION: [&str; 2] = [
     "بعد انتهاء مدة الدعوة بتسعين يوماً تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف، بعد رسالة إلى بريد صاحب الدعوة قبل ذلك بأربعة عشر يوماً على الأقل لتنزيلها. تبقى أسماء الضيوف ورسائلهم وصورة الدعوة، وإن بدأت مدة جديدة بباقة جديدة فلا يُحذف شيء.",

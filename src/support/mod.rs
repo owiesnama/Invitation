@@ -1,4 +1,5 @@
 pub mod backups;
+pub mod checkout;
 pub mod csv;
 pub mod hosts;
 pub mod legal;

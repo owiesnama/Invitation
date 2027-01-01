@@ -1,7 +1,9 @@
 mod entitlement;
 mod exchange_rate;
 mod invitation;
+mod order;
 mod package;
+mod payment_event;
 mod rsvp;
 mod site_count;
 mod slug_redirect;
@@ -13,7 +15,9 @@ pub use exchange_rate::ExchangeRate;
 pub use invitation::{
     FILE_DELETION_BOUND, Invitation, InvitationFactory, InvitationPolicy, InvitationStatus, StorageUsed,
 };
+pub use order::{Order, OrderFactory, OrderProblem, OrderStatus};
 pub use package::{Limits, Package, Snapshot};
+pub use payment_event::{PaymentEvent, PaymentEventOutcome};
 pub use rsvp::{Rsvp, RsvpFactory};
 pub use site_count::{SiteCount, SiteEvent, is_robot};
 pub use slug_redirect::SlugRedirect;

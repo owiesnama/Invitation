@@ -111,8 +111,8 @@ impl Package {
     }
 }
 
-/// A package as it was when it was activated for an invitation.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+/// A package as it was when it was activated for an invitation, or ordered for one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, db::Json)]
 pub struct Snapshot {
     pub slug: String,
     pub name_ar: String,

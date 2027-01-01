@@ -1,6 +1,8 @@
 use laravel::console::{Console, command};
 
-use crate::models::{Allowance, Entitlement, EntitlementEnd, GrantRefused, Invitation, InvitationStatus, Package};
+use crate::models::{
+    Allowance, Entitlement, EntitlementEnd, EntitlementSource, GrantRefused, Invitation, InvitationStatus, Package,
+};
 use crate::support::hosts::Hosts;
 use crate::support::{money, share_card};
 
@@ -49,7 +51,8 @@ pub async fn grant_package(
         return Ok(());
     }
 
-    let quote = match Entitlement::quote(&invitation, &package).await? {
+    let snapshot = package.snapshot();
+    let quote = match Entitlement::quote(&invitation, &snapshot).await? {
         Ok(quote) => quote,
         Err(refused) => {
             console.error(refusal(&invitation, &package, refused));
@@ -102,7 +105,17 @@ pub async fn grant_package(
         return Ok(());
     }
 
-    if let Err(refused) = Entitlement::grant_as_quoted(&mut invitation, &package, paid, note.trim(), &quote).await? {
+    let granted = Entitlement::grant_as_quoted(
+        &mut invitation,
+        package.id,
+        &snapshot,
+        paid,
+        EntitlementSource::Manual,
+        note.trim(),
+        &quote,
+    )
+    .await?;
+    if let Err(refused) = granted {
         console.error(refusal(&invitation, &package, refused));
 
         return Ok(());
