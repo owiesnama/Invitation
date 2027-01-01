@@ -4,7 +4,7 @@ use laravel::mail;
 use laravel::prelude::*;
 
 use crate::http::handlers::password_resets;
-use crate::mail::ResetYourPassword;
+use crate::mail::{ResetYourPassword, support_reply_to};
 use crate::models::User;
 
 #[laravel::input]
@@ -33,6 +33,7 @@ pub async fn store(passwords: Passwords<User>, Valid(form): Valid<ForgotPassword
                 .queue(ResetYourPassword {
                     name: user.name.clone(),
                     url,
+                    reply_to: support_reply_to(),
                 })
                 .await
         })

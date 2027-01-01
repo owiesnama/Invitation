@@ -15,8 +15,9 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
 use crate::config::services::Retention;
-use crate::mail::AttachmentsWillBeRemoved;
+use crate::mail::{AttachmentsWillBeRemoved, support_reply_to};
 use crate::models::{Entitlement, Invitation, User};
+use crate::support::cloudflare_email;
 use crate::support::hosts::Hosts;
 use crate::support::wedding;
 
@@ -40,8 +41,8 @@ pub fn switched_off() -> Option<String> {
     (!why.is_empty()).then(|| why.join(", and "))
 }
 
-/// Whether the default mailer hands email to a provider: Resend or SES, or a failover through only those. Anything
-/// else, `log` or a transport of unknown kind, may accept a notice no couple ever reads.
+/// Whether the default mailer hands email to a provider: Resend, SES or Cloudflare, or a failover through only those.
+/// Anything else, `log` or a transport of unknown kind, may accept a notice no couple ever reads.
 fn mail_is_delivered() -> bool {
     let config = laravel::config();
     let mail = config.section::<Mail>();
@@ -57,6 +58,7 @@ fn delivers(mail: &Mail, name: &str, depth: usize) -> bool {
 
     match mail.mailers.get(name) {
         Some(MailerConfig::Resend(_) | MailerConfig::Ses(_)) => true,
+        Some(MailerConfig::Custom(custom)) => custom.driver.eq_ignore_ascii_case(cloudflare_email::DRIVER),
         Some(MailerConfig::Failover(failover)) => {
             !failover.mailers.is_empty() && failover.mailers.iter().all(|next| delivers(mail, next, depth + 1))
         }
@@ -316,6 +318,7 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
     let from = removal_from(invitation).unwrap_or(Timestamp::MAX);
     let (removed_from_ar, removed_from_en) = wedding::written_day(from.to_zoned_datetime(wedding.shown_tz()).date());
 
+    // Sent here rather than queued, so the stamp below is written only once the mailer has accepted the notice.
     mail::to(&owner)
         .send(AttachmentsWillBeRemoved {
             name: owner.name.clone(),
@@ -330,6 +333,7 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
                 Hosts::current().platform_url(),
                 invitation.slug
             ),
+            reply_to: support_reply_to(),
         })
         .await?;
 

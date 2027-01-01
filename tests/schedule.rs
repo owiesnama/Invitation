@@ -68,8 +68,19 @@ fn both() -> Application {
 
 const PRUNE: &str = "app storage:prune '--move' '--require-backup'";
 
-/// The scheduled tasks as `schedule:list` shows them: each one's cron expression and command line.
+const FLUSH: &str = "app queue:flush '--hours=168'";
+
+/// The storage tasks as `schedule:list` shows them: each one's cron expression and command line.
 async fn scheduled(app: &Application) -> Vec<(String, String)> {
+    every_task(app)
+        .await
+        .into_iter()
+        .filter(|(_, command)| command != FLUSH)
+        .collect()
+}
+
+/// Every scheduled task, as `schedule:list` shows it.
+async fn every_task(app: &Application) -> Vec<(String, String)> {
     let listing = app.command("schedule:list --json").await;
     listing.assert_successful();
     let tasks: Vec<serde_json::Value> = serde_json::from_str(listing.output().trim()).expect("the listing is JSON");
@@ -153,7 +164,7 @@ async fn with_an_orphan(disk: &FakeDisk) -> laravel::Result<String> {
 }
 
 #[laravel::test]
-async fn nothing_is_scheduled_while_both_settings_are_off(app: Application) -> laravel::Result<()> {
+async fn no_storage_task_is_scheduled_while_both_settings_are_off(app: Application) -> laravel::Result<()> {
     assert!(scheduled(&app).await.is_empty());
 
     let disk = storage::fake("local")?;
@@ -165,6 +176,25 @@ async fn nothing_is_scheduled_while_both_settings_are_off(app: Application) -> l
         .assert_successful()
         .assert_error_output_contains("No scheduled tasks are due.");
     disk.assert_exists(&unused).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn failed_emails_are_deleted_daily_a_week_after_failing_whatever_the_settings(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_eq!(every_task(&app).await, [("0 2 * * *".to_owned(), FLUSH.to_owned())]);
+
+    Ok(())
+}
+
+#[laravel::test(app = both)]
+async fn the_flush_comes_after_both_storage_tasks(app: Application) -> laravel::Result<()> {
+    let tasks = every_task(&app).await;
+
+    assert_eq!(tasks.len(), 3);
+    assert_eq!(tasks[2], ("0 2 * * *".to_owned(), FLUSH.to_owned()));
 
     Ok(())
 }

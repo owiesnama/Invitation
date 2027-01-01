@@ -19,9 +19,11 @@ use crate::config::services::{Backups, Retention};
 // apart, so the two never list the bucket at once.
 const PRUNE_AT: &str = "01:00";
 const EXPIRE_AT: &str = "01:30";
+const FLUSH_FAILED_AT: &str = "02:00";
 
-/// Each task is registered only while its setting is on, and prune only while `BACKUP_PATH` names where backups are.
-/// Never `--force`: a refused prune fails, and the scheduler reports it as an error for a person to look at. The
+/// Each storage task is registered only while its setting is on, and prune only while `BACKUP_PATH` names where
+/// backups are. Emails the worker gave up on keep their recipient's address, so they are deleted a week after failing,
+/// whatever the settings. Never `--force`: a refused prune fails, and the scheduler reports it as an error for a person to look at. The
 /// overlap lock lasts 12 hours, so one a crashed run left has expired before the next day's run.
 #[schedule::tasks]
 fn schedule(schedule: &mut Schedule, config: &Config) {
@@ -39,4 +41,5 @@ fn schedule(schedule: &mut Schedule, config: &Config) {
             .daily_at(EXPIRE_AT)
             .without_overlapping_for(12.hours());
     }
+    schedule.command("queue:flush --hours=168").daily_at(FLUSH_FAILED_AT);
 }
