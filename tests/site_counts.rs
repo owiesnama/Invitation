@@ -113,6 +113,11 @@ async fn only_a_page_seen_is_counted(app: Application) -> laravel::Result<()> {
         .header("x-inertia-version", version.as_str())
         .await
         .assert_status(409);
+    // The demo in the landing page's phone comes with that page's own view.
+    app.get("/templates/gold?frame=1")
+        .header("user-agent", BROWSER)
+        .await
+        .assert_ok();
     app.get("/en/").header("user-agent", BROWSER).await.assert_status(301);
     app.get("/templates/nothing")
         .header("user-agent", BROWSER)

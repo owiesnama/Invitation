@@ -486,6 +486,35 @@ async fn the_landing_page_shows_six_themes_and_leads_to_the_gallery(app: Applica
 }
 
 #[laravel::test]
+async fn the_landing_page_has_a_live_demo_in_its_phone_and_an_example_link(app: Application) {
+    for (path, demo, picture) in [
+        ("/", "/templates/gold", "/live/gold-ar.jpg"),
+        ("/en", "/en/templates/gold", "/live/gold-en.jpg"),
+    ] {
+        let src = format!("{demo}?frame=1");
+        app.get(path)
+            .await
+            .assert_inertia()
+            .equals("live.src", src.as_str())
+            .equals("live.picture", picture)
+            .equals("live.demo", demo)
+            .equals("shared_link.title", "دعوة زفاف يوسف وسارة");
+        assert!(
+            std::path::Path::new("public").join(&picture[1..]).is_file(),
+            "{picture}"
+        );
+
+        app.get(&src)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .component("Marketing/Demo")
+            .equals("framed", true);
+        app.get(demo).await.assert_inertia().equals("framed", false);
+    }
+}
+
+#[laravel::test]
 async fn a_theme_from_a_demo_is_preselected_and_the_invitation_starts_in_it(app: Application) -> laravel::Result<()> {
     let customer = User::factory().create().await?;
 
