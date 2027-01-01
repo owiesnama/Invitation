@@ -78,7 +78,7 @@ async fn prices_are_in_sar_and_approximately_in_the_accounts_currency(app: Appli
     }
     app.command("currency:rate KWD 0.0816")
         .await
-        .assert_error_output_contains("99 SAR shows as 99 ر.س (تقريباً 8.1 د.ك)");
+        .assert_error_output_contains("1 SAR buys 0.0816 KWD from now: 99 SAR shows as 99 ر.س (تقريباً 8.1 د.ك).");
     let (kuwaiti, theirs) = owner_choosing(Some("KWD")).await?;
     assert_prices(
         &app,

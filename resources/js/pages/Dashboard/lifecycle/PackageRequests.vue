@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { includes } from '@/pages/Dashboard/packages';
+import { includes } from '@/packages';
 import { buttonClass } from '@/platform/button';
 import Notice from '@/platform/Notice.vue';
 import type { PricedOffer } from '@/types';
@@ -64,7 +64,7 @@ const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برس
                 <p class="text-sm font-bold text-ui-text">{{ offer.price_shown }}</p>
                 <p v-if="offer.request?.upgrade" class="text-sm text-ui-text">الترقية بفرق {{ offer.request.due_shown }}</p>
                 <ul class="grid gap-0.5 text-xs text-ui-muted">
-                    <li v-for="line in includes(offer.limits)" :key="line">{{ line }}</li>
+                    <li v-for="line in includes(offer)" :key="line">{{ line }}</li>
                 </ul>
                 <template v-if="offer.request">
                     <a

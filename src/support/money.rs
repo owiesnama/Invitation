@@ -1,5 +1,6 @@
 //! Amounts in SAR, which packages are priced and charged in, held as integer halalas.
 
+use crate::http::Lang;
 use crate::models::{ExchangeRate, User};
 
 /// Reads an amount written in SAR, such as `99` or `99.50`, into halalas.
@@ -81,22 +82,38 @@ pub fn parse_rate(written: &str) -> Option<u64> {
     (millionths > 0 && millionths <= i64::MAX as u64).then_some(millionths)
 }
 
-/// A price as the dashboard, which is in Arabic, shows it: in SAR, and, given a currency and its rate,
-/// approximately in that too.
-pub fn price(halalas: u64, also: Option<(&Currency, u64)>) -> String {
-    let riyals = match halalas % 100 {
-        0 => (halalas / 100).to_string(),
-        rest => format!("{}.{rest:02}", halalas / 100),
-    };
-    let sar = format!("{riyals} ر.س");
+/// A price as a page in `lang` shows it: in SAR, and, given a currency and its rate, approximately in that too. The
+/// dashboard is in Arabic, «99 ر.س (تقريباً 96 ر.ق)»; the English pages write "99 SAR (approx. 96 QAR)".
+pub fn price(halalas: u64, also: Option<(&Currency, u64)>, lang: Lang) -> String {
+    let sar = in_sar(halalas, lang);
 
     match also {
-        Some((currency, rate)) => format!(
-            "{sar} (تقريباً {} {})",
-            converted(halalas, rate, currency.decimals),
-            currency.ar
-        ),
+        Some(also) => format!("{sar} {}", approximately(halalas, also, lang)),
         None => sar,
+    }
+}
+
+/// The SAR part of a price: «99 ر.س» or "99 SAR".
+pub fn in_sar(halalas: u64, lang: Lang) -> String {
+    match lang {
+        Lang::Ar => {
+            let riyals = match halalas % 100 {
+                0 => (halalas / 100).to_string(),
+                rest => format!("{}.{rest:02}", halalas / 100),
+            };
+            format!("{riyals} ر.س")
+        }
+        Lang::En => sar(halalas),
+    }
+}
+
+/// The approximate part of a price, in brackets: «(تقريباً 96 ر.ق)» or "(approx. 96 QAR)".
+pub fn approximately(halalas: u64, (currency, rate): (&Currency, u64), lang: Lang) -> String {
+    let amount = converted(halalas, rate, currency.decimals);
+
+    match lang {
+        Lang::Ar => format!("(تقريباً {amount} {})", currency.ar),
+        Lang::En => format!("(approx. {amount} {})", currency.code),
     }
 }
 

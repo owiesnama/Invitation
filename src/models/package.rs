@@ -4,6 +4,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::MediaKind;
+use crate::support::themes;
 
 /// What a package lets an invitation use. `None` is no limit, and a field missing from an older package or
 /// purchase reads as no limit too: one sold before a limit existed can't have promised less.
@@ -25,6 +26,23 @@ pub struct Limits {
     pub storage_megabytes: Option<u64>,
     /// How long the invitation stays up after activation, or no end.
     pub days: Option<u32>,
+}
+
+impl Limits {
+    /// Whether it lets an invitation use the theme; `Allowance::allows_theme` asks this of the active package.
+    pub fn allows_theme(&self, slug: &str) -> bool {
+        self.themes
+            .as_ref()
+            .is_none_or(|themes| themes.iter().any(|theme| theme == slug))
+    }
+
+    /// How many of the library's themes it allows, so a list naming a theme that no longer exists never counts it.
+    pub fn themes_included(&self) -> usize {
+        themes::library()
+            .iter()
+            .filter(|theme| self.allows_theme(&theme.slug))
+            .count()
+    }
 }
 
 impl Default for Limits {

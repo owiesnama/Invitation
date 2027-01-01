@@ -16,7 +16,7 @@ const props = defineProps<{
     /** The same page in the other language, if it has an address. */
     otherLanguage: string | null;
     /** The section the page is in, marked in the header. */
-    current?: 'templates';
+    current?: 'templates' | 'pricing';
 }>();
 
 watchEffect(() => {
@@ -30,6 +30,7 @@ const words = {
         home: 'مرحب، الصفحة الرئيسية',
         site: 'الموقع',
         templates: 'التصاميم',
+        pricing: 'الأسعار',
         other: 'English',
         otherLang: 'en',
         signIn: 'تسجيل الدخول',
@@ -41,6 +42,7 @@ const words = {
         home: 'Marhab, home',
         site: 'Site',
         templates: 'Designs',
+        pricing: 'Pricing',
         other: 'العربية',
         otherLang: 'ar',
         signIn: 'Sign in',
@@ -50,6 +52,7 @@ const words = {
 };
 const home = { ar: '/', en: '/en' };
 const templates = { ar: '/templates', en: '/en/templates' };
+const pricing = { ar: '/pricing', en: '/en/pricing' };
 const link =
     'inline-flex min-h-11 items-center rounded-lg px-2 text-ui-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
@@ -77,6 +80,12 @@ const link =
                         :class="[link, current === 'templates' && 'font-bold underline decoration-2']"
                         :aria-current="current === 'templates' ? 'page' : undefined"
                         >{{ words[lang].templates }}</Link
+                    >
+                    <Link
+                        :href="pricing[lang]"
+                        :class="[link, current === 'pricing' && 'font-bold underline decoration-2']"
+                        :aria-current="current === 'pricing' ? 'page' : undefined"
+                        >{{ words[lang].pricing }}</Link
                     >
                     <a v-if="otherLanguage" :href="otherLanguage" :hreflang="words[lang].otherLang" :lang="words[lang].otherLang" :class="link">{{
                         words[lang].other

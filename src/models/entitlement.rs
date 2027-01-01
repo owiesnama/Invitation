@@ -345,9 +345,7 @@ impl Allowance {
     }
 
     pub fn allows_theme(&self, slug: &str) -> bool {
-        self.limits()
-            .and_then(|limits| limits.themes.as_ref())
-            .is_none_or(|themes| themes.iter().any(|theme| theme == slug))
+        self.limits().is_none_or(|limits| limits.allows_theme(slug))
     }
 
     /// Whether the couple's palette and font are shown; without, every theme shows its own.

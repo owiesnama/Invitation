@@ -29,6 +29,10 @@ impl Contact {
         }
     }
 
+    pub fn has_whatsapp(&self) -> bool {
+        self.whatsapp.is_some()
+    }
+
     pub fn is_set(&self) -> bool {
         self.whatsapp.is_some() || self.email.is_some()
     }

@@ -8,7 +8,8 @@ import { buttonClass } from '@/platform/button';
 import Card from '@/platform/Card.vue';
 import Notice from '@/platform/Notice.vue';
 import Wordmark from '@/platform/Wordmark.vue';
-import type { Lang, ThemeCard as Theme } from '@/types';
+import { features } from '@/packages';
+import type { Lang, PackagePrice, ThemeCard as Theme } from '@/types';
 
 const props = defineProps<{
     lang: Lang;
@@ -28,6 +29,9 @@ const props = defineProps<{
     themes: Theme[];
     theme_count: number;
     gallery: string;
+    /** The packages sold now, cheapest first, priced as the pricing page prices them. */
+    packages: PackagePrice[];
+    pricing: string;
 }>();
 
 const words = {
@@ -46,6 +50,9 @@ const words = {
         designs: 'تصاميم للاختيار',
         designsText: 'افتحا عرض أي تصميم لتريا الدعوة كما يراها الضيوف، بأسماء وتفاصيل افتراضية.',
         allDesigns: (count: number) => `كل التصاميم (${count})`,
+        prices: 'الباقات والأسعار',
+        pricesText: 'التصميم والمعاينة مجانيان. وحين تنشران الدعوة تختاران باقة، تُدفع مرة واحدة لكل دعوة.',
+        comparePackages: 'قارن الباقات',
         preview: 'معاينة خاصة قبل النشر',
         previewText: [
             'تريان الدعوة كما سيراها ضيوفكما، في معاينة خاصة لا يفتحها غيركما، وتعدّلانها حتى تكون جاهزة.',
@@ -85,6 +92,9 @@ const words = {
         designs: 'Designs to choose from',
         designsText: 'Open the demo of any design to see the invitation as guests do, with made-up names and details.',
         allDesigns: (count: number) => `All designs (${count})`,
+        prices: 'Packages and prices',
+        pricesText: 'Designing and previewing are free. When you publish the invitation, you choose a package, paid once per invitation.',
+        comparePackages: 'Compare the packages',
         preview: 'A private preview before you publish',
         previewText: [
             'You see the invitation as your guests will, in a private preview only you can open, and change it until it is ready.',
@@ -117,6 +127,11 @@ const callToAction = computed(() => {
     if (props.visitor !== 'guest') return t.value.start[props.visitor];
     return closed.value ? t.value.start.join : t.value.start.free;
 });
+// The two lines that tell the packages apart at a glance; the pricing page compares the rest.
+const highlights = (offer: PackagePrice) =>
+    features(offer, props.lang)
+        .filter(({ feature }) => feature === 'themes' || feature === 'days')
+        .map(({ text }) => text);
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);
 </script>
 
@@ -169,6 +184,28 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
             <Link :href="gallery" :class="[buttonClass('primary'), 'justify-self-center']" data-testid="gallery-link">{{
                 t.allDesigns(theme_count)
             }}</Link>
+        </section>
+
+        <section v-if="packages.length" aria-labelledby="prices-title" class="border-t border-ui-divider bg-ui-raised" data-testid="landing-prices">
+            <div class="mx-auto grid max-w-6xl gap-8 px-4 py-14">
+                <div class="grid justify-items-center gap-3 text-center">
+                    <h2 id="prices-title" class="text-2xl font-bold">{{ t.prices }}</h2>
+                    <p class="max-w-prose text-ui-muted">{{ t.pricesText }}</p>
+                </div>
+                <ul class="grid gap-4 md:grid-cols-3">
+                    <li v-for="offer in packages" :key="offer.slug" class="grid content-start gap-2 rounded-xl bg-ui-surface p-6">
+                        <h3 class="text-lg font-bold">{{ offer.name }}</h3>
+                        <p>
+                            <span class="block text-2xl font-bold tabular-nums">{{ offer.price }}</span>
+                            <span v-if="offer.approximately" class="block text-sm text-ui-muted tabular-nums">{{ offer.approximately }}</span>
+                        </p>
+                        <ul class="grid gap-1 text-sm text-ui-muted">
+                            <li v-for="line in highlights(offer)" :key="line">{{ line }}</li>
+                        </ul>
+                    </li>
+                </ul>
+                <Link :href="pricing" :class="[buttonClass('primary'), 'justify-self-center']" data-testid="pricing-link">{{ t.comparePackages }}</Link>
+            </div>
         </section>
 
         <div class="mx-auto grid max-w-6xl gap-6 px-4 py-14 md:grid-cols-2">

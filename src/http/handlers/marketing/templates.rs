@@ -48,13 +48,7 @@ impl ThemeCard {
         let including: Option<Vec<String>> = packages.map(|packages| {
             packages
                 .iter()
-                .filter(|package| {
-                    package
-                        .limits
-                        .themes
-                        .as_ref()
-                        .is_none_or(|themes| themes.contains(&theme.slug))
-                })
+                .filter(|package| package.limits.allows_theme(&theme.slug))
                 .map(|package| lang.pick(&package.name_ar, &package.name_en).to_string())
                 .collect()
         });

@@ -220,7 +220,16 @@ async fn a_demo_shows_nothing_of_any_invitation(app: Application) -> laravel::Re
     .await
     .assert_successful();
 
-    for path in ["/templates", "/en/templates", "/templates/gold", "/en/templates/gold"] {
+    for path in [
+        "/templates",
+        "/en/templates",
+        "/templates/gold",
+        "/en/templates/gold",
+        "/pricing",
+        "/en/pricing",
+        "/",
+        "/en",
+    ] {
         let page = app.get(path).await.text();
         for word in [
             "Zebedee",
