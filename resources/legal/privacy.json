@@ -82,7 +82,7 @@
                     "ملفات الدعوة أو الحساب المحذوف تُحذف معه، أو في أقرب وقت نستطيعه إن انقطع الحذف: تُعزل الملفات المتبقية 30 يوماً ثم تُحذف. [للمالك: أكّد تشغيل التنظيف اليومي للملفات المتبقية]",
                     "النسخ الاحتياطية الليلية، وفيها قاعدة البيانات والملفات، تُحفظ على خادمنا 30 يوماً. [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل] [للمالك: أين تُحفظ النسخ الأخرى وكم مدتها]",
                     "الجلسات، 90 يوماً بعد آخر استخدام، وروابط تأكيد البريد وإعادة تعيين كلمة المرور صالحة ساعة واحدة.",
-                    "الرسالة التي تنتظر الإرسال، مع عنوان مستلمها، مشفّرةً، حتى تُرسل، ويكون ذلك عادةً في ثوانٍ؛ والرسالة التي تعذّر إرسالها بعد عدة محاولات، حتى نعيد إرسالها أو نحذفها.",
+                    "الرسالة التي تنتظر الإرسال، مع عنوان مستلمها، مشفّرةً، حتى تُرسل، ويكون ذلك عادةً في ثوانٍ؛ والرسالة التي تعذّر إرسالها، حتى نعيد إرسالها أو نحذفها، وسبعة أيام على الأكثر.",
                     "مجاميع الزيارات اليومية، ما دامت المنصة تعمل، فهي لا تدل على أحد.",
                     "[للمالك: مدة حفظ سجلات الخادم]"
                 ]
@@ -196,7 +196,7 @@
                     "A deleted invitation’s or account’s files are deleted with it, or as soon as we can if the deletion is interrupted: left-over files are set aside for 30 days, then removed. [owner: confirm the daily clean-up of left-over files is turned on]",
                     "Nightly backups, holding the database and the files, are kept on our server for 30 days. [owner: confirm the nightly backup job runs] [owner: where other copies are kept, and for how long]",
                     "Sessions, for 90 days after their last use; links to confirm an email address or reset a password work for one hour.",
-                    "An email waiting to be sent, with its recipient’s address, encrypted, until it is sent, which normally takes seconds; one that could not be sent after several tries, until we send it again or delete it.",
+                    "An email waiting to be sent, with its recipient’s address, encrypted, until it is sent, which normally takes seconds; one that could not be sent, until we send it again or delete it, and at most seven days.",
                     "The daily visit totals, for as long as the platform runs, as they point to no one.",
                     "[owner: how long server logs are kept]"
                 ]

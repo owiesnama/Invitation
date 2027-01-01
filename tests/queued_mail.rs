@@ -8,6 +8,21 @@ use laravel::db;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+
+/// As above, with two tries ten seconds apart.
+fn queued_with_two_tries() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("QUEUE_CONNECTION", "database"),
+            ("MAIL_MAILER", "cloudflare"),
+            ("CLOUDFLARE_EMAIL_ACCOUNT_ID", "made-up-account"),
+            ("CLOUDFLARE_EMAIL_API_TOKEN", "made-up-api-token"),
+            ("MAIL_TRIES", "2"),
+            ("MAIL_BACKOFF", "10"),
+        ])
+        .create()
+}
 
 /// Production's setting: email waits on the database queue for a worker, which sends it through Cloudflare with a
 /// made-up account; tests fake its API.
@@ -80,7 +95,9 @@ async fn the_database_queue_does_not_warn_at_startup(_app: Application) -> larav
 }
 
 async fn work(app: &Application) {
-    app.command("queue:work --stop-when-empty").await.assert_successful();
+    app.command("queue:work database --stop-when-empty")
+        .await
+        .assert_successful();
 }
 
 #[laravel::test(app = queued_through_cloudflare)]
@@ -190,6 +207,24 @@ async fn a_refusal_fails_the_email_at_once_for_a_person_to_look_at(app: Applicat
     work(&app).await;
 
     http.assert_sent_count(1);
+    assert_eq!(waiting_and_failed().await?, (0, 1));
+
+    Ok(())
+}
+
+#[laravel::test(app = queued_with_two_tries)]
+async fn an_outage_past_the_last_try_fails_the_email(app: Application) -> laravel::Result<()> {
+    let http = cloudflare(refused(503, 10100, "email.sending.error.authentication.upstream"));
+    let user = User::factory().create().await?;
+
+    ask_for_a_reset_link(&app, &user).await;
+    work(&app).await;
+    assert_eq!(waiting_and_failed().await?, (1, 0));
+
+    app.travel(11.seconds());
+    work(&app).await;
+
+    http.assert_sent_count(2);
     assert_eq!(waiting_and_failed().await?, (0, 1));
 
     Ok(())

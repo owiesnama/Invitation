@@ -36,5 +36,5 @@ $ACTIVATE_RELEASE()
 sudo -n supervisorctl restart 'daemon-1278614:*'
 # The queue worker, the site's second daemon, finishes the email it is sending and exits; its daemon starts it again
 # from the new release. The signal goes through the database cache, so this needs no daemon ID and succeeds even
-# before the worker's daemon exists.
-./target/release/wedding-invitation queue:restart
+# before the worker's daemon exists. The release is already live here, so a failure only warns.
+./target/release/wedding-invitation queue:restart || echo 'Warning: queue:restart failed; restart the worker daemon in Forge.'

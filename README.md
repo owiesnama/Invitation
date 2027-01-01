@@ -213,12 +213,13 @@ An attachment's file is deleted only after the database has let go of it, and a 
 
 ### The schedule
 
-`schedule:run` runs the two daily storage tasks, each only while its own setting is on, both off by default:
+`schedule:run` runs the two daily storage tasks, each only while its own setting is on, both off by default, and deletes the emails that failed more than a week before (see [The queue worker](#the-queue-worker)), whatever the settings:
 
 | Task | Runs while | When (UTC) | In Riyadh / Khartoum |
 | --- | --- | --- | --- |
 | `storage:prune --move --require-backup` | `STORAGE_PRUNE` is on and `BACKUP_PATH` is set | 01:00 | 04:00 / 03:00 |
 | `storage:expire` | `STORAGE_EXPIRE` is on | 01:30 | 04:30 / 03:30 |
+| `queue:flush --hours=168` | Always | 02:00 | 05:00 / 04:00 |
 
 The scheduler reads every time in UTC. Both run once guests across the Gulf and Sudan have gone home from the night's weddings, an hour after the backup job below, and half an hour apart, so they never list the bucket at once.
 
@@ -283,7 +284,7 @@ On Forge, the worker is the site's second daemon, beside the web server's (**Dae
 
 | Setting | Value |
 | --- | --- |
-| Command | `./target/release/wedding-invitation queue:work database --sleep=3` |
+| Command | `/home/forge/owiesandisraa.space/current/target/release/wedding-invitation queue:work database --sleep=3` |
 | User | `forge` |
 | Directory | `/home/forge/owiesandisraa.space/current` |
 | Processes | 1 |
@@ -295,12 +296,13 @@ To switch production to it, in this order:
 2. Create the worker's daemon as above, and check **View Logs** shows it running, with no error.
 3. In the site's `.env` in Forge, set `QUEUE_CONNECTION=database`, `MAIL_TRIES=5` and `MAIL_BACKOFF=10,60,300,900`, then restart the web server's daemon and the worker's (each reads `.env` when it starts).
 4. Ask for a password reset for your own account: the page answers at once, the worker's log shows the email sent and, with `MAIL_MAILER=log`, the email itself, now in the worker's log rather than the web server's. `queue:failed` lists nothing.
+5. Check the deploy's restart works, as every deploy relies on it: confirm `.env` has `CACHE_STORE=database` (the signal goes through the cache), run `./target/release/wedding-invitation queue:restart` from `current`, and check the worker's log shows `Restart signal received.`, then the worker starting again, and that a second password reset is sent.
 
-To go back, set `QUEUE_CONNECTION=sync` and restart the web server's daemon; let the worker run until `jobs` is empty (`sqlite3 storage/app/database.sqlite 'SELECT COUNT(*) FROM jobs'`) before stopping it.
+To go back, set `QUEUE_CONNECTION=sync` and restart the web server's daemon; let the worker run until `jobs` is empty (`sqlite3 storage/app/database.sqlite 'SELECT COUNT(*) FROM jobs'`), check `queue:failed` and retry or flush what it lists, then stop the worker and remove its daemon in Forge.
 
 It must start in `current`, where it finds `.env`. It polls the `jobs` table every 3 seconds when it is empty; one worker sends one email at a time, far more than the platform needs, and SQLite in WAL mode lets the web server read and write meanwhile. On `SIGTERM` it takes no new email and finishes the one it is sending, which Cloudflare answers within 10 seconds. The deploy script restarts it after switching releases with `queue:restart`, which tells a running worker, through the database cache, to finish its email and exit, so that Forge starts it again from the new release; it needs no daemon ID and succeeds whether or not the worker runs. Nothing else in the deploy depends on the worker, so a deploy before its daemon exists still succeeds; the emails then wait in the queue.
 
-Its output, one line per email with its outcome (`◆` sent, `▲` retrying, with the error), and the app's logs go to the daemon's log, **View Logs** on the daemon in Forge (`/home/forge/.forge/daemon-<id>.log`). The lines name the kind of email and the error, never its recipient or content.
+Its output, one line per email with its outcome (`◆` sent, `▲` retrying, with the error), and the app's logs go to the daemon's log, **View Logs** on the daemon in Forge (`/home/forge/.forge/daemon-<id>.log`). The lines name the kind of email and the error, never its recipient or content, except under `MAIL_MAILER=log`, where the worker writes each email itself to this log.
 
 If the worker is down, or stopped, nothing is lost: each email waits in `jobs` and is sent once the worker runs again. A link that waits more than an hour has expired by then, and the person asks for another. An email that was being sent when the worker was killed is taken up again about a minute after it starts, and that counts as one try. From the site's `current` directory:
 
@@ -311,7 +313,9 @@ If the worker is down, or stopped, nothing is lost: each email waits in `jobs` a
 ./target/release/wedding-invitation queue:flush --hours=168     # delete those that failed more than a week ago
 ```
 
-Retry once the cause is fixed, such as the sending domain set up after a `403`. A failed email keeps its recipient's address and its content, encrypted, until it is retried or deleted, so delete those that no longer matter; a reset or confirmation link older than an hour no longer works, and `queue:flush` is enough for them.
+Retry once the cause is fixed, such as the sending domain set up after a `403`. A failed email keeps its recipient's address and its content, encrypted, until it is retried or deleted; the schedule runs `queue:flush --hours=168` each day at 02:00 UTC, so none is kept more than a week after failing, and a reset or confirmation link older than an hour no longer works anyway.
+
+Queued and failed emails are encrypted with `APP_KEY`. Before changing the key, put the old one in `APP_PREVIOUS_KEYS` so the worker can still read them, or let `jobs` empty and run `queue:flush` first.
 
 ### On Laravel Forge
 
@@ -327,7 +331,7 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 
 The site uses Forge's zero-downtime deployments: each deploy builds in `releases/<id>` and switches `current` to it only when every step succeeds. The site's own `storage/app` holds the database and guests' attachments, and the deploy script links it into each release as `storage/app`, so the relative `DATABASE_URL` in the example reaches the same database from every release. Forge stops a deploy after ten minutes. Compiled crates are kept between releases (`build-dir` in `.cargo/config.toml`), so a deploy normally rebuilds only the app, but after a dependency or toolchain change everything is rebuilt and can take about that long; when a build will be that slow, run `cargo build --release --locked` once over SSH first. A deploy cut off after its migrations leaves the old release serving a newer database: deploy again. Forge's rollback only points `current` at the previous release, so restart the daemon afterwards, and the worker with `queue:restart`; it doesn't undo migrations, so if the older code can't read the database, restore the backup taken before the deploy.
 
-Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and two daemons, both from the site's `current` directory: one that runs `./target/release/wedding-invitation`, the web server, and the [queue worker](#the-queue-worker). The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH, from the site's `current` directory, with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
+Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and two daemons, both as `forge` with the site's `current` directory as their directory and the binary by its absolute path: the web server, `/home/forge/owiesandisraa.space/current/target/release/wedding-invitation`, and the [queue worker](#the-queue-worker). The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH, from the site's `current` directory, with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
 
 ### Moving a live single invitation onto the platform
 
@@ -384,4 +388,4 @@ mkdir -p /tmp/restore && tar -xzf "$backup/bucket.tar.gz" -C /tmp/restore
 ./target/release/wedding-invitation storage:upload --from=/tmp/restore/bucket
 ```
 
-and start both daemons again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
+then delete the emails the backup still holds as waiting, most of them sent since, so that none goes out twice, with `./target/release/wedding-invitation queue:clear database --force`, and start both daemons again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
