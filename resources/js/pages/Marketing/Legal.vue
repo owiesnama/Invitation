@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
+import Marked from '@/pages/Marketing/Marked.vue';
 import Notice from '@/platform/Notice.vue';
 import type { Lang } from '@/types';
 
@@ -48,10 +49,6 @@ const updatedOn = computed(() =>
     new Intl.DateTimeFormat(t.value.locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${props.updated}T00:00:00Z`)),
 );
 
-// A marker runs from its bracket to the closing one, as `legal:check` reads it; odd parts are markers.
-const MARKER = /(\[(?:للمالك|owner)[^\]]*\]?)/;
-const parts = (line: string) => line.split(MARKER);
-
 const link =
     'inline-flex min-h-11 items-center rounded-lg text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
@@ -65,8 +62,8 @@ const link =
             </Notice>
 
             <header class="grid gap-3">
-                <h1 class="text-3xl leading-snug font-bold sm:text-4xl">{{ text.title }}</h1>
-                <p class="text-lg text-ui-muted">{{ text.summary }}</p>
+                <h1 class="text-3xl leading-snug font-bold sm:text-4xl"><Marked :line="text.title" /></h1>
+                <p class="text-lg text-ui-muted"><Marked :line="text.summary" /></p>
                 <p class="text-sm text-ui-muted">
                     {{ t.updated }} <time :datetime="updated">{{ updatedOn }}</time>
                 </p>
@@ -76,7 +73,7 @@ const link =
                 <h2 class="mb-2 text-base font-bold">{{ t.contents }}</h2>
                 <ol class="grid list-decimal gap-0.5 ps-5 sm:grid-cols-2 sm:gap-x-8">
                     <li v-for="(section, index) in text.sections" :key="index">
-                        <a :href="`#section-${index + 1}`" :class="link">{{ section.heading }}</a>
+                        <a :href="`#section-${index + 1}`" :class="link"><span><Marked :line="section.heading" /></span></a>
                     </li>
                 </ol>
             </nav>
@@ -88,22 +85,14 @@ const link =
                 :aria-labelledby="`section-${index + 1}-title`"
                 class="grid scroll-mt-4 gap-3"
             >
-                <h2 :id="`section-${index + 1}-title`" class="text-2xl font-bold">{{ index + 1 }}. {{ section.heading }}</h2>
+                <h2 :id="`section-${index + 1}-title`" class="text-2xl font-bold">{{ index + 1 }}. <Marked :line="section.heading" /></h2>
                 <p v-for="(paragraph, at) in section.paragraphs" :key="`p${at}`">
-                    <template v-for="(part, n) in parts(paragraph)" :key="n">
-                        <mark v-if="n % 2" class="rounded bg-ui-warning-wash box-decoration-clone px-1 text-ui-text ring-1 ring-ui-warning">{{ part }}</mark>
-                        <template v-else>{{ part }}</template>
-                    </template>
+                    <Marked :line="paragraph" />
                 </p>
                 <ul v-if="section.items.length" class="grid gap-2">
                     <li v-for="(item, at) in section.items" :key="`i${at}`" class="flex gap-3">
                         <span class="mt-2.5 size-2 shrink-0 rounded-full bg-ui-primary" aria-hidden="true" />
-                        <span>
-                            <template v-for="(part, n) in parts(item)" :key="n">
-                                <mark v-if="n % 2" class="rounded bg-ui-warning-wash box-decoration-clone px-1 text-ui-text ring-1 ring-ui-warning">{{ part }}</mark>
-                                <template v-else>{{ part }}</template>
-                            </template>
-                        </span>
+                        <span><Marked :line="item" /></span>
                     </li>
                 </ul>
             </section>

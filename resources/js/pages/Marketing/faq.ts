@@ -150,8 +150,8 @@ function arabic(facts: FaqFacts, contact: string): Question[] {
             id: 'refunds',
             question: 'هل تُسترد قيمة الباقة؟',
             answer: [
-                'تُسترد كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة قط، وفيما عدا ذلك وفق تقديرنا. وعند الاسترداد تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.',
-                'وحذف الدعوة أو الحساب يحذف باقتها دون استرداد، فاطلبا الاسترداد قبل الحذف.',
+                packageRules.ar.refund,
+                'وفي غير ذلك يكون الاسترداد وفق تقديرنا. وحذف الدعوة أو الحساب يحذف باقتها دون استرداد، فاطلبا الاسترداد قبل الحذف.',
             ],
             link: { text: 'سياسة الاسترداد', href: facts.refunds },
         },
@@ -160,6 +160,7 @@ function arabic(facts: FaqFacts, contact: string): Question[] {
             question: 'كيف نحذف بياناتنا؟',
             answer: [
                 'تحذفان الدعوة من تبويب «الإعدادات»، وحسابكما بكل ما فيه من صفحة الحساب، بكلمة المرور وكتابة البريد الإلكتروني. ولا يمكن التراجع عن الحذف.',
+                'أما الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فلا تُحذف من لوحة التحكم: نحذفهما نحن حين تطلبان ذلك.',
             ],
             link: { text: 'سياسة الخصوصية', href: facts.privacy },
         },
@@ -276,8 +277,8 @@ function english(facts: FaqFacts, contact: string): Question[] {
             id: 'refunds',
             question: 'Can a package be refunded?',
             answer: [
-                'In full within 7 days of its activation if the invitation was never published, and otherwise at our discretion. A refund hides the invitation from guests and deletes nothing.',
-                'Deleting the invitation or your account deletes its package without a refund, so ask for a refund before deleting.',
+                packageRules.en.refund,
+                'Otherwise, a refund is at our discretion. Deleting the invitation or your account deletes its package without a refund, so ask for a refund before deleting.',
             ],
             link: { text: 'Refund policy', href: facts.refunds },
         },
@@ -286,6 +287,7 @@ function english(facts: FaqFacts, contact: string): Question[] {
             question: 'How do we delete our data?',
             answer: [
                 'You delete an invitation from its Settings tab, and your account, with everything in it, from the account page, with your password and your email address typed out. Deleting cannot be undone.',
+                'An invitation served at a domain of its own or as the platform’s home page, and its owner’s account, cannot be deleted from the dashboard: we delete them when you ask.',
             ],
             link: { text: 'Privacy policy', href: facts.privacy },
         },

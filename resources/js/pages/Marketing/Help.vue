@@ -27,9 +27,10 @@ const words = {
         beta: 'مرحب في مرحلة تجريبية: نفتح الحسابات بدعوة.',
         faq: 'الأسئلة الشائعة',
         contact: 'تواصل معنا',
-        contactText: 'لسؤال لم تجدا جوابه هنا، أو لطلب باقة أو استرداد، راسلانا على واتساب أو بالبريد.',
-        joinText: 'مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. لطلب الانضمام أو لأي سؤال، راسلنا على واتساب أو بالبريد.',
-        noForm: 'لا نموذج تواصل في الموقع: تصلنا رسالتك على واتساب أو بالبريد مباشرة.',
+        channel: { both: 'على واتساب أو بالبريد', whatsapp: 'على واتساب', email: 'بالبريد' },
+        contactText: (by: string) => `لسؤال لم تجدا جوابه هنا، أو لطلب باقة أو استرداد، راسلانا ${by}.`,
+        joinText: (by: string) => `مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. لطلب الانضمام أو لأي سؤال، راسلنا ${by}.`,
+        noForm: (by: string) => `لا نموذج تواصل في الموقع: تصلنا رسالتك ${by} مباشرة.`,
         whatsapp: 'راسلنا على واتساب',
         newTab: '(يفتح في نافذة جديدة)',
         email: 'راسلنا بالبريد',
@@ -43,9 +44,10 @@ const words = {
         beta: 'Marhab is in a closed beta: accounts are opened by invitation.',
         faq: 'Frequently asked questions',
         contact: 'Contact us',
-        contactText: 'For a question not answered here, or to ask for a package or a refund, message us on WhatsApp or by email.',
-        joinText: 'Marhab is in a closed beta, and accounts are opened by invitation. To ask to join, or for anything else, message us on WhatsApp or by email.',
-        noForm: 'There is no contact form on the site: your message reaches us directly on WhatsApp or by email.',
+        channel: { both: 'on WhatsApp or by email', whatsapp: 'on WhatsApp', email: 'by email' },
+        contactText: (by: string) => `For a question not answered here, or to ask for a package or a refund, message us ${by}.`,
+        joinText: (by: string) => `Marhab is in a closed beta, and accounts are opened by invitation. To ask to join, or for anything else, message us ${by}.`,
+        noForm: (by: string) => `There is no contact form on the site: your message reaches us directly ${by}.`,
         whatsapp: 'Message us on WhatsApp',
         newTab: '(opens in a new tab)',
         email: 'Email us',
@@ -57,6 +59,14 @@ const words = {
 
 const t = computed(() => words[props.lang]);
 const faq = computed(() => questions(props.lang, props.facts, '#contact'));
+// Only the channels that are set are named.
+const by = computed(() =>
+    props.contact.whatsapp && props.contact.email_link
+        ? t.value.channel.both
+        : props.contact.whatsapp
+          ? t.value.channel.whatsapp
+          : t.value.channel.email,
+);
 const hasContact = computed(() => props.contact.whatsapp !== null || props.contact.email_link !== null);
 const callToAction = computed(() => (props.visitor === 'guest' ? t.value.start.free : t.value.start[props.visitor]));
 </script>
@@ -80,7 +90,7 @@ const callToAction = computed(() => (props.visitor === 'guest' ? t.value.start.f
             <section id="contact" aria-labelledby="contact-title" class="grid scroll-mt-4 gap-4 rounded-xl border-s-4 border-ui-primary bg-ui-primary-wash p-6" data-testid="contact">
                 <h2 id="contact-title" class="text-2xl font-bold">{{ t.contact }}</h2>
                 <template v-if="hasContact">
-                    <p>{{ asks_to_join ? t.joinText : t.contactText }}</p>
+                    <p data-testid="contact-text">{{ asks_to_join ? t.joinText(by) : t.contactText(by) }}</p>
                     <div class="flex flex-wrap gap-3">
                         <a
                             v-if="contact.whatsapp"
@@ -102,7 +112,7 @@ const callToAction = computed(() => (props.visitor === 'guest' ? t.value.start.f
                     <p v-if="contact.email" class="text-sm">
                         {{ t.emailIs }} <span dir="ltr" class="font-medium wrap-anywhere">{{ contact.email }}</span>
                     </p>
-                    <p class="text-sm">{{ t.noForm }}</p>
+                    <p class="text-sm">{{ t.noForm(by) }}</p>
                 </template>
                 <p v-else data-testid="contact-soon">{{ t.soon }}</p>
             </section>

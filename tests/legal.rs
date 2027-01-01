@@ -1,18 +1,20 @@
 use std::fs;
 use std::path::PathBuf;
 
+use app::http::Lang;
 use app::models::Invitation;
 use app::support::legal::{self, Policy};
 use app::testing::at;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-/// A folder of the policies as they are in `resources/legal/`, changed by `edit`, for `legal:check` to read.
+/// A folder of the policies as they are in `resources/legal/`, changed by `edit`, for the pages and `legal:check` to
+/// read instead, so no test depends on whether the owner has approved the real ones yet.
 fn policies_in(folder: &str, edit: impl Fn(&str, &mut Value)) -> PathBuf {
     let folder = PathBuf::from("storage/app/testing/legal").join(folder);
     fs::create_dir_all(&folder).unwrap();
     for name in legal::POLICIES {
-        let json = fs::read_to_string(format!("{}/{name}.json", legal::FOLDER)).unwrap();
+        let json = fs::read_to_string(format!("resources/legal/{name}.json")).unwrap();
         let mut policy: Value = serde_json::from_str(&json).unwrap();
         edit(name, &mut policy);
         fs::write(folder.join(format!("{name}.json")), policy.to_string()).unwrap();
@@ -30,15 +32,42 @@ fn approve(_: &str, policy: &mut Value) {
 fn fill(value: &mut Value) {
     match value {
         Value::String(text) => {
-            *text = text
-                .replace("[للمالك: ", "«")
-                .replace("[owner: ", "“")
-                .replace(']', "”");
+            let mut filled = String::new();
+            let mut rest = text.as_str();
+            while let Some(start) = rest.find('[') {
+                filled.push_str(&rest[..start]);
+                rest = rest[start..].find(']').map_or("", |end| &rest[start + end + 1..]);
+                filled.push_str("filled in");
+            }
+            filled.push_str(rest);
+            *text = filled;
         }
         Value::Array(values) => values.iter_mut().for_each(fill),
         Value::Object(fields) => fields.values_mut().for_each(fill),
         _ => {}
     }
+}
+
+/// A draft whatever the real files' state: everything filled but one marker in each language, and not approved.
+fn draft(name: &str, policy: &mut Value) {
+    approve(name, policy);
+    policy["approved"] = Value::Bool(false);
+    policy["ar"]["sections"][0]["paragraphs"][0] = Value::String("يديره [للمالك: اسم الجهة].".into());
+    policy["en"]["sections"][0]["paragraphs"][0] = Value::String("Run by [owner: the entity].".into());
+}
+
+fn with_draft_policies() -> Application {
+    let folder = policies_in("draft", draft);
+    app::testing::configure()
+        .with_env("LEGAL_PATH", folder.to_str().unwrap())
+        .create()
+}
+
+fn with_approved_policies() -> Application {
+    let folder = policies_in("approved", approve);
+    app::testing::configure()
+        .with_env("LEGAL_PATH", folder.to_str().unwrap())
+        .create()
 }
 
 #[laravel::test]
@@ -98,19 +127,29 @@ async fn each_policy_is_in_arabic_at_its_address_and_in_english_under_en(app: Ap
     Ok(())
 }
 
-/// Until the owner has filled every placeholder and approved the text, each page says it is a draft and stays out of
-/// search, in both languages.
-#[laravel::test]
+/// Until the owner has filled every placeholder and approved the text, each page says it is a draft, highlights what is
+/// left and stays out of search, in both languages.
+#[laravel::test(app = with_draft_policies)]
 async fn a_policy_with_a_placeholder_is_a_draft_kept_out_of_search(app: Application) -> laravel::Result<()> {
     for name in legal::POLICIES {
-        assert!(Policy::find(name)?.is_draft(), "{name} is still the owner's to approve");
-        for path in [format!("/{name}"), format!("/en/{name}")] {
-            app.get(&path)
-                .await
+        assert!(Policy::find(name)?.is_draft());
+        for (path, marker) in [
+            (format!("/{name}"), "[للمالك: اسم الجهة]"),
+            (format!("/en/{name}"), "[owner: the entity]"),
+        ] {
+            let response = app.get(&path).await;
+            response
                 .assert_ok()
-                .assert_see(r#"<meta name="robots" content="noindex, nofollow">"#)
-                .assert_inertia()
-                .equals("draft", true);
+                .assert_see(r#"<meta name="robots" content="noindex, nofollow">"#);
+            let page = response.assert_inertia();
+            page.equals("draft", true);
+            assert!(
+                page.prop("text.sections.0.paragraphs.0")
+                    .unwrap()
+                    .as_str()
+                    .unwrap()
+                    .contains(marker)
+            );
         }
     }
     // The other marketing pages stay indexable.
@@ -119,15 +158,34 @@ async fn a_policy_with_a_placeholder_is_a_draft_kept_out_of_search(app: Applicat
     Ok(())
 }
 
+/// Approved with nothing left to fill, a policy is an ordinary marketing page: indexable, with no draft note.
+#[laravel::test(app = with_approved_policies)]
+async fn an_approved_policy_is_indexable(app: Application) -> laravel::Result<()> {
+    for name in legal::POLICIES {
+        assert!(!Policy::find(name)?.is_draft());
+        for path in [format!("/{name}"), format!("/en/{name}")] {
+            app.get(&path)
+                .await
+                .assert_ok()
+                .assert_dont_see(r#"name="robots""#)
+                .assert_inertia()
+                .equals("draft", false);
+        }
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn legal_check_fails_while_a_placeholder_or_the_draft_flag_remains(app: Application) {
-    app.command("legal:check")
+    let drafts = policies_in("check-draft", draft);
+    app.command(&format!("legal:check --path={}", drafts.display()))
         .await
         .assert_failed()
-        .assert_error_output_contains("terms: a draft, not approved")
+        .assert_error_output_contains("terms: a draft, not approved, 2 placeholders left.")
         .assert_error_output_contains("3 of 3 policies are drafts")
-        .assert_output_contains("terms (ar), من يدير مرحب: [للمالك: الاسم القانوني للجهة أو الشخص الذي يدير مرحب]")
-        .assert_output_contains("privacy (en), Who we are: [owner: registered address]");
+        .assert_output_contains("terms (ar), من يدير مرحب: [للمالك: اسم الجهة]")
+        .assert_output_contains("privacy (en), Who we are: [owner: the entity]");
 
     // Approved, but with one placeholder left in English.
     let one_left = policies_in("one-left", |name, policy| {
@@ -154,14 +212,38 @@ async fn legal_check_fails_while_a_placeholder_or_the_draft_flag_remains(app: Ap
         .assert_error_output_contains("privacy: a draft, not approved, 0 placeholders left.");
 }
 
+/// A marker written in another case or with a space after its bracket is still one.
+#[laravel::test]
+async fn legal_check_finds_markers_whatever_their_case_and_spacing(app: Application) {
+    for (folder, marker) in [
+        ("upper", "[Owner: x]"),
+        ("capitals", "[OWNER: x]"),
+        ("spaced", "[ owner: x]"),
+        ("spaced-ar", "[ للمالك: x]"),
+    ] {
+        let policies = policies_in(folder, |name, policy| {
+            approve(name, policy);
+            if name == "terms" {
+                policy["en"]["sections"][1]["paragraphs"][0] = Value::String(format!("Text {marker}."));
+            }
+        });
+        app.command(&format!("legal:check --path={}", policies.display()))
+            .await
+            .assert_failed()
+            .assert_error_output_contains("terms: a draft, 1 placeholders left.")
+            .assert_output_contains(marker);
+    }
+}
+
 #[laravel::test]
 async fn legal_check_passes_once_every_policy_is_approved_with_nothing_left_to_fill(app: Application) {
-    let approved = policies_in("approved", approve);
+    let approved = policies_in("check-approved", approve);
+    let updated = Policy::read(&approved, "terms").unwrap().updated;
 
     app.command(&format!("legal:check --path={}", approved.display()))
         .await
         .assert_successful()
-        .assert_error_output_contains("terms: approved, updated 2027-01-01.")
+        .assert_error_output_contains(&format!("terms: approved, updated {updated}."))
         .assert_error_output_contains("refunds: approved");
     for name in legal::POLICIES {
         let policy = Policy::read(&approved, name).unwrap();
@@ -172,6 +254,11 @@ async fn legal_check_passes_once_every_policy_is_approved_with_nothing_left_to_f
 
 #[laravel::test]
 async fn legal_check_refuses_a_policy_out_of_shape(app: Application) {
+    let sections = Policy::read(&policies_in("count", approve), "terms")
+        .unwrap()
+        .ar
+        .sections
+        .len();
     let uneven = policies_in("uneven", |name, policy| {
         approve(name, policy);
         if name == "terms" {
@@ -179,21 +266,58 @@ async fn legal_check_refuses_a_policy_out_of_shape(app: Application) {
             policy["updated"] = Value::String("soon".into());
         }
     });
-
     app.command(&format!("legal:check --path={}", uneven.display()))
         .await
         .assert_failed()
         .assert_error_output_contains("terms.json: `updated` is `soon`")
-        .assert_error_output_contains("Arabic has 15 sections and English 14");
+        .assert_error_output_contains(&format!("Arabic has {sections} sections and English {}", sections - 1));
+
+    // Approved text with a bracket left in it, as a marker mistyped would leave, or an empty paragraph.
+    for (folder, line, problem) in [
+        (
+            "bracket",
+            "Run by [the entity].",
+            "a bracket is left in the approved en text",
+        ),
+        (
+            "mistyped",
+            "Run by [ownr: the entity].",
+            "a bracket is left in the approved en text",
+        ),
+        ("empty", " ", "has an empty paragraph or item"),
+    ] {
+        let policies = policies_in(folder, |name, policy| {
+            approve(name, policy);
+            if name == "refunds" {
+                policy["en"]["sections"][0]["paragraphs"][0] = Value::String(line.into());
+            }
+        });
+        app.command(&format!("legal:check --path={}", policies.display()))
+            .await
+            .assert_failed()
+            .assert_error_output_contains(problem);
+    }
+
+    // A key the page doesn't read, such as a misspelt one, is refused rather than dropped.
+    let unknown = policies_in("unknown", |name, policy| {
+        approve(name, policy);
+        if name == "privacy" {
+            policy["en"]["sections"][0]["paragraph"] = Value::Array(vec![]);
+        }
+    });
+    app.command(&format!("legal:check --path={}", unknown.display()))
+        .await
+        .assert_failed()
+        .assert_error_output_contains("unknown field `paragraph`");
 }
 
-/// The files the owner edits are always well formed, drafts or not, so CI on `saas` catches a broken one.
+/// The files the owner edits are always well formed, drafts or not, so CI on `saas` catches a broken one. Only their
+/// shape: whether they are still drafts is the owner's, and `legal:check`'s.
 #[test]
 fn the_policies_are_well_formed_in_both_languages() {
     for name in legal::POLICIES {
-        let policy = Policy::find(name).unwrap();
+        let policy = Policy::read(std::path::Path::new("resources/legal"), name).unwrap();
         assert_eq!(policy.problems(), Vec::<String>::new(), "{name}");
-        // Every placeholder has its counterpart in the other language.
         let placeholders = policy.placeholders();
         let count = |lang| {
             placeholders
@@ -201,23 +325,24 @@ fn the_policies_are_well_formed_in_both_languages() {
                 .filter(|placeholder| placeholder.lang == lang)
                 .count()
         };
-        assert_eq!(count(app::http::Lang::Ar), count(app::http::Lang::En), "{name}");
+        assert_eq!(
+            count(Lang::Ar),
+            count(Lang::En),
+            "{name}: every placeholder has its counterpart"
+        );
     }
 }
 
-/// The policies say what the app does: the README's refund rule, and every cookie and browser key the app sets.
+/// The figures the policies state are the code's: the refund's days (as `packageRules` says them), the sessions',
+/// cookies' and backups' days, and every cookie and browser key the app sets.
 #[test]
 fn the_policies_state_what_the_app_does() {
+    let rules = fs::read_to_string("resources/js/packages.ts").unwrap();
+    let days = number_before(&rules, " days of its activation");
+    assert_eq!(number_before(&rules, " أيام من تفعيلها"), days);
     let refunds = fs::read_to_string("resources/legal/refunds.json").unwrap();
-    for rule in [
-        "تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 7 أيام من تفعيلها، ولم تُنشر الدعوة للضيوف قط.",
-        "فيما عدا ذلك، يكون الاسترداد وفق تقديرنا.",
-        "A package is refunded in full if you ask within 7 days of its activation and the invitation has never been published to guests.",
-        "Otherwise, a refund is at our discretion.",
-        "Nothing is deleted",
-    ] {
-        assert!(refunds.contains(rule), "the refund policy says {rule}");
-    }
+    assert_eq!(number_before(&refunds, " days of its activation"), days);
+    assert_eq!(number_before(&refunds, " أيام من تفعيلها"), days);
 
     let privacy = fs::read_to_string("resources/legal/privacy.json").unwrap();
     for name in [
@@ -230,11 +355,43 @@ fn the_policies_state_what_the_app_does() {
     ] {
         assert!(privacy.contains(name), "the privacy policy names {name}");
     }
+    // Sessions and XSRF-TOKEN: SESSION_LIFETIME in minutes.
+    for env in ["deploy/production.env.example", ".env.example"] {
+        assert!(
+            fs::read_to_string(env).unwrap().contains("SESSION_LIFETIME=129600"),
+            "{env}: 90 days"
+        );
+    }
+    assert!(
+        privacy.contains("ends after 90 days without use")
+            && privacy.contains("XSRF-TOKEN, on the same pages, for 90 days")
+    );
     let sessions = fs::read_to_string("src/http/handlers/sessions.rs").unwrap();
     assert!(sessions.contains(r#"const KNOWN_DEVICE: &str = "known_device";"#));
-    assert!(sessions.contains("const KNOWN_DEVICE_DAYS: i64 = 90;"));
+    assert!(sessions.contains("const KNOWN_DEVICE_DAYS: i64 = 90;") && privacy.contains("known_device, for 90 days"));
+    assert!(privacy.contains("remember_web if you choose “remember me”, for 400 days"));
+    assert!(
+        fs::read_to_string("deploy/backup.sh")
+            .unwrap()
+            .contains(r#"keep_days="${KEEP_DAYS:-30}""#)
+    );
+    assert!(privacy.contains("kept on our server for 30 days"));
+    assert_eq!(app::support::retention::REMOVAL_AFTER_DAYS, 90);
+    assert_eq!(app::support::retention::NOTICE_DAYS, 14);
+    assert!(
+        privacy.contains("ninety days after the invitation’s period ends")
+            && privacy.contains("at least fourteen days before")
+    );
     let invitation = fs::read_to_string("resources/js/invitation/useInvitation.ts").unwrap();
     assert!(invitation.contains("'wedding-lang'"));
+}
+
+/// The number written just before `after` in `text`.
+fn number_before(text: &str, after: &str) -> u32 {
+    let end = text.find(after).unwrap_or_else(|| panic!("`{after}` is written"));
+    let digits: String = text[..end].chars().rev().take_while(char::is_ascii_digit).collect();
+
+    digits.chars().rev().collect::<String>().parse().unwrap()
 }
 
 #[laravel::test]
@@ -255,7 +412,8 @@ async fn an_unknown_policy_and_an_invitations_host_have_none(app: Application) -
 #[laravel::test]
 async fn sign_up_and_the_footer_link_to_pages_that_answer(app: Application) {
     let register = fs::read_to_string("resources/js/pages/Register.vue").unwrap();
-    assert!(register.contains(r#"href="/terms""#) && register.contains(r#"href="/privacy""#));
+    assert!(register.contains(r#"href="/terms" target="_blank" rel="noopener""#));
+    assert!(register.contains(r#"href="/privacy" target="_blank" rel="noopener""#));
 
     let layout = fs::read_to_string("resources/js/layouts/MarketingLayout.vue").unwrap();
     for path in ["/help", "/terms", "/privacy", "/refunds"] {

@@ -1,4 +1,4 @@
-//! The terms, privacy and refund policies: their text is the owner's, kept as JSON in `resources/legal/`, read by
+//! The terms, privacy and refund policies: their text is the owner's, kept as JSON in `resources/legal/` (`LEGAL_PATH`), read by
 //! `marketing::legal` and checked by `legal:check`. Each sentence only the owner can supply or approve carries a
 //! marker, «[للمالك: …]» in Arabic and "[owner: …]" in English, and a policy stays a draft, shown as one and kept out
 //! of search, until every marker is gone and the owner has set `approved`.
@@ -8,18 +8,23 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+use crate::config::services::Legal;
 use crate::http::Lang;
-
-/// Where the policies are kept, beside the app's other resources.
-pub const FOLDER: &str = "resources/legal";
 
 /// The policies, each by its page's name: `/terms`, `/privacy` and `/refunds`.
 pub const POLICIES: [&str; 3] = ["terms", "privacy", "refunds"];
 
-/// How each language marks what only the owner can supply or approve.
-const MARKERS: [&str; 2] = ["[للمالك", "[owner"];
+/// What follows the bracket of a marker of what only the owner can supply or approve, in either language, whatever
+/// its case and the spaces before it.
+const MARKERS: [&str; 2] = ["للمالك", "owner"];
+
+/// Where the policies are read from: `resources/legal/`, beside the app's other resources, unless `LEGAL_PATH` says.
+pub fn folder() -> String {
+    laravel::config().section::<Legal>().path.clone()
+}
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Policy {
     /// Set by the owner once the text, in both languages, is theirs.
     pub approved: bool,
@@ -31,6 +36,7 @@ pub struct Policy {
 
 /// A policy in one language.
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Text {
     pub title: String,
     /// What the page says of itself in search results and link previews.
@@ -39,6 +45,7 @@ pub struct Text {
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Section {
     pub heading: String,
     #[serde(default)]
@@ -58,9 +65,9 @@ pub struct Placeholder {
 }
 
 impl Policy {
-    /// A policy from `resources/legal/`; `name` must be one of `POLICIES`.
+    /// A policy from the policies' folder; `name` must be one of `POLICIES`.
     pub fn find(name: &str) -> laravel::Result<Self> {
-        Self::read(Path::new(FOLDER), name)
+        Self::read(Path::new(&folder()), name)
     }
 
     pub fn read(folder: &Path, name: &str) -> laravel::Result<Self> {
@@ -132,6 +139,33 @@ impl Policy {
                 if section.heading.trim().is_empty() || (section.paragraphs.is_empty() && section.items.is_empty()) {
                     problems.push(format!("a {} section is empty: `{}`", lang.code(), section.heading));
                 }
+                if section
+                    .paragraphs
+                    .iter()
+                    .chain(&section.items)
+                    .any(|line| line.trim().is_empty())
+                {
+                    problems.push(format!(
+                        "`{}` ({}) has an empty paragraph or item",
+                        section.heading,
+                        lang.code()
+                    ));
+                }
+            }
+            // Approved text has nothing left in brackets but markers, which make it a draft: a marker mistyped, such
+            // as «[الملك: …]» or "[ownr: …]", would otherwise pass.
+            if self.approved {
+                for (place, line) in text.lines() {
+                    let unmarked = markers_in(line)
+                        .iter()
+                        .fold(line.to_string(), |line, marker| line.replace(marker, ""));
+                    if unmarked.contains(['[', ']']) {
+                        problems.push(format!(
+                            "a bracket is left in the approved {} text, in {place}: `{line}`",
+                            lang.code()
+                        ));
+                    }
+                }
             }
         }
 
@@ -157,12 +191,23 @@ impl Text {
 /// closes. Either language's marker counts in either language, so none slips through in the wrong one.
 fn markers_in(line: &str) -> Vec<&str> {
     let mut found = Vec::new();
-    let mut rest = line;
-    while let Some(start) = MARKERS.iter().filter_map(|marker| rest.find(marker)).min() {
-        let marked = &rest[start..];
+    let mut from = 0;
+    while let Some(start) = line[from..].find('[').map(|at| from + at) {
+        let marked = &line[start..];
         let end = marked.find(']').map_or(marked.len(), |end| end + 1);
-        found.push(&marked[..end]);
-        rest = &marked[end..];
+        let after = marked[1..].trim_start();
+        let is_marker = MARKERS.iter().any(|marker| {
+            after
+                .get(..marker.len())
+                .is_some_and(|word| word.eq_ignore_ascii_case(marker))
+        });
+        match is_marker {
+            true => {
+                found.push(&marked[..end]);
+                from = start + end;
+            }
+            false => from = start + 1,
+        }
     }
 
     found
@@ -184,5 +229,20 @@ mod tests {
         );
         assert_eq!(markers_in("Left open [owner: the address"), ["[owner: the address"]);
         assert!(markers_in("Nothing to fill [here].").is_empty());
+    }
+
+    #[test]
+    fn markers_are_found_whatever_their_case_and_spaces() {
+        for line in [
+            "[Owner: x]",
+            "[OWNER: x]",
+            "[ owner: x]",
+            "[  Owner x]",
+            "[ للمالك: x]",
+            "[للمالك x]",
+        ] {
+            assert_eq!(markers_in(&format!("a {line} b")), [line], "{line}");
+        }
+        assert_eq!(markers_in("[a] [ owner: x]"), ["[ owner: x]"]);
     }
 }

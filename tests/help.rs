@@ -191,3 +191,17 @@ fn the_faq_says_what_the_platform_does() {
     let invitation = std::fs::read_to_string("src/models/invitation.rs").unwrap();
     assert!(invitation.contains("pub const WISHES_STAY_OPEN_FOR_DAYS: i64 = 30;"));
 }
+
+/// The contact section names only the channels that are set, as the FAQ's request answer does.
+#[test]
+fn the_contact_section_names_only_the_channels_set() {
+    let help = std::fs::read_to_string("resources/js/pages/Marketing/Help.vue").unwrap();
+    for said in [
+        "channel: { both: 'على واتساب أو بالبريد', whatsapp: 'على واتساب', email: 'بالبريد' }",
+        "channel: { both: 'on WhatsApp or by email', whatsapp: 'on WhatsApp', email: 'by email' }",
+        "t.joinText(by) : t.contactText(by)",
+        "t.noForm(by)",
+    ] {
+        assert!(help.contains(said), "Help.vue says {said}");
+    }
+}

@@ -9,11 +9,12 @@ use crate::support::legal::{self, Policy};
 /// script stop a release that would publish one.
 #[command("legal:check")]
 pub async fn check_legal_texts(
-    /// The folder the policies are read from.
-    #[arg(long, default_value = legal::FOLDER)]
-    path: String,
+    /// The folder the policies are read from, instead of `resources/legal/` or `LEGAL_PATH`.
+    #[arg(long)]
+    path: Option<String>,
     console: &mut Console,
 ) -> laravel::Result<()> {
+    let path = path.unwrap_or_else(legal::folder);
     let mut drafts = 0;
     for name in legal::POLICIES {
         let policy = Policy::read(Path::new(&path), name)?;
@@ -46,8 +47,8 @@ pub async fn check_legal_texts(
     match drafts {
         0 => Ok(()),
         _ => Err(laravel::Error::msg(format!(
-            "{drafts} of {} policies are drafts: fill every placeholder, then set `approved` to true in resources/legal/.",
-            legal::POLICIES.len()
+            "{drafts} of {} policies are drafts: fill every placeholder, then set `approved` to true in {path}.",
+            legal::POLICIES.len(),
         ))),
     }
 }

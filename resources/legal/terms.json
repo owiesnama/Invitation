@@ -69,14 +69,14 @@
             {
                 "heading": "حذف الدعوة أو الحساب",
                 "paragraphs": [
-                    "يمكنك حذف الدعوة من إعداداتها، أو حذف حسابك من صفحة حسابك، في أي وقت. ويُحذف بذلك ما فيها من تهانٍ وردود وملفات وباقات فوراً، ولا يمكن التراجع عنه. والباقة المحذوفة بهذه الطريقة لا تُسترد، فاطلب الاسترداد أولاً إن كان لك.",
+                    "يمكنك حذف الدعوة من إعداداتها، أو حذف حسابك من صفحة حسابك، في أي وقت، إلا الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فنحذفهما نحن عند طلبك. ويُحذف بذلك ما فيها من تهانٍ وردود وملفات وباقات فوراً، ولا يمكن التراجع عنه. والباقة المحذوفة بهذه الطريقة لا تُسترد، فاطلب الاسترداد أولاً إن كان لك.",
                     "[للمالك: كم تمنح من مهلة قبل إنهاء حساب أو إيقاف الخدمة، وما مصير الباقات المدفوعة إن توقّف مرحب]"
                 ]
             },
             {
                 "heading": "توفر الخدمة",
                 "paragraphs": [
-                    "نعمل على إبقاء الدعوات متاحة، وننسخ قاعدة البيانات والملفات احتياطياً كل ليلة، لكننا لا نضمن ألا تنقطع المنصة أو تفقد بيانات. فاحتفظ بنسختك مما يهمّك: تتيح لوحة التحكم تنزيل كل التهاني والردود."
+                    "نعمل على إبقاء الدعوات متاحة، وننسخ قاعدة البيانات والملفات احتياطياً كل ليلة [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل]، لكننا لا نضمن ألا تنقطع المنصة أو تفقد بيانات. فاحتفظ بنسختك مما يهمّك: تتيح لوحة التحكم تنزيل كل التهاني والردود."
                 ]
             },
             {
@@ -180,14 +180,14 @@
             {
                 "heading": "Deleting an invitation or your account",
                 "paragraphs": [
-                    "You can delete an invitation from its settings, or your account from your account page, at any time. Its wishes, answers, files and packages are deleted with it at once, and this cannot be undone. A package deleted this way is not refunded, so ask for any refund first.",
+                    "You can delete an invitation from its settings, or your account from your account page, at any time, except an invitation served at a domain of its own or as the platform’s home page, and its owner’s account, which we delete when you ask. Its wishes, answers, files and packages are deleted with it at once, and this cannot be undone. A package deleted this way is not refunded, so ask for any refund first.",
                     "[owner: how much notice is given before an account is ended or the service stops, and what happens to paid packages if Marhab closes]"
                 ]
             },
             {
                 "heading": "Availability",
                 "paragraphs": [
-                    "We work to keep invitations available and back up the database and files every night, but we cannot promise that the platform will never be interrupted or lose data. Keep your own copy of what matters to you: the dashboard downloads every wish and answer."
+                    "We work to keep invitations available and back up the database and files every night [owner: confirm the nightly backup job runs], but we cannot promise that the platform will never be interrupted or lose data. Keep your own copy of what matters to you: the dashboard downloads every wish and answer."
                 ]
             },
             {
