@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import PackageRequests from '@/pages/Dashboard/lifecycle/PackageRequests.vue';
-import { canUpgrade as upgradable, includes } from '@/packages';
+import { canUpgrade as upgradable, includes, packageRules } from '@/packages';
 import Card from '@/platform/Card.vue';
 import type { ActivePackage, PricedOffer } from '@/types';
 
@@ -34,7 +34,7 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
         <template v-if="package">
             <h2 id="package-heading" class="text-xl leading-snug font-bold">باقة {{ package.name_ar || 'الدعوة' }}</h2>
             <ul class="grid gap-1 text-sm text-ui-text">
-                <li v-for="line in includes(package.limits, false)" :key="line">{{ line }}</li>
+                <li v-for="line in includes(package, false)" :key="line">{{ line }}</li>
             </ul>
             <p class="text-sm text-ui-muted">{{ endsAt ? `${ended ? 'انتهت' : 'تنتهي'} الدعوة في ${endsAt}.` : 'لا تنتهي الدعوة.' }}</p>
             <p v-if="package.ends_before_wishes_close && !ended" class="text-sm text-ui-danger" role="note">
@@ -43,13 +43,11 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
             <p v-if="ended" class="text-sm text-ui-text">
                 رسائل ضيوفك محفوظة هنا. لتعود الدعوة إليهم اطلب باقة من جديد، فتبدأ مدة جديدة بسعرها الكامل.
             </p>
-            <p v-else-if="canUpgrade" class="text-xs text-ui-muted">
-                يمكن الترقية إلى باقة أعلى بفرق السعر{{ package.ends_at ? '، وتبقى المدة محسوبة من أول تفعيل' : '' }}.
-            </p>
+            <p v-else-if="canUpgrade" class="text-xs text-ui-muted">{{ packageRules.ar.upgrade(package.ends_at !== null) }}</p>
         </template>
         <h2 v-else id="package-heading" class="text-xl leading-snug font-bold">الباقات</h2>
         <p v-if="!package" class="text-sm text-ui-text">
-            جرّب كل المظاهر والخيارات في المعاينة كما تشاء. لتنشر الدعوة تحتاج إلى باقة، تُدفع مرة واحدة بالريال السعودي.
+            جرّب كل التصاميم والخيارات في المعاينة كما تشاء. لتنشر الدعوة تحتاج إلى باقة، تُدفع مرة واحدة بالريال السعودي.
         </p>
         <PackageRequests
             v-if="requestable.length"
@@ -58,11 +56,7 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
             :can-request="canRequest"
             :support-email="supportEmail"
         />
-        <p v-if="paidFor" class="text-xs text-ui-muted" data-testid="package-rules">
-            تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.
-        </p>
-        <p v-if="retention && package?.ends_at" class="text-xs text-ui-muted" data-testid="retention-rules">
-            بعد انتهاء مدة الدعوة بتسعين يوماً تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف، بعد رسالة إلى بريدك قبل ذلك بأربعة عشر يوماً على الأقل لتنزيلها. تبقى أسماء الضيوف ورسائلهم وصورة الدعوة، وإن بدأت مدة جديدة بباقة جديدة فلا يُحذف شيء.
-        </p>
+        <p v-if="paidFor" class="text-xs text-ui-muted" data-testid="package-rules">{{ packageRules.ar.refund }}</p>
+        <p v-if="retention && package?.ends_at" class="text-xs text-ui-muted" data-testid="retention-rules">{{ packageRules.ar.retention }}</p>
     </Card>
 </template>

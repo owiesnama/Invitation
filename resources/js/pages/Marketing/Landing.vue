@@ -129,7 +129,7 @@ const callToAction = computed(() => {
 });
 // The two lines that tell the packages apart at a glance; the pricing page compares the rest.
 const highlights = (offer: PackagePrice) =>
-    features(offer.limits, props.lang)
+    features(offer, props.lang)
         .filter(({ feature }) => feature === 'themes' || feature === 'days')
         .map(({ text }) => text);
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);

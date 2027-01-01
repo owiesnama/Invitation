@@ -5,10 +5,11 @@ use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
-use crate::http::handlers::marketing::landing::Visitor;
-use crate::http::handlers::marketing::{self, About, starts};
+use crate::http::handlers::marketing::{self, About, Visitor, starts};
 use crate::models::{ExchangeRate, Limits, Package, User};
 use crate::support::money::{self, Currency};
+use crate::support::package_requests::Contact;
+use crate::support::retention;
 
 /// A package on sale as the marketing site shows it, in the page's language: its price in SAR and, in the visitor's
 /// currency, approximately, written by `money` as the Package tab writes them.
@@ -19,6 +20,7 @@ pub struct PackagePrice {
     price: String,
     approximately: Option<String>,
     limits: Limits,
+    themes_included: usize,
 }
 
 impl PackagePrice {
@@ -32,6 +34,7 @@ impl PackagePrice {
                 price: money::in_sar(package.price, lang),
                 approximately: also.map(|also| money::approximately(package.price, also, lang)),
                 slug: package.slug,
+                themes_included: package.limits.themes_included(),
                 limits: package.limits,
             })
             .collect())
@@ -51,28 +54,33 @@ pub async fn shown_currency(
     asked: Option<&str>,
     user: Option<&User>,
 ) -> laravel::Result<Option<(&'static Currency, u64)>> {
-    let currency = match asked.map(str::trim) {
-        Some(code) if code.eq_ignore_ascii_case("SAR") => return Ok(None),
-        Some(code) if money::find(code).is_some() => money::find(code),
-        _ => user.and_then(|user| user.currency.as_deref()).and_then(money::find),
-    };
-    let Some(currency) = currency else {
-        return Ok(None);
-    };
-
-    Ok(ExchangeRate::current(currency.code).await?.map(|rate| (currency, rate)))
+    match asked.map(str::trim) {
+        Some(code) if code.eq_ignore_ascii_case("SAR") => Ok(None),
+        Some(code) if let Some(currency) = money::find(code) => {
+            Ok(ExchangeRate::current(currency.code).await?.map(|rate| (currency, rate)))
+        }
+        _ => match user {
+            Some(user) => money::shown_to(user).await,
+            None => Ok(None),
+        },
+    }
 }
 
-/// The shown currencies a price can be given in now: those with a recent rate.
+/// The shown currencies a price can be given in now: those with a recent rate, in the order they are shown.
 async fn offered_currencies() -> laravel::Result<Vec<&'static Currency>> {
-    let mut offered = Vec::new();
-    for currency in &money::SHOWN {
-        if ExchangeRate::current(currency.code).await?.is_some() {
-            offered.push(currency);
-        }
-    }
+    let recent = ExchangeRate::currencies_shown().await?;
 
-    Ok(offered)
+    Ok(money::SHOWN
+        .iter()
+        .filter(|currency| recent.iter().any(|code| code == currency.code))
+        .collect())
+}
+
+/// How a couple can ask for a package now, so the page points only at buttons the Package tab shows.
+#[derive(Serialize)]
+struct RequestBy {
+    whatsapp: bool,
+    email: bool,
 }
 
 /// The pricing page: the packages sold now compared, their prices in SAR and approximately in the visitor's currency,
@@ -82,6 +90,13 @@ pub async fn show(lang: Lang, auth: Auth<User>, Query(asked): Query<Asked>) -> l
     let visitor = Visitor::of(user.as_ref());
     let asks_to_join = !laravel::config().section::<Registration>().open && matches!(visitor, Visitor::Guest);
     let also = shown_currency(asked.currency.as_deref(), user.as_ref()).await?;
+    let contact = Contact::current();
+    // The other language keeps the currency the page shows, or SAR alone when that was asked for.
+    let kept = match (also, asked.currency.as_deref().map(str::trim)) {
+        (Some((currency, _)), _) => format!("?currency={}", currency.code),
+        (None, Some(code)) if code.eq_ignore_ascii_case("SAR") => "?currency=SAR".to_string(),
+        (None, _) => String::new(),
+    };
 
     Ok(marketing::render(
         lang,
@@ -102,11 +117,18 @@ pub async fn show(lang: Lang, auth: Auth<User>, Query(asked): Query<Asked>) -> l
             visitor => visitor,
             asks_to_join => asks_to_join,
             start => starts::link("pricing", lang),
-            other_language => lang.other().path("/pricing"),
+            other_language => format!("{}{kept}", lang.other().path("/pricing")),
+            gallery => lang.path("/templates"),
             address => lang.path("/pricing"),
             packages => PackagePrice::on_sale(lang, also).await?,
             currency => also.map(|(currency, _)| currency.code),
             currencies => offered_currencies().await?,
+            request_by => RequestBy {
+                whatsapp: contact.has_whatsapp(),
+                email: contact.email.is_some(),
+            },
+            // Whether guests' attachments are removed some time after a period ends, as the Package tab says.
+            retention => retention::switched_off().is_none(),
         },
     )
     .into_response())

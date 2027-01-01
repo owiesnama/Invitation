@@ -1,8 +1,8 @@
 use app::http::Lang;
-use app::models::{Invitation, Package, User};
+use app::models::{Entitlement, EntitlementSource, Invitation, Package, User};
 use app::support::money;
 use app::testing::{at, dashboard};
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
@@ -74,6 +74,9 @@ async fn pricing_is_in_arabic_at_its_address_and_in_english_under_en(app: Applic
             .equals("address", path)
             .equals("other_language", if lang == "ar" { "/en/pricing" } else { "/pricing" })
             .equals("currency", Value::Null)
+            .equals("gallery", if lang == "ar" { "/templates" } else { "/en/templates" })
+            // Retention needs STORAGE_EXPIRE and a delivering mailer, which tests have neither of.
+            .equals("retention", false)
             .has_count("packages", 3);
         for (index, (name, price)) in names.iter().zip(prices).enumerate() {
             page.equals(&format!("packages.{index}.name"), *name)
@@ -349,4 +352,140 @@ fn prices_are_written_in_the_pages_language() {
         money::price(9_900, Some((kwd, 81_600)), Lang::Ar),
         "99 ر.س (تقريباً 8.1 د.ك)"
     );
+}
+
+fn with_whatsapp_alone() -> Application {
+    app::testing::configure()
+        .with_env("SUPPORT_WHATSAPP", "999123456789")
+        .create()
+}
+
+fn with_both_contacts() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("SUPPORT_WHATSAPP", "999123456789"),
+            ("SUPPORT_EMAIL", "help@example.com"),
+        ])
+        .create()
+}
+
+#[laravel::test]
+async fn the_page_names_only_the_ways_to_ask_the_package_tab_shows(app: Application) {
+    app.get("/pricing")
+        .await
+        .assert_inertia()
+        .equals("request_by", json!({ "whatsapp": false, "email": false }));
+}
+
+#[laravel::test(app = with_whatsapp_alone)]
+async fn with_whatsapp_alone_the_page_names_whatsapp(app: Application) {
+    app.get("/pricing")
+        .await
+        .assert_inertia()
+        .equals("request_by", json!({ "whatsapp": true, "email": false }));
+}
+
+#[laravel::test(app = with_both_contacts)]
+async fn with_both_contacts_the_page_names_both(app: Application) {
+    app.get("/en/pricing")
+        .await
+        .assert_inertia()
+        .equals("request_by", json!({ "whatsapp": true, "email": true }));
+}
+
+#[laravel::test]
+async fn the_other_language_keeps_the_currency_shown(app: Application) -> laravel::Result<()> {
+    for (path, other) in [
+        ("/pricing?currency=QAR", "/en/pricing?currency=QAR"),
+        ("/en/pricing?currency=qar", "/pricing?currency=QAR"),
+        ("/en/pricing?currency=SAR", "/pricing?currency=SAR"),
+        ("/en/pricing?currency=XYZ", "/pricing"),
+        ("/en/pricing", "/pricing"),
+    ] {
+        app.get(path).await.assert_inertia().equals("other_language", other);
+    }
+    // An account's currency is kept too, so the other language doesn't fall back to it after SAR was chosen.
+    let qatari = customer_choosing("QAR").await?;
+    app.get("/pricing")
+        .acting_as(&qatari)
+        .await
+        .assert_inertia()
+        .equals("other_language", "/en/pricing?currency=QAR");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_landing_page_ignores_a_currency_in_its_address(app: Application) {
+    app.get("/en?currency=QAR")
+        .await
+        .assert_inertia()
+        .equals("packages.0.approximately", Value::Null);
+}
+
+#[laravel::test]
+async fn a_package_counts_only_the_themes_that_exist(app: Application) -> laravel::Result<()> {
+    app.get("/en/pricing")
+        .await
+        .assert_inertia()
+        .equals("packages.0.themes_included", 8)
+        .equals("packages.2.themes_included", app::support::themes::library().len())
+        .equals("gallery", "/en/templates");
+
+    let mut basic = Package::find_by_slug("basic").await?.expect("Basic is sold");
+    let mut limits = basic.limits.clone();
+    limits
+        .themes
+        .as_mut()
+        .expect("Basic names its themes")
+        .push("retired".to_string());
+    update!(basic { limits }).await?;
+    app.get("/pricing")
+        .await
+        .assert_inertia()
+        .equals("packages.0.limits.themes.8", "retired")
+        .equals("packages.0.themes_included", 8);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_package_tab_describes_a_complimentary_and_an_older_package(app: Application) -> laravel::Result<()> {
+    for (snapshot, storage, themes) in [
+        (
+            r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{}}"#,
+            Value::Null,
+            app::support::themes::library().len(),
+        ),
+        // Sold before storage was counted: no limit, as it promised none.
+        (
+            r#"{"slug":"basic","name_ar":"أساسية","name_en":"Basic","price":9900,"limits":{"themes":["gold","minimal","gone"],"looks":false,"music":false,"wish_media":["photo"],"wishes":150,"days":90}}"#,
+            Value::Null,
+            2,
+        ),
+    ] {
+        let owner = User::factory().create().await?;
+        let invitation = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+        create!(Entitlement {
+            invitation_id: invitation.id,
+            package_id: None::<u64>,
+            snapshot,
+            paid: 0_u64,
+            source: EntitlementSource::Complimentary,
+            note: "A gift",
+            started_at: laravel::now().timestamp(),
+        })
+        .await?;
+
+        app.get(dashboard(&invitation, "/package"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("package.limits.storage_megabytes", storage)
+            .equals("package.limits.rsvps", Value::Null)
+            .equals("package.themes_included", themes)
+            .equals("packages.0.themes_included", 8);
+    }
+
+    Ok(())
 }

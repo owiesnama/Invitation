@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { computed, ref, useId, watch } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, ref, useId } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
-import { featureNames, features, type Feature } from '@/packages';
+import { featureNames, features, packageRules, type Feature } from '@/packages';
 import Button from '@/platform/Button.vue';
 import { buttonClass } from '@/platform/button';
 import Notice from '@/platform/Notice.vue';
@@ -18,15 +18,23 @@ const props = defineProps<{
     asks_to_join: boolean;
     /** Where the call to action leads: `/start`, which sends each visitor on. */
     start: string;
+    /** The same page in the other language, keeping the currency shown. */
     other_language: string;
     /** This page's own address, which the currency's choice reloads with `?currency=`. */
     address: string;
+    gallery: string;
     packages: PackagePrice[];
     /** The currency prices are also shown in, or null for SAR alone. */
     currency: string | null;
     /** The currencies with a recent rate, which a price can be shown in. */
     currencies: ShownCurrency[];
+    /** How the Package tab lets a couple ask for a package now; neither while no contact is set. */
+    request_by: { whatsapp: boolean; email: boolean };
+    /** Whether guests' attachments are removed some time after a period ends. */
+    retention: boolean;
 }>();
+
+type Step = string | (string | { ar: string })[];
 
 const words = {
     ar: {
@@ -40,16 +48,20 @@ const words = {
         sarAlone: 'الريال السعودي وحده',
         show: 'اعرض',
         currencyHint: 'تُسعّر الباقات وتُدفع بالريال السعودي. السعر بالعملة الأخرى تقريبي، بسعر صرف حديث.',
+        shownIn: (name: string) => `تظهر الأسعار أيضاً بعملة ${name}، تقريباً.`,
+        shownInSar: 'تظهر الأسعار بالريال السعودي وحده.',
+        noRate: 'لا سعر صرف حديثاً لهذه العملة الآن، فتظهر الأسعار بالريال السعودي وحده.',
         how: 'كيف تحصلان على باقة الآن',
-        steps: [
-            'صمّما الدعوة وعايناها مجاناً، بكل المظاهر والخيارات.',
-            'حين تصبح جاهزة، اطلبا باقتها من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»: رسالة واتساب أو بريد فيها اسم الباقة ورابط دعوتكما.',
+        channel: { both: 'برسالة واتساب أو بريد', whatsapp: 'برسالة واتساب', email: 'برسالة بريد' },
+        steps: (channel: string | null): Step[] => [
+            'صمّما الدعوة وعايناها مجاناً، بكل التصاميم والخيارات.',
+            channel
+                ? `حين تصبح جاهزة، اطلبا باقتها ${channel} من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»، وفي الرسالة اسم الباقة ورابط دعوتكما.`
+                : 'حين تصبح جاهزة، تطلبان باقتها من تبويب «الباقة» في صفحة الدعوة، وسنضيف هناك قريباً طريقة التواصل معنا لطلبها.',
             'نردّ عليكما بطريقة الدفع.',
             'بعد الدفع نفعّل الباقة لدعوتكما، فتظهر في تبويب «الباقة» وتستطيعان نشر الدعوة.',
         ],
         manual: 'لا دفع إلكترونياً بعد: نفعّل كل باقة بأنفسنا بعد وصول الدفع.',
-        upgrade: 'ويمكن الترقية لاحقاً إلى باقة أعلى بفرق السعر.',
-        refund: 'تُسترد قيمة الباقة كاملة خلال 7 أيام من تفعيلها إن لم تُنشر الدعوة. عند الاسترداد أو الإلغاء تُحجب الدعوة عن الضيوف، ولا يُحذف شيء.',
         start: { join: 'اطلب الانضمام', free: 'ابدأ مجاناً، وادفع عند النشر', customer: 'أنشئ دعوة', administrator: 'لوحة التحكم' },
     },
     en: {
@@ -63,34 +75,50 @@ const words = {
         sarAlone: 'Saudi riyals alone',
         show: 'Show',
         currencyHint: 'Packages are priced and paid in Saudi riyals. A price in another currency is approximate, at a recent exchange rate.',
+        shownIn: (name: string) => `Prices are also shown in ${name}, approximately.`,
+        shownInSar: 'Prices are shown in Saudi riyals alone.',
+        noRate: 'There is no recent exchange rate for that currency now, so prices are shown in Saudi riyals alone.',
         how: 'How to get a package for now',
-        steps: [
+        channel: { both: 'by a WhatsApp message or an email', whatsapp: 'by a WhatsApp message', email: 'by email' },
+        steps: (channel: string | null): Step[] => [
             'Design and preview your invitation for free, with every design and option.',
-            [
-                'When it is ready, ask for its package from the Package tab (',
-                { ar: 'الباقة' },
-                ') of the invitation’s page, with the “Ask for this package” button (',
-                { ar: 'اطلب هذه الباقة' },
-                '): a WhatsApp message or an email with the package’s name and your invitation’s link. The dashboard is in Arabic for now.',
-            ],
+            channel
+                ? [
+                      `When it is ready, ask for its package ${channel} from the Package tab (`,
+                      { ar: 'الباقة' },
+                      ') of the invitation’s page, with the “Ask for this package” button (',
+                      { ar: 'اطلب هذه الباقة' },
+                      '); the message names the package and your invitation’s link. The dashboard is in Arabic for now.',
+                  ]
+                : [
+                      'When it is ready, you ask for its package from the Package tab (',
+                      { ar: 'الباقة' },
+                      ') of the invitation’s page, where a way to reach us to ask for it is coming soon. The dashboard is in Arabic for now.',
+                  ],
             'We reply with how to pay.',
             'Once it is paid, we activate the package for your invitation; it shows in the Package tab and you can publish the invitation.',
         ],
         manual: 'There is no online payment yet: we activate each package ourselves once the payment arrives.',
-        upgrade: 'You can later upgrade to a higher package for the difference in price.',
-        refund: 'A package is refunded in full within 7 days of its activation if the invitation has not been published. On a refund or cancellation the invitation is hidden from guests, and nothing is deleted.',
         start: { join: 'Ask to join', free: 'Start free, pay when you publish', customer: 'Create an invitation', administrator: 'Dashboard' },
     },
 };
 
 const t = computed(() => words[props.lang]);
+const rules = computed(() => packageRules[props.lang]);
 const callToAction = computed(() => {
     if (props.visitor !== 'guest') return t.value.start[props.visitor];
     return props.asks_to_join ? t.value.start.join : t.value.start.free;
 });
+// Worded as the Package tab words it, naming only the buttons it shows.
+const steps = computed(() => {
+    const { whatsapp, email } = props.request_by;
+    const channel = whatsapp ? (email ? t.value.channel.both : t.value.channel.whatsapp) : email ? t.value.channel.email : null;
+
+    return t.value.steps(channel);
+});
 
 const rows = computed(() => {
-    const each = props.packages.map((offer) => new Map(features(offer.limits, props.lang).map(({ feature, text }) => [feature, text])));
+    const each = props.packages.map((offer) => new Map(features(offer, props.lang).map(({ feature, text }) => [feature, text])));
 
     return (Object.keys(featureNames[props.lang]) as Feature[]).map((feature) => ({
         feature,
@@ -100,13 +128,33 @@ const rows = computed(() => {
 });
 
 const names = computed(() => new Intl.DisplayNames([props.lang], { type: 'currency' }));
+const nameOf = (code: string) => {
+    const shown = props.currencies.find((currency) => currency.code === code);
+
+    return `${names.value.of(code)} (${props.lang === 'ar' && shown ? shown.ar : code})`;
+};
+
 const chosen = ref(props.currency ?? 'SAR');
-watch(
-    () => props.currency,
-    (currency) => (chosen.value = currency ?? 'SAR'),
-);
-const show = () => router.get(props.address, { currency: chosen.value }, { preserveScroll: true });
+const announcement = ref('');
+// The page stays as it is, so focus stays on «Show»; the status line says what the prices are now in.
+function show() {
+    const asked = chosen.value;
+    router.get(
+        props.address,
+        { currency: asked },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                chosen.value = props.currency ?? 'SAR';
+                announcement.value = props.currency ? t.value.shownIn(nameOf(props.currency)) : asked === 'SAR' ? t.value.shownInSar : t.value.noRate;
+            },
+        },
+    );
+}
 const id = useId();
+const galleryLink =
+    'inline-flex min-h-11 items-center rounded-sm text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
 
 <template>
@@ -134,9 +182,10 @@ const id = useId();
                             <span v-if="offer.approximately" class="block text-sm text-ui-muted tabular-nums">{{ offer.approximately }}</span>
                         </p>
                         <ul class="grid gap-1.5 text-sm">
-                            <li v-for="line in features(offer.limits, lang)" :key="line.feature" class="flex gap-2">
-                                <span class="mt-2 size-1.5 shrink-0 rounded-full bg-ui-primary" aria-hidden="true" />
-                                <span>{{ line.text }}</span>
+                            <li v-for="line in features(offer, lang)" :key="line.feature" class="flex items-baseline gap-2">
+                                <span class="size-1.5 shrink-0 translate-y-[-0.2em] rounded-full bg-ui-primary" aria-hidden="true" />
+                                <Link v-if="line.feature === 'themes'" :href="gallery" :class="galleryLink">{{ line.text }}</Link>
+                                <span v-else>{{ line.text }}</span>
                             </li>
                         </ul>
                     </li>
@@ -163,7 +212,10 @@ const id = useId();
                             </tr>
                             <tr v-for="row in rows" :key="row.feature" class="border-b border-ui-divider last:border-b-0">
                                 <th scope="row" class="p-4 text-start font-medium">{{ row.name }}</th>
-                                <td v-for="(cell, index) in row.cells" :key="index" class="p-4 text-ui-text">{{ cell }}</td>
+                                <td v-for="(cell, index) in row.cells" :key="index" class="p-4 text-ui-text">
+                                    <Link v-if="row.feature === 'themes'" :href="gallery" :class="galleryLink">{{ cell }}</Link>
+                                    <template v-else>{{ cell }}</template>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -181,19 +233,20 @@ const id = useId();
                         >
                             <option value="SAR">{{ t.sarAlone }}</option>
                             <option v-for="shown in currencies" :key="shown.code" :value="shown.code">
-                                {{ names.of(shown.code) }} ({{ lang === 'ar' ? shown.ar : shown.code }})
+                                {{ nameOf(shown.code) }}
                             </option>
                         </select>
                         <Button type="submit" variant="secondary">{{ t.show }}</Button>
                     </div>
                     <p :id="`${id}-hint`" class="text-sm text-ui-muted">{{ t.currencyHint }}</p>
                 </form>
+                <p role="status" class="text-sm font-medium" data-testid="currency-status">{{ announcement }}</p>
             </section>
 
             <section aria-labelledby="how-title" class="grid max-w-3xl gap-4 rounded-xl border-s-4 border-ui-primary bg-ui-primary-wash p-6" data-testid="how-to-buy">
                 <h2 id="how-title" class="text-2xl font-bold">{{ t.how }}</h2>
                 <ol class="grid list-decimal gap-2 ps-5">
-                    <li v-for="(step, index) in t.steps" :key="index">
+                    <li v-for="(step, index) in steps" :key="index">
                         <template v-if="typeof step === 'string'">{{ step }}</template>
                         <template v-else>
                             <template v-for="(part, at) in step" :key="at">
@@ -204,8 +257,9 @@ const id = useId();
                         </template>
                     </li>
                 </ol>
-                <p>{{ t.manual }} {{ t.upgrade }}</p>
-                <p class="text-sm">{{ t.refund }}</p>
+                <p>{{ t.manual }} {{ rules.upgrade(true) }} {{ rules.renew }}</p>
+                <p class="text-sm">{{ rules.refund }}</p>
+                <p v-if="retention" class="text-sm" data-testid="retention-rules">{{ rules.retention }}</p>
             </section>
 
             <a :href="start" rel="nofollow" :class="[buttonClass('primary'), 'justify-self-start']" data-testid="start">{{ callToAction }}</a>

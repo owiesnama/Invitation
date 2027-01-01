@@ -3,7 +3,7 @@ import { computed } from 'vue';
 
 import Card from '@/platform/Card.vue';
 import Notice from '@/platform/Notice.vue';
-import { fileSize as size } from '@/sizes';
+import { limitOfBytes, fileSize as size } from '@/sizes';
 import type { StorageUsage } from '@/types';
 
 /* The space the invitation's photo and guests' attachments take, against the package's storage. */
@@ -46,7 +46,7 @@ const removedFrom = computed(() => (props.storage.removal?.removed_from ? day.va
 const removedAt = computed(() => (props.storage.removal?.removed_at ? day.value.format(new Date(props.storage.removal.removed_at)) : null));
 
 const summary = computed(() =>
-    props.storage.limit === null ? `${size(props.storage.used)} مستخدمة` : `${size(props.storage.used)} من ${size(props.storage.limit)}`,
+    props.storage.limit === null ? `${size(props.storage.used)} مستخدمة` : `${size(props.storage.used)} من ${limitOfBytes(props.storage.limit)}`,
 );
 </script>
 

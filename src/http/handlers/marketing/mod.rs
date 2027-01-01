@@ -3,8 +3,10 @@
 
 use laravel::head::{self, Head, OgImage, OgType};
 use laravel::inertia::{self, IntoProps, Page};
+use serde::Serialize;
 
 use crate::http::Lang;
+use crate::models::User;
 use crate::support::hosts::Hosts;
 use crate::support::share_card;
 
@@ -13,6 +15,25 @@ pub mod pricing;
 pub mod starts;
 pub mod template_cards;
 pub mod templates;
+
+/// Who is looking, for what the calls to action say: `/start` sends each of them on.
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Visitor {
+    Guest,
+    Customer,
+    Administrator,
+}
+
+impl Visitor {
+    pub fn of(user: Option<&User>) -> Self {
+        match user {
+            Some(user) if user.is_admin() => Self::Administrator,
+            Some(_) => Self::Customer,
+            None => Self::Guest,
+        }
+    }
+}
 
 /// What a page says of itself in search results and link previews, in its language.
 pub struct About<'a> {

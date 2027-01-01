@@ -235,6 +235,8 @@ export interface PackageOffer {
     /** In halalas; 0 for a complimentary package. */
     price: number;
     limits: PackageLimits;
+    /** How many of the library's themes its limits allow. */
+    themes_included?: number;
 }
 
 export interface ActivePackage extends PackageOffer {
@@ -258,6 +260,7 @@ export interface PackagePrice {
     /** In the visitor's currency, in brackets: «(تقريباً 96 ر.ق)» or "(approx. 96 QAR)"; null for SAR alone. */
     approximately: string | null;
     limits: PackageLimits;
+    themes_included: number;
 }
 
 /** A package on sale, with its price as the account reads it. */

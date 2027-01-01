@@ -25,12 +25,25 @@ impl ExchangeRate {
 
     /// The rate to show prices in, if there is one recent enough.
     pub async fn current(currency: &str) -> laravel::Result<Option<u64>> {
-        let oldest = laravel::now().timestamp() - (Self::SHOWN_FOR_DAYS * 24).hours();
-
         Ok(Self::find_by_currency(currency)
             .await?
-            .filter(|rate| rate.fixed || rate.set_at >= oldest)
+            .filter(Self::is_recent)
             .map(|rate| rate.rate))
+    }
+
+    /// The currencies with a rate recent enough to show prices in.
+    pub async fn currencies_shown() -> laravel::Result<Vec<String>> {
+        Ok(Self::query()
+            .get()
+            .await?
+            .into_iter()
+            .filter(Self::is_recent)
+            .map(|rate| rate.currency)
+            .collect())
+    }
+
+    fn is_recent(&self) -> bool {
+        self.fixed || self.set_at >= laravel::now().timestamp() - (Self::SHOWN_FOR_DAYS * 24).hours()
     }
 
     /// Sets the currency's rate from now; a fixed one stays fixed.

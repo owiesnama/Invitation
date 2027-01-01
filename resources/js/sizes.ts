@@ -24,4 +24,13 @@ export function fileSize(bytes: number, lang: Lang = 'ar'): string {
     return `${number.format(megabytes < 10 ? megabytes : Math.round(megabytes))} ${unit.mb}`;
 }
 
-export const megabytes = (count: number) => count * MEGABYTE;
+/** A limit a package promises, in megabytes: whole gigabytes only when it is exactly that many, otherwise its
+ * megabytes, so a limit is never rounded up past what it gives. */
+export function limitSize(megabytes: number, lang: Lang = 'ar'): string {
+    const unit = units[lang];
+
+    return megabytes % 1024 === 0 ? `${numbers[lang].format(megabytes / 1024)} ${unit.gb}` : `${numbers[lang].format(megabytes)} ${unit.mb}`;
+}
+
+/** A limit in bytes, as the storage panel is given it. */
+export const limitOfBytes = (bytes: number, lang: Lang = 'ar') => limitSize(Math.round(bytes / MEGABYTE), lang);

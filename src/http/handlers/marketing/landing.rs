@@ -8,7 +8,7 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::pricing::{self, PackagePrice};
 use crate::http::handlers::marketing::templates::ThemeCard;
-use crate::http::handlers::marketing::{self, About, starts};
+use crate::http::handlers::marketing::{self, About, Visitor, starts};
 use crate::models::User;
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
@@ -16,25 +16,6 @@ use crate::support::themes::{self, Theme};
 
 /// How many themes the landing page shows before leading to the gallery.
 const THEMES_SHOWN: usize = 6;
-
-/// Who is looking, for what the calls to action say: `/start` sends each of them on.
-#[derive(Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Visitor {
-    Guest,
-    Customer,
-    Administrator,
-}
-
-impl Visitor {
-    pub fn of(user: Option<&User>) -> Self {
-        match user {
-            Some(user) if user.is_admin() => Self::Administrator,
-            Some(_) => Self::Customer,
-            None => Self::Guest,
-        }
-    }
-}
 
 /// How to reach the platform, for the join section: to ask to join while sign-up is closed and the visitor has no
 /// account, otherwise to ask anything.
