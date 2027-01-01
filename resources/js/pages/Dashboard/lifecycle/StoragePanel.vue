@@ -8,7 +8,7 @@ import type { StorageUsage } from '@/types';
 /* The space the invitation's photo and guests' attachments take, against the package's storage. */
 const props = defineProps<{
     storage: StorageUsage;
-    /** Whether a pricier package is on sale, to point to from the package panel. */
+    /** Whether the invitation can ask for a package in the package panel now. */
     canUpgrade: boolean;
     /** The wedding's time zone, so the removal day is the one the couple's email names. */
     timeZone: string;
@@ -98,7 +98,7 @@ const summary = computed(() =>
             <p>امتلأت مساحة باقتك، فلا يستطيع الضيوف إرفاق ملفات جديدة، ويبقى كل ما أُرسل.</p>
             <a
                 v-if="canUpgrade"
-                href="#package"
+                href="#packages"
                 class="inline-flex min-h-11 items-center justify-self-start rounded-lg font-medium text-ui-danger underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                 data-testid="storage-upgrade"
             >

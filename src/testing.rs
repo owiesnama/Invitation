@@ -39,6 +39,9 @@ pub fn on_database(url: &str) -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            // A developer's own contact never reaches a test; tests that need one set a made-up one...
+            ("SUPPORT_EMAIL", ""),
+            ("SUPPORT_WHATSAPP", ""),
             ("WORKFLOW_STORE", "memory"),
         ])
         .with_env("DATABASE_URL", url)

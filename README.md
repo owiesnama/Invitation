@@ -84,7 +84,9 @@ Forms on other sites can't post to the platform: a write whose browser marks it 
 
 Every invitation is bought once, with a package, priced and charged in SAR; `package:list` shows them: Basic (99 SAR), Standard (199 SAR) and Premium (349 SAR). Each has its limits, such as the themes, music and guests' attachments it allows, how many wishes the invitation may have and how many days it stays up after activation. Packages live in the `packages` table, and a purchase keeps its own copy of the package as it was, so editing a package changes nothing already sold.
 
-Until checkout exists the operator activates one after a payment made another way:
+Until checkout exists the couple ask for one from their invitation's package tab, and the operator activates it after a payment made another way. Under each package the invitation can take (every one before it has a package or once its period is over, only pricier ones while a paid one is active, none with a complimentary one) **اطلب هذه الباقة** opens WhatsApp at `SUPPORT_WHATSAPP` with a message already written, naming the package, the invitation's address (its own domain if it has one) and what is due as the tab shows it, the full price or an upgrade's difference, approximately in the account's currency too: «السلام عليكم، أرغب في باقة «مميّزة» لدعوتي:» then the address and «السعر: 199 ر.س». With `SUPPORT_EMAIL` set, the same message goes by email beside it (or in its place without a number), and the address is shown. Above the packages the tab says what happens next: the couple send the request, the platform replies with how to pay, and once paid activates the package. No turnaround is promised, and nothing is stored: the request is the message. The overview's next step leads there, and so do the RSVP limit's and full storage's upgrade links while the invitation has a package to ask for. Write `SUPPORT_WHATSAPP` as digits only, the country code first, with no spaces, `+` or leading zero (a space left unquoted in `.env` stops the app from starting). A number that isn't then 8 to 15 digits starting with something other than 0, or an address without `@` or with a space, `?`, `&`, `#` or `%`, counts as unset, and the server logs a warning naming the setting when it starts. With neither usable, no button is shown and the tab says a way to ask is coming soon; production also logs that couples can't ask, so set at least one there. Only `serve` logs these, not the console commands the schedule runs each minute.
+
+The operator activates it with:
 
 ```bash
 laravel package:grant {slug} basic --paid=99 --note='Paid by bank transfer, ref 123'
@@ -138,6 +140,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/hosts.rs` | The platform's host, invitation subdomains and domains of their own |
 | `src/support/wedding.rs` | The wedding details and their validation |
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
+| `src/support/package_requests.rs` | The WhatsApp and email links that ask for a package, from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL`, and the startup warning without either |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `resources/css/fonts/` | The platform's own faces, Tajawal and the wordmark's Aref Ruqaa |
 | `resources/js/platform/`, `resources/js/layouts/PlatformLayout.vue` | The platform's components and its frame |

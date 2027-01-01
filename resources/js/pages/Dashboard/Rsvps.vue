@@ -16,6 +16,8 @@ import type { InvitationSummary, Paginated, Rsvp, RsvpStatistics } from '@/types
 const props = defineProps<{
     customer: string;
     invitation: InvitationSummary;
+    /** Whether the invitation can ask for a package on the Package tab now, to upgrade from the RSVP limit. */
+    has_offers: boolean;
     rsvps: Paginated<Rsvp>;
     /** The filter shown: those coming, those who declined, or `null` for all. */
     attending: boolean | null;
@@ -162,7 +164,7 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
                 </div>
             </section>
 
-            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}/package`" />
+            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}/package#packages`" :can-upgrade="has_offers" />
 
             <section id="rsvp-answers" class="grid scroll-mt-4 gap-3" aria-label="الردود">
                 <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

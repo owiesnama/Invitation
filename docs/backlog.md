@@ -171,7 +171,7 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | Done |
 | P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
 | P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
-| P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; `SUPPORT_WHATSAPP` set in Forge at its release, the owner giving the number (audit M-02, closed beta) | PAY-12 | To do |
+| P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; `SUPPORT_WHATSAPP` set in Forge at its release, the owner giving the number (audit M-02, closed beta) | PAY-12 | Done: **اطلب هذه الباقة** under each package the invitation can take, an upgrade for the difference, the message naming the package, the address and what is due; the `Support` settings and their startup warning; the overview's next step, the RSVP limit and full storage leading to it (PR 4). `SUPPORT_WHATSAPP` is set in Forge at its release |
 | P9-1 | Landing page in the new look, honest about the closed beta while sign-up is closed (audit M-01) | MKT-1 | To do |
 | P9-2 | Template gallery and live demos | MKT-1 | To do |
 | P9-3 | Pricing page | MKT-2 | To do |
@@ -233,7 +233,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | Finding | Severity | Phase | Item | Status |
 | --- | --- | --- | --- | --- |
 | M-01 Public home: no discovery, sample, pricing or customer path | P0 | 9 | P9-1 (with P9-2 to P9-5) | To do |
-| M-02 No way to ask for or buy a package | P0 | 9, 6 | P9-9 (request, closed beta), P6-9 (checkout states); open as a P0 until Phase 6 | To do |
+| M-02 No way to ask for or buy a package | P0 | 9, 6 | P9-9 (request, closed beta), P6-9 (checkout states); open as a P0 until Phase 6 | Request done (P9-9); checkout to do |
 | M-03 The create page says the address can't be changed, yet it can | P1 | 4, 9b | The copy (#69); the remainder P9b-13 | Copy done (#69); remainder to do |
 | M-04 The invitation's page is titled for guests' messages but holds everything | P1 | 9 | P9-8 | Done |
 | M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-10 | To do |

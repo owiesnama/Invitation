@@ -6,6 +6,7 @@ use crate::http::handlers::dashboard::rsvps::RsvpStatistics;
 use crate::http::handlers::dashboard::{self, InvitationSummary, wishes};
 use crate::models::{Invitation, InvitationStatus, User, Wish, WishStatus};
 use crate::support::hosts::Hosts;
+use crate::support::package_requests;
 
 /// How many of the latest wishes waiting for the couple the Overview shows.
 const WAITING_SHOWN: u64 = 3;
@@ -86,6 +87,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
             counts,
             waiting,
             rsvps,
+            has_offers => package_requests::has_offers(&invitation).await?,
             time_zone => invitation.wedding().shown_time_zone(),
         },
     ))
