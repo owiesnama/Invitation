@@ -56,7 +56,7 @@
                     "لا تصل البيانات إلا إلى هذه الخدمات، ولا نبيع البيانات، ولا نعرض إعلانات، ولا نستخدم أدوات إحصاء من جهات أخرى:"
                 ],
                 "items": [
-                    "[للمالك: مزوّد الاستضافة وبلد الخادم]، الذي تعمل عليه المنصة وقاعدة بياناتها.",
+                    "[للمالك: مزوّد الاستضافة، وخدمة إدارة الخادم (Laravel Forge)، وبلد الخادم؛ وأكّد أن أي موقع ليس خلف وكيل Cloudflare، فإن كان أحدها خلفه فإن Cloudflare يرى كل طلب ويجب ذكره]، الذي تعمل عليه المنصة وقاعدة بياناتها.",
                     "Cloudflare R2، مخزن ملفات خاص تُحفظ فيه الصور ومرفقات الضيوف وصور معاينة الروابط، ولا يُعرض منه ملف إلا من خلال المنصة، التي تتحقق ممّن يحق له رؤيته.",
                     "Google Fonts: تحمّل صفحة الدعوة، وعرض التصميم التجريبي، ومعاينة الدعوة في لوحة التحكم خطوطها من Google، فيصله عنوان IP للزائر وبيانات متصفحه. أما صفحات المنصة الأخرى فخطوطها من خادمنا.",
                     "[للمالك: مزوّد البريد الإلكتروني حين يُختار]، الذي يوصل رسائلنا.",
@@ -79,7 +79,7 @@
                     "حسابك ودعواتك، حتى تحذفها.",
                     "تهاني الضيوف وردودهم، حتى يحذفها العروسان، أو يحذفا الدعوة أو حسابهما.",
                     "قد تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف بعد انتهاء مدة الدعوة بتسعين يوماً، ولا يكون ذلك إلا بعد رسالة إلى بريد العروسين قبله بأربعة عشر يوماً على الأقل لتنزيلها. وتبقى الأسماء والرسائل وصورة العروسين وصورة معاينة الرابط.",
-                    "ملفات الدعوة أو الحساب المحذوف تُحذف معه، أو في أقرب وقت نستطيعه إن انقطع الحذف. [للمالك: أكّد تشغيل التنظيف اليومي للملفات المتبقية]",
+                    "ملفات الدعوة أو الحساب المحذوف تُحذف معه، أو في أقرب وقت نستطيعه إن انقطع الحذف: تُعزل الملفات المتبقية 30 يوماً ثم تُحذف. [للمالك: أكّد تشغيل التنظيف اليومي للملفات المتبقية]",
                     "النسخ الاحتياطية الليلية، وفيها قاعدة البيانات والملفات، تُحفظ على خادمنا 30 يوماً. [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل] [للمالك: أين تُحفظ النسخ الأخرى وكم مدتها]",
                     "الجلسات، 90 يوماً بعد آخر استخدام، وروابط تأكيد البريد وإعادة تعيين كلمة المرور صالحة ساعة واحدة.",
                     "مجاميع الزيارات اليومية، ما دامت المنصة تعمل، فهي لا تدل على أحد.",
@@ -169,7 +169,7 @@
                     "Data reaches only these services, and we do not sell data, show advertising or use anyone else’s analytics:"
                 ],
                 "items": [
-                    "[owner: the hosting provider and the country of the server], where the platform and its database run.",
+                    "[owner: the hosting provider, the server-management service (Laravel Forge) and the country of the server; confirm no site is behind Cloudflare’s proxy, and if one is, Cloudflare sees each request and must be listed], where the platform and its database run.",
                     "Cloudflare R2, a private file store that holds photos, guests’ attachments and link preview pictures. No file is served from it except through the platform, which checks who may see it.",
                     "Google Fonts: an invitation’s page, a design’s demo and the invitation’s preview in the dashboard load their typefaces from Google, which receives the visitor’s IP address and browser details. The platform’s other pages use fonts served by us.",
                     "[owner: the email provider, once chosen], which delivers our emails.",
@@ -192,7 +192,7 @@
                     "Your account and invitations, until you delete them.",
                     "Guests’ wishes and answers, until the couple delete them, the invitation or their account.",
                     "The photos, voice notes and videos guests attached may be deleted ninety days after the invitation’s period ends, and only after an email to the couple at least fourteen days before, so they can download them. Names, messages, the couple’s photo and the link preview picture stay.",
-                    "A deleted invitation’s or account’s files are deleted with it, or as soon as we can if the deletion is interrupted. [owner: confirm the daily clean-up of left-over files is turned on]",
+                    "A deleted invitation’s or account’s files are deleted with it, or as soon as we can if the deletion is interrupted: left-over files are set aside for 30 days, then removed. [owner: confirm the daily clean-up of left-over files is turned on]",
                     "Nightly backups, holding the database and the files, are kept on our server for 30 days. [owner: confirm the nightly backup job runs] [owner: where other copies are kept, and for how long]",
                     "Sessions, for 90 days after their last use; links to confirm an email address or reset a password work for one hour.",
                     "The daily visit totals, for as long as the platform runs, as they point to no one.",

@@ -39,8 +39,7 @@
             {
                 "heading": "ما يحدث عند الاسترداد",
                 "items": [
-                    "لا تنتهي إلا الباقة التي دُفع ذلك المبلغ لها، وما دامت لم تنتهِ: فاسترداد مبلغ سابق رُقّيت باقته أو حلّت محلها باقة أخرى لا يُنهي شيئاً، ولا استرداد جزء من المبلغ.",
-                    "تنتهي الباقة، ولا تعود للدعوة مدة تنتهي بها.",
+                    "تنتهي الباقة التي دُفع ذلك المبلغ لها، ولا تعود للدعوة مدة تنتهي بها.",
                     "تُحجب الدعوة المنشورة عن الضيوف، وتبقى المسودة مسودة.",
                     "لا يُحذف شيء: تبقى الدعوة وتهانيها وردودها وملفاتها في لوحة التحكم، ويمكنك الحصول على باقة لها من جديد لاحقاً."
                 ]
@@ -109,8 +108,7 @@
             {
                 "heading": "What a refund does",
                 "items": [
-                    "Only the package that payment bought ends, and only while it hasn’t ended: refunding an earlier payment whose package has since been upgraded or replaced ends nothing, and neither does refunding part of a payment.",
-                    "The package ends, and the invitation no longer has a period that ends.",
+                    "The package that payment bought ends, and the invitation no longer has a period that ends.",
                     "A published invitation is hidden from guests; a draft stays a draft.",
                     "Nothing is deleted: the invitation, its wishes, answers and files stay in your dashboard, and you can get a package for it again later."
                 ]

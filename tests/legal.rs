@@ -441,26 +441,37 @@ fn the_refund_policy_says_the_refund_rule_as_the_pages_do() {
     }
 }
 
-/// Until checkout opens to customers (Phase 6's eighth pull request, which brings Paddle's part back into the policies
-/// for the owner to approve again), the policies say there is no online payment and name no payment provider.
+/// Until checkout opens to customers (Phase 6's eighth pull request, which adds Paddle's part into the approved policies
+/// for the owner to approve again), the policies say there is no online payment and name no payment provider or checkout.
 #[test]
 fn the_policies_offer_no_online_payment_before_checkout_opens() {
     for name in legal::POLICIES {
-        let json = fs::read_to_string(format!("resources/legal/{name}.json")).unwrap();
-        assert!(
-            !json.to_lowercase().contains("paddle"),
-            "the {name} policy names Paddle"
-        );
+        let json = fs::read_to_string(format!("resources/legal/{name}.json"))
+            .unwrap()
+            .to_lowercase();
+        for claim in [
+            "paddle",
+            "merchant of record",
+            "checkout",
+            "التاجر المسجّل",
+            "عند الدفع",
+            "صفحة الدفع",
+        ] {
+            assert!(
+                !json.contains(claim),
+                "the {name} policy says “{claim}” before checkout exists (if the owner's own wording uses it for something true today, update this test)"
+            );
+        }
     }
     for name in ["terms", "refunds"] {
         let policy = Policy::read(std::path::Path::new("resources/legal"), name).unwrap();
         assert!(
             said(&policy, Lang::Ar).contains("لا يتوفر الدفع عبر الإنترنت بعد"),
-            "the {name} policy says so in Arabic"
+            "the {name} policy says so in Arabic (the owner's rewording may need this test updated)"
         );
         assert!(
             said(&policy, Lang::En).contains("Online payment is not offered yet"),
-            "the {name} policy says so"
+            "the {name} policy says so (the owner's rewording may need this test updated)"
         );
     }
 }
