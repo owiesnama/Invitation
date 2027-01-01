@@ -3,7 +3,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watch, watchE
 import { createMusic, pieceFor } from '@/invitation/music';
 import { RSVPS_OPEN, START_LANG } from '@/invitation/preview';
 import { wordsFor } from '@/invitation/translations';
-import { verseFor } from '@/occasions';
+import { joinedNames, verseFor } from '@/occasions';
 import type { Lang, ThemeProps } from '@/types';
 
 /* Everything a theme needs to present the invitation: language, dates, the countdown and the music.
@@ -62,10 +62,25 @@ export function useInvitation(props: ThemeProps) {
         }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
     }
 
-    const couple = computed(() => ({
-        groom: wedding.value.groom[lang.value],
-        bride: wedding.value.bride[lang.value],
-    }));
+    /** Whom the invitation is for: a couple's two names, or one, with no `second`. */
+    const names = computed(() => {
+        const { groom, bride, honoree } = wedding.value;
+
+        return {
+            first: (honoree ?? groom)?.[lang.value] ?? '',
+            second: honoree ? undefined : bride?.[lang.value],
+            joined: joinedNames(wedding.value)[lang.value],
+        };
+    });
+
+    /** Their families, or the one family or host. Either may be blank, so write `t.and` only between two. */
+    const families = computed(() => {
+        const { honoree, honoree_family, groom_family, bride_family } = wedding.value;
+
+        return honoree
+            ? { first: honoree_family?.[lang.value], second: null }
+            : { first: groom_family[lang.value], second: bride_family[lang.value] };
+    });
 
     /** The couple's own wording in the current language. Any of it may be blank, so show each only when it is set. */
     const copy = computed(() => ({
@@ -73,8 +88,6 @@ export function useInvitation(props: ThemeProps) {
         invite: wedding.value.invite[lang.value],
         blessing: wedding.value.blessing[lang.value],
         closing: wedding.value.closing[lang.value],
-        groomFamily: wedding.value.groom_family[lang.value],
-        brideFamily: wedding.value.bride_family[lang.value],
     }));
 
     const agenda = computed(() =>
@@ -120,10 +133,10 @@ export function useInvitation(props: ThemeProps) {
         const place = agenda.find((item) => item.place[lang.value]);
         const params = new URLSearchParams({
             action: 'TEMPLATE',
-            text: t.value.calTitle(couple.value.groom, couple.value.bride),
+            text: t.value.calTitle(names.value.joined),
             dates: `${stamp(starts)}/${stamp(ends)}`,
             location: place ? [place.place[lang.value], place.address[lang.value]].filter(Boolean).join(', ') : '',
-            details: `${copy.value.invite ?? ''} ${couple.value.groom} ${t.value.and} ${couple.value.bride}`.trim(),
+            details: `${copy.value.invite ?? ''} ${names.value.joined}`.trim(),
         });
 
         return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -216,7 +229,8 @@ export function useInvitation(props: ThemeProps) {
         verse,
         locale,
         formatDate,
-        couple,
+        names,
+        families,
         copy,
         agenda,
         notes,

@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Kraft & twine: a cream luggage tag tied on twine over kraft paper, with a rubber-stamped date. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="light-a" cx="18%" cy="12%" r="50%">
             <stop offset="0" stop-color="#ffe6be" stop-opacity=".35" />
@@ -51,9 +49,9 @@
     {%- endif %}
 
     <text x="600" y="318" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="#2e2116"
-        font-size="{{ fit(names, 'Aref Ruqaa', 100, 700, 700) }}">{{ wedding.groom.ar }}<tspan fill="#9a3324">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Aref Ruqaa', 100, 700, 700) }}">{{ names.first.ar }}{% if names.second %}<tspan fill="#9a3324">&#160;و&#160;</tspan>{{ names.second.ar }}{% endif %}</text>
     <text x="600" y="380" text-anchor="middle" font-family="Caveat" font-weight="600" fill="#65503d"
-        font-size="{{ fit(names_en, 'Caveat', 54, 640, 600) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Caveat', 54, 640, 600) }}">{{ names.en }}</text>
 
     <g transform="rotate(-3 600 450)" opacity=".88">
         <rect x="330" y="404" width="540" height="88" rx="8" fill="none" stroke="#9a3324" stroke-width="4" />

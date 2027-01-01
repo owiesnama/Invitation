@@ -19,8 +19,8 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 6. Payments and checkout | 9 | 1 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
-| 9. Platform identity, dashboard and marketing site | 18 | 6 |
-| 9a. Occasions beyond weddings | 7 | 0 |
+| 9. Platform identity, dashboard and marketing site | 18 | 7 |
+| 9a. Occasions beyond weddings | 7 | 3 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 11 | 0 |
@@ -194,20 +194,20 @@ A first-impression review of the public site on a desktop, kept here as the poin
 | P9-15 | Packages that feel worth more: voice and video, guestbook, RSVPs, music | The landing page's cards lead with guests' attachments, music, wishes and RSVPs, each only as its package includes it | Done (#104) |
 | P9-16 | Trust: testimonials, published examples, a WhatsApp demonstration, privacy assurances | The guests' privacy section and an example of the link in a chat (`SharedLink.vue`). Testimonials and real invitations wait for couples who agree; none is invented | Done (#104) |
 | P9-17 | Position Marhab as a wedding experience that preserves memories, with downloadable memories | Not claimed until it is true: after the keepsake (P9b-5), and a download of every photo, voice note and video together, which doesn't exist (the downloads today are CSV files) and could be the top package's benefit | To do |
-| P9-18 | Follows P9-14: who likes the preview shouldn't start again | The names and day are kept in the browser for 30 days (`resources/js/tried.ts`, named in the privacy policy), written into the WhatsApp and email messages asking to join, and offered on the create page, whose invitation starts with them as its draft (`WeddingDraft::started`), each name in the language it was typed in | In review |
+| P9-18 | Follows P9-14: who likes the preview shouldn't start again | The names and day are kept in the browser for 30 days (`resources/js/tried.ts`, named in the privacy policy), written into the WhatsApp and email messages asking to join, and offered on the create page, whose invitation starts with them as its draft (`WeddingDraft::started`), each name in the language it was typed in; an occasion with one name takes only the day | Done (#107) |
 
 ## Phase 9a: Occasions beyond weddings
 
-Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request, part 2 one per item. Existing weddings don't change.
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second and P9a-7 a third. Existing weddings don't change.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | In review (part 1) |
-| P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | In review (part 1) |
-| P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | In review (part 1) |
-| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | To do |
-| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | To do |
-| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | To do |
+| P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | Done (#105) |
+| P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | Done (#105) |
+| P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | Done (#105) |
+| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | In review |
+| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | In review |
+| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | In review |
 | P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | To do |
 
 ## Phase 9b: Guided builder and guest journey

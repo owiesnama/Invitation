@@ -9,7 +9,7 @@ use crate::http::handlers::{rsvps, wishes};
 use crate::models::{Invitation, MediaKind, Occasion, Rsvp, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
 use crate::support::themes::Look;
-use crate::support::wedding::Wedding;
+use crate::support::wedding::{Name, Wedding};
 
 #[derive(Serialize)]
 struct InvitationPage {
@@ -109,14 +109,14 @@ pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<P
 fn closed(invitation: &Invitation) -> Page {
     let wedding = invitation.wedding();
     let title = wedding.link_preview(invitation.occasion).title;
+    let names = wedding.names();
     head::merge(Head::new().exact_title(&title));
 
     inertia::render(
         "Closed",
         props! {
             title,
-            groom => wedding.groom,
-            bride => wedding.bride,
+            names => Name { ar: names.ar, en: names.en },
         },
     )
 }

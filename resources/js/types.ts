@@ -6,7 +6,7 @@ export type Bilingual = Record<Lang, string>;
 export type Wording = Record<Lang, string | null>;
 
 /** What an invitation is for, as `Occasion` in `src/models/occasion.rs` names it. */
-export type Occasion = 'wedding' | 'engagement' | 'marriage_contract';
+export type Occasion = 'wedding' | 'engagement' | 'marriage_contract' | 'graduation' | 'birthday' | 'newborn' | 'other';
 
 /** The invitation a dashboard page is about. */
 export interface InvitationSummary {
@@ -14,8 +14,8 @@ export interface InvitationSummary {
     /** Where guests open it. */
     url: string;
     occasion: Occasion;
-    groom: string;
-    bride: string;
+    /** In Arabic: a couple's two, or the one. */
+    names: [string] | [string, string];
     state: InvitationState;
 }
 
@@ -50,10 +50,14 @@ export interface AgendaItem {
 
 /** Everything the invitation says, as the couple wrote it. Any wording may be blank in either language. */
 export interface Wedding {
-    groom: Bilingual;
-    bride: Bilingual;
+    /** The couple, for an occasion that joins two, and only then. */
+    groom?: Bilingual;
+    bride?: Bilingual;
+    /** Whose day it is, or what it is called, for any other occasion, and only then. */
+    honoree?: Bilingual;
     groom_family: Wording;
     bride_family: Wording;
+    honoree_family?: Wording;
     title: Wording;
     invite: Wording;
     blessing: Wording;

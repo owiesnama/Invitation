@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -108,16 +109,18 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                     <p class="text-xs tracking-[0.2em] text-muted uppercase rtl:tracking-normal">{{ verse.reference }}</p>
                 </template>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-4 text-sm tracking-[0.12em] text-muted rtl:tracking-normal">
-                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="mt-4 text-sm tracking-[0.12em] text-muted rtl:tracking-normal">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[36ch] leading-relaxed">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-xs tracking-[0.4em] text-rose uppercase rtl:text-sm rtl:tracking-normal">{{ copy.title }}</p>
 
                 <h1 class="display grid justify-items-center gap-2 py-4 text-6xl leading-tight font-light text-gold sm:text-7xl rtl:leading-[1.5] rtl:font-light">
-                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
-                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="text-2xl text-rose ltr:italic">{{ t.and }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
 
                 <svg viewBox="0 0 320 32" class="w-full max-w-xs" aria-hidden="true">
@@ -134,7 +137,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
                 <p v-if="copy.blessing" class="max-w-[38ch] leading-relaxed text-muted">{{ copy.blessing }}</p>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'pearl-countdown'" class="grid gap-6">
                 <h2 v-if="!dayOver" id="pearl-countdown" class="text-center text-xs tracking-[0.35em] text-gold uppercase rtl:text-sm rtl:tracking-normal">
@@ -199,7 +202,7 @@ const heading = 'display text-center text-3xl font-light tracking-[0.08em] text-
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <span class="pearl-bead size-4 rounded-full" aria-hidden="true"></span>
-                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl font-light text-gold rtl:leading-[1.6]"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
-import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
+import { forOccasion, missingLabel, previewable, sendDraft, toForm, type WeddingDraft, type WeddingForm } from '@/pages/Dashboard/builder/draft';
 import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
@@ -64,7 +64,7 @@ function activate(slug: string) {
 }
 
 /* ---------------- Details: the draft and applying it ---------------- */
-const form = useForm<Wedding>(props.draft ? fromDraft(props.draft) : JSON.parse(JSON.stringify(props.wedding)));
+const form = useForm<WeddingForm>(toForm(props.draft ?? props.wedding));
 
 /** Whether a draft is kept on the server, apart from the details guests see. */
 const hasDraft = ref(props.draft !== null);
@@ -85,7 +85,7 @@ function enqueue(step: () => Promise<void>): Promise<void> {
     return queue;
 }
 
-const plain = (): Wedding => JSON.parse(JSON.stringify(form.data()));
+const plain = (): WeddingForm => JSON.parse(JSON.stringify(form.data()));
 
 /* Every change saves the draft once typing pauses. */
 watch(
@@ -142,7 +142,7 @@ function apply() {
             new Promise<void>((done) => {
                 const submitted = plain();
 
-                form.patch(`${base}/details`, {
+                form.transform((details) => forOccasion(details as WeddingForm, props.placeholder)).patch(`${base}/details`, {
                     preserveScroll: true,
                     preserveState: true,
                     onSuccess: (page: { flash?: Record<string, unknown> }) => {
@@ -185,7 +185,7 @@ function discard() {
                     preserveScroll: true,
                     // The page stays, so its form goes back to the published details itself.
                     onSuccess: () => {
-                        form.defaults(JSON.parse(JSON.stringify(props.wedding)));
+                        form.defaults(toForm(props.wedding));
                         form.reset();
                         form.clearErrors();
                         hasDraft.value = false;
@@ -228,7 +228,7 @@ async function changeOccasion(occasion: Occasion) {
                         {
                             preserveScroll: true,
                             onSuccess: () => {
-                                form.defaults(props.draft ? fromDraft(props.draft) : JSON.parse(JSON.stringify(props.wedding)));
+                                form.defaults(toForm(props.draft ?? props.wedding));
                                 form.reset();
                                 form.clearErrors();
                                 hasDraft.value = props.draft !== null;
@@ -279,7 +279,7 @@ const previewUrl = computed(() => {
 
     return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}&occasion=${props.invitation.occasion}${look}${photo}&music=${props.music ?? ''}`;
 });
-const previewed = computed(() => previewable(form.data() as Wedding, props.placeholder));
+const previewed = computed(() => previewable(form.data() as WeddingForm, props.placeholder));
 const device = ref<'phone' | 'desktop'>('phone');
 
 /* On a phone the editor and the preview take turns. */

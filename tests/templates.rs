@@ -1,7 +1,7 @@
 use app::models::{Invitation, Rsvp, User, Wish, WishStatus};
 use app::support::share_card::{ShareCard, Size};
 use app::support::themes;
-use app::support::wedding;
+use app::support::wedding::{self, Name};
 use app::testing::{at, dashboard};
 use laravel::model::update;
 use laravel::storage;
@@ -140,8 +140,8 @@ async fn every_theme_has_a_demo_in_each_language_with_the_sample_details(app: Ap
                 .component("Marketing/Demo")
                 .equals("lang", lang)
                 .equals("theme", theme.slug.as_str())
-                .equals("wedding.groom.en", sample.groom.en.as_str())
-                .equals("wedding.bride.ar", sample.bride.ar.as_str())
+                .equals("wedding.groom.en", sample.names().first.en)
+                .equals("wedding.bride.ar", sample.names().second.expect("a couple").ar)
                 .equals("wedding.day", "2031-04-17")
                 .equals("photo", json!(null))
                 .equals("music", json!(null))
@@ -195,9 +195,11 @@ async fn an_inertia_visit_to_a_demo_becomes_a_full_load(app: Application) {
 async fn a_demo_shows_nothing_of_any_invitation(app: Application) -> laravel::Result<()> {
     let mut invitation = Invitation::factory().create().await?;
     let mut details = wedding::sample();
-    details.groom.en = "Zebedee-Groom".to_string();
-    details.groom.ar = "زبدي-العريس".to_string();
-    details.bride.en = "Quintessa-Bride".to_string();
+    details.groom = Some(Name {
+        en: "Zebedee-Groom".to_string(),
+        ar: "زبدي-العريس".to_string(),
+    });
+    details.bride.as_mut().expect("a bride").en = "Quintessa-Bride".to_string();
     invitation.save_wedding(&details).await?;
     Wish::factory()
         .for_(Wish::invitation, &invitation)
@@ -578,7 +580,7 @@ async fn an_invitation_starts_from_what_was_tried_on_the_landing_page(app: Appli
     assert_eq!(draft.groom.ar.as_deref(), Some("آدم"));
     assert_eq!(draft.bride.en.as_deref(), Some("Layla"));
     assert_eq!(draft.day, Some(laravel::time::civil::date(2030, 5, 9)));
-    assert_eq!(draft.missing(), ["groom.en", "bride.ar"]);
+    assert_eq!(draft.missing(created.occasion), ["groom.en", "bride.ar"]);
     assert_eq!(
         draft.title.ar,
         wedding::placeholder_for(created.occasion).title.ar,
@@ -597,11 +599,28 @@ async fn an_invitation_starts_from_what_was_tried_on_the_landing_page(app: Appli
         named
             .wedding_draft()
             .expect("a draft")
-            .missing()
+            .missing(named.occasion)
             .contains(&"day".to_string())
     );
     let plain = Invitation::find_by_slug("nothing-tried").await?.expect("created");
     assert!(plain.draft.is_none());
+
+    // An occasion with one name takes only the day.
+    app.post("/dashboard/invitations")
+        .acting_as(&customer)
+        .form([
+            ("slug", "a-graduation"),
+            ("occasion", "graduation"),
+            ("groom", "Adam"),
+            ("bride", "Layla"),
+            ("day", "2030-05-09"),
+        ])
+        .await
+        .assert_redirect_to("/dashboard/invitations/a-graduation/edit");
+    let graduation = Invitation::find_by_slug("a-graduation").await?.expect("created");
+    let draft = graduation.wedding_draft().expect("a draft");
+    assert_eq!(draft.missing(graduation.occasion), ["honoree.ar", "honoree.en"]);
+    assert!(draft.groom.en.is_none() && draft.bride.en.is_none());
 
     app.post("/dashboard/invitations")
         .acting_as(&customer)

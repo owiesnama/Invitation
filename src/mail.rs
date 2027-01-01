@@ -35,8 +35,8 @@ pub struct ResetYourPassword {
 pub struct AttachmentsWillBeRemoved {
     pub name: String,
     /// The couple's names, in each language.
-    pub couple_ar: String,
-    pub couple_en: String,
+    pub names_ar: String,
+    pub names_en: String,
     pub attachments: u64,
     /// The first day they may be removed, in each language.
     pub removed_from_ar: String,

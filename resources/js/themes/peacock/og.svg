@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Peacock: a fan of peacock feathers opening behind iridescent names on deep teal and indigo, touched with gold. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <radialGradient id="teal-glow" cx="50%" cy="20%" r="60%">
             <stop offset="0" stop-color="#1fa89a" stop-opacity=".35" />
@@ -69,9 +67,9 @@
     {%- endif %}
 
     <text x="600" y="352" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" fill="url(#iris)"
-        font-size="{{ fit(names, 'Aref Ruqaa', 112, 760, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Aref Ruqaa', 112, 760, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="412" text-anchor="middle" font-family="Cinzel" font-weight="600" fill="#ddb85c" letter-spacing="3"
-        font-size="{{ fit(names_en, 'Cinzel', 38, 600, 600) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Cinzel', 38, 600, 600) }}">{{ names.en }}</text>
 
     <path d="M440 446 H576 M624 446 H760" stroke="#ddb85c" stroke-width="1.2" />
     <ellipse cx="600" cy="446" rx="12" ry="15" fill="url(#ring)" />

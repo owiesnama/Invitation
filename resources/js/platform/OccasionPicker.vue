@@ -12,7 +12,7 @@ const occasion = defineModel<Occasion>({ required: true });
     <fieldset class="grid gap-3" :aria-describedby="describedby" :disabled="disabled">
         <legend class="text-sm font-medium">نوع المناسبة</legend>
         <slot />
-        <div class="grid grid-cols-1 gap-2 min-[25rem]:grid-cols-3" data-testid="occasion-picker">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="occasion-picker">
             <label
                 v-for="choice in occasionChoices"
                 :key="choice.value"

@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -74,17 +75,19 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                 </div>
 
                 <div class="grid gap-2 text-start">
-                    <p v-if="copy.groomFamily || copy.brideFamily" class="text-sm font-bold uppercase rtl:text-base">
-                        {{ copy.groomFamily }} <span class="bg-gold-light px-1">{{ t.and }}</span> {{ copy.brideFamily }}
+                    <p v-if="families.first || families.second" class="text-sm font-bold uppercase rtl:text-base">
+                        {{ families.first }} <span v-if="families.first && families.second" class="bg-gold-light px-1">{{ t.and }}</span> {{ families.second }}
                     </p>
                     <p v-if="copy.invite" class="max-w-[40ch] text-lg">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="w-fit bg-ink px-2 py-0.5 text-sm font-bold tracking-widest text-paper uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 </div>
 
                 <h1 class="display bold-names grid text-start uppercase">
-                    <span><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="text-gold-light">{{ t.and }}</span>
-                    <span><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="text-gold-light">{{ t.and }}</span>
+                        <span><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[44ch] border-t-2 border-ink pt-3 text-lg">{{ copy.blessing }}</p>
@@ -99,7 +102,7 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :class="section" :aria-labelledby="dayOver ? undefined : 'bold-countdown'">
                 <p :class="number" aria-hidden="true">01</p>
@@ -175,7 +178,7 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
         <footer class="bg-ink text-paper">
             <div class="mx-auto grid max-w-3xl gap-3 px-5 py-12 text-start sm:px-8">
                 <p class="display text-[clamp(2.5rem,12vw,5rem)] leading-none uppercase [overflow-wrap:anywhere] rtl:leading-[1.4]">
-                    <span class="couple-name">{{ couple.groom }}</span> <span class="text-gold-light">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span>
+                    <span class="couple-name">{{ names.first }}</span> <template v-if="names.second"><span class="text-gold-light">{{ t.and }}</span> <span class="couple-name">{{ names.second }}</span></template>
                 </p>
                 <p v-if="copy.closing" class="max-w-[44ch] text-sm text-paper/75">{{ copy.closing }}</p>
             </div>

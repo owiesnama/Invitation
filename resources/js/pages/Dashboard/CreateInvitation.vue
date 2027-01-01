@@ -28,6 +28,9 @@ const hasTried = Boolean(tried.groom || tried.bride || tried.day);
 
 const form = useForm({ occasion: 'wedding' as Occasion, slug: '', theme: props.theme, ...tried });
 
+/* An occasion with one name takes only the day. */
+const forCouple = computed(() => !occasions[form.occasion].honoree);
+
 const wellFormed = computed(() => wellFormedSlug(form.slug));
 const preview = computed(() => props.address.replace('{slug}', form.slug || 'your-names'));
 
@@ -53,17 +56,17 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
                 <OccasionPicker v-model="form.occasion" describedby="occasion_help">
                     <p id="occasion_help" class="-mt-1 text-sm text-ui-muted">تبدأ الدعوة بنص يناسبها، ويمكنك تغييرها حتى تنشر الدعوة أول مرة.</p>
                 </OccasionPicker>
-                <fieldset v-if="hasTried" class="grid gap-3" aria-describedby="tried_help" data-testid="tried">
-                    <legend class="text-sm font-medium">الأسماء واليوم</legend>
+                <fieldset v-if="hasTried && (forCouple || tried.day)" class="grid gap-3" aria-describedby="tried_help" data-testid="tried">
+                    <legend class="text-sm font-medium">{{ forCouple ? 'الأسماء واليوم' : 'اليوم' }}</legend>
                     <p id="tried_help" class="-mt-1 text-sm text-ui-muted">ما كتبته حين جرّبت الدعوة. تبدأ به مسودتها، وتكمله في «التصميم».</p>
                     <div class="grid gap-3 sm:grid-cols-3">
-                        <Field id="groom" v-model="form.groom" label="اسم العريس" maxlength="120" autocomplete="off" :error="form.errors.groom" />
-                        <Field id="bride" v-model="form.bride" label="اسم العروس" maxlength="120" autocomplete="off" :error="form.errors.bride" />
+                        <Field v-if="forCouple" id="groom" v-model="form.groom" label="اسم العريس" maxlength="120" autocomplete="off" :error="form.errors.groom" />
+                        <Field v-if="forCouple" id="bride" v-model="form.bride" label="اسم العروس" maxlength="120" autocomplete="off" :error="form.errors.bride" />
                         <Field id="day" v-model="form.day" type="date" :label="occasions[form.occasion].day" :error="form.errors.day" />
                     </div>
                 </fieldset>
                 <p>
-                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً اسماكما بالإنجليزية. يمكنك تغييره لاحقاً من
+                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً الاسم بالإنجليزية. يمكنك تغييره لاحقاً من
                     «الإعدادات» في صفحة الدعوة، وتبقى الروابط القديمة توصل ضيوفك إليها.
                 </p>
                 <label class="grid gap-1.5 text-sm font-medium" for="slug">
