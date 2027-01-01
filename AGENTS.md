@@ -39,7 +39,7 @@ This is a Laravel for Rust application serving wedding invitations, each with a 
 
 ## Roadmap
 
-The app is becoming a multi-tenant invitation platform. `docs/roadmap.md` holds the phases and how each is run, `docs/prd.md` the product requirements, and `docs/backlog.md` the work items and their status. Platform pull requests target the `saas` branch, not `main`. Work only on the current phase, and update the backlog in the same pull request that changes an item's status.
+The app is becoming a multi-tenant invitation platform. `docs/roadmap.md` holds the phases and how each is run, `docs/prd.md` the product requirements, and `docs/backlog.md` the work items and their status. Platform pull requests target the `saas` branch, not `main`. Work only on the current phase, and update the backlog in the same pull request that changes an item's status. Every invitation is a wedding today; occasion types («نوع المناسبة», such as graduations and birthdays) are planned as Phase 9a in `docs/phases/phase-9a.md` (items P9a-1 to P9a-7), so start there for anything about them.
 
 ## Commands
 
