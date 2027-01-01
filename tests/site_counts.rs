@@ -2,6 +2,7 @@ use app::models::{Invitation, InvitationStatus, SiteCount, SiteEvent, User, is_r
 use app::support::hosts::Hosts;
 use app::testing::{Logged, at, dashboard};
 use laravel::db;
+use laravel::http::Method;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 
@@ -122,6 +123,10 @@ async fn only_a_page_seen_is_counted(app: Application) -> laravel::Result<()> {
         .await
         .assert_not_found();
     app.get("/login").header("user-agent", BROWSER).await.assert_ok();
+    app.request(Method::HEAD, "/en/help")
+        .header("user-agent", BROWSER)
+        .await
+        .assert_ok();
 
     assert_eq!(counted().await?, vec![row("view", "/pricing", "en", "", 1)]);
 
@@ -186,12 +191,12 @@ async fn the_source_is_utm_source_or_the_referring_sites_host(app: Application) 
     assert_eq!(
         sources,
         vec![
-            ("newsletter".to_string(), 1),
+            ("utm:newsletter".to_string(), 1),
             ("google.com".to_string(), 1),
             (String::new(), 3),
             ("invitation".to_string(), 2),
-            ("a".repeat(64), 1),
-            ("scriptx.comy".to_string(), 1),
+            (format!("utm:{}", "a".repeat(64)), 1),
+            ("utm:scriptx.comy".to_string(), 1),
         ]
     );
 
@@ -202,16 +207,66 @@ async fn the_source_is_utm_source_or_the_referring_sites_host(app: Application) 
     Ok(())
 }
 
-/// Past 100 sources in a day, a new one counts as `other`; those already seen keep their own.
+/// Nothing that could name someone is kept: a `utm_source` that looks like an email address, an IP address or a phone
+/// number is left out, and a referrer at an IP address is blank.
 #[laravel::test]
-async fn a_day_keeps_at_most_a_hundred_sources(app: Application) -> laravel::Result<()> {
+async fn a_source_never_names_someone(app: Application) -> laravel::Result<()> {
+    let visit = |path: &str| app.get(path).header("user-agent", BROWSER);
+    for utm in [
+        "sara%40example.com",
+        "sara.yousif@example",
+        "%40",
+        "192.168.1.20",
+        "2001:db8::1",
+        "%2B966%20555%20123%20456",
+        "0555123456",
+    ] {
+        visit(&format!("/?utm_source={utm}")).await.assert_ok();
+    }
+    for referrer in [
+        "http://203.0.113.7/page",
+        "https://[2001:db8::1]/",
+        "http://10.0.0.1:8080/",
+    ] {
+        visit("/").from(referrer).await.assert_ok();
+    }
+    // One that could name someone gives way to the referring site, as no `utm_source` would.
+    visit("/?utm_source=me%40example.com")
+        .from("https://t.co/x")
+        .await
+        .assert_ok();
+    visit("/?utm_source=spring-2027").await.assert_ok();
+
+    assert_eq!(
+        counted().await?,
+        vec![
+            row("view", "/", "ar", "", 10),
+            row("view", "/", "ar", "t.co", 1),
+            row("view", "/", "ar", "utm:spring-2027", 1),
+        ]
+    );
+
+    Ok(())
+}
+
+/// Past 50 `utm_source` values in a day, a new one counts as `utm:other`, and past 50 referring sites a new one as
+/// `other`; those already seen keep their own, and one kind filling up leaves the other room.
+#[laravel::test]
+async fn a_day_keeps_at_most_fifty_sources_of_each_kind(app: Application) -> laravel::Result<()> {
     for source in 1..=SiteCount::SOURCES_PER_DAY {
-        SiteCount::record(SiteEvent::View, "/", None, &format!("site-{source}.example")).await;
+        SiteCount::record(SiteEvent::View, "/", None, &format!("utm:campaign-{source}")).await;
     }
     let visit = |path: &str| app.get(path).header("user-agent", BROWSER);
     visit("/pricing?utm_source=one-more").await.assert_ok();
+    visit("/pricing?utm_source=campaign-7").await.assert_ok();
+    // Made-up campaigns filling their share leave the referring sites theirs.
+    visit("/pricing").from("https://t.co/x").await.assert_ok();
+    for source in 2..=SiteCount::SOURCES_PER_DAY {
+        SiteCount::record(SiteEvent::View, "/", None, &format!("site-{source}.example")).await;
+    }
+    visit("/pricing").from("https://news.example/").await.assert_ok();
+    visit("/pricing").from("https://t.co/y").await.assert_ok();
     visit("/pricing?utm_source=and-another").await.assert_ok();
-    visit("/pricing?utm_source=site-7.example").await.assert_ok();
     visit("/pricing").await.assert_ok();
 
     let pricing: Vec<(String, u64)> = counted()
@@ -223,8 +278,10 @@ async fn a_day_keeps_at_most_a_hundred_sources(app: Application) -> laravel::Res
     assert_eq!(
         pricing,
         vec![
-            ("other".to_string(), 2),
-            ("site-7.example".to_string(), 1),
+            ("utm:other".to_string(), 2),
+            ("utm:campaign-7".to_string(), 1),
+            ("t.co".to_string(), 2),
+            ("other".to_string(), 1),
             (String::new(), 1)
         ]
     );
@@ -232,7 +289,7 @@ async fn a_day_keeps_at_most_a_hundred_sources(app: Application) -> laravel::Res
     // A new day starts with room again.
     app.travel(1.day());
     visit("/pricing?utm_source=one-more").await.assert_ok();
-    assert!(counted().await?.iter().any(|(.., source, _)| source == "one-more"));
+    assert!(counted().await?.iter().any(|(.., source, _)| source == "utm:one-more"));
 
     Ok(())
 }
@@ -296,6 +353,47 @@ async fn only_a_first_publication_is_counted(app: Application) -> laravel::Resul
         .assert_redirect_to(dashboard(&invitation, "/overview"));
     publish().await.assert_redirect_to(dashboard(&invitation, "/overview"));
     assert_eq!(counted().await?, vec![row("publish", "", "", "", 1)]);
+
+    Ok(())
+}
+
+/// A draft archived and brought back is unpublished, as one taken offline is, and nothing tells them apart, so its
+/// first publication isn't counted: a known gap, in the plan's notes, rather than a column kept for the count.
+#[laravel::test]
+async fn a_draft_archived_and_restored_is_not_counted_when_published(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .with_package("premium")
+        .create()
+        .await?;
+    let owner = User::find(invitation.user_id).await?.unwrap();
+    let back = dashboard(&invitation, "/settings");
+
+    app.post(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&back)
+        .await
+        .assert_redirect();
+    app.delete(dashboard(&invitation, "/archive"))
+        .acting_as(&owner)
+        .from(&back)
+        .await
+        .assert_redirect();
+    assert_eq!(
+        Invitation::find(invitation.id).await?.unwrap().status,
+        InvitationStatus::Unpublished
+    );
+    app.post(dashboard(&invitation, "/publication"))
+        .acting_as(&owner)
+        .from(&dashboard(&invitation, "/overview"))
+        .await
+        .assert_redirect_to(dashboard(&invitation, "/overview"));
+
+    assert_eq!(
+        Invitation::find(invitation.id).await?.unwrap().status,
+        InvitationStatus::Published
+    );
+    assert_eq!(counted().await?, vec![]);
 
     Ok(())
 }
@@ -436,6 +534,8 @@ fn the_privacy_policy_describes_the_counts() {
         "ولا نحفظ معه عنوان IP ولا وصف المتصفح ولا أي معرّف",
         "No IP address, user agent or identifier is kept with it",
         "utm_source",
+        "ما لم تشبه بريداً إلكترونياً أو عنوان IP أو رقم هاتف",
+        "unless it looks like an email address, an IP address or a phone number",
         "مجاميع الزيارات اليومية",
         "The daily visit totals",
     ] {

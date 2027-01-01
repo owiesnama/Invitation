@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <!-- The site's link preview picture, in the platform's look: forest green on cream with a terracotta accent, the
-         wordmark in Aref Ruqaa and the line in Tajawal. Drawn into public/og.jpg by `tests/site_picture.rs`. -->
+         wordmark in Aref Ruqaa and the line in Tajawal. Drawn into public/og.jpg by `tests/search.rs`. -->
     <defs>
         <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
             <circle cx="18" cy="18" r="1.6" fill="#20564a" opacity=".12" />

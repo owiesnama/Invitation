@@ -11,7 +11,8 @@ use serde_json::Value;
 
 /// The site's link preview picture is the SVG kept beside it, drawn with the platform's fonts, so it can't drift from
 /// its source. `DRAW_SITE_PICTURE=1 cargo test site_picture` draws it again after the SVG changes. Compared by its
-/// pixels, near enough, rather than its bytes, so a rounding on another machine's drawing isn't a change.
+/// pixels rather than its bytes, so JPEG's rounding on another machine isn't a change, but closely enough that one
+/// letter changed is: a pixel is different when a channel is off by more than 48, and twenty such pixels fail.
 #[test]
 fn the_site_picture_is_drawn_from_its_svg() {
     let svg = fs::read_to_string("resources/og/marhab.svg").unwrap();
@@ -25,15 +26,15 @@ fn the_site_picture_is_drawn_from_its_svg() {
         .unwrap()
         .to_rgb8();
     assert_eq!(served.dimensions(), (share_card::WIDTH, share_card::HEIGHT));
-    let difference: u64 = drawn
-        .as_raw()
-        .iter()
-        .zip(served.as_raw())
-        .map(|(one, other)| u64::from(one.abs_diff(*other)))
-        .sum();
+    assert_eq!(drawn.dimensions(), served.dimensions());
+    let different = drawn
+        .pixels()
+        .zip(served.pixels())
+        .filter(|(one, other)| one.0.iter().zip(other.0).any(|(a, b)| a.abs_diff(b) > 48))
+        .count();
     assert!(
-        drawn.dimensions() == served.dimensions() && difference < drawn.as_raw().len() as u64 / 2,
-        "public/og.jpg is not resources/og/marhab.svg drawn: run `DRAW_SITE_PICTURE=1 cargo test site_picture`"
+        different < 20,
+        "public/og.jpg is not resources/og/marhab.svg drawn ({different} pixels differ): run `DRAW_SITE_PICTURE=1 cargo test site_picture`"
     );
 }
 
@@ -122,9 +123,13 @@ async fn the_landing_page_says_who_runs_the_site_and_what_it_is(app: Application
         assert_eq!(organization[0]["name"], name);
         assert_eq!(organization[0]["url"], url);
         assert_eq!(organization[0]["logo"], "http://localhost:8000/apple-touch-icon.png");
+        // The same identity in both languages.
+        assert_eq!(organization[0]["@id"], "http://localhost:8000/#organization");
         let website = of_type(&data, "WebSite");
         assert_eq!(website.len(), 1, "{path}: {data:?}");
         assert_eq!(website[0]["url"], url);
+        assert_eq!(website[0]["@id"], "http://localhost:8000/#website");
+        assert_eq!(website[0]["publisher"]["@id"], "http://localhost:8000/#organization");
         assert_eq!(data.len(), 2, "{path} has only these: {data:?}");
     }
 }
@@ -148,6 +153,12 @@ async fn pricing_describes_each_package_on_sale_as_a_product_in_sar(app: Applica
             };
             assert_eq!(product["name"], name.as_str());
             assert_eq!(product["sku"], package.slug.as_str());
+            assert!(
+                product["image"]
+                    .as_str()
+                    .is_some_and(|image| image.starts_with("http://localhost:8000/og.jpg?v=")),
+                "{product}"
+            );
             assert!(product["description"].as_str().is_some_and(|text| !text.is_empty()));
             let offer = &product["offers"];
             assert_eq!(offer["@type"], "Offer");
@@ -355,6 +366,7 @@ async fn with_the_home_sent_to_an_invitation_the_sitemap_lists_english_alone(app
     assert!(entries.iter().any(|(loc, _)| loc == "http://localhost:8000/pricing"));
 }
 
+/// The sign-in pages stay open to crawlers: they are `noindex`, which a crawler kept out would never read.
 #[laravel::test]
 async fn robots_keep_crawlers_out_of_the_dashboard_and_start(app: Application) {
     let response = app.get("/robots.txt").await;
@@ -364,24 +376,39 @@ async fn robots_keep_crawlers_out_of_the_dashboard_and_start(app: Application) {
         .assert_header_missing("set-cookie");
     let rules = response.text();
     assert!(rules.starts_with("User-agent: *\n"), "{rules}");
+    for path in ["/start", "/dashboard", "/account", "/admin"] {
+        assert!(rules.contains(&format!("\nDisallow: {path}\n")), "{path}: {rules}");
+    }
+    assert_eq!(rules.matches("Disallow:").count(), 4, "{rules}");
     for path in [
-        "/start",
-        "/dashboard",
-        "/account",
-        "/admin",
         "/login",
         "/register",
         "/forgot-password",
         "/reset-password",
         "/verify-email",
     ] {
-        assert!(rules.contains(&format!("\nDisallow: {path}\n")), "{path}: {rules}");
+        assert!(!rules.contains(path), "{path}: {rules}");
+    }
+    for path in ["/login", "/forgot-password"] {
+        app.get(path).await.assert_ok().assert_see("noindex");
     }
     assert!(rules.contains("\nAllow: /\n"));
     assert!(
         rules.ends_with("\nSitemap: http://localhost:8000/sitemap.xml\n"),
         "{rules}"
     );
+}
+
+/// `www.` the platform sends both files to the platform's own, as it does every page.
+#[laravel::test]
+async fn the_files_at_www_move_to_the_platform(app: Application) {
+    for path in ["/robots.txt", "/sitemap.xml"] {
+        app.get(format!("http://www.localhost:8000{path}"))
+            .await
+            .assert_status(301)
+            .assert_redirect_to(format!("http://localhost:8000{path}"))
+            .assert_header_missing("set-cookie");
+    }
 }
 
 /// An invitation's hosts answer neither file, so nothing about the platform is said at a couple's address.

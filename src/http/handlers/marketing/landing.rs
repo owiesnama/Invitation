@@ -103,10 +103,13 @@ pub async fn show(
 fn about_the_site(lang: Lang, hosts: &Hosts) -> Head {
     let (name, alternate) = (lang.pick("مرحب", "Marhab"), lang.other().pick("مرحب", "Marhab"));
     let url = format!("{}{}", hosts.platform_url(), marketing::landing(lang, ""));
+    // One identity for both languages' pages, so a crawler takes them for the same organization and site.
+    let id = |thing: &str| format!("{}/#{thing}", hosts.platform_url());
 
     Head::new()
         .schema(
             Organization::new()
+                .set("@id", id("organization"))
                 .name(name)
                 .url(&url)
                 .logo(format!("{}/apple-touch-icon.png", hosts.platform_url()))
@@ -114,10 +117,12 @@ fn about_the_site(lang: Lang, hosts: &Hosts) -> Head {
         )
         .schema(
             WebSite::new()
+                .set("@id", id("website"))
                 .name(name)
                 .url(&url)
                 .set("alternateName", alternate)
-                .set("inLanguage", lang.code()),
+                .set("inLanguage", lang.code())
+                .set("publisher", serde_json::json!({ "@id": id("organization") })),
         )
 }
 

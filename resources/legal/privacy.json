@@ -47,7 +47,7 @@
                 "heading": "عدّ الزيارات",
                 "paragraphs": [
                     "لنعرف كيف يصل الناس إلى مرحب، نعدّ على خادمنا، دون ملف ارتباط ولا أداة إحصاء من جهة أخرى، ثلاثة أمور: عرض صفحة من صفحات الموقع التعريفية، والضغط على زر البدء فيها، ونشر دعوة لأول مرة.",
-                    "ولا نحفظ إلا مجموعاً لكل يوم، بحسب الصفحة ولغتها ومصدر الزيارة: قيمة utm_source في الرابط إن وُجدت، وإلا اسم الموقع الذي جاء منه الزائر وحده دون عنوان الصفحة فيه، ويُكتب invitation لأي دعوة. ولا نحفظ معه عنوان IP ولا وصف المتصفح ولا أي معرّف، فلا يدل أي مجموع على شخص. ولا نعدّ زيارات برامج محركات البحث ومعاينات الروابط في تطبيقات المحادثة، ولا نعدّ شيئاً في صفحات الدعوات."
+                    "ولا نحفظ إلا مجموعاً لكل يوم، بحسب الصفحة ولغتها ومصدر الزيارة: قيمة utm_source في الرابط إن وُجدت، ما لم تشبه بريداً إلكترونياً أو عنوان IP أو رقم هاتف فنتركها، وإلا اسم الموقع الذي جاء منه الزائر وحده دون عنوان الصفحة فيه، ما لم يكن عنوان IP، ويُكتب invitation لأي دعوة. ولا نحفظ معه عنوان IP ولا وصف المتصفح ولا أي معرّف، فلا يدل أي مجموع على شخص. ولا نعدّ زيارات برامج محركات البحث ومعاينات الروابط في تطبيقات المحادثة، ولا نعدّ شيئاً في صفحات الدعوات."
                 ]
             },
             {
@@ -160,7 +160,7 @@
                 "heading": "Visit counts",
                 "paragraphs": [
                     "To know how people find Marhab, we count on our server, with no cookie and no one else’s analytics, three things: a page of the marketing site being viewed, a start button on it being followed, and an invitation being published for the first time.",
-                    "We keep only a total for each day, by page, its language and where the visit came from: the link’s utm_source if it has one, otherwise only the name of the site the visitor came from, without the address of the page on it, and invitation for any invitation. No IP address, user agent or identifier is kept with it, so no total points to a person. Visits by search engines’ robots and link previews in chat apps are not counted, and nothing is counted on invitations’ pages."
+                    "We keep only a total for each day, by page, its language and where the visit came from: the link’s utm_source if it has one, unless it looks like an email address, an IP address or a phone number, which we leave out; otherwise only the name of the site the visitor came from, without the address of the page on it and never an IP address; and invitation for any invitation. No IP address, user agent or identifier is kept with it, so no total points to a person. Visits by search engines’ robots and link previews in chat apps are not counted, and nothing is counted on invitations’ pages."
                 ]
             },
             {

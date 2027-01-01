@@ -46,7 +46,11 @@ impl PackagePrice {
 
 /// One `Product` for each package sold, with its `Offer` in SAR, the currency it is priced and paid in.
 fn products(lang: Lang, packages: &[Snapshot]) -> Head {
-    let page = format!("{}{}", Hosts::current().platform_url(), lang.path("/pricing"));
+    let hosts = Hosts::current();
+    let (page, picture) = (
+        format!("{}{}", hosts.platform_url(), lang.path("/pricing")),
+        marketing::site_picture_url(&hosts),
+    );
 
     packages.iter().fold(Head::new(), |head, package| {
         head.schema(
@@ -56,6 +60,7 @@ fn products(lang: Lang, packages: &[Snapshot]) -> Head {
                     "باقة لدعوة زفاف إلكترونية واحدة على مرحب، تُدفع مرة واحدة.",
                     "A package for one wedding invitation on Marhab, paid once.",
                 ))
+                .image(&picture)
                 .sku(&package.slug)
                 .brand(Brand::new().name(lang.pick("مرحب", "Marhab")))
                 .offers(

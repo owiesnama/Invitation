@@ -1,6 +1,6 @@
 use laravel::db;
 use laravel::model::model;
-use url::Url;
+use url::{Host, Url};
 
 use crate::http::Lang;
 use crate::support::hosts::Hosts;
@@ -17,7 +17,8 @@ pub struct SiteCount {
     pub page: String,
     /// `ar` or `en`; empty for a publication.
     pub lang: String,
-    /// Where visitors came from: `utm_source`, or the referring site's host, normalised; empty for none.
+    /// Where visitors came from: `utm:` and the `utm_source`, or the referring site's host, normalised; empty for
+    /// none.
     pub source: String,
     pub count: u64,
 }
@@ -44,9 +45,12 @@ impl SiteEvent {
 }
 
 impl SiteCount {
-    /// How many sources a day keeps apart; past them, new ones count as `other`.
-    pub const SOURCES_PER_DAY: i64 = 100;
+    /// How many `utm_source` values, and apart from them how many referring sites, a day keeps apart; past them, new
+    /// ones count as `utm:other` or `other`, so made-up campaign names can't crowd out the sites that send visitors.
+    pub const SOURCES_PER_DAY: i64 = 50;
     pub const OTHER: &str = "other";
+    /// What a `utm_source` is stored after; neither a normalised value nor a host can hold a `:`.
+    pub const UTM: &str = "utm:";
     /// Any invitation's host, at a subdomain or a domain of its own, so no couple's address is kept.
     pub const INVITATION: &str = "invitation";
     const SOURCE_LENGTH: usize = 64;
@@ -62,16 +66,23 @@ impl SiteCount {
     async fn add_one(event: SiteEvent, page: &str, lang: Option<Lang>, source: &str) -> laravel::Result<()> {
         let day = laravel::now().timestamp().strftime("%Y-%m-%d").to_string();
         let (event, lang) = (event.name(), lang.map_or("", Lang::code));
-        let (most, other) = (Self::SOURCES_PER_DAY, Self::OTHER);
+        let most = Self::SOURCES_PER_DAY;
+        let utm = i64::from(source.starts_with(Self::UTM));
+        let other = if utm == 1 {
+            format!("{}{}", Self::UTM, Self::OTHER)
+        } else {
+            Self::OTHER.to_string()
+        };
 
-        // A source seen today keeps its row; a new one once the day has its fill of sources is `other`.
+        // A source seen today keeps its row; a new one once the day has its fill of its kind is `other`.
         db::query!(
             "INSERT INTO site_counts (day, event, page, lang, source, count)
              SELECT {day}, {event}, {page}, {lang},
                  CASE
                      WHEN {source} = '' THEN ''
                      WHEN EXISTS (SELECT 1 FROM site_counts WHERE day = {day} AND source = {source}) THEN {source}
-                     WHEN (SELECT COUNT(DISTINCT source) FROM site_counts WHERE day = {day} AND source <> '') >= {most}
+                     WHEN (SELECT COUNT(DISTINCT source) FROM site_counts
+                           WHERE day = {day} AND source <> '' AND (substr(source, 1, 4) = 'utm:') = {utm}) >= {most}
                          THEN {other}
                      ELSE {source}
                  END,
@@ -85,15 +96,21 @@ impl SiteCount {
         Ok(())
     }
 
-    /// Where a visitor came from: `utm_source` if the address has one, otherwise the referring site's host. The
-    /// platform itself is blank, and any invitation's host is `invitation`. Never the full referrer.
+    /// Where a visitor came from: `utm:` and `utm_source` if the address has one, otherwise the referring site's
+    /// host. The platform itself is blank, and any invitation's host is `invitation`. Never the full referrer, an IP
+    /// address, or a `utm_source` that could name someone (an email address, an IP address, a phone number).
     pub fn source_of(utm_source: Option<&str>, referrer: Option<&str>, hosts: &Hosts) -> String {
-        if let Some(utm) = utm_source.map(normalised).filter(|utm| !utm.is_empty()) {
-            return utm;
+        if let Some(utm) = utm_source.filter(|utm| !could_name_someone(utm)).map(normalised)
+            && !utm.is_empty()
+        {
+            return format!("{}{utm}", Self::UTM);
         }
         let Some(host) = referrer
             .and_then(|referrer| Url::parse(referrer).ok())
-            .and_then(|url| url.host_str().map(normalised))
+            .and_then(|url| match url.host() {
+                Some(Host::Domain(domain)) => Some(normalised(domain)),
+                _ => None,
+            })
         else {
             return String::new();
         };
@@ -106,6 +123,19 @@ impl SiteCount {
             host
         }
     }
+}
+
+/// Whether a `utm_source` looks like an email address, an IP address or a phone number, which a link's maker may put
+/// there to tell who followed it; such a value isn't kept.
+fn could_name_someone(utm_source: &str) -> bool {
+    let digits = utm_source.chars().filter(char::is_ascii_digit).count();
+    let dotted_quad = utm_source.trim().split('.').count() == 4
+        && utm_source
+            .trim()
+            .split('.')
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()));
+
+    utm_source.contains('@') || utm_source.contains(':') || dotted_quad || digits >= 7
 }
 
 /// Lower case, without `www.`, only letters, digits, `.`, `-` and `_`, and at most 64 characters.

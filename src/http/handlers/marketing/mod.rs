@@ -46,6 +46,11 @@ static SITE_PICTURE_URL: LazyLock<String> = LazyLock::new(|| match std::fs::read
     Err(_) => SITE_PICTURE.to_string(),
 });
 
+/// The site picture at its absolute address, for structured data, which a crawler doesn't resolve against the page.
+pub fn site_picture_url(hosts: &Hosts) -> String {
+    format!("{}{}", hosts.platform_url(), SITE_PICTURE_URL.as_str())
+}
+
 /// Who is looking, for what the calls to action say: `/start` sends each of them on.
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
