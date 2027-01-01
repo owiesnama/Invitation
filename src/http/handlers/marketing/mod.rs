@@ -1,9 +1,12 @@
 //! The marketing site at the platform's host, each page in Arabic at its own address and in English under `/en`. The
 //! same handler serves both, so nothing redirects to one by name: addresses come from `Lang::path`.
 
-use laravel::head::{self, Head, OgImage, OgType};
+use std::sync::LazyLock;
+
+use laravel::head::{self, Head, OgImage, OgType, TwitterCard};
 use laravel::inertia::{self, IntoProps, Page};
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 
 use crate::http::Lang;
 use crate::models::User;
@@ -11,13 +14,37 @@ use crate::support::hosts::Hosts;
 use crate::support::package_requests::Contact;
 use crate::support::share_card;
 
+pub mod faq;
 pub mod help;
 pub mod landing;
 pub mod legal;
 pub mod pricing;
+pub mod robots;
+pub mod sitemap;
 pub mod starts;
 pub mod template_cards;
 pub mod templates;
+
+/// The marketing site's pages, by the names their calls to action give `/start`'s `from`, with their Arabic
+/// addresses. A theme's demo, `demo`, is at `/templates/{theme}`.
+pub const PAGES: [(&str, &str); 7] = [
+    ("landing", "/"),
+    ("templates", "/templates"),
+    ("pricing", "/pricing"),
+    ("help", "/help"),
+    ("terms", "/terms"),
+    ("privacy", "/privacy"),
+    ("refunds", "/refunds"),
+];
+
+/// The site's own link preview picture, `public/og.jpg`, drawn from `resources/og/marhab.svg`.
+pub const SITE_PICTURE: &str = "/og.jpg";
+
+/// The site picture's address with its fingerprint, so a chat that keeps a link's picture fetches a redrawn one.
+static SITE_PICTURE_URL: LazyLock<String> = LazyLock::new(|| match std::fs::read(format!("public{SITE_PICTURE}")) {
+    Ok(bytes) => format!("{SITE_PICTURE}?v={}", &hex::encode(Sha256::digest(bytes))[..12]),
+    Err(_) => SITE_PICTURE.to_string(),
+});
 
 /// Who is looking, for what the calls to action say: `/start` sends each of them on.
 #[derive(Serialize)]
@@ -60,7 +87,7 @@ pub struct About<'a> {
     pub page: &'a str,
     pub title: &'a str,
     pub description: &'a str,
-    /// What link previews show beside the address: a demo's card.
+    /// What link previews show beside the address: a demo's card, or else the site picture.
     pub picture: Option<Picture>,
 }
 
@@ -92,21 +119,30 @@ fn page(lang: Lang, component: &str, about: About, props: impl IntoProps, indexa
 
 fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
     let url = |lang: Lang| format!("{}{}", hosts.platform_url(), lang.path(about.page));
+    let (picture, alt) = match &about.picture {
+        Some(picture) => (picture.url.as_str(), picture.alt.as_str()),
+        None => (
+            SITE_PICTURE_URL.as_str(),
+            lang.pick(
+                "مرحب: دعوات زفاف إلكترونية بالعربية والإنجليزية",
+                "Marhab: Arabic and English wedding invitations",
+            ),
+        ),
+    };
     let head = Head::new()
         .exact_title(about.title)
         .description(about.description)
-        .canonical_url(url(lang));
-    let head = match &about.picture {
-        Some(picture) => head
-            .og_type(OgType::Website)
-            .og_locale(lang.pick("ar_SA", "en_GB"))
-            .og_image(
-                OgImage::new(format!("{}{}", hosts.platform_url(), picture.url))
-                    .alt(&picture.alt)
-                    .size(share_card::WIDTH, share_card::HEIGHT),
-            ),
-        None => head,
-    };
+        .canonical_url(url(lang))
+        .og_type(OgType::Website)
+        .og_site_name(lang.pick("مرحب", "Marhab"))
+        .og_locale(lang.pick("ar_SA", "en_GB"))
+        .meta("og:url", url(lang))
+        .og_image(
+            OgImage::new(format!("{}{picture}", hosts.platform_url()))
+                .alt(alt)
+                .size(share_card::WIDTH, share_card::HEIGHT),
+        )
+        .twitter_card(TwitterCard::SummaryLargeImage);
 
     // `hreflang` must name addresses that answer: with `PLATFORM_HOME_INVITATION`, Arabic `/` is a redirect.
     let languages: Vec<Lang> = Lang::ALL
@@ -117,6 +153,10 @@ fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
         Lang::Ar
     } else {
         Lang::En
+    };
+    let head = match languages.contains(&lang.other()) {
+        true => head.meta("og:locale:alternate", lang.other().pick("ar_SA", "en_GB")),
+        false => head,
     };
 
     languages

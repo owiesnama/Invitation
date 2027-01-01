@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+    <!-- The site's link preview picture, in the platform's look: forest green on cream with a terracotta accent, the
+         wordmark in Aref Ruqaa and the line in Tajawal. Drawn into public/og.jpg by `tests/site_picture.rs`. -->
+    <defs>
+        <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
+            <circle cx="18" cy="18" r="1.6" fill="#20564a" opacity=".12" />
+        </pattern>
+    </defs>
+
+    <rect width="1200" height="630" fill="#faf7f1" />
+    <rect width="1200" height="630" fill="url(#dots)" />
+    <rect x="28" y="28" width="1144" height="574" rx="28" fill="none" stroke="#20564a" stroke-width="3" />
+
+    <path d="M250 560 V260 A350 180 0 0 1 950 260 V560 Z" fill="#ffffff" stroke="#20564a" stroke-width="2.5" />
+    <path d="M268 560 V266 A332 166 0 0 1 932 266 V560" fill="none" stroke="#e4ded3" stroke-width="1.5" />
+
+    <path d="M600 118 l10 22 22 10 -22 10 -10 22 -10 -22 -22 -10 22 -10z" fill="#a64a36" />
+
+    <text x="600" y="322" text-anchor="middle" font-family="Aref Ruqaa" font-weight="700" font-size="150" fill="#20564a">مرحب</text>
+    <text x="600" y="404" text-anchor="middle" font-family="Tajawal" font-weight="400" font-size="26" letter-spacing="12" fill="#6b635a">MARHAB</text>
+
+    <line x1="520" y1="436" x2="680" y2="436" stroke="#a64a36" stroke-width="2" />
+
+    <text x="600" y="482" text-anchor="middle" direction="rtl" font-family="Tajawal" font-weight="700" font-size="32" fill="#263d37">دعوات زفاف إلكترونية بالعربية والإنجليزية</text>
+    <text x="600" y="530" text-anchor="middle" font-family="Tajawal" font-weight="400" font-size="28" fill="#263d37">Arabic and English wedding invitations</text>
+</svg>

@@ -4973,6 +4973,7 @@ dependencies = [
  "mimalloc",
  "minijinja",
  "resvg",
+ "roxmltree",
  "serde",
  "serde_json",
  "sha2",

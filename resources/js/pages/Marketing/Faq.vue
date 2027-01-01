@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 
-import type { Question } from '@/pages/Marketing/faq';
+import type { Question } from '@/types';
 
 /* The FAQ as disclosures: a `details` each, whose `summary` the browser makes a button that says whether it is open,
    so the questions read as a list and each answer opens where it is asked. */

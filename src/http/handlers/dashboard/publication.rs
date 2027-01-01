@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::dashboard::{self, overviews};
-use crate::models::{Invitation, InvitationStatus, User};
+use crate::models::{Invitation, InvitationStatus, SiteCount, SiteEvent, User};
 use crate::support::hosts::Hosts;
 
 /// Puts the invitation before its guests, once nothing keeps it from them.
@@ -19,7 +19,12 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut invitation: Inv
         invalid!(publication => *problem);
     }
 
+    // No column keeps when an invitation was first published, so the count is taken as it leaves its draft.
+    let first = invitation.status == InvitationStatus::Draft;
     invitation.move_to(InvitationStatus::Published).await?;
+    if first {
+        SiteCount::record(SiteEvent::Publish, "", None, "").await;
+    }
     inertia::flash("state", "published")?;
 
     Ok(redirect!(overviews::show, &invitation))

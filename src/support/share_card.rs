@@ -165,37 +165,42 @@ impl ShareCard {
     }
 
     pub fn draw_at(&self, wedding: &Wedding, size: Size) -> laravel::Result<Vec<u8>> {
-        let svg = fill(&self.template, wedding, &self.look)?;
-        let tree = parse(&svg)?;
-        let (width, height) = (WIDTH / size.scale(), HEIGHT / size.scale());
-        let shrink = 1.0 / size.scale() as f32;
-
-        let mut pixels = tiny_skia::Pixmap::new(width, height).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
-        pixels.fill(tiny_skia::Color::WHITE);
-        resvg::render(
-            &tree,
-            tiny_skia::Transform::from_scale(shrink, shrink),
-            &mut pixels.as_mut(),
-        );
-
-        let rgb: Vec<u8> = pixels
-            .pixels()
-            .iter()
-            .flat_map(|pixel| {
-                let colour = pixel.demultiply();
-                [colour.red(), colour.green(), colour.blue()]
-            })
-            .collect();
-        let mut jpeg = Vec::new();
-        jpeg_encoder::Encoder::new(&mut jpeg, JPEG_QUALITY).encode(
-            &rgb,
-            width as u16,
-            height as u16,
-            jpeg_encoder::ColorType::Rgb,
-        )?;
-
-        Ok(jpeg)
+        draw_svg(&fill(&self.template, wedding, &self.look)?, size)
     }
+}
+
+/// Draws a picture from an SVG at the card's size, with the fonts in `resources/fonts/`, as a JPEG: a card, or the
+/// site's own link preview picture.
+pub fn draw_svg(svg: &str, size: Size) -> laravel::Result<Vec<u8>> {
+    let tree = parse(svg)?;
+    let (width, height) = (WIDTH / size.scale(), HEIGHT / size.scale());
+    let shrink = 1.0 / size.scale() as f32;
+
+    let mut pixels = tiny_skia::Pixmap::new(width, height).ok_or_else(|| laravel::Error::msg("no room to draw"))?;
+    pixels.fill(tiny_skia::Color::WHITE);
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(shrink, shrink),
+        &mut pixels.as_mut(),
+    );
+
+    let rgb: Vec<u8> = pixels
+        .pixels()
+        .iter()
+        .flat_map(|pixel| {
+            let colour = pixel.demultiply();
+            [colour.red(), colour.green(), colour.blue()]
+        })
+        .collect();
+    let mut jpeg = Vec::new();
+    jpeg_encoder::Encoder::new(&mut jpeg, JPEG_QUALITY).encode(
+        &rgb,
+        width as u16,
+        height as u16,
+        jpeg_encoder::ColorType::Rgb,
+    )?;
+
+    Ok(jpeg)
 }
 
 /// Draws the card an invitation's links will show and clears away the cards it replaces. The change that called for it

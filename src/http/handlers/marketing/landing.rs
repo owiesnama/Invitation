@@ -1,14 +1,17 @@
 use laravel::auth::Auth;
 use laravel::axum::extract::OriginalUri;
+use laravel::head::schema::{Organization, WebSite};
+use laravel::head::{self, Head};
 use laravel::inertia::props;
 use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
+use crate::http::handlers::marketing::faq::{self, Facts};
 use crate::http::handlers::marketing::pricing::{self, PackagePrice};
 use crate::http::handlers::marketing::templates::ThemeCard;
-use crate::http::handlers::marketing::{self, About, Visitor, help, starts};
+use crate::http::handlers::marketing::{self, About, Visitor, starts};
 use crate::models::User;
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
@@ -51,6 +54,7 @@ pub async fn show(
     let asks_to_join = !registration_open && matches!(visitor, Visitor::Guest);
     let hosts = Hosts::current();
     let other = lang.other();
+    head::merge(about_the_site(lang, &hosts));
 
     Ok(marketing::render(
         lang,
@@ -84,10 +88,37 @@ pub async fn show(
             gallery => lang.path("/templates"),
             packages => PackagePrice::on_sale(lang, pricing::shown_currency(None, user.as_ref()).await?).await?,
             pricing => lang.path("/pricing"),
-            faq => help::Facts::now(lang, user.as_ref()).await?,
+            questions => faq::questions(lang, &Facts::now(lang, user.as_ref()).await?, "#join")
+                .into_iter()
+                .take(faq::LANDING_QUESTIONS)
+                .collect::<Vec<_>>(),
+            help => lang.path("/help"),
         },
     )
     .into_response())
+}
+
+/// Who runs the site and what it is, for search results: the platform's name in the page's language, the other as
+/// its alternate, and the landing page's address.
+fn about_the_site(lang: Lang, hosts: &Hosts) -> Head {
+    let (name, alternate) = (lang.pick("مرحب", "Marhab"), lang.other().pick("مرحب", "Marhab"));
+    let url = format!("{}{}", hosts.platform_url(), marketing::landing(lang, ""));
+
+    Head::new()
+        .schema(
+            Organization::new()
+                .name(name)
+                .url(&url)
+                .logo(format!("{}/apple-touch-icon.png", hosts.platform_url()))
+                .set("alternateName", alternate),
+        )
+        .schema(
+            WebSite::new()
+                .name(name)
+                .url(&url)
+                .set("alternateName", alternate)
+                .set("inLanguage", lang.code()),
+        )
 }
 
 pub fn join(lang: Lang, asks_to_join: bool, contact: &Contact, theme: Option<&Theme>) -> Join {

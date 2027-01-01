@@ -82,17 +82,33 @@ async fn help_is_in_arabic_at_its_address_and_in_english_under_en(app: Applicati
             .equals("contact.whatsapp", whatsapp.as_str())
             .equals("contact.email_link", email_link)
             .equals("contact.email", "help@example.com")
-            .equals("facts.registration_open", true)
-            .equals("facts.request_by.whatsapp", true)
-            .equals("facts.request_by.email", true)
+            .has_count("questions", 13)
+            .equals("questions.0.id", "what")
+            .equals("questions.0.link.href", en("/templates"))
+            .equals(
+                "questions.2.answer.1",
+                if lang == "ar" {
+                    "حين تصبح الدعوة جاهزة تطلبان باقتها برسالة واتساب أو بريد من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»، فنردّ عليكما بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة، فتظهر في التبويب وتستطيعان نشر الدعوة."
+                } else {
+                    "When the invitation is ready, you ask for its package by a WhatsApp message or an email from the Package tab of the invitation’s dashboard. We reply with how to pay, and once the payment reaches us we activate the package, which then shows in the tab, and you can publish the invitation."
+                },
+            )
+            // With sign-up open, there is no closed beta to mention.
+            .has_count("questions.1.answer", 1)
+            .equals("questions.4.id", "account")
+            .has_count("questions.5.items", 3)
+            .equals("questions.5.link.href", en("/pricing"))
             // Retention needs STORAGE_EXPIRE and a delivering mailer, which tests have neither of.
-            .equals("facts.retention", false)
-            .has_count("facts.packages", 3)
-            .equals("facts.packages.0.price", if lang == "ar" { "99 ر.س" } else { "99 SAR" })
-            .equals("facts.refunds", en("/refunds"))
-            .equals("facts.privacy", en("/privacy"))
-            .equals("facts.pricing", en("/pricing"))
-            .equals("facts.help", en("/help"));
+            .equals(
+                "questions.9.answer.1",
+                if lang == "ar" {
+                    "وتبقى المرفقات ما بقيت الدعوة، حتى تحذفا التهنئة أو الدعوة أو حسابكما."
+                } else {
+                    "Attachments stay as long as the invitation does, until you delete the wish, the invitation or your account."
+                },
+            )
+            .equals("questions.8.link.href", en("/privacy"))
+            .equals("questions.11.link.href", en("/refunds"));
         app.get(path)
             .await
             .assert_head()
@@ -111,8 +127,10 @@ async fn the_help_page_with_neither_contact_set_says_they_are_coming(app: Applic
         .equals("contact.whatsapp", Value::Null)
         .equals("contact.email_link", Value::Null)
         .equals("contact.email", Value::Null)
-        .equals("facts.request_by.whatsapp", false)
-        .equals("facts.request_by.email", false);
+        .equals(
+            "questions.2.answer.1",
+            "حين تصبح الدعوة جاهزة تطلبان باقتها من تبويب «الباقة» في صفحة الدعوة، وسنضيف هناك قريباً طريقة التواصل معنا لطلبها. ثم نردّ عليكما بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة.",
+        );
 }
 
 #[laravel::test(app = with_sign_up_closed)]
@@ -121,7 +139,11 @@ async fn while_sign_up_is_closed_help_asks_a_visitor_to_join(app: Application) -
         .await
         .assert_inertia()
         .equals("asks_to_join", true)
-        .equals("facts.registration_open", false)
+        .equals(
+            "questions.1.answer.1",
+            "Marhab is in a closed beta for now, and accounts are opened by invitation.",
+        )
+        .equals("questions.4.link.href", "#contact")
         .equals(
             "contact.whatsapp",
             format!(
@@ -145,7 +167,7 @@ async fn while_sign_up_is_closed_help_asks_a_visitor_to_join(app: Application) -
     Ok(())
 }
 
-/// The landing page's first questions read the same facts as the help page's, and it leads there.
+/// The landing page's first questions are the help page's, and it leads there.
 #[laravel::test(app = with_both_contacts)]
 async fn the_landing_page_answers_its_first_questions_and_leads_to_help(app: Application) {
     for (path, help) in [("/", "/help"), ("/en", "/en/help")] {
@@ -153,10 +175,10 @@ async fn the_landing_page_answers_its_first_questions_and_leads_to_help(app: App
             .await
             .assert_inertia()
             .component("Marketing/Landing")
-            .equals("faq.help", help)
-            .equals("faq.registration_open", true)
-            .equals("faq.request_by.whatsapp", true)
-            .has_count("faq.packages", 3);
+            .equals("help", help)
+            .has_count("questions", 4)
+            .equals("questions.0.id", "what")
+            .equals("questions.3.id", "languages");
     }
 }
 
@@ -174,7 +196,7 @@ async fn pricing_leads_to_the_refund_policy(app: Application) {
 /// and their removal only while it runs, and no promise of a turnaround.
 #[test]
 fn the_faq_says_what_the_platform_does() {
-    let faq = std::fs::read_to_string("resources/js/pages/Marketing/faq.ts").unwrap();
+    let faq = std::fs::read_to_string("src/http/handlers/marketing/faq.rs").unwrap();
     for said in [
         "لا دفع إلكترونياً بعد، وتُفعَّل كل باقة يدوياً.",
         "There is no online payment yet, and each package is activated by hand.",
@@ -203,5 +225,17 @@ fn the_contact_section_names_only_the_channels_set() {
         "t.noForm(by)",
     ] {
         assert!(help.contains(said), "Help.vue says {said}");
+    }
+}
+
+/// The FAQ quotes the refund rule and the removal of attachments as the Package tab and the pricing page say them.
+#[test]
+fn the_faq_says_the_package_rules_as_the_package_tab_does() {
+    let rules = std::fs::read_to_string("resources/js/packages.ts").unwrap();
+    for said in app::http::handlers::marketing::faq::REFUND
+        .into_iter()
+        .chain(app::http::handlers::marketing::faq::RETENTION)
+    {
+        assert!(rules.contains(&format!("'{said}'")), "packageRules says {said}");
     }
 }

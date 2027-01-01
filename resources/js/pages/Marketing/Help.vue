@@ -3,9 +3,8 @@ import { computed } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
 import Faq from '@/pages/Marketing/Faq.vue';
-import { questions, type FaqFacts } from '@/pages/Marketing/faq';
 import { buttonClass } from '@/platform/button';
-import type { Lang } from '@/types';
+import type { Lang, Question } from '@/types';
 
 /* The FAQ, written from what the platform does, and how to reach it: WhatsApp and email, each shown only while its
    setting is. There is no contact form. */
@@ -17,7 +16,8 @@ const props = defineProps<{
     start: string;
     other_language: string;
     contact: { whatsapp: string | null; email_link: string | null; email: string | null };
-    facts: FaqFacts;
+    /** The FAQ, written on the server, whose structured data says the same. */
+    questions: Question[];
 }>();
 
 const words = {
@@ -58,7 +58,6 @@ const words = {
 };
 
 const t = computed(() => words[props.lang]);
-const faq = computed(() => questions(props.lang, props.facts, '#contact'));
 // Only the channels that are set are named.
 const by = computed(() =>
     props.contact.whatsapp && props.contact.email_link
@@ -84,7 +83,7 @@ const callToAction = computed(() => (props.visitor === 'guest' ? t.value.start.f
 
             <section aria-labelledby="faq-title" class="grid gap-4">
                 <h2 id="faq-title" class="text-2xl font-bold">{{ t.faq }}</h2>
-                <Faq :questions="faq" />
+                <Faq :questions="questions" />
             </section>
 
             <section id="contact" aria-labelledby="contact-title" class="grid scroll-mt-4 gap-4 rounded-xl border-s-4 border-ui-primary bg-ui-primary-wash p-6" data-testid="contact">

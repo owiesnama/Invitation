@@ -7,7 +7,7 @@ use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, invitation, marketing,
     password_reset_links, password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
-use crate::http::middleware::{cache_only_files, follow_renamed_invitations};
+use crate::http::middleware::{cache_only_files, count_views, follow_renamed_invitations};
 use crate::support::hosts::Hosts;
 
 pub fn routes(route: &mut Router, hosts: &Hosts, registration_open: bool) {
@@ -64,18 +64,20 @@ fn invitation_routes(route: &mut Router) {
 }
 
 /// The marketing site's pages, registered once for each language: Arabic at their own addresses, English under `/en`.
-/// Each handler reads the language from the path (`Lang`).
+/// Each handler reads the language from the path (`Lang`), and each page served is counted as a `view`.
 fn marketing_pages(route: &mut Router, landing: bool) {
-    if landing {
-        route.get("/", marketing::landing::show);
-    }
-    route.get("/templates", marketing::templates::index);
-    route.get("/templates/{theme}", marketing::templates::show);
-    route.get("/pricing", marketing::pricing::show);
-    route.get("/help", marketing::help::show);
-    for policy in ["/terms", "/privacy", "/refunds"] {
-        route.get(policy, marketing::legal::show);
-    }
+    route.middleware(count_views).group(|route| {
+        if landing {
+            route.get("/", marketing::landing::show);
+        }
+        route.get("/templates", marketing::templates::index);
+        route.get("/templates/{theme}", marketing::templates::show);
+        route.get("/pricing", marketing::pricing::show);
+        route.get("/help", marketing::help::show);
+        for policy in ["/terms", "/privacy", "/refunds"] {
+            route.get(policy, marketing::legal::show);
+        }
+    });
 }
 
 /// The platform's own pages, at `APP_URL`'s host.
@@ -97,6 +99,14 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
         .middleware(cache_only_files)
         .group(|route| {
             route.get("/templates/{theme}/card.jpg", marketing::template_cards::show);
+        });
+    // Fetched by crawlers, which would otherwise leave a session row each time.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .group(|route| {
+            route.get("/robots.txt", marketing::robots::show);
+            route.get("/sitemap.xml", marketing::sitemap::show);
         });
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
