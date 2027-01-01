@@ -12,7 +12,7 @@ use crate::http::handlers::marketing::faq::{self, Facts};
 use crate::http::handlers::marketing::pricing::{self, PackagePrice};
 use crate::http::handlers::marketing::templates::{self, ThemeCard};
 use crate::http::handlers::marketing::{self, About, Visitor, starts};
-use crate::models::User;
+use crate::models::{Occasion, User};
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
 use crate::support::themes::{self, Theme};
@@ -76,7 +76,7 @@ pub async fn show(
     let hosts = Hosts::current();
     let other = lang.other();
     head::merge(about_the_site(lang, &hosts));
-    let LinkPreview { title, summary, .. } = wedding::sample().link_preview();
+    let LinkPreview { title, summary, .. } = wedding::sample().link_preview(Occasion::Wedding);
 
     Ok(marketing::render(
         lang,

@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::http::InvitationVisit;
 use crate::http::handlers::{rsvps, wishes};
-use crate::models::{Invitation, MediaKind, Rsvp, Wish, WishStatus};
+use crate::models::{Invitation, MediaKind, Occasion, Rsvp, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
 use crate::support::themes::Look;
 use crate::support::wedding::Wedding;
@@ -24,6 +24,7 @@ struct InvitationPage {
     wishes_full: bool,
     /// The attachments its package lets guests send.
     wish_media: Vec<MediaKind>,
+    occasion: Occasion,
     wedding: Wedding,
     /// The palette and font pair the owner picked in this theme.
     look: Look,
@@ -107,11 +108,13 @@ pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<P
 /// so no wishes, photo, music or link preview picture.
 fn closed(invitation: &Invitation) -> Page {
     let wedding = invitation.wedding();
-    head::merge(Head::new().exact_title(&wedding.link_preview().title));
+    let title = wedding.link_preview(invitation.occasion).title;
+    head::merge(Head::new().exact_title(&title));
 
     inertia::render(
         "Closed",
         props! {
+            title,
             groom => wedding.groom,
             bride => wedding.bride,
         },
@@ -136,7 +139,7 @@ pub async fn render(
     };
     // The version keeps a replaced photo from being served out of the browser's cache.
     let photo = invitation.photo_version().map(|version| format!("{photo}?v={version}"));
-    let link_preview = wedding.link_preview();
+    let link_preview = wedding.link_preview(invitation.occasion);
     // The page is titled with this invitation's own words, never the platform's name.
     head::merge(Head::new().exact_title(&link_preview.title));
     let allowance = invitation.allowance().await?;
@@ -188,6 +191,7 @@ pub async fn render(
             wishes_open: invitation.wishes_open(),
             wishes_full: invitation.wishes_full(&allowance).await?,
             wish_media,
+            occasion: invitation.occasion,
             wedding,
             look,
             photo,

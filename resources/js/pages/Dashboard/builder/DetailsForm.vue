@@ -2,12 +2,13 @@
 import type { InertiaForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+import { occasions } from '@/occasions';
 import BilingualInput from '@/platform/BilingualInput.vue';
 import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
-import type { AgendaItem, Bilingual, Wedding } from '@/types';
+import type { AgendaItem, Bilingual, Occasion, Wedding } from '@/types';
 
-const props = defineProps<{ form: InertiaForm<Wedding> }>();
+const props = defineProps<{ form: InertiaForm<Wedding>; occasion: Occasion }>();
 
 /* The form is the builder's, so the draft it saves and the details it applies are the same object. */
 const form = props.form;
@@ -69,7 +70,7 @@ const heading = 'text-xl leading-snug font-bold';
             <h2 id="wording-heading" :class="heading">نص الدعوة</h2>
             <p class="text-sm text-ui-muted">اترك أي حقل فارغاً في لغة ما ليختفي من الدعوة بتلك اللغة.</p>
         </div>
-        <BilingualInput v-model="form.title" label="عنوان المناسبة" hint="مثل: حفل الزفاف" :errors="errorsFor('title')" />
+        <BilingualInput v-model="form.title" label="عنوان المناسبة" :hint="`مثل: ${occasions[occasion].title}`" :errors="errorsFor('title')" />
         <BilingualInput
             v-model="form.invite"
             label="عبارة الدعوة"

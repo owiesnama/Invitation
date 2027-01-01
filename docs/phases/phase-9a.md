@@ -1,6 +1,6 @@
 # Phase 9a plan: occasions beyond weddings
 
-Status: written on 2027-01-01, awaiting approval. No code before then. The owner has agreed the direction: «نوع المناسبة» as a choice, the seven occasions below in two parts, and the place in the order, after Phase 6 and before Phase 9b. What is still open is in [Decisions to confirm](#decisions-to-confirm). Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
+Status: in progress. The owner asked for the work to start on 2027-01-01, ahead of the rest of Phase 6, so it is built with the decisions proposed in [Decisions to confirm](#decisions-to-confirm), which the owner can still change. Part 1 (pull requests 1 to 3, sent as one) is built; [Progress](#progress) has what was done and what is next. Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
 
 The problem: the platform is for anyone hosting an event, "at first a wedding" ([product requirements](../prd.md)), but every invitation is a wedding. There is no occasion type. «عنوان المناسبة» is free text, so someone can write «حفل تخرج» there and still has to name a groom and a bride, and their guests still read «تهاني للعروسين».
 
@@ -156,6 +156,20 @@ Part 2, the one-name occasions:
 
 Each is reviewed, merged into `saas` on green CI and released with the owner's approval. Owies & Israa's page is checked after pull requests 2 and 5, which touch what it is drawn with.
 
+## Progress
+
+**Part 1, built on 2027-01-01** (P9a-1 to P9a-3), in one pull request instead of three, since the words and the choice are small and only make sense together. Where it differs from the design above:
+
+- There is no `offered()` yet: the enum (`src/models/occasion.rs`) holds only the three couple occasions, so anything else is refused as unknown. Part 2 adds it, as its occasions exist in the code before they open.
+- The platform's names for each occasion and the verse are in `resources/js/occasions.ts`; guests' sentences in `translations.ts` (`wordsFor`); the starter text in `wedding::placeholder_for`. A new occasion needs all three, and `Occasion::invitation_ar`.
+- The dashboard names each occasion's own day («يوم الخطوبة», «يوم عقد القران») instead of «يوم المناسبة».
+- After publishing, the builder no longer shows the choice. The Settings tab doesn't explain it yet; left for P9a-6.
+- The retention email names only the couple, so it didn't change.
+
+Checked: the 20 themes' wedding demos in both languages read the same, with the same calendar entry and page height, before and after; an engagement in every theme in both languages shows no wedding word and no verse; creating, changing, and a failed change offline, in a browser at 390 px.
+
+**Next:** P9a-4, one name. It starts with the test that details saved before it still read.
+
 ## What it changes in Phase 9b
 
 Phase 9b's plan was approved for weddings. When this phase is done, read it with these in mind:
@@ -168,7 +182,7 @@ Phase 9b's plan was approved for weddings. When this phase is done, read it with
 
 ## Decisions to confirm
 
-Agreed by the owner on 2027-01-01: the seven occasions, the two parts, and the place before Phase 9b.
+Agreed by the owner on 2027-01-01: the seven occasions, the two parts, and the place before Phase 9b. The rest was proposed in the plan the owner then asked to build; part 1 follows it, and each is still the owner's to change.
 
 | Decision | Proposed |
 | --- | --- |

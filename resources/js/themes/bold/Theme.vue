@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const button =
@@ -65,12 +66,11 @@ const heading = 'display text-4xl leading-none uppercase sm:text-5xl rtl:leading
             <header class="grid gap-8">
                 <div class="grid gap-3 border-s-[6px] border-gold-light ps-4 text-start">
                     <p class="verse text-xl">بسم الله الرحمن الرحيم</p>
-                    <p class="verse max-w-[36ch] text-xl leading-loose" lang="ar" dir="rtl">
-                        ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                        وَرَحْمَةً﴾
-                    </p>
-                    <p v-if="t.verseEn" class="max-w-[52ch] text-sm text-muted">{{ t.verseEn }}</p>
-                    <p class="text-xs font-bold tracking-widest uppercase rtl:tracking-normal">{{ t.verseRef }}</p>
+                    <template v-if="verse">
+                        <p class="verse max-w-[36ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                        <p v-if="verse.translation" class="max-w-[52ch] text-sm text-muted">{{ verse.translation }}</p>
+                        <p class="text-xs font-bold tracking-widest uppercase rtl:tracking-normal">{{ verse.reference }}</p>
+                    </template>
                 </div>
 
                 <div class="grid gap-2 text-start">

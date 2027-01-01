@@ -6,6 +6,7 @@ import type { Bilingual } from '@/types';
 /* What guests find at an invitation once its lifetime is over: whose it was, and that it has ended. The platform
    writes it, not the invitation's theme, so it is in the platform's look. */
 defineProps<{
+    title: string;
     groom: Bilingual;
     bride: Bilingual;
 }>();
@@ -13,7 +14,7 @@ defineProps<{
 
 <template>
     <Head>
-        <title>دعوة زفاف {{ groom.ar }} و{{ bride.ar }}</title>
+        <title>{{ title }}</title>
     </Head>
 
     <div class="flex min-h-screen items-center justify-center bg-ui-surface px-6 py-16 font-ui text-ui-text">

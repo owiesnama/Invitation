@@ -37,6 +37,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const dust = ref<HTMLCanvasElement | null>(null);
@@ -117,12 +118,11 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 </div>
 
                 <div class="basmala">بسم الله الرحمن الرحيم</div>
-                <p class="verse" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="verse-en">{{ t.verseEn }}</p>
-                <div class="verse-ref">{{ t.verseRef }}</div>
+                <template v-if="verse">
+                    <p class="verse" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="verse-en">{{ verse.translation }}</p>
+                    <div class="verse-ref">{{ verse.reference }}</div>
+                </template>
 
                 <svg class="divider" viewBox="0 0 220 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
                     <path d="M0 12 H86" />

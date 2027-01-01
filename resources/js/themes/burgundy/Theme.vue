@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const corners = ['top-1.5 left-1.5', 'top-1.5 right-1.5 -scale-x-100', 'bottom-1.5 left-1.5 -scale-y-100', 'bottom-1.5 right-1.5 -scale-100'];
@@ -88,12 +89,11 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                 <svg v-for="corner in corners" :key="corner" class="absolute size-14 text-gold sm:size-16" :class="corner" aria-hidden="true"><use href="#burgundy-corner" /></svg>
                 <div class="grid justify-items-center gap-4 border border-gold-light px-3 py-14 text-center min-[360px]:px-5 sm:px-10">
                     <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                    <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
-                        ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                        وَرَحْمَةً﴾
-                    </p>
-                    <p v-if="t.verseEn" class="max-w-[42ch] text-sm text-muted italic">{{ t.verseEn }}</p>
-                    <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                    <template v-if="verse">
+                        <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                        <p v-if="verse.translation" class="max-w-[42ch] text-sm text-muted italic">{{ verse.translation }}</p>
+                        <p class="text-xs text-muted">{{ verse.reference }}</p>
+                    </template>
 
                     <svg class="my-2 w-full max-w-56 text-gold-light" aria-hidden="true" viewBox="0 0 220 24"><use href="#burgundy-flourish" /></svg>
 

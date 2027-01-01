@@ -15,6 +15,7 @@ import {
     WISHES_FULL,
     WISHES_OPEN,
 } from '@/invitation/preview';
+import { pageTitle } from '@/occasions';
 import { themeComponent } from '@/themes';
 import type { Look, MediaKind, OwnRsvp, ThemeProps, Wedding } from '@/types';
 
@@ -71,11 +72,7 @@ onBeforeUnmount(() => {
     look.remove();
 });
 
-const title = computed(() => {
-    const { groom, bride } = wedding.value;
-
-    return `دعوة زفاف ${groom.ar} و${bride.ar} · ${groom.en} & ${bride.en}'s Wedding`;
-});
+const title = computed(() => pageTitle(props.occasion, wedding.value));
 </script>
 
 <template>
@@ -94,5 +91,5 @@ const title = computed(() => {
         {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف الآن.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
     </p>
 
-    <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />
+    <component :is="Theme" :occasion="occasion" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />
 </template>

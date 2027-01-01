@@ -176,5 +176,5 @@ const t = computed(() => words[props.lang]);
         </div>
     </aside>
 
-    <component :is="Theme" :wedding="wedding" :approved_wishes="wishes" :own_wish="own_wish" :photo="photo" :music="music" />
+    <component :is="Theme" :occasion="occasion" :wedding="wedding" :approved_wishes="wishes" :own_wish="own_wish" :photo="photo" :music="music" />
 </template>
