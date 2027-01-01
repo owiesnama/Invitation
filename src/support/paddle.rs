@@ -71,17 +71,33 @@ pub enum Error {
         code: String,
         detail: String,
     },
-    #[error("Paddle's answer couldn't be read")]
-    Unreadable,
+    /// With serde's reason, which names the field and where it is, with any quoted value left out.
+    #[error("Paddle's answer couldn't be read: {0}")]
+    Unreadable(String),
 }
 
-impl Error {
-    fn from_client(error: client::Error) -> Self {
+/// How much of Paddle's explanation of a refusal is kept.
+const DETAIL_LENGTH: usize = 200;
+
+impl From<client::Error> for Error {
+    fn from(error: client::Error) -> Self {
         match error {
             error if error.is_timeout() => Self::TimedOut,
             // Its message keeps only the host, since every request redacts its URL.
             error => Self::Unreachable(error.to_string()),
         }
+    }
+}
+
+impl Error {
+    /// serde's message names the field and the position; a value it quotes, which would be Paddle's, is left out.
+    fn unreadable(error: &serde_json::Error) -> Self {
+        let mut reason = String::new();
+        for (index, part) in error.to_string().split('"').enumerate() {
+            reason.push_str(if index % 2 == 0 { part } else { "…" });
+        }
+
+        Self::Unreadable(reason)
     }
 
     fn refused(response: &Response) -> Self {
@@ -96,15 +112,39 @@ impl Error {
             code: String,
             #[serde(default)]
             detail: String,
+            /// Which fields of the request were refused, for a validation error.
+            #[serde(default)]
+            errors: Vec<FieldError>,
         }
 
-        let failure = response.json::<Answer>().ok().map(|answer| answer.error);
-        let (code, detail) = failure.map_or_else(Default::default, |failure| (failure.code, failure.detail));
+        #[derive(Deserialize)]
+        struct FieldError {
+            #[serde(default)]
+            field: String,
+            #[serde(default)]
+            message: String,
+        }
+
+        let failure = serde_json::from_slice::<Answer>(response.bytes())
+            .ok()
+            .map(|answer| answer.error);
+        let (code, detail) = failure.map_or_else(Default::default, |failure| {
+            let fields = failure
+                .errors
+                .iter()
+                .take(3)
+                .map(|error| format!("; {}: {}", error.field, error.message));
+
+            (
+                failure.code,
+                std::iter::once(failure.detail).chain(fields).collect::<String>(),
+            )
+        });
 
         Self::Refused {
             status: response.status().as_u16(),
             code,
-            detail: detail.chars().take(200).collect(),
+            detail: detail.chars().take(DETAIL_LENGTH).collect(),
         }
     }
 }
@@ -217,17 +257,14 @@ impl Api {
         data::<Invoice>(request).await.map(|invoice| invoice.url)
     }
 
-    /// `GET /adjustments`, one page of those `filter` asks for, oldest id first as Paddle lists them.
+    /// `GET /adjustments`, one page of those `filter` asks for, in the order of their ids, so `after` pages through
+    /// them.
     pub async fn adjustments(&self, filter: &Adjustments<'_>) -> Result<Page<Adjustment>, Error> {
-        let answer: Answer<Vec<Adjustment>> = answer(self.request().get("/adjustments").query(filter.query())).await?;
-        let has_more = answer
-            .meta
-            .and_then(|meta| meta.pagination)
-            .is_some_and(|page| page.has_more);
+        let list: List<Adjustment> = answer(self.request().get("/adjustments").query(filter.query())).await?;
 
         Ok(Page {
-            items: answer.data,
-            has_more,
+            items: list.data,
+            has_more: list.meta.pagination.has_more,
         })
     }
 
@@ -301,33 +338,36 @@ fn item_name(order: &Order) -> String {
 #[derive(Deserialize)]
 struct Answer<T> {
     data: T,
-    #[serde(default)]
-    meta: Option<Meta>,
+}
+
+/// A list's answer: its pagination is required, so a page never silently reads as the last.
+#[derive(Deserialize)]
+struct List<T> {
+    data: Vec<T>,
+    meta: ListMeta,
 }
 
 #[derive(Deserialize)]
-struct Meta {
-    #[serde(default)]
-    pagination: Option<Pagination>,
+struct ListMeta {
+    pagination: Pagination,
 }
 
 #[derive(Deserialize)]
 struct Pagination {
-    #[serde(default)]
     has_more: bool,
 }
 
-async fn answer<T: DeserializeOwned>(request: PendingRequest) -> Result<Answer<T>, Error> {
-    let response = request.send().await.map_err(Error::from_client)?;
+async fn answer<T: DeserializeOwned>(request: PendingRequest) -> Result<T, Error> {
+    let response = request.send().await?;
     if !response.successful() {
         return Err(Error::refused(&response));
     }
 
-    response.json().map_err(|_| Error::Unreadable)
+    serde_json::from_slice(response.bytes()).map_err(|error| Error::unreadable(&error))
 }
 
 async fn data<T: DeserializeOwned>(request: PendingRequest) -> Result<T, Error> {
-    answer(request).await.map(|answer| answer.data)
+    answer::<Answer<T>>(request).await.map(|answer| answer.data)
 }
 
 /// A transaction's status. `paid` and `completed` both mean the payment was captured.
@@ -435,6 +475,21 @@ pub enum AdjustmentAction {
     Other,
 }
 
+impl AdjustmentAction {
+    /// Its name in Paddle's API, for a filter; `Other` has none.
+    pub fn name(self) -> Option<&'static str> {
+        match self {
+            Self::Refund => Some("refund"),
+            Self::Chargeback => Some("chargeback"),
+            Self::ChargebackReverse => Some("chargeback_reverse"),
+            Self::ChargebackWarning => Some("chargeback_warning"),
+            Self::Credit => Some("credit"),
+            Self::CreditReverse => Some("credit_reverse"),
+            Self::Other => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AdjustmentStatus {
@@ -470,9 +525,11 @@ pub struct AdjustmentTotals {
 pub struct Adjustments<'a> {
     pub transaction_ids: Vec<&'a str>,
     pub ids: Vec<&'a str>,
-    pub action: Option<&'a str>,
+    pub action: Option<AdjustmentAction>,
     /// The id of the last adjustment of the previous page.
     pub after: Option<&'a str>,
+    /// How many a page holds, or Paddle's default.
+    pub per_page: Option<u32>,
 }
 
 impl Adjustments<'_> {
@@ -480,8 +537,19 @@ impl Adjustments<'_> {
         [
             ("transaction_id", self.transaction_ids.join(",")),
             ("id", self.ids.join(",")),
-            ("action", self.action.unwrap_or_default().to_owned()),
+            (
+                "action",
+                self.action
+                    .and_then(AdjustmentAction::name)
+                    .unwrap_or_default()
+                    .to_owned(),
+            ),
             ("after", self.after.unwrap_or_default().to_owned()),
+            (
+                "per_page",
+                self.per_page.map(|count| count.to_string()).unwrap_or_default(),
+            ),
+            ("order_by", "id[ASC]".to_owned()),
         ]
         .into_iter()
         .filter(|(_, value)| !value.is_empty())

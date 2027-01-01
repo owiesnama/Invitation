@@ -289,8 +289,9 @@ async fn adjustments_are_listed_by_transaction_a_page_at_a_time(_app: Applicatio
 
     let filter = Adjustments {
         transaction_ids: vec!["txn_01made", "txn_02made"],
-        action: Some("refund"),
+        action: Some(AdjustmentAction::Refund),
         after: Some("adj_00made"),
+        per_page: Some(1),
         ..Adjustments::default()
     };
     let page = api().adjustments(&filter).await.unwrap();
@@ -306,7 +307,8 @@ async fn adjustments_are_listed_by_transaction_a_page_at_a_time(_app: Applicatio
         request.method() == Method::GET
             && request.url()
                 == format!(
-                    "{SANDBOX}/adjustments?transaction_id=txn_01made%2Ctxn_02made&action=refund&after=adj_00made"
+                    "{SANDBOX}/adjustments?transaction_id=txn_01made%2Ctxn_02made&action=refund&after=adj_00made\
+                     &per_page=1&order_by=id%5BASC%5D"
                 )
             && authorised(request)
     });
@@ -318,10 +320,16 @@ async fn adjustments_are_listed_by_transaction_a_page_at_a_time(_app: Applicatio
 async fn one_adjustment_is_read_by_its_id(_app: Application) -> laravel::Result<()> {
     let http = client::fake()
         .with(
-            "sandbox-api.paddle.com/adjustments?id=adj_01made",
-            json!({ "data": [adjustment("adj_01made", "pending_approval")] }),
+            "sandbox-api.paddle.com/adjustments?id=adj_01made&*",
+            json!({
+                "data": [adjustment("adj_01made", "pending_approval")],
+                "meta": { "pagination": { "per_page": 50, "has_more": false } },
+            }),
         )
-        .with("sandbox-api.paddle.com/adjustments?id=adj_gone", json!({ "data": [] }))
+        .with(
+            "sandbox-api.paddle.com/adjustments?id=adj_gone&*",
+            json!({ "data": [], "meta": { "pagination": { "per_page": 50, "has_more": false } } }),
+        )
         .prevent_stray_requests();
 
     let found = api().adjustment("adj_01made").await.unwrap().unwrap();
@@ -467,7 +475,92 @@ async fn an_answer_that_isnt_a_transaction_is_unreadable(_app: Application) -> l
 
     let error = api().transaction("txn_01made").await.unwrap_err();
 
-    assert_eq!(error, Error::Unreadable);
+    let Error::Unreadable(reason) = &error else {
+        panic!("expected an unreadable answer, got {error}");
+    };
+    assert!(reason.contains("missing field `status`"), "{reason}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_list_without_its_pagination_is_unreadable(_app: Application) -> laravel::Result<()> {
+    let _http = paddle(
+        "/adjustments*",
+        json!({ "data": [adjustment("adj_01made", "approved")] }),
+    );
+
+    let error = api().adjustments(&Adjustments::default()).await.unwrap_err();
+
+    assert!(
+        matches!(&error, Error::Unreadable(reason) if reason.contains("missing field `meta`")),
+        "{error}"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_value_paddle_sent_is_left_out_of_the_reason(_app: Application) -> laravel::Result<()> {
+    let mut answer = transaction("42", "paid");
+    answer["data"]["details"]["totals"]["total"] = json!("not-an-amount");
+    let _http = paddle("/transactions/txn_01made", answer);
+
+    let error = api().transaction("txn_01made").await.unwrap_err();
+
+    let Error::Unreadable(reason) = &error else {
+        panic!("expected an unreadable answer, got {error}");
+    };
+    assert!(!reason.contains("not-an-amount"), "{reason}");
+    assert!(reason.contains("line 1 column"), "{reason}");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_refusal_names_the_fields_paddle_refused_within_200_characters(_app: Application) -> laravel::Result<()> {
+    let _http = client::fake()
+        .with(
+            "sandbox-api.paddle.com/transactions",
+            client::response().status(400).json(json!({
+                "error": {
+                    "code": "bad_request",
+                    "detail": "Invalid request.",
+                    "errors": [
+                        { "field": "items[0].price.unit_price.currency_code", "message": "not supported" },
+                        { "field": "items[0].price.name", "message": "too long" },
+                    ],
+                },
+            })),
+        )
+        .with(
+            "sandbox-api.paddle.com/transactions/txn_01made",
+            client::response().status(400).json(json!({
+                "error": { "code": "bad_request", "detail": "x".repeat(300) },
+            })),
+        )
+        .prevent_stray_requests();
+    let order = Order::factory().create().await?;
+
+    let fields = api().create_transaction(&order).await.unwrap_err();
+    let long = api().cancel_transaction("txn_01made").await.unwrap_err();
+
+    assert!(matches!(&fields, Error::Refused { detail, .. } if detail
+        == "Invalid request.; items[0].price.unit_price.currency_code: not supported; items[0].price.name: too long"));
+    assert!(matches!(&long, Error::Refused { detail, .. } if detail.chars().count() == 200));
+
+    Ok(())
+}
+
+/// A request Paddle doesn't answer in time, against a socket that never replies.
+#[laravel::test]
+async fn no_answer_in_time_is_timed_out(_app: Application) -> laravel::Result<()> {
+    let silent = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let url = format!("http://{}/transactions", silent.local_addr()?);
+
+    let sent = client::get(url).timeout(200.milliseconds()).send().await;
+
+    assert_eq!(Error::from(sent.unwrap_err()), Error::TimedOut);
 
     Ok(())
 }
