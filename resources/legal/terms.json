@@ -82,11 +82,10 @@
             {
                 "heading": "المسؤولية",
                 "paragraphs": [
-                    "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك محفوظة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
-                    "لسنا مسؤولين عمّا ينشره الأزواج أو الضيوف، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
-                    "احتفظ بنسخة خاصة بك من كل ما يهمّك، مثل تهاني الضيوف وردودهم على الحضور، إذ تتيح لك لوحة التحكم تنزيلها.",
-                    "في الحدود التي يسمح بها القانون، لسنا مسؤولين عن أي خسارة غير مباشرة أو تبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، ولا تتجاوز مسؤوليتنا الكاملة عن أي مطالبة تخص دعوة المبلغ الذي دفعته لباقة تلك الدعوة.",
-                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا يجيز القانون الحدّ منها، مثل المسؤولية عن الاحتيال أو عن ضرر مقصود."
+                    "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك سليمة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
+                    "لسنا مسؤولين عمّا ينشره العروسان أو ضيوفهما، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
+                    "في الحدود التي يسمح بها القانون، لسنا مسؤولين عن الخسارة غير المباشرة أو التبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، وأقصى مسؤوليتنا الإجمالية تجاهك عن جميع المطالبات هو مجموع ما دفعته لنا مقابل الباقات في الاثني عشر شهراً السابقة لنشوء المطالبة.",
+                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا يجيز القانون الحدّ منها، مثل المسؤولية عن الاحتيال أو عن ضرر متعمَّد."
                 ]
             },
             {
@@ -197,10 +196,9 @@
             {
                 "heading": "Liability",
                 "paragraphs": [
-                    "Marhab is provided as it is and as available. We work to keep it running and your data safe, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
-                    "We are not responsible for what couples or guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
-                    "Keep your own copy of anything that matters to you, such as guests' wishes and RSVPs, which the dashboard lets you download.",
-                    "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability for any claim about an invitation is limited to the amount you paid for that invitation's package.",
+                    "Marhab is provided as it is and as available. We work to keep it available and your data intact, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
+                    "We are not responsible for what couples or their guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
+                    "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability to you for all claims is limited to the total you paid us for packages in the twelve months before the claim arose.",
                     "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud or for harm caused on purpose."
                 ]
             },
