@@ -7,11 +7,9 @@ import Wordmark from '@/platform/Wordmark.vue';
 
 /* The platform's frame: its colours, typeface and language around a page, with a header holding the wordmark. Given
    the `customer`, the header is the dashboard's: their name, their invitations, their account and signing out;
-   otherwise the `nav` slot holds the page's own links. `plain` leaves the header out, for a page whose title is the
-   wordmark. `wide` gives the header the builder's width. */
-const props = withDefaults(defineProps<{ title: string; customer?: string; plain?: boolean; wide?: boolean }>(), {
+   otherwise the `nav` slot holds the page's own links. `wide` gives the header the builder's width. */
+const props = withDefaults(defineProps<{ title: string; customer?: string; wide?: boolean }>(), {
     customer: undefined,
-    plain: false,
     wide: false,
 });
 
@@ -32,7 +30,7 @@ onMounted(() => {
     </Head>
 
     <div class="min-h-screen bg-ui-surface font-ui text-base leading-relaxed text-ui-text">
-        <header v-if="!plain" class="border-b border-ui-divider bg-ui-raised">
+        <header class="border-b border-ui-divider bg-ui-raised">
             <div :class="['mx-auto flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-2', width]">
                 <Link
                     href="/"

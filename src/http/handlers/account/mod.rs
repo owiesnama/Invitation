@@ -12,7 +12,6 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::dashboard::InvitationSummary;
-use crate::http::handlers::home;
 use crate::models::{Entitlement, Invitation, User};
 use crate::support::hosts::Hosts;
 use crate::support::money;
@@ -110,5 +109,5 @@ pub async fn destroy(
     auth.logout().await?;
     inertia.clear_history();
 
-    Ok(redirect!(home::show).with("status", "account-deleted"))
+    Ok(Redirect::to("/").with("status", "account-deleted"))
 }

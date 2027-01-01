@@ -4,8 +4,8 @@ use laravel::prelude::*;
 use laravel::session::StartSession;
 
 use crate::http::handlers::{
-    account, admin, dashboard, email_verification, email_verification_link, home, invitation, password_reset_links,
-    password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
+    account, admin, dashboard, email_verification, email_verification_link, invitation, marketing,
+    password_reset_links, password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
 use crate::http::middleware::{cache_only_files, follow_renamed_invitations};
 use crate::support::hosts::Hosts;
@@ -63,12 +63,26 @@ fn invitation_routes(route: &mut Router) {
     route.patch("/rsvps/mine", rsvps::update);
 }
 
+/// The marketing site's pages, registered once for each language: Arabic at their own addresses, English under `/en`.
+/// Each handler reads the language from the path (`Lang`).
+fn marketing_pages(route: &mut Router, landing: bool) {
+    if landing {
+        route.get("/", marketing::landing::show);
+    }
+}
+
 /// The platform's own pages, at `APP_URL`'s host.
 fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
+    // With `PLATFORM_HOME_INVITATION` set, Arabic's `/` alone redirects; every other marketing page still answers.
     match &hosts.home_invitation {
-        Some(slug) => route.redirect("/", &hosts.url_of(slug)),
-        None => route.get("/", home::show),
-    };
+        Some(slug) => {
+            route.redirect("/", &hosts.url_of(slug));
+            marketing_pages(route, false);
+        }
+        None => marketing_pages(route, true),
+    }
+    route.prefix("/en").group(|route| marketing_pages(route, true));
+    route.get("/start", marketing::starts::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
