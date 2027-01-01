@@ -84,8 +84,8 @@
                 "paragraphs": [
                     "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك سليمة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
                     "لسنا مسؤولين عمّا ينشره العروسان أو ضيوفهما، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
-                    "في الحدود التي يسمح بها القانون، لسنا مسؤولين عن الخسارة غير المباشرة أو التبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، وأقصى مسؤوليتنا الإجمالية تجاهك عن جميع المطالبات هو مجموع ما دفعته لنا مقابل الباقات في الاثني عشر شهراً السابقة لنشوء المطالبة.",
-                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا يجيز القانون الحدّ منها، مثل المسؤولية عن الاحتيال أو عن ضرر متعمَّد."
+                    "في الحدود التي تسمح بها الأنظمة، لسنا مسؤولين عن الخسارة غير المباشرة أو التبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، وأقصى مسؤوليتنا الإجمالية تجاهك عن جميع المطالبات هو مجموع ما دفعته لنا مقابل الباقات في الاثني عشر شهراً السابقة لنشوء المطالبة.",
+                    "لا يحدّ شيء في هذه الشروط من مسؤولية لا تجيز الأنظمة الحدّ منها، مثل المسؤولية عن الغش أو الخطأ الجسيم أو الضرر المتعمَّد."
                 ]
             },
             {
@@ -104,7 +104,7 @@
             {
                 "heading": "القانون الحاكم",
                 "paragraphs": [
-                    "تخضع هذه الشروط لـ[للمالك: القانون الحاكم]، وتختص بالنظر في النزاعات [للمالك: المحاكم أو الجهة المختصة]."
+                    "تخضع هذه الشروط لأنظمة المملكة العربية السعودية، وتختص بالنظر في النزاعات المحاكم المختصة في مدينة الرياض."
                 ]
             },
             {
@@ -199,7 +199,7 @@
                     "Marhab is provided as it is and as available. We work to keep it available and your data intact, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
                     "We are not responsible for what couples or their guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
                     "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability to you for all claims is limited to the total you paid us for packages in the twelve months before the claim arose.",
-                    "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud or for harm caused on purpose."
+                    "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud, gross negligence or harm caused on purpose."
                 ]
             },
             {
@@ -218,7 +218,7 @@
             {
                 "heading": "Governing law",
                 "paragraphs": [
-                    "These terms are governed by [owner: the governing law], and disputes are decided by [owner: the competent courts or forum]."
+                    "These terms are governed by the laws of the Kingdom of Saudi Arabia, and disputes are decided by the competent courts in Riyadh."
                 ]
             },
             {
