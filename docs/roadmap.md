@@ -45,11 +45,12 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 7 | Guests and event management | RSVPs, guest counts, statistics and exports on top of today's wishes | Done ([plan](phases/phase-7.md)) |
 | 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | All done but enforcing the audio and video checks, which waits for the owner's phone recordings and a release's logs ([plan](phases/phase-8.md)) |
 | 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Done ([plan](phases/phase-9.md)); the public site goes live once the owner approves the policies ([Production, step by step](phases/phase-9.md#production-step-by-step)) |
+| 9a | Occasions beyond weddings | Customers choose what they are hosting, and the builder, invitation and dashboard speak of it, with one name or two | Not started ([plan](phases/phase-9a.md), awaiting approval) |
 | 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), approved 2027-01-01) |
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |
 | 11 | Production readiness | Security, backups, monitoring and a limited beta launch | Not started |
 
-The phases are built in the order 8, 9, 6, 9b, 10, 11 (decided on 2027-01-01): Phase 6 follows Phase 9, so checkout closes the audit's M-02 before the guided builder; until then the closed beta continues, with packages asked for from the dashboard and granted with `package:grant`.
+The phases are built in the order 8, 9, 6, 9a, 9b, 10, 11 (decided on 2027-01-01; 9a added the same day, before 9b so that the guided builder is built once for every occasion): Phase 6 follows Phase 9, so checkout closes the audit's M-02 before the guided builder; until then the closed beta continues, with packages asked for from the dashboard and granted with `package:grant`.
 
 ### Phase 0: Repository stabilization
 
@@ -190,9 +191,20 @@ Done when: media is isolated, secure and its cost is predictable.
 
 Done when: the platform looks like Marhab without changing any invitation, couples find each task in their invitation's tabs, and a visitor can find, understand and buy the product alone.
 
+### Phase 9a: Occasions beyond weddings
+
+Named "9a" so that no later phase or item id changes. Built after Phase 6 and before Phase 9b ([plan](phases/phase-9a.md)).
+
+- «نوع المناسبة» chosen first: زفاف, خطوبة, عقد قران, then تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى.
+- Two name layouts, a couple or one name, in the details, every theme and every share card.
+- Labels, starter text, guests' messages, titles and link previews by occasion.
+- The public site and policies widened once the one-name occasions work.
+
+Done when: someone hosting any of the seven creates and publishes an invitation that never calls it a wedding when it isn't one, and every existing wedding looks as it did.
+
 ### Phase 9b: Guided builder and guest journey
 
-Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built after Phase 6, once a staging site exists (P9b-14).
+Named "9b" so that Phases 10 and 11 and their item ids keep their numbers. Built after Phase 9a, once a staging site exists (P9b-14).
 
 - A builder in steps (essentials, design, content, guest options, review) with real theme pictures, required fields marked and the draft's state always visible (M-06, M-07).
 - One editing model: the design, photo, music and details wait in a draft until the couple publish or update (M-08).

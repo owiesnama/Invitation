@@ -2,6 +2,8 @@
 
 Status: approved on 2027-01-01, after its reviews (#70), with your decisions of the same day. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages wait with Arabic-only invitations, P9b-12, deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
 
+Phase 9a ([occasions beyond weddings](phase-9a.md)), added on 2027-01-01 after this plan was approved, comes before this phase; [what it changes here](phase-9a.md#what-it-changes-in-phase-9b) is listed in its plan.
+
 The goal is that a couple build, review and publish an invitation without guessing, that nothing reaches their guests until they say so, and that guests know what they share and find what they came for:
 - **Publish deliberately:** one editing model, in which the design, the photo, the music and the details all wait in a draft until the couple publish or update.
 - **Build:** a builder in steps, with theme pictures, saving as it goes and saying so, required fields marked, and sample details that look like samples and can't be published.

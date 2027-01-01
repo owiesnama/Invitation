@@ -10,7 +10,7 @@ The platform lets anyone do what the couple did: pick a design, fill in their ev
 
 ## Who it is for
 
-- **Customer.** Someone hosting an event, at first a wedding, who wants a good-looking online invitation in Arabic, English or both, mostly shared over WhatsApp. They are on a phone, are not technical and pay once per event.
+- **Customer.** Someone hosting an event, at first a wedding and from Phase 9a other occasions, who wants a good-looking online invitation in Arabic, English or both, mostly shared over WhatsApp. They are on a phone, are not technical and pay once per event.
 - **Guest.** Someone who received the link. They read the invitation, find the venue, leave a wish with an optional attachment and, later, confirm attendance. They have no account.
 - **Platform owner.** Runs the business: manages customers, packages, payments, support and abuse, without touching the database.
 
@@ -54,6 +54,9 @@ Each requirement has an ID used in the backlog. "Must" is needed for the MVP; "S
 | INV-8 | Phone and desktop previews show unsaved changes as they are typed. | Must |
 | INV-9 | Drafts save, and required information is validated before publishing. | Must |
 | INV-10 | Owies & Israa's invitation and all its wishes and attachments move into the platform with nothing lost. | Must |
+| INV-11 | A customer chooses what they are hosting (wedding, engagement, marriage contract, graduation, birthday, newborn or another occasion) when creating an invitation, and can change it until it is first published (Phase 9a). | Must |
+| INV-12 | An invitation names a couple or one person or title, as its occasion calls for, and only those names are required, in every theme and share card (Phase 9a). | Must |
+| INV-13 | The builder's labels, the starter text and everything guests read follow the occasion, in Arabic and English (Phase 9a). | Must |
 
 ### Publishing (Phase 4)
 

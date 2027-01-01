@@ -20,6 +20,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
 | 9. Platform identity, dashboard and marketing site | 11 | 1 |
+| 9a. Occasions beyond weddings | 7 | 0 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 11 | 0 |
@@ -180,6 +181,20 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | P9-4 | FAQ, contact and support | MKT-3 | Done: `/help` and `/en/help` with thirteen questions written from what the app does (the closed beta, free design and preview, activation by hand with no online payment and no turnaround, the languages, the packages' periods, changes, the address, who sees wishes and RSVPs, attachments and, only while retention runs, their removal, after the wedding, refunds, deleting), as disclosures, and a contact section with the WhatsApp and email links from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL` (asking to join while sign-up is closed, «سنضيف وسيلة التواصل قريباً» with neither), no contact form; the landing page's first four questions; the header's «المساعدة» / "Help" and the footer's help, contact and policy links (PR 9) |
 | P9-5 | Terms, privacy and refund policies | MKT-4 | Done: drafts of `/terms`, `/privacy` and `/refunds` in both languages from `resources/legal/*.json`, written from what the app stores, sets and does, with every fact only the owner can give marked «[للمالك: …]» / "[owner: …]"; while a marker or `approved: false` remains the page shows «مسودة: لم يُعتمد هذا النص بعد» and the markers highlighted, and is served `noindex`; `legal:check` fails until all three are approved, in CI into `main` (reporting only on other branches) and in `deploy/forge-deploy.sh` before migrating; sign-up links to the terms and privacy policy, pricing to the refund policy (PR 9). The owner fills the placeholders and approves the text before the site's release; until Phase 6's checkout the policies name no payment provider and say online payment isn't offered yet (the owner's decision of 2027-01-01, `policies-without-paddle`) |
 | P9-6 | SEO and conversion tracking | MKT-6 | Done: every marketing page's head with Open Graph (`og:url`, `og:locale` and its alternate, the site's name and picture, `public/og.jpg` drawn from `resources/og/marhab.svg`, or a demo's card) and `twitter:card`; structured data: `Organization` and `WebSite` on the landing page, a `Product` per package on sale with its `Offer` in SAR (`money::sar_decimal`) on pricing, and the FAQ's `FAQPage` on help, the FAQ moved to the server so both say the same; `/sitemap.xml` (every indexable page in both languages with alternates, the demos, approved policies only) and `/robots.txt`, without sessions; `site_counts`, daily totals of views, starts (with `/start`'s `from` checked against the pages) and first publications by page, language and normalised source, without robots, cookies or anything about a person, a failed count swallowed; `site:stats`; the privacy policy describing the counts; `pricing`, `support`, `demo`, `templates`, `terms`, `privacy`, `refunds`, `start`, `pay`, `checkout` and `en` kept from new invitations (PR 10) |
+
+## Phase 9a: Occasions beyond weddings
+
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (written on 2027-01-01, awaiting approval; no code before it; after Phase 6, before Phase 9b). Today every invitation is a wedding: «نوع المناسبة» doesn't exist, a groom and a bride are always required, and guests read wedding words whatever the title says. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. One pull request each. Existing weddings don't change.
+
+| ID | Item | Requirements | Status |
+| --- | --- | --- | --- |
+| P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | To do |
+| P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | To do |
+| P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | To do |
+| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | To do |
+| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | To do |
+| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | To do |
+| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | To do |
 
 ## Phase 9b: Guided builder and guest journey
 
