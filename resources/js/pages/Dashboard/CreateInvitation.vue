@@ -76,7 +76,7 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
                 <fieldset class="grid gap-3" aria-describedby="theme_help">
                     <legend class="text-sm font-medium">التصميم</legend>
                     <p id="theme_help" class="-mt-1 text-sm text-ui-muted">تبدأ الدعوة به، ويمكنك تغييره متى شئت من «التصميم».</p>
-                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="theme-picker">
+                    <div class="grid grid-cols-1 gap-2 min-[25rem]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="theme-picker">
                         <label
                             v-for="choice in themes"
                             :key="choice.slug"
@@ -91,7 +91,7 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
                                     :style="{ backgroundColor: swatch }"
                                 />
                             </span>
-                            <span class="min-w-0">{{ choice.name }}</span>
+                            <span class="min-w-0 wrap-break-word">{{ choice.name }}</span>
                         </label>
                     </div>
                 </fieldset>

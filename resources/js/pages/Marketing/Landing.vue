@@ -163,7 +163,7 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
             </div>
             <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="landing-themes">
                 <li v-for="theme in themes" :key="theme.slug" class="grid">
-                    <ThemeCard :theme="theme" :lang="lang" heading="h3" :packages="false" />
+                    <ThemeCard :theme="theme" :lang="lang" heading="h3" />
                 </li>
             </ul>
             <Link :href="gallery" :class="[buttonClass('primary'), 'justify-self-center']" data-testid="gallery-link">{{

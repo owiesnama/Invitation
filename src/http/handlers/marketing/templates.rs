@@ -1,9 +1,10 @@
 use laravel::auth::Auth;
 use laravel::inertia::{self, props};
 use laravel::prelude::*;
-use laravel::time::Timestamp;
+use laravel::time::{Timestamp, ToSpan};
 use serde::Serialize;
 
+use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::{self, About, Picture, starts};
 use crate::models::{MediaKind, Package, Snapshot, User};
@@ -21,18 +22,21 @@ pub struct ThemeCard {
     /// Its half-size share card, drawn with the sample details.
     picture: String,
     demo: String,
-    /// The packages that include it, cheapest first, by their names in the page's language.
-    packages: Vec<String>,
+    /// The packages that include it, cheapest first, by their names in the page's language; left out where the
+    /// page doesn't say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    packages: Option<Vec<String>>,
     /// Whether every package sold includes it.
-    in_every_package: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    in_every_package: Option<bool>,
 }
 
 impl ThemeCard {
-    /// `themes` in the library's order, the default first.
+    /// `themes` in the library's order, the default first, each with the packages including it when given them.
     pub fn all_of<'a>(
         themes: impl IntoIterator<Item = &'a Theme>,
         lang: Lang,
-        packages: &[Snapshot],
+        packages: Option<&[Snapshot]>,
     ) -> laravel::Result<Vec<Self>> {
         themes
             .into_iter()
@@ -40,18 +44,20 @@ impl ThemeCard {
             .collect()
     }
 
-    fn of(theme: &Theme, lang: Lang, packages: &[Snapshot]) -> laravel::Result<Self> {
-        let including: Vec<String> = packages
-            .iter()
-            .filter(|package| {
-                package
-                    .limits
-                    .themes
-                    .as_ref()
-                    .is_none_or(|themes| themes.contains(&theme.slug))
-            })
-            .map(|package| lang.pick(&package.name_ar, &package.name_en).to_string())
-            .collect();
+    fn of(theme: &Theme, lang: Lang, packages: Option<&[Snapshot]>) -> laravel::Result<Self> {
+        let including: Option<Vec<String>> = packages.map(|packages| {
+            packages
+                .iter()
+                .filter(|package| {
+                    package
+                        .limits
+                        .themes
+                        .as_ref()
+                        .is_none_or(|themes| themes.contains(&theme.slug))
+                })
+                .map(|package| lang.pick(&package.name_ar, &package.name_en).to_string())
+                .collect()
+        });
 
         Ok(Self {
             name: pick(&theme.name, lang),
@@ -59,7 +65,9 @@ impl ThemeCard {
             swatches: theme.swatches.clone(),
             picture: card_url(&theme.slug, true)?,
             demo: lang.path(&format!("/templates/{}", theme.slug)),
-            in_every_package: !packages.is_empty() && including.len() == packages.len(),
+            in_every_package: packages
+                .zip(including.as_ref())
+                .map(|(packages, including)| !packages.is_empty() && including.len() == packages.len()),
             packages: including,
             slug: theme.slug.clone(),
         })
@@ -88,7 +96,7 @@ pub async fn index(lang: Lang, auth: Auth<User>) -> laravel::Result<Response> {
             lang => lang,
             signed_in => auth.user().await?.is_some(),
             other_language => lang.other().path("/templates"),
-            themes => ThemeCard::all_of(themes::library(), lang, &packages)?,
+            themes => ThemeCard::all_of(themes::library(), lang, Some(&packages))?,
         },
     )
     .into_response())
@@ -112,19 +120,25 @@ struct DemoPage {
     wedding: Wedding,
     look: Look,
     photo: Option<String>,
-    /// Empty for the first piece.
+    /// `None`, which plays the first piece.
     music: Option<String>,
     approved_wishes: Vec<SampleWish>,
     own_wish: Option<()>,
     wish_media: Vec<MediaKind>,
     gallery: String,
     start: String,
-    other_language: String,
+    /// Signed out while sign-up is closed: the button asks to join, as `/start` leads there.
+    asks_to_join: bool,
 }
 
 /// A theme's live demo: the theme drawn with the sample details, as guests would see it, with forms that send
 /// nothing. It reads no invitation, wish or entitlement and writes nothing.
-pub async fn show(lang: Lang, Params(slug): Params<String>, request: Request) -> laravel::Result<Response> {
+pub async fn show(
+    lang: Lang,
+    Params(slug): Params<String>,
+    auth: Auth<User>,
+    request: Request,
+) -> laravel::Result<Response> {
     let Some(theme) = themes::find(&slug) else {
         laravel::abort!(404);
     };
@@ -161,12 +175,12 @@ pub async fn show(lang: Lang, Params(slug): Params<String>, request: Request) ->
             look: theme.look(None),
             photo: None,
             music: None,
-            approved_wishes: sample_wishes(lang),
+            approved_wishes: sample_wishes(lang, &wedding::sample()),
             own_wish: None,
             wish_media: vec![MediaKind::Photo, MediaKind::Audio, MediaKind::Video],
             gallery: lang.path("/templates"),
             start: format!("{}&theme={slug}", starts::link("demo", lang)),
-            other_language: lang.other().path(&page),
+            asks_to_join: !laravel::config().section::<Registration>().open && auth.user().await?.is_none(),
         },
     )
     .into_response())
@@ -180,7 +194,7 @@ fn card_url(slug: &str, half: bool) -> laravel::Result<String> {
     Ok(format!("/templates/{slug}/card.jpg?v={version}{size}"))
 }
 
-fn sample_wishes(lang: Lang) -> Vec<SampleWish> {
+fn sample_wishes(lang: Lang, sample: &Wedding) -> Vec<SampleWish> {
     let wishes = match lang {
         Lang::Ar => [
             (
@@ -199,15 +213,22 @@ fn sample_wishes(lang: Lang) -> Vec<SampleWish> {
             ("Layla", "So happy for you two. May it all go beautifully."),
         ],
     };
-    let sent = ["2031-04-02T18:20:00Z", "2031-03-27T09:05:00Z", "2031-03-21T20:40:00Z"];
+    // Sent in the weeks before the sample's day, newest first, as the wall lists them.
+    let sent = [(15, 18, 20), (21, 9, 5), (27, 20, 40)];
 
     wishes
         .into_iter()
         .zip(sent)
-        .map(|((name, message), sent)| SampleWish {
+        .map(|((name, message), (days_before, hour, minute))| SampleWish {
             name,
             message: Some(message),
-            created_at: sent.parse().expect("a sample wish's time reads"),
+            created_at: sample
+                .day
+                .checked_sub(days_before.days())
+                .ok()
+                .and_then(|day| day.at(hour, minute, 0, 0).in_tz("UTC").ok())
+                .map(|moment| moment.timestamp())
+                .expect("a sample wish's time reads"),
             media: None,
         })
         .collect()

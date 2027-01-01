@@ -8,10 +8,10 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::templates::ThemeCard;
 use crate::http::handlers::marketing::{self, About, starts};
-use crate::models::{Package, User};
+use crate::models::User;
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
-use crate::support::themes;
+use crate::support::themes::{self, Theme};
 
 /// How many themes the landing page shows before leading to the gallery.
 const THEMES_SHOWN: usize = 6;
@@ -34,9 +34,20 @@ struct Join {
     email: Option<String>,
 }
 
+/// The theme a demo's visitor asked to join with, carried by `/start` while sign-up is closed.
+#[laravel::query]
+pub struct Asked {
+    pub theme: Option<String>,
+}
+
 /// The front page: what the product is, how it works, and how to start, or, while sign-up is closed, how to ask to
 /// join.
-pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -> laravel::Result<Response> {
+pub async fn show(
+    lang: Lang,
+    OriginalUri(uri): OriginalUri,
+    auth: Auth<User>,
+    Query(asked): Query<Asked>,
+) -> laravel::Result<Response> {
     // The router answers `/en/` as `/en`; one address keeps search engines from holding two copies.
     if uri.path() == "/en/" {
         return Ok(Redirect::to(lang.path("/")).permanent().into_response());
@@ -78,8 +89,8 @@ pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -
             other_language => marketing::has_address(other, "/", &hosts).then(|| other.path("/")),
             // Made-up names, as no real couple's are shown.
             example_address => hosts.url_of(EXAMPLE_SLUG).split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
-            join => join(lang, asks_to_join, &Contact::current()),
-            themes => ThemeCard::all_of(themes::library().iter().take(THEMES_SHOWN), lang, &Package::on_sale().await?)?,
+            join => join(lang, asks_to_join, &Contact::current(), asked.theme.as_deref().and_then(themes::find)),
+            themes => ThemeCard::all_of(themes::library().iter().take(THEMES_SHOWN), lang, None)?,
             theme_count => themes::library().len(),
             gallery => lang.path("/templates"),
         },
@@ -87,20 +98,35 @@ pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -
     .into_response())
 }
 
-fn join(lang: Lang, asks_to_join: bool, contact: &Contact) -> Join {
+fn join(lang: Lang, asks_to_join: bool, contact: &Contact, theme: Option<&Theme>) -> Join {
     let (subject, text) = match (asks_to_join, lang) {
         (true, Lang::Ar) => (
             "طلب الانضمام إلى مرحب",
-            "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف.",
+            match theme {
+                Some(theme) => format!(
+                    "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف بتصميم «{}».",
+                    theme.name.ar
+                ),
+                None => "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف.".to_string(),
+            },
         ),
         (true, Lang::En) => (
             "Joining Marhab",
-            "Hello, I would like to join Marhab to make a wedding invitation.",
+            match theme {
+                Some(theme) => format!(
+                    "Hello, I would like to join Marhab to make a wedding invitation in the {} design.",
+                    theme.name.en
+                ),
+                None => "Hello, I would like to join Marhab to make a wedding invitation.".to_string(),
+            },
         ),
-        (false, Lang::Ar) => ("سؤال عن مرحب", "السلام عليكم، لديّ سؤال عن مرحب."),
-        (false, Lang::En) => ("A question about Marhab", "Hello, I have a question about Marhab."),
+        (false, Lang::Ar) => ("سؤال عن مرحب", "السلام عليكم، لديّ سؤال عن مرحب.".to_string()),
+        (false, Lang::En) => (
+            "A question about Marhab",
+            "Hello, I have a question about Marhab.".to_string(),
+        ),
     };
-    let Links { whatsapp, email } = contact.message_links(subject, text);
+    let Links { whatsapp, email } = contact.message_links(subject, &text);
 
     Join {
         whatsapp,

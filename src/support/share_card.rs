@@ -1,5 +1,6 @@
 use std::fs;
 use std::sync::LazyLock;
+use std::time::{Duration, SystemTime};
 
 use laravel::storage;
 use laravel::stream::TryStreamExt;
@@ -147,6 +148,11 @@ impl ShareCard {
         let kept = [self.path_at(Size::Full), self.path_at(Size::Half)];
         let stored: Vec<String> = storage::files(&self.folder)?.try_collect().await?;
         for card in stored.iter().filter(|card| !kept.contains(card)) {
+            // During a release the previous one may still serve, and draw, the version it knows: a card drawn in the
+            // last few minutes is left for the next redraw, so neither deletes what the other is serving.
+            if is_recent(storage::last_modified(card).await?) {
+                continue;
+            }
             storage::delete(card).await?;
         }
 
@@ -216,6 +222,16 @@ async fn redraw(invitation: &Invitation) -> laravel::Result<()> {
     }
 
     Ok(())
+}
+
+/// How long a demo card another version drew is kept before a redraw may delete it.
+const DEMO_CARD_GRACE: Duration = Duration::from_secs(15 * 60);
+
+/// Whether a file changed within the grace period; a time that can't be read counts as recent, so it is kept.
+fn is_recent(modified: Option<SystemTime>) -> bool {
+    modified
+        .and_then(|modified| SystemTime::now().duration_since(modified).ok())
+        .is_none_or(|age| age < DEMO_CARD_GRACE)
 }
 
 fn folder(invitation_id: u64) -> String {

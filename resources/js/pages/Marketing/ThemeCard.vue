@@ -7,10 +7,7 @@ import type { Lang, ThemeCard } from '@/types';
 /* A theme in the gallery or on the landing page: its share card drawn with the sample details, its name and
    description, its colours, the packages that include it and the way into its demo. The demo is a plain link, a full
    load, so the theme's styles and faces come with it. */
-const props = withDefaults(defineProps<{ theme: ThemeCard; lang: Lang; heading?: 'h2' | 'h3'; packages?: boolean }>(), {
-    heading: 'h2',
-    packages: true,
-});
+const props = withDefaults(defineProps<{ theme: ThemeCard; lang: Lang; heading?: 'h2' | 'h3' }>(), { heading: 'h2' });
 
 const words = {
     ar: { demo: 'شاهد العرض', of: 'لتصميم', every: 'في كل الباقات' },
@@ -20,7 +17,7 @@ const t = computed(() => words[props.lang]);
 
 /** «في باقة «مميّزة»», «في باقتي «مميّزة» و«فاخرة»» / "In the Standard and Premium packages". */
 const included = computed(() => {
-    const names = props.theme.packages;
+    const names = props.theme.packages ?? [];
     if (props.theme.in_every_package) return t.value.every;
     if (names.length === 0) return '';
     if (props.lang === 'en') {
@@ -50,7 +47,7 @@ const included = computed(() => {
                     :style="{ backgroundColor: swatch }"
                 />
             </ul>
-            <p v-if="packages && included" class="text-sm font-medium" data-testid="packages">{{ included }}</p>
+            <p v-if="included" class="text-sm font-medium" data-testid="packages">{{ included }}</p>
             <a :href="theme.demo" :class="[buttonClass('secondary'), 'mt-auto self-start']" data-testid="demo-link"
                 >{{ t.demo }} <span class="sr-only">{{ t.of }} {{ theme.name }}</span></a
             >

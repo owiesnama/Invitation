@@ -306,26 +306,127 @@ async fn a_demos_card_is_drawn_once_in_both_sizes_without_a_session(app: Applica
     Ok(())
 }
 
+fn age(path: &str, minutes: u64) {
+    let file = storage::path(path).unwrap().expect("the fake disk is local");
+    std::fs::File::options()
+        .write(true)
+        .open(file)
+        .and_then(|file| file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(minutes * 60)))
+        .expect("the card's time is set");
+}
+
+/// Another release may still be serving an older version for a few minutes, so only a card drawn before that goes,
+/// and nothing outside the demo's own folder, such as an invitation's cards.
 #[laravel::test]
-async fn a_redrawn_demo_card_replaces_the_old_ones(app: Application) -> laravel::Result<()> {
+async fn a_redrawn_demo_card_replaces_only_the_settled_old_ones(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
     let card = ShareCard::demo("gold")?.expect("gold has a demo card");
-    for old in [
-        "share-cards/demos/gold/gold-0123456789abcdef.jpg",
-        "share-cards/demos/gold/gold-0123456789abcdef-half.jpg",
-    ] {
+    let settled = "share-cards/demos/gold/gold-0123456789abcdef.jpg";
+    let settled_half = "share-cards/demos/gold/gold-0123456789abcdef-half.jpg";
+    let fresh = "share-cards/demos/gold/gold-fedcba9876543210.jpg";
+    let invitations = "share-cards/1/gold-0123456789abcdef.jpg";
+    for old in [settled, settled_half, fresh, invitations] {
         storage::put(old, b"an older card".to_vec()).await?;
+    }
+    for old in [settled, settled_half, invitations] {
+        age(old, 60);
     }
 
     app.get("/templates/gold/card.jpg?size=half").await.assert_ok();
 
     disk.assert_exists(&card.path_at(Size::Half)).await;
-    disk.assert_missing("share-cards/demos/gold/gold-0123456789abcdef.jpg")
-        .await;
-    disk.assert_missing("share-cards/demos/gold/gold-0123456789abcdef-half.jpg")
-        .await;
+    disk.assert_missing(settled).await;
+    disk.assert_missing(settled_half).await;
+    disk.assert_exists(fresh).await;
+    disk.assert_exists(invitations).await;
 
     Ok(())
+}
+
+#[laravel::test]
+async fn any_other_size_is_the_full_card(app: Application) -> laravel::Result<()> {
+    storage::fake("local")?;
+    for size in ["junk", "HALF", "", "quarter"] {
+        let response = app.get(format!("/templates/gold/card.jpg?size={size}")).await;
+        response.assert_ok();
+        assert_eq!(image::load_from_memory(response.bytes())?.width(), 1200, "size={size}");
+    }
+
+    Ok(())
+}
+
+fn with_sign_up_closed() -> Application {
+    app::testing::configure()
+        .with_envs([("REGISTRATION_OPEN", "false"), ("SUPPORT_WHATSAPP", "999123456789")])
+        .create()
+}
+
+/// While sign-up is closed, a demo's button asks a visitor to join, and the theme they chose goes into the message.
+#[laravel::test(app = with_sign_up_closed)]
+async fn with_sign_up_closed_a_demo_asks_to_join_in_its_theme(app: Application) -> laravel::Result<()> {
+    app.get("/templates/emerald")
+        .await
+        .assert_inertia()
+        .equals("asks_to_join", true)
+        .equals("start", "/start?from=demo&theme=emerald");
+    let customer = User::factory().create().await?;
+    app.get("/templates/emerald")
+        .acting_as(&customer)
+        .await
+        .assert_inertia()
+        .equals("asks_to_join", false);
+
+    app.get("/start?from=demo&theme=emerald")
+        .await
+        .assert_redirect_to("/?theme=emerald#join");
+    app.get("/start?from=demo&lang=en&theme=emerald")
+        .await
+        .assert_redirect_to("/en?theme=emerald#join");
+    app.get("/start?from=demo&theme=no-such-theme")
+        .await
+        .assert_redirect_to("/#join");
+
+    app.get("/en?theme=emerald").await.assert_inertia().equals(
+        "join.whatsapp",
+        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation%20in%20the%20Emerald%20night%20design.",
+    );
+    app.get("/en?theme=no-such-theme").await.assert_inertia().equals(
+        "join.whatsapp",
+        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation.",
+    );
+    app.get("/en?theme=emerald")
+        .await
+        .assert_head()
+        .link("canonical", "http://localhost:8000/en");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn with_sign_up_open_a_demo_offers_its_design(app: Application) {
+    app.get("/templates/emerald")
+        .await
+        .assert_inertia()
+        .equals("asks_to_join", false);
+}
+
+/// The wall never shows a wish sent after the day it is for.
+#[laravel::test]
+async fn the_sample_wishes_were_sent_before_the_sample_day(app: Application) {
+    let day = wedding::sample().day.to_string();
+    let page = app.get("/en/templates/gold").await;
+    let page = page.assert_inertia();
+    for index in 0..3 {
+        let sent = page
+            .prop(&format!("approved_wishes.{index}.created_at"))
+            .and_then(|sent| sent.as_str())
+            .expect("a time")
+            .to_string();
+        assert!(
+            sent[..10] < *day.as_str(),
+            "wish {index} was sent {sent}, not before {day}"
+        );
+    }
 }
 
 #[laravel::test]
@@ -365,6 +466,8 @@ async fn the_landing_page_shows_six_themes_and_leads_to_the_gallery(app: Applica
         .has_count("themes", 6)
         .equals("themes.0.demo", "/en/templates/gold")
         .equals("theme_count", themes::library().len())
+        .missing("themes.0.packages")
+        .missing("themes.0.in_every_package")
         .equals("gallery", "/en/templates");
     app.get("/")
         .await

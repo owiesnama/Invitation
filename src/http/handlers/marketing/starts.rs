@@ -20,7 +20,8 @@ pub struct Start {
 /// dashboard, and a visitor signed out to creating one too, which signing in or up comes before, or, while sign-up is
 /// closed, to the landing page's join section in the page's language.
 pub async fn show(auth: Auth<User>, Query(start): Query<Start>) -> laravel::Result<Redirect> {
-    let create = match start.theme.filter(|theme| themes::exists(theme)) {
+    let theme = start.theme.filter(|theme| themes::exists(theme));
+    let create = match &theme {
         Some(theme) => format!("/dashboard/invitations/create?theme={theme}"),
         None => "/dashboard/invitations/create".to_string(),
     };
@@ -29,10 +30,14 @@ pub async fn show(auth: Auth<User>, Query(start): Query<Start>) -> laravel::Resu
         Some(user) if user.is_admin() => Redirect::to("/dashboard"),
         Some(_) => Redirect::to(create),
         None if laravel::config().section::<Registration>().open => Redirect::to(create),
-        None => Redirect::to(marketing::landing(
-            Lang::of_code(start.lang.as_deref().unwrap_or_default()),
-            "#join",
-        )),
+        // The theme goes with them, so the message asking to join names it.
+        None => {
+            let join = marketing::landing(Lang::of_code(start.lang.as_deref().unwrap_or_default()), "#join");
+            Redirect::to(match theme {
+                Some(theme) => join.replacen('#', &format!("?theme={theme}#"), 1),
+                None => join,
+            })
+        }
     })
 }
 

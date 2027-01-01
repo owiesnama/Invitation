@@ -277,7 +277,7 @@ export interface ThemeCard {
     picture: string;
     /** Its demo's address. */
     demo: string;
-    /** The packages that include it, cheapest first, by name. */
-    packages: string[];
-    in_every_package: boolean;
+    /** The packages that include it, cheapest first, by name; left out where the page doesn't say. */
+    packages?: string[];
+    in_every_package?: boolean;
 }

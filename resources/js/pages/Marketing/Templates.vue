@@ -11,11 +11,11 @@ const props = defineProps<{ lang: Lang; signed_in: boolean; other_language: stri
 const words = {
     ar: {
         title: 'تصاميم الدعوات',
-        lead: 'كل تصميم بالعربية والإنجليزية، ويعمل على الهاتف. افتحا عرض أيٍّ منها لتريا الدعوة كما يراها الضيوف، بتفاصيل افتراضية.',
+        lead: 'كل تصميم بالعربية والإنجليزية، ويعمل على الهاتف. افتحا عرض أيٍّ منها لتريا الدعوة كما يراها الضيوف، بتفاصيل افتراضية. بعض المزايا، كالموسيقى والرسائل الصوتية والفيديو، حسب الباقة.',
     },
     en: {
         title: 'Invitation designs',
-        lead: 'Every design is in Arabic and English and works on a phone. Open any demo to see the invitation as guests do, with made-up details.',
+        lead: 'Every design is in Arabic and English and works on a phone. Open any demo to see the invitation as guests do, with made-up details. Some features, such as music, voice notes and videos, depend on the package.',
     },
 };
 const t = computed(() => words[props.lang]);

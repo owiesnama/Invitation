@@ -32,6 +32,8 @@ const props = defineProps<
         gallery: string;
         /** `/start` with the theme, which sends each visitor on. */
         start: string;
+        /** Signed out while sign-up is closed, where `/start` leads to asking to join. */
+        asks_to_join: boolean;
     }
 >();
 
@@ -58,11 +60,37 @@ watchEffect(() => {
 onMounted(() => document.head.append(look));
 onBeforeUnmount(() => look.remove());
 
+/* The bar stays on top, so whatever a theme scrolls into view (its dock's sections, an anchor) stops below it, with a
+   little room. */
+const bar = ref<HTMLElement | null>(null);
+const padding = new ResizeObserver(() => {
+    document.documentElement.style.scrollPaddingTop = `${(bar.value?.offsetHeight ?? 0) + 12}px`;
+});
+onMounted(() => bar.value && padding.observe(bar.value));
+onBeforeUnmount(() => {
+    padding.disconnect();
+    document.documentElement.style.removeProperty('scroll-padding-top');
+});
+
 fitNames(() => props.wedding);
 
 const words = {
-    ar: { demo: 'تصميم تجريبي بتفاصيل افتراضية', between: '، ', gallery: 'كل التصاميم', use: 'استخدم هذا التصميم' },
-    en: { demo: 'A demo with made-up details', between: ': ', gallery: 'All designs', use: 'Use this design' },
+    ar: {
+        demo: 'تصميم تجريبي بتفاصيل افتراضية',
+        between: '، ',
+        package: 'بعض المزايا حسب الباقة.',
+        gallery: 'كل التصاميم',
+        use: 'استخدم هذا التصميم',
+        join: 'اطلب الانضمام',
+    },
+    en: {
+        demo: 'A demo with made-up details',
+        between: ': ',
+        package: 'Some features depend on the package.',
+        gallery: 'All designs',
+        use: 'Use this design',
+        join: 'Ask to join',
+    },
 };
 const t = computed(() => words[props.lang]);
 </script>
@@ -70,6 +98,7 @@ const t = computed(() => words[props.lang]);
 <template>
     <!-- Links out are plain: each page they lead to is drawn afresh, without the theme's styles and faces. -->
     <aside
+        ref="bar"
         class="sticky top-0 z-50 border-b border-ui-divider bg-ui-raised font-ui text-ui-text"
         :lang="lang"
         :dir="lang === 'ar' ? 'rtl' : 'ltr'"
@@ -78,14 +107,16 @@ const t = computed(() => words[props.lang]);
     >
         <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-3 py-1">
             <p class="basis-full pt-1 text-sm sm:flex-1 sm:basis-auto sm:pt-0">
-                <span class="font-bold">{{ name }}</span>{{ t.between }}{{ t.demo }}
+                <span class="font-bold">{{ name }}</span>{{ t.between }}{{ t.demo }}. <span data-testid="demo-package">{{ t.package }}</span>
             </p>
             <a
                 :href="gallery"
                 class="inline-flex min-h-11 items-center rounded-lg px-1 text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                 >{{ t.gallery }}</a
             >
-            <a :href="start" rel="nofollow" :class="[buttonClass('primary'), 'ms-auto sm:ms-0']" data-testid="use-design">{{ t.use }}</a>
+            <a :href="start" rel="nofollow" :class="[buttonClass('primary'), 'ms-auto sm:ms-0']" data-testid="use-design">{{
+                asks_to_join ? t.join : t.use
+            }}</a>
         </div>
     </aside>
 
