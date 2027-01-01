@@ -1,12 +1,14 @@
 use laravel::auth::Auth;
-use laravel::inertia::{Page, props};
+use laravel::axum::extract::OriginalUri;
+use laravel::inertia::props;
+use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::{self, About, starts};
 use crate::models::User;
-use crate::support::hosts::Hosts;
+use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
 
 /// Who is looking, for what the calls to action say: `/start` sends each of them on.
@@ -18,7 +20,8 @@ enum Visitor {
     Administrator,
 }
 
-/// How to reach the platform, for the join section: to ask to join while sign-up is closed, otherwise to ask anything.
+/// How to reach the platform, for the join section: to ask to join while sign-up is closed and the visitor has no
+/// account, otherwise to ask anything.
 #[derive(Serialize)]
 struct Join {
     whatsapp: Option<String>,
@@ -28,13 +31,19 @@ struct Join {
 
 /// The front page: what the product is, how it works, and how to start, or, while sign-up is closed, how to ask to
 /// join.
-pub async fn show(lang: Lang, auth: Auth<User>) -> laravel::Result<Page> {
+pub async fn show(lang: Lang, OriginalUri(uri): OriginalUri, auth: Auth<User>) -> laravel::Result<Response> {
+    // The router answers `/en/` as `/en`; one address keeps search engines from holding two copies.
+    if uri.path() == "/en/" {
+        return Ok(Redirect::to(lang.path("/")).permanent().into_response());
+    }
     let visitor = match auth.user().await? {
         Some(user) if user.is_admin() => Visitor::Administrator,
         Some(_) => Visitor::Customer,
         None => Visitor::Guest,
     };
     let registration_open = laravel::config().section::<Registration>().open;
+    // Only a visitor without an account is told about the closed beta and asked to join; anyone signed in has one.
+    let asks_to_join = !registration_open && matches!(visitor, Visitor::Guest);
     let hosts = Hosts::current();
     let other = lang.other();
 
@@ -58,27 +67,29 @@ pub async fn show(lang: Lang, auth: Auth<User>) -> laravel::Result<Page> {
             lang => lang,
             visitor => visitor,
             registration_open => registration_open,
+            asks_to_join => asks_to_join,
             start => starts::link("landing", lang),
             other_language => marketing::has_address(other, "/", &hosts).then(|| other.path("/")),
             // Made-up names, as no real couple's are shown.
-            example_address => hosts.url_of("sara-yousif").split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
-            join => join(lang, registration_open, &Contact::current()),
+            example_address => hosts.url_of(EXAMPLE_SLUG).split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
+            join => join(lang, asks_to_join, &Contact::current()),
         },
-    ))
+    )
+    .into_response())
 }
 
-fn join(lang: Lang, registration_open: bool, contact: &Contact) -> Join {
-    let (subject, text) = match (registration_open, lang) {
-        (false, Lang::Ar) => (
+fn join(lang: Lang, asks_to_join: bool, contact: &Contact) -> Join {
+    let (subject, text) = match (asks_to_join, lang) {
+        (true, Lang::Ar) => (
             "طلب الانضمام إلى مرحب",
             "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف.",
         ),
-        (false, Lang::En) => (
+        (true, Lang::En) => (
             "Joining Marhab",
             "Hello, I would like to join Marhab to make a wedding invitation.",
         ),
-        (true, Lang::Ar) => ("سؤال عن مرحب", "السلام عليكم، لديّ سؤال عن مرحب."),
-        (true, Lang::En) => ("A question about Marhab", "Hello, I have a question about Marhab."),
+        (false, Lang::Ar) => ("سؤال عن مرحب", "السلام عليكم، لديّ سؤال عن مرحب."),
+        (false, Lang::En) => ("A question about Marhab", "Hello, I have a question about Marhab."),
     };
     let Links { whatsapp, email } = contact.message_links(subject, text);
 

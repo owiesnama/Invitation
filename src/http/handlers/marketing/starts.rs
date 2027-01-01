@@ -5,7 +5,6 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing;
 use crate::models::User;
-use crate::support::hosts::Hosts;
 use crate::support::themes;
 
 /// What a call to action says about where it was followed.
@@ -30,18 +29,11 @@ pub async fn show(auth: Auth<User>, Query(start): Query<Start>) -> laravel::Resu
         Some(user) if user.is_admin() => Redirect::to("/dashboard"),
         Some(_) => Redirect::to(create),
         None if laravel::config().section::<Registration>().open => Redirect::to(create),
-        None => Redirect::to(join(Lang::of_code(start.lang.as_deref().unwrap_or_default()))),
+        None => Redirect::to(marketing::landing(
+            Lang::of_code(start.lang.as_deref().unwrap_or_default()),
+            "#join",
+        )),
     })
-}
-
-/// The join section in this language, or in English while Arabic `/` redirects to an invitation.
-fn join(lang: Lang) -> String {
-    let lang = match marketing::has_address(lang, "/", &Hosts::current()) {
-        true => lang,
-        false => Lang::En,
-    };
-
-    lang.path("/#join")
 }
 
 /// The address a page's call to action leads to, naming the page it is on and its language.

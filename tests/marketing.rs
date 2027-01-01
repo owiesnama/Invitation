@@ -1,6 +1,8 @@
 use app::models::{Invitation, User};
 use app::testing::at;
+use laravel::model::update;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
 /// A made-up number: 999 is no country's code.
 const NUMBER: &str = "999123456789";
@@ -23,7 +25,7 @@ fn with_sign_up_closed_and_no_contact() -> Application {
 
 fn with_its_own_domain() -> Application {
     app::testing::configure()
-        .with_env("INVITATION_DOMAINS", "sara-yousif.test=sara-yousif")
+        .with_env("INVITATION_DOMAINS", "layla-adam.test=layla-adam")
         .create()
 }
 
@@ -31,7 +33,7 @@ fn with_its_own_domain() -> Application {
 fn sending_the_platform_home_to_an_invitation() -> Application {
     app::testing::configure()
         .with_envs([
-            ("PLATFORM_HOME_INVITATION", "sara-yousif"),
+            ("PLATFORM_HOME_INVITATION", "layla-adam"),
             ("REGISTRATION_OPEN", "false"),
         ])
         .create()
@@ -128,12 +130,12 @@ async fn the_other_platform_pages_stay_arabic_and_out_of_search(app: Application
 #[laravel::test(app = with_its_own_domain)]
 async fn the_marketing_site_is_only_at_the_platforms_host(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory()
-        .state(|invitation, _| invitation.slug("sara-yousif"))
+        .state(|invitation, _| invitation.slug("layla-adam"))
         .create()
         .await?;
     let other = Invitation::factory().create().await?;
 
-    for host in ["http://sara-yousif.test", &at(&other, "")] {
+    for host in ["http://layla-adam.test", &at(&other, "")] {
         app.get(format!("{host}/"))
             .await
             .assert_inertia()
@@ -277,7 +279,7 @@ async fn with_sign_up_closed_start_leads_to_the_join_section(app: Application) -
 async fn with_the_home_sent_to_an_invitation_english_is_the_landing_pages_one_address(app: Application) {
     app.get("/")
         .await
-        .assert_redirect_to("http://sara-yousif.localhost:8000");
+        .assert_redirect_to("http://layla-adam.localhost:8000");
 
     let response = app.get("/en").await;
     let html = response.text();
@@ -334,4 +336,92 @@ fn every_marketing_address_comes_from_its_arabic_one() {
     assert_eq!(Lang::of_path("/en/pricing"), Lang::En);
     assert_eq!(Lang::of_path("/english"), Lang::Ar);
     assert_eq!(Lang::of_path("/"), Lang::Ar);
+}
+
+#[laravel::test]
+async fn english_has_one_address_for_its_landing_page(app: Application) {
+    app.get("/en/").await.assert_status(301).assert_redirect_to("/en");
+}
+
+/// Someone signed in already has an account, so they are neither told about the closed beta nor asked to join.
+#[laravel::test(app = with_sign_up_closed)]
+async fn only_a_visitor_without_an_account_is_asked_to_join(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let administrator = User::factory().admin().create().await?;
+    let question = format!("https://wa.me/{NUMBER}?text=Hello%2C%20I%20have%20a%20question%20about%20Marhab.");
+
+    app.get("/en").await.assert_inertia().equals("asks_to_join", true);
+    for user in [&customer, &administrator] {
+        app.get("/en")
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .equals("registration_open", false)
+            .equals("asks_to_join", false)
+            .equals("join.whatsapp", question.as_str())
+            .equals(
+                "join.email_link",
+                "mailto:help@example.com?subject=A%20question%20about%20Marhab&body=Hello%2C%20I%20have%20a%20question%20about%20Marhab.",
+            );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn with_sign_up_open_nobody_is_asked_to_join(app: Application) {
+    app.get("/").await.assert_inertia().equals("asks_to_join", false);
+}
+
+#[laravel::test(app = sending_the_platform_home_to_an_invitation)]
+async fn signing_out_and_deleting_an_account_land_on_english_while_home_is_an_invitation(
+    app: Application,
+) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.delete("/session")
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/en")
+        .assert_guest();
+
+    let other = User::factory().create().await?;
+    app.delete("/account")
+        .acting_as(&other)
+        .from("/account")
+        .form([("password", "password"), ("email", other.email.as_str())])
+        .await
+        .assert_redirect_to("/en")
+        .assert_session_has("status", "account-deleted");
+
+    Ok(())
+}
+
+/// The root view's indexing: an invitation's page is for search engines and link previews, the page of one that has
+/// ended is not, like every platform page but the marketing site's.
+#[laravel::test]
+async fn an_invitation_is_indexable_and_an_ended_one_is_not(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_inertia()
+        .component("Invitation");
+    app.get(at(&invitation, "/"))
+        .await
+        .assert_see(r#"<html lang="ar" dir="rtl">"#)
+        .assert_see(r#"property="og:image""#)
+        .assert_dont_see(r#"name="robots""#);
+
+    let mut ended = Invitation::factory().create().await?;
+    update!(ended {
+        expires_at: Some(laravel::now().timestamp()),
+    })
+    .await?;
+    app.travel(1.hour());
+    app.get(at(&ended, "/")).await.assert_inertia().component("Closed");
+    app.get(at(&ended, "/"))
+        .await
+        .assert_see(r#"<html lang="ar" dir="rtl">"#)
+        .assert_see(r#"<meta name="robots" content="noindex, nofollow">"#);
+
+    Ok(())
 }

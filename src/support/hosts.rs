@@ -134,9 +134,12 @@ impl Hosts {
     }
 }
 
+/// The made-up invitation address the landing page shows as an example, kept so no couple's invitation answers there.
+pub const EXAMPLE_SLUG: &str = "sara-yousif";
+
 /// Subdomains the platform keeps for itself. `create` is one because the create page's path would hide the
 /// dashboard of an invitation with that slug.
-const RESERVED: [&str; 11] = [
+const RESERVED: [&str; 12] = [
     "www",
     "app",
     "admin",
@@ -148,6 +151,7 @@ const RESERVED: [&str; 11] = [
     "login",
     "help",
     "create",
+    EXAMPLE_SLUG,
 ];
 
 /// 3 to 63 lowercase letters, digits and hyphens, not starting or ending with a hyphen, and not reserved.

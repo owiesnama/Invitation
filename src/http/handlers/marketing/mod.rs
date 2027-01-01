@@ -53,6 +53,17 @@ fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
         .alternate("x-default", url(default))
 }
 
+/// Where the landing page answers in this language: in English while Arabic `/` redirects to an invitation
+/// (`PLATFORM_HOME_INVITATION`). `section` is a fragment on it, such as `#join`, or empty.
+pub fn landing(lang: Lang, section: &str) -> String {
+    let lang = match has_address(lang, "/", &Hosts::current()) {
+        true => lang,
+        false => Lang::En,
+    };
+
+    lang.path(&format!("/{section}"))
+}
+
 /// Whether the page answers in this language, rather than redirect.
 pub fn has_address(lang: Lang, page: &str, hosts: &Hosts) -> bool {
     !(lang == Lang::Ar && page == "/" && hosts.home_invitation.is_some())

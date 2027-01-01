@@ -12,6 +12,8 @@ const props = defineProps<{
     lang: Lang;
     visitor: 'guest' | 'customer' | 'administrator';
     registration_open: boolean;
+    /** Signed out while sign-up is closed: told about the closed beta and asked to join. */
+    asks_to_join: boolean;
     /** Where the call to action leads: `/start`, which sends each visitor on. */
     start: string;
     other_language: string | null;
@@ -98,7 +100,7 @@ const words = {
 };
 
 const t = computed(() => words[props.lang]);
-const closed = computed(() => !props.registration_open);
+const closed = computed(() => props.asks_to_join);
 const callToAction = computed(() => {
     if (props.visitor !== 'guest') return t.value.start[props.visitor];
     return closed.value ? t.value.start.join : t.value.start.free;
@@ -137,7 +139,7 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
                 </ol>
                 <p class="text-center text-ui-muted">
                     {{ t.addressIs }}
-                    <span dir="ltr" class="font-medium break-all text-ui-text">{{ example_address }}</span>
+                    <span dir="ltr" class="font-medium wrap-anywhere text-ui-text">{{ example_address }}</span>
                 </p>
             </div>
         </section>
@@ -182,7 +184,7 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
                         >
                     </div>
                     <p v-if="join.email" class="text-sm text-ui-muted">
-                        {{ t.emailIs }} <span dir="ltr" class="font-medium break-all text-ui-text">{{ join.email }}</span>
+                        {{ t.emailIs }} <span dir="ltr" class="font-medium wrap-anywhere text-ui-text">{{ join.email }}</span>
                     </p>
                 </template>
                 <p v-else class="text-ui-muted" data-testid="contact-soon">{{ t.soon }}</p>
