@@ -47,7 +47,7 @@ jobs:
             # opens.
             - name: Legal texts approved
               continue-on-error: true
-              run: cargo run --quiet -- legal:check
+              run: cargo run --quiet -- legal:check || { echo "::warning::The policies are still drafts (see legal:check above)."; exit 1; }
 
     frontend:
         name: Frontend
