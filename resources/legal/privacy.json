@@ -19,7 +19,7 @@
                     "كل دعوة: عنوانها، وتصميمها وخياراته، والتفاصيل التي تكتبها (الأسماء، والعائلتان، ونص الدعوة، واليوم، وبرنامج الحفل بأماكنه وعناوينه وروابط خرائطه، والملاحظات)، وموسيقاها، وصورتكما التي نعدّل اتجاهها ونحفظها صورة JPEG جديدة بلا بياناتها الوصفية كالموقع، وصورة معاينة رابطها المرسومة من هذه التفاصيل.",
                     "الباقات: باقة كل دعوة، ومتى فُعّلت ومتى تنتهي، وما دُفع وملاحظتنا عن طريقته، ومتى أُنهيت أو استُردّت إن حدث ذلك.",
                     "حين تطلب باقة أو تراسلنا على واتساب أو بالبريد: تلك الرسالة، في واتساب أو في بريدنا.",
-                    "الرسائل التي نرسلها إلى بريدك: لتأكيده، ولإعادة تعيين كلمة المرور، ولإخبارك قبل حذف مرفقات الضيوف. ونرسلها عبر خدمة البريد من Cloudflare ‏(Cloudflare Email Service). وإلى أن يبدأ الإرسال لا تُرسل هذه الرسائل، بل تُكتب في سجل خادمنا. [للمالك: تأكيد أن الرسائل تُرسل]"
+                    "الرسائل التي نرسلها إلى بريدك: لتأكيده، ولإعادة تعيين كلمة المرور، ولإخبارك قبل حذف مرفقات الضيوف. ونرسلها عبر خدمة البريد من Cloudflare ‏(Cloudflare Email Service)."
                 ]
             },
             {
@@ -133,7 +133,7 @@
                     "Each invitation: its address, its design and options, the details you write (names, families, wording, the day, the programme with its places, addresses and map links, notes), its music, your photo, which we turn upright and store as a new JPEG without its metadata, such as its location, and its link preview picture, drawn from those details.",
                     "Packages: each invitation’s package, when it was activated and when it ends, what was paid and our note of how, and when it was ended or refunded, if it was.",
                     "When you ask for a package or write to us on WhatsApp or by email: that message, in WhatsApp or our mailbox.",
-                    "The emails we send you: to confirm your address, to reset your password, and to tell you before guests’ attachments are deleted. We send them through Cloudflare Email Service. Until sending starts, they are not sent but written to our server’s log. [owner: confirm that emails are sent]"
+                    "The emails we send you: to confirm your address, to reset your password, and to tell you before guests’ attachments are deleted. We send them through Cloudflare Email Service."
                 ]
             },
             {
