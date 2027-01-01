@@ -19,7 +19,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 6. Payments and checkout | 9 | 1 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
-| 9. Platform identity, dashboard and marketing site | 11 | 1 |
+| 9. Platform identity, dashboard and marketing site | 17 | 1 |
 | 9a. Occasions beyond weddings | 7 | 0 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
@@ -181,6 +181,19 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | P9-4 | FAQ, contact and support | MKT-3 | Done: `/help` and `/en/help` with thirteen questions written from what the app does (the closed beta, free design and preview, activation by hand with no online payment and no turnaround, the languages, the packages' periods, changes, the address, who sees wishes and RSVPs, attachments and, only while retention runs, their removal, after the wedding, refunds, deleting), as disclosures, and a contact section with the WhatsApp and email links from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL` (asking to join while sign-up is closed, «سنضيف وسيلة التواصل قريباً» with neither), no contact form; the landing page's first four questions; the header's «المساعدة» / "Help" and the footer's help, contact and policy links (PR 9) |
 | P9-5 | Terms, privacy and refund policies | MKT-4 | Done: drafts of `/terms`, `/privacy` and `/refunds` in both languages from `resources/legal/*.json`, written from what the app stores, sets and does, with every fact only the owner can give marked «[للمالك: …]» / "[owner: …]"; while a marker or `approved: false` remains the page shows «مسودة: لم يُعتمد هذا النص بعد» and the markers highlighted, and is served `noindex`; `legal:check` fails until all three are approved, in CI into `main` (reporting only on other branches) and in `deploy/forge-deploy.sh` before migrating; sign-up links to the terms and privacy policy, pricing to the refund policy (PR 9). The owner fills the placeholders and approves the text before the site's release; until Phase 6's checkout the policies name no payment provider and say online payment isn't offered yet (the owner's decision of 2027-01-01, `policies-without-paddle`) |
 | P9-6 | SEO and conversion tracking | MKT-6 | Done: every marketing page's head with Open Graph (`og:url`, `og:locale` and its alternate, the site's name and picture, `public/og.jpg` drawn from `resources/og/marhab.svg`, or a demo's card) and `twitter:card`; structured data: `Organization` and `WebSite` on the landing page, a `Product` per package on sale with its `Offer` in SAR (`money::sar_decimal`) on pricing, and the FAQ's `FAQPage` on help, the FAQ moved to the server so both say the same; `/sitemap.xml` (every indexable page in both languages with alternates, the demos, approved policies only) and `/robots.txt`, without sessions; `site_counts`, daily totals of views, starts (with `/start`'s `from` checked against the pages) and first publications by page, language and normalised source, without robots, cookies or anything about a person, a failed count swallowed; `site:stats`; the privacy policy describing the counts; `pricing`, `support`, `demo`, `templates`, `terms`, `privacy`, `refunds`, `start`, `pay`, `checkout` and `en` kept from new invitations (PR 10) |
+
+### Homepage feedback of 2027-01-01
+
+A first-impression review of the public site on a desktop, kept here as the point of reference for the landing page's later changes. The owner approved acting on it on 2027-01-01, ahead of the rest of Phase 6. Its ratings: brand identity 8.5/10, the Gold invitation 9/10, product concept 9/10, homepage 7/10, conversion potential 6.5/10, market potential 9/10. Its main point: the invitation is more impressive than the homepage makes it look, so let the product do the selling.
+
+| ID | What it said | What we do | Status |
+| --- | --- | --- | --- |
+| P9-12 | Show the product at once: an interactive invitation in a phone in the hero | The Gold demo live in the hero's phone (`LivePhone.vue`, `/templates/gold?frame=1`, not counted as a view); a picture until it loads, by itself on a wide screen and on a tap on a phone | In review |
+| P9-13 | Words with more feeling («فرحتكم تبدأ من أول دعوة») and two buttons, try and explore | «فرحتكما تبدأ من الدعوة», in the dual as the rest of the site, with «جرّبا دعوتكما الآن» and «استكشفا التصاميم» | In review |
+| P9-14 | Less friction: let anyone see their own names and date before asking for access | Names and a day typed in the hero show in the phone, kept in the browser only, never sent or stored. Not yet: carrying them into the create page or the message asking to join | In review |
+| P9-15 | Packages that feel worth more: voice and video, guestbook, RSVPs, music | The landing page's cards lead with guests' attachments, music, wishes and RSVPs, each only as its package includes it | In review |
+| P9-16 | Trust: testimonials, published examples, a WhatsApp demonstration, privacy assurances | The guests' privacy section and an example of the link in a chat (`SharedLink.vue`). Testimonials and real invitations wait for couples who agree; none is invented | In review |
+| P9-17 | Position Marhab as a wedding experience that preserves memories, with downloadable memories | Not claimed until it is true: after the keepsake (P9b-5), and a download of every photo, voice note and video together, which doesn't exist (the downloads today are CSV files) and could be the top package's benefit | To do |
 
 ## Phase 9a: Occasions beyond weddings
 

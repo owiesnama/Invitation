@@ -123,6 +123,14 @@ struct DemoPage {
     start: String,
     /// Signed out while sign-up is closed: the button asks to join, as `/start` leads there.
     asks_to_join: bool,
+    framed: bool,
+}
+
+/// How a demo is asked for.
+#[laravel::query]
+pub struct Shown {
+    /// Given by the landing page's phone (`framed_url`): the demo without its bar, which isn't counted as a view.
+    pub frame: Option<String>,
 }
 
 /// A theme's live demo: the theme drawn with the sample details, as guests would see it, with forms that send
@@ -130,6 +138,7 @@ struct DemoPage {
 pub async fn show(
     lang: Lang,
     Params(slug): Params<String>,
+    Query(shown): Query<Shown>,
     auth: Auth<User>,
     request: Request,
 ) -> laravel::Result<Response> {
@@ -175,13 +184,19 @@ pub async fn show(
             gallery: lang.path("/templates"),
             start: format!("{}&theme={slug}", starts::link("demo", lang)),
             asks_to_join: !laravel::config().section::<Registration>().open && auth.user().await?.is_none(),
+            framed: shown.frame.is_some(),
         },
     )
     .into_response())
 }
 
+/// A theme's demo as the landing page's phone draws it.
+pub fn framed_url(slug: &str, lang: Lang) -> String {
+    lang.path(&format!("/templates/{slug}?frame=1"))
+}
+
 /// Where a theme's demo card is served, at its current version: in full for link previews, or half-size.
-fn card_url(slug: &str, half: bool) -> laravel::Result<String> {
+pub fn card_url(slug: &str, half: bool) -> laravel::Result<String> {
     let version = ShareCard::demo(slug)?.map(|card| card.version).unwrap_or_default();
     let size = if half { "&size=half" } else { "" };
 

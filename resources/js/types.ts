@@ -297,6 +297,13 @@ export interface ThemeCard {
 }
 
 /** One of the FAQ's questions, written on the server (`marketing::faq`) in the page's language. */
+/** An invitation's link as a chat shows it. */
+export interface SharedLink {
+    title: string;
+    summary: string;
+    picture: string;
+}
+
 export interface Question {
     id: string;
     question: string;

@@ -10,15 +10,36 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::faq::{self, Facts};
 use crate::http::handlers::marketing::pricing::{self, PackagePrice};
-use crate::http::handlers::marketing::templates::ThemeCard;
+use crate::http::handlers::marketing::templates::{self, ThemeCard};
 use crate::http::handlers::marketing::{self, About, Visitor, starts};
 use crate::models::User;
 use crate::support::hosts::{EXAMPLE_SLUG, Hosts};
 use crate::support::package_requests::{Contact, Links};
 use crate::support::themes::{self, Theme};
+use crate::support::wedding::{self, LinkPreview};
 
 /// How many themes the landing page shows before leading to the gallery.
 const THEMES_SHOWN: usize = 6;
+
+/// The theme live in the hero's phone. Its pictures, `public/live/{theme}-{lang}.jpg`, are its demo's first screen.
+const LIVE_THEME: &str = "gold";
+
+/// The invitation live in the hero.
+#[derive(Serialize)]
+struct Live {
+    src: String,
+    picture: String,
+    /// The same demo on a page of its own.
+    demo: String,
+}
+
+/// An invitation's link as a chat shows it.
+#[derive(Serialize)]
+struct SharedLink {
+    title: String,
+    summary: String,
+    picture: String,
+}
 
 /// How to reach the platform, for the join section: to ask to join while sign-up is closed and the visitor has no
 /// account, otherwise to ask anything.
@@ -55,6 +76,7 @@ pub async fn show(
     let hosts = Hosts::current();
     let other = lang.other();
     head::merge(about_the_site(lang, &hosts));
+    let LinkPreview { title, summary, .. } = wedding::sample().link_preview();
 
     Ok(marketing::render(
         lang,
@@ -80,6 +102,13 @@ pub async fn show(
             asks_to_join => asks_to_join,
             start => starts::link("landing", lang),
             other_language => marketing::has_address(other, "/", &hosts).then(|| other.path("/")),
+            live => Live {
+                src: templates::framed_url(LIVE_THEME, lang),
+                picture: format!("/live/{LIVE_THEME}-{}.jpg", lang.code()),
+                demo: lang.path(&format!("/templates/{LIVE_THEME}")),
+            },
+            shared_link => SharedLink { title, summary, picture: templates::card_url(LIVE_THEME, true)? },
+            privacy => lang.path("/privacy"),
             // Made-up names, as no real couple's are shown.
             example_address => hosts.url_of(EXAMPLE_SLUG).split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
             join => join(lang, asks_to_join, &Contact::current(), asked.theme.as_deref().and_then(themes::find)),
