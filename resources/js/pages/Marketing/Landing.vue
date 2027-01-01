@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, reactive, ref } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
 import Faq from '@/pages/Marketing/Faq.vue';
+import LivePhone from '@/pages/Marketing/LivePhone.vue';
+import SharedLinkExample from '@/pages/Marketing/SharedLink.vue';
 import ThemeCard from '@/pages/Marketing/ThemeCard.vue';
 import { buttonClass } from '@/platform/button';
 import Card from '@/platform/Card.vue';
+import Field from '@/platform/Field.vue';
 import Notice from '@/platform/Notice.vue';
-import Wordmark from '@/platform/Wordmark.vue';
-import { features } from '@/packages';
-import type { Lang, PackagePrice, Question, ThemeCard as Theme } from '@/types';
+import { features, type Feature } from '@/packages';
+import type { Lang, PackagePrice, Question, SharedLink, ThemeCard as Theme } from '@/types';
 
 const props = defineProps<{
     lang: Lang;
@@ -21,6 +23,10 @@ const props = defineProps<{
     /** Where the call to action leads: `/start`, which sends each visitor on. */
     start: string;
     other_language: string | null;
+    /** The invitation live in the hero, its picture until it loads, and its demo's own page. */
+    live: { src: string; picture: string; demo: string };
+    shared_link: SharedLink;
+    privacy: string;
     /** An invitation's address as guests are given it, with made-up names. */
     example_address: string;
     /** How to reach the platform, each link missing while its setting isn't. */
@@ -41,8 +47,16 @@ const props = defineProps<{
 const words = {
     ar: {
         beta: 'مرحب في مرحلة تجريبية: نفتح الحسابات بدعوة.',
-        title: 'دعوة زفافكما، برابط واحد',
-        lead: 'صمّما دعوة زفاف إلكترونية بالعربية والإنجليزية، وشاركاها مع ضيوفكما على واتساب. يفتحها الضيوف من هواتفهم، ويتركون لكما تهانيهم، ويردّون على الدعوة.',
+        title: 'فرحتكما تبدأ من الدعوة',
+        lead: 'صمّما دعوة زفاف إلكترونية تعبّر عنكما، بالعربية والإنجليزية، وشاركاها مع أحبابكما برابط واحد على واتساب.',
+        tryIt: 'اكتبا اسميكما لتريا دعوتكما',
+        groom: 'اسم العريس',
+        bride: 'اسم العروس',
+        day: 'يوم الزفاف',
+        kept: 'للتجربة فقط: يبقى ما تكتبانه في متصفحكما، ولا يُرسل إلينا ولا يُحفظ.',
+        tryNow: 'جرّبا دعوتكما الآن',
+        explore: 'استكشفا التصاميم',
+        whole: 'افتحا العرض في صفحة كاملة',
         start: { join: 'اطلب الانضمام', free: 'ابدأ مجاناً', customer: 'أنشئ دعوة', administrator: 'لوحة التحكم' },
         how: 'كيف يعمل',
         steps: [
@@ -54,6 +68,14 @@ const words = {
         designs: 'تصاميم للاختيار',
         designsText: 'افتحا عرض أي تصميم لتريا الدعوة كما يراها الضيوف، بأسماء وتفاصيل افتراضية.',
         allDesigns: (count: number) => `كل التصاميم (${count})`,
+        trust: 'خصوصية ضيوفكما بأيديكما',
+        trustList: [
+            'لا يظهر شيء من تهاني الضيوف على الدعوة قبل موافقتكما.',
+            'يختار الضيف أن تُعرض تهنئته ومرفقها على الدعوة، أو أن تصل إليكما وحدكما.',
+            'ردود الحضور وأعداد القادمين لا تظهر على الدعوة.',
+            'لا إعلانات على الدعوة، ولا أدوات تتبّع لضيوفكما.',
+        ],
+        trustMore: 'سياسة الخصوصية',
         prices: 'الباقات والأسعار',
         pricesText: 'التصميم والمعاينة مجانيان. وحين تنشران الدعوة تختاران باقة، تُدفع مرة واحدة لكل دعوة.',
         comparePackages: 'قارن الباقات',
@@ -85,8 +107,16 @@ const words = {
     },
     en: {
         beta: 'Marhab is in a closed beta: accounts are opened by invitation.',
-        title: 'Your wedding invitation, in one link',
-        lead: 'Design a wedding invitation in Arabic and English and share it with your guests on WhatsApp. They open it on their phones, leave you their wishes and tell you whether they are coming.',
+        title: 'Your joy begins with the invitation',
+        lead: 'Design a wedding invitation that feels like you, in Arabic and English, and share it with the people you love in one link on WhatsApp.',
+        tryIt: 'Write your names to see your invitation',
+        groom: 'Groom’s name',
+        bride: 'Bride’s name',
+        day: 'Wedding day',
+        kept: 'Only to try it: what you write stays in your browser, and is neither sent to us nor saved.',
+        tryNow: 'Try your invitation now',
+        explore: 'Explore the designs',
+        whole: 'Open the demo on a page of its own',
         start: { join: 'Ask to join', free: 'Start free', customer: 'Create an invitation', administrator: 'Dashboard' },
         how: 'How it works',
         steps: [
@@ -98,6 +128,14 @@ const words = {
         designs: 'Designs to choose from',
         designsText: 'Open the demo of any design to see the invitation as guests do, with made-up names and details.',
         allDesigns: (count: number) => `All designs (${count})`,
+        trust: 'Your guests’ privacy is in your hands',
+        trustList: [
+            'None of your guests’ wishes show on the invitation until you approve them.',
+            'Each guest chooses whether their wish and its attachment may be shown on the invitation or are for you alone.',
+            'Who is coming, and how many, never shows on the invitation.',
+            'No advertising on the invitation and no trackers following your guests.',
+        ],
+        trustMore: 'Privacy policy',
         prices: 'Packages and prices',
         pricesText: 'Designing and previewing are free. When you publish the invitation, you choose a package, paid once per invitation.',
         comparePackages: 'Compare the packages',
@@ -135,30 +173,71 @@ const callToAction = computed(() => {
     if (props.visitor !== 'guest') return t.value.start[props.visitor];
     return closed.value ? t.value.start.join : t.value.start.free;
 });
-// The two lines that tell the packages apart at a glance; the pricing page compares the rest.
-const highlights = (offer: PackagePrice) =>
-    features(offer, props.lang)
-        .filter(({ feature }) => feature === 'themes' || feature === 'days')
-        .map(({ text }) => text);
+// What guests leave the couple comes first, then the designs and the period; the pricing page compares the rest. Music is
+// named only where it is included.
+const highlighted: Feature[] = ['media', 'music', 'wishes', 'rsvps', 'themes', 'days'];
+const highlights = (offer: PackagePrice) => {
+    const lines = new Map(features(offer, props.lang).map(({ feature, text }) => [feature, text]));
+
+    return highlighted.filter((feature) => feature !== 'music' || offer.limits.music).map((feature) => lines.get(feature));
+};
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);
+
+/* What the visitor tries the invitation with; it goes to the phone and nowhere else. */
+const typed = reactive({ groom: '', bride: '', day: '' });
+const today = new Date().toLocaleDateString('en-CA');
+const details = computed(() => ({
+    groom: typed.groom.trim(),
+    bride: typed.bride.trim(),
+    // A year still being typed reads as one long past.
+    day: /^\d{4}-/.test(typed.day) && typed.day >= today ? typed.day : '',
+}));
+const phone = ref<InstanceType<typeof LivePhone> | null>(null);
+const stage = ref<HTMLElement | null>(null);
+function tryIt() {
+    phone.value?.load();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stage.value?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+}
 </script>
 
 <template>
     <MarketingLayout :lang="lang" :signed-in="visitor !== 'guest'" :other-language="other_language">
-        <section class="mx-auto grid max-w-3xl justify-items-center gap-5 px-4 pt-14 pb-16 text-center sm:pt-20">
-            <Notice v-if="status === 'account-deleted'" tone="success" class="w-full">{{ t.deleted }}</Notice>
+        <section class="mx-auto grid max-w-6xl gap-x-12 gap-y-6 px-4 pt-8 pb-14 lg:grid-cols-[1fr_auto] lg:grid-rows-[2fr_3fr] lg:pt-12">
+            <div class="grid max-w-xl gap-4 lg:self-end">
+                <Notice v-if="status === 'account-deleted'" tone="success">{{ t.deleted }}</Notice>
 
-            <Wordmark size="hero" latin />
-            <h1 class="text-3xl leading-snug font-bold text-balance sm:text-4xl">{{ t.title }}</h1>
-            <p class="max-w-prose text-lg text-ui-muted">{{ t.lead }}</p>
+                <h1 class="text-4xl leading-snug font-bold text-balance sm:text-5xl sm:leading-snug">{{ t.title }}</h1>
+                <p class="text-lg text-ui-muted">{{ t.lead }}</p>
+            </div>
 
-            <p v-if="closed" class="rounded-full border border-ui-control bg-ui-raised px-4 py-1.5 text-sm font-medium" data-testid="beta">
-                {{ t.beta }}
-            </p>
+            <div ref="stage" class="grid scroll-my-4 justify-items-center gap-2 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                <LivePhone ref="phone" :lang="lang" :src="live.src" :picture="live.picture" :details="details" />
+                <!-- A full load, so the theme's styles and faces come with it. -->
+                <a :href="live.demo" :class="buttonClass('tertiary')" data-testid="whole-demo">{{ t.whole }}</a>
+            </div>
 
-            <div class="mt-2 flex flex-wrap justify-center gap-3">
-                <a :href="start" rel="nofollow" :class="buttonClass('primary')" data-testid="start">{{ callToAction }}</a>
-                <a href="#how" :class="buttonClass('secondary')">{{ t.how }}</a>
+            <div class="grid max-w-xl gap-5 lg:self-start">
+                <form class="grid gap-4 rounded-xl border border-ui-divider bg-ui-raised p-5" aria-labelledby="try-title" data-testid="try" @submit.prevent="tryIt">
+                    <h2 id="try-title" class="text-lg font-bold">{{ t.tryIt }}</h2>
+                    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                        <Field id="try-groom" v-model="typed.groom" :label="t.groom" maxlength="40" autocomplete="off" />
+                        <Field id="try-bride" v-model="typed.bride" :label="t.bride" maxlength="40" autocomplete="off" />
+                        <div class="col-span-2 sm:col-span-1">
+                            <Field id="try-day" v-model="typed.day" :label="t.day" type="date" :min="today" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button type="submit" :class="buttonClass('primary')" data-testid="try-now">{{ t.tryNow }}</button>
+                        <Link :href="gallery" :class="buttonClass('secondary')" data-testid="explore">{{ t.explore }}</Link>
+                    </div>
+                    <p class="text-sm text-ui-muted">{{ t.kept }}</p>
+                </form>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <a :href="start" rel="nofollow" :class="buttonClass('secondary')" data-testid="start">{{ callToAction }}</a>
+                    <p v-if="closed" class="text-sm text-ui-muted" data-testid="beta">{{ t.beta }}</p>
+                </div>
             </div>
         </section>
 
@@ -192,6 +271,22 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
             <Link :href="gallery" :class="[buttonClass('primary'), 'justify-self-center']" data-testid="gallery-link">{{
                 t.allDesigns(theme_count)
             }}</Link>
+        </section>
+
+        <section aria-labelledby="trust-title" class="border-t border-ui-divider" data-testid="landing-trust">
+            <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 md:grid-cols-2">
+                <div class="grid gap-4">
+                    <h2 id="trust-title" class="text-2xl font-bold">{{ t.trust }}</h2>
+                    <ul class="grid gap-3">
+                        <li v-for="item in t.trustList" :key="item" class="flex gap-3">
+                            <span class="mt-2.5 size-2 shrink-0 rounded-full bg-ui-accent" aria-hidden="true" />
+                            <span>{{ item }}</span>
+                        </li>
+                    </ul>
+                    <Link :href="privacy" :class="[buttonClass('tertiary'), 'justify-self-start']">{{ t.trustMore }}</Link>
+                </div>
+                <SharedLinkExample :lang="lang" :shared="shared_link" :address="example_address" />
+            </div>
         </section>
 
         <section v-if="packages.length" aria-labelledby="prices-title" class="border-t border-ui-divider bg-ui-raised" data-testid="landing-prices">

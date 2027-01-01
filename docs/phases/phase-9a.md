@@ -178,7 +178,7 @@ Checked: the 20 themes' wedding demos in both languages read the same, with the 
 
 Checked: 80 wedding share cards (20 themes, four sets of details) are byte for byte the same, and the 20 wedding demos in both languages read the same at the same height; details stored before read and are stored back the same; the four occasions in every theme in both languages (160 pages) show no wedding word, verse or stray «و»; one name in every theme at 320, 390, 768 and 1280 px doesn't scroll sideways; creating, changing and applying in a browser.
 
-**Next:** P9a-7, the public site and the policies. The landing page is also changed by #104, so start once that is merged. The policies' text needs the owner's approval.
+**Next:** P9a-7, the public site and the policies. The landing page is as #104 left it, with a live invitation in its hero. The policies' text needs the owner's approval.
 
 ## What it changes in Phase 9b
 

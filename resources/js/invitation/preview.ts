@@ -10,6 +10,12 @@ export const PREVIEW_READY = 'wedding-preview-ready';
 /** Sent by the dashboard with the details as they are being typed: `{ type, wedding }`. */
 export const PREVIEW_DRAFT = 'wedding-preview-draft';
 
+/** Sent by the landing page to the demo in its phone, as a visitor types: `{ type, details: DemoDetails }`. */
+export const DEMO_DETAILS = 'wedding-demo-details';
+
+/** What a visitor may try a demo with; anything blank keeps the made-up details. */
+export type DemoDetails = { groom: string; bride: string; /** "YYYY-MM-DD" */ day: string };
+
 /** Whether the page is the couple's preview, where nothing a guest does is sent. */
 export const PREVIEWING: InjectionKey<boolean> = Symbol('previewing');
 
