@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
-use crate::http::handlers::marketing::{self, About, Visitor, starts};
+use crate::http::handlers::marketing::{self, About, RequestBy, Visitor, starts};
 use crate::models::{ExchangeRate, Limits, Package, User};
 use crate::support::money::{self, Currency};
 use crate::support::package_requests::Contact;
@@ -76,13 +76,6 @@ async fn offered_currencies() -> laravel::Result<Vec<&'static Currency>> {
         .collect())
 }
 
-/// How a couple can ask for a package now, so the page points only at buttons the Package tab shows.
-#[derive(Serialize)]
-struct RequestBy {
-    whatsapp: bool,
-    email: bool,
-}
-
 /// The pricing page: the packages sold now compared, their prices in SAR and approximately in the visitor's currency,
 /// and how buying works until checkout exists.
 pub async fn show(lang: Lang, auth: Auth<User>, Query(asked): Query<Asked>) -> laravel::Result<Response> {
@@ -119,14 +112,12 @@ pub async fn show(lang: Lang, auth: Auth<User>, Query(asked): Query<Asked>) -> l
             start => starts::link("pricing", lang),
             other_language => format!("{}{kept}", lang.other().path("/pricing")),
             gallery => lang.path("/templates"),
+            refunds => lang.path("/refunds"),
             address => lang.path("/pricing"),
             packages => PackagePrice::on_sale(lang, also).await?,
             currency => also.map(|(currency, _)| currency.code),
             currencies => offered_currencies().await?,
-            request_by => RequestBy {
-                whatsapp: contact.has_whatsapp(),
-                email: contact.email.is_some(),
-            },
+            request_by => RequestBy::of(&contact),
             // Whether guests' attachments are removed some time after a period ends, as the Package tab says.
             retention => retention::switched_off().is_none(),
         },

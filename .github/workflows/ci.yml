@@ -41,6 +41,13 @@ jobs:
             - name: Test
               run: cargo test
 
+            # The policies are the owner's text: while any placeholder or the draft flag remains, a pull request into
+            # `main`, or a push to it, fails here, so a draft can't be released; on every other branch the check only
+            # reports what is left, so the site's work goes on.
+            - name: Legal texts approved
+              continue-on-error: ${{ github.base_ref != 'main' && github.ref != 'refs/heads/main' }}
+              run: cargo run --quiet -- legal:check
+
     frontend:
         name: Frontend
         runs-on: ubuntu-latest

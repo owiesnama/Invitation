@@ -69,3 +69,10 @@ pub struct Support {
     #[env("SUPPORT_EMAIL")]
     pub email: Option<String>,
 }
+
+#[derive(Debug, Clone, Section)]
+pub struct Legal {
+    /// The folder the terms, privacy and refund policies are read from, by their pages and `legal:check`.
+    #[env("LEGAL_PATH", default = "resources/legal")]
+    pub path: String,
+}

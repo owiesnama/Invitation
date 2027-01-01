@@ -23,6 +23,8 @@ const props = defineProps<{
     /** This page's own address, which the currency's choice reloads with `?currency=`. */
     address: string;
     gallery: string;
+    /** The refund policy, which states the whole rule. */
+    refunds: string;
     packages: PackagePrice[];
     /** The currency prices are also shown in, or null for SAR alone. */
     currency: string | null;
@@ -62,6 +64,7 @@ const words = {
             'بعد الدفع نفعّل الباقة لدعوتكما، فتظهر في تبويب «الباقة» وتستطيعان نشر الدعوة.',
         ],
         manual: 'لا دفع إلكترونياً بعد: نفعّل كل باقة بأنفسنا بعد وصول الدفع.',
+        refundPolicy: 'سياسة الاسترداد',
         start: { join: 'اطلب الانضمام', free: 'ابدأ مجاناً، وادفع عند النشر', customer: 'أنشئ دعوة', administrator: 'لوحة التحكم' },
     },
     en: {
@@ -99,6 +102,7 @@ const words = {
             'Once it is paid, we activate the package for your invitation; it shows in the Package tab and you can publish the invitation.',
         ],
         manual: 'There is no online payment yet: we activate each package ourselves once the payment arrives.',
+        refundPolicy: 'Refund policy',
         start: { join: 'Ask to join', free: 'Start free, pay when you publish', customer: 'Create an invitation', administrator: 'Dashboard' },
     },
 };
@@ -258,7 +262,9 @@ const galleryLink =
                     </li>
                 </ol>
                 <p>{{ t.manual }} {{ rules.upgrade(true) }} {{ rules.renew }}</p>
-                <p class="text-sm">{{ rules.refund }}</p>
+                <p class="text-sm">
+                    {{ rules.refund }} <Link :href="refunds" :class="galleryLink" data-testid="refunds-link">{{ t.refundPolicy }}</Link>
+                </p>
                 <p v-if="retention" class="text-sm" data-testid="retention-rules">{{ rules.retention }}</p>
             </section>
 

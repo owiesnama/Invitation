@@ -16,7 +16,7 @@ const props = defineProps<{
     /** The same page in the other language, if it has an address. */
     otherLanguage: string | null;
     /** The section the page is in, marked in the header. */
-    current?: 'templates' | 'pricing';
+    current?: 'templates' | 'pricing' | 'help' | 'terms' | 'privacy' | 'refunds';
 }>();
 
 watchEffect(() => {
@@ -31,6 +31,12 @@ const words = {
         site: 'الموقع',
         templates: 'التصاميم',
         pricing: 'الأسعار',
+        help: 'المساعدة',
+        footer: 'روابط أخرى',
+        contact: 'تواصل معنا',
+        terms: 'شروط الاستخدام',
+        privacy: 'سياسة الخصوصية',
+        refunds: 'سياسة الاسترداد',
         other: 'English',
         otherLang: 'en',
         signIn: 'تسجيل الدخول',
@@ -43,6 +49,12 @@ const words = {
         site: 'Site',
         templates: 'Designs',
         pricing: 'Pricing',
+        help: 'Help',
+        footer: 'More',
+        contact: 'Contact us',
+        terms: 'Terms of use',
+        privacy: 'Privacy policy',
+        refunds: 'Refund policy',
         other: 'العربية',
         otherLang: 'ar',
         signIn: 'Sign in',
@@ -53,6 +65,14 @@ const words = {
 const home = { ar: '/', en: '/en' };
 const templates = { ar: '/templates', en: '/en/templates' };
 const pricing = { ar: '/pricing', en: '/en/pricing' };
+const help = { ar: '/help', en: '/en/help' };
+const footerLinks = [
+    { page: 'help', href: help, word: 'help' },
+    { page: 'contact', href: { ar: '/help#contact', en: '/en/help#contact' }, word: 'contact' },
+    { page: 'terms', href: { ar: '/terms', en: '/en/terms' }, word: 'terms' },
+    { page: 'privacy', href: { ar: '/privacy', en: '/en/privacy' }, word: 'privacy' },
+    { page: 'refunds', href: { ar: '/refunds', en: '/en/refunds' }, word: 'refunds' },
+] as const;
 const link =
     'inline-flex min-h-11 items-center rounded-lg px-2 text-ui-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary';
 </script>
@@ -87,6 +107,12 @@ const link =
                         :aria-current="current === 'pricing' ? 'page' : undefined"
                         >{{ words[lang].pricing }}</Link
                     >
+                    <Link
+                        :href="help[lang]"
+                        :class="[link, current === 'help' && 'font-bold underline decoration-2']"
+                        :aria-current="current === 'help' ? 'page' : undefined"
+                        >{{ words[lang].help }}</Link
+                    >
                     <a v-if="otherLanguage" :href="otherLanguage" :hreflang="words[lang].otherLang" :lang="words[lang].otherLang" :class="link">{{
                         words[lang].other
                     }}</a>
@@ -101,14 +127,31 @@ const link =
         </main>
 
         <footer class="border-t border-ui-divider bg-ui-raised">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-sm text-ui-muted">
+            <div class="mx-auto grid max-w-6xl gap-4 px-4 py-6 text-sm text-ui-muted">
                 <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <Wordmark />
                     <span>{{ words[lang].tagline }}</span>
                 </p>
-                <a v-if="otherLanguage" :href="otherLanguage" :hreflang="words[lang].otherLang" :lang="words[lang].otherLang" :class="link">{{
-                    words[lang].other
-                }}</a>
+                <nav :aria-label="words[lang].footer">
+                    <ul class="flex flex-wrap gap-x-4 gap-y-1" data-testid="footer-links">
+                        <li v-for="item in footerLinks" :key="item.page">
+                            <Link
+                                :href="item.href[lang]"
+                                :class="[link, current === item.page && 'font-bold underline decoration-2']"
+                                :aria-current="current === item.page ? 'page' : undefined"
+                                >{{ words[lang][item.word] }}</Link
+                            >
+                        </li>
+                    </ul>
+                </nav>
+                <a
+                    v-if="otherLanguage"
+                    :href="otherLanguage"
+                    :hreflang="words[lang].otherLang"
+                    :lang="words[lang].otherLang"
+                    :class="[link, 'justify-self-start']"
+                    >{{ words[lang].other }}</a
+                >
             </div>
         </footer>
     </div>

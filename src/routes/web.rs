@@ -72,6 +72,10 @@ fn marketing_pages(route: &mut Router, landing: bool) {
     route.get("/templates", marketing::templates::index);
     route.get("/templates/{theme}", marketing::templates::show);
     route.get("/pricing", marketing::pricing::show);
+    route.get("/help", marketing::help::show);
+    for policy in ["/terms", "/privacy", "/refunds"] {
+        route.get(policy, marketing::legal::show);
+    }
 }
 
 /// The platform's own pages, at `APP_URL`'s host.

@@ -1,6 +1,7 @@
 pub mod backups;
 pub mod csv;
 pub mod hosts;
+pub mod legal;
 pub mod media;
 pub mod money;
 pub mod orphans;

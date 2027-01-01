@@ -27,6 +27,9 @@ npm ci --include=dev
 npm run build
 cargo build --release --locked
 
+# The terms, privacy and refund policies must be the owner's approved text: a draft, or a placeholder left in one,
+# stops the deploy here, before anything changes.
+./target/release/wedding-invitation legal:check
 ./target/release/wedding-invitation migrate --force
 
 $ACTIVATE_RELEASE()

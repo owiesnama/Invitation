@@ -3,6 +3,8 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
+import Faq from '@/pages/Marketing/Faq.vue';
+import { LANDING_QUESTIONS, questions, type FaqFacts } from '@/pages/Marketing/faq';
 import ThemeCard from '@/pages/Marketing/ThemeCard.vue';
 import { buttonClass } from '@/platform/button';
 import Card from '@/platform/Card.vue';
@@ -32,6 +34,8 @@ const props = defineProps<{
     /** The packages sold now, cheapest first, priced as the pricing page prices them. */
     packages: PackagePrice[];
     pricing: string;
+    /** What the FAQ's first questions answer from. */
+    faq: FaqFacts;
 }>();
 
 const words = {
@@ -53,6 +57,8 @@ const words = {
         prices: 'الباقات والأسعار',
         pricesText: 'التصميم والمعاينة مجانيان. وحين تنشران الدعوة تختاران باقة، تُدفع مرة واحدة لكل دعوة.',
         comparePackages: 'قارن الباقات',
+        questions: 'أسئلة شائعة',
+        allQuestions: 'كل الأسئلة والمساعدة',
         preview: 'معاينة خاصة قبل النشر',
         previewText: [
             'تريان الدعوة كما سيراها ضيوفكما، في معاينة خاصة لا يفتحها غيركما، وتعدّلانها حتى تكون جاهزة.',
@@ -95,6 +101,8 @@ const words = {
         prices: 'Packages and prices',
         pricesText: 'Designing and previewing are free. When you publish the invitation, you choose a package, paid once per invitation.',
         comparePackages: 'Compare the packages',
+        questions: 'Questions',
+        allQuestions: 'All questions and help',
         preview: 'A private preview before you publish',
         previewText: [
             'You see the invitation as your guests will, in a private preview only you can open, and change it until it is ready.',
@@ -132,6 +140,7 @@ const highlights = (offer: PackagePrice) =>
     features(offer, props.lang)
         .filter(({ feature }) => feature === 'themes' || feature === 'days')
         .map(({ text }) => text);
+const firstQuestions = computed(() => questions(props.lang, props.faq, '#join').slice(0, LANDING_QUESTIONS));
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);
 </script>
 
@@ -223,6 +232,12 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
                 </ul>
             </Card>
         </div>
+
+        <section aria-labelledby="questions-title" class="mx-auto grid max-w-3xl gap-6 px-4 pb-14" data-testid="landing-faq">
+            <h2 id="questions-title" class="text-center text-2xl font-bold">{{ t.questions }}</h2>
+            <Faq :questions="firstQuestions" />
+            <Link :href="faq.help" :class="[buttonClass('secondary'), 'justify-self-center']" data-testid="help-link">{{ t.allQuestions }}</Link>
+        </section>
 
         <section id="join" aria-labelledby="join-title" class="scroll-mt-4 border-t border-ui-divider bg-ui-raised">
             <div class="mx-auto grid max-w-3xl justify-items-center gap-4 px-4 py-14 text-center">
