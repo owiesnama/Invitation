@@ -9,14 +9,13 @@
                 "heading": "نطاق السياسة",
                 "paragraphs": [
                     "تسري هذه السياسة على الباقات التي تُشترى لدعوات مرحب من [للمالك: الاسم القانوني للجهة أو الشخص الذي يدير مرحب]، من [للمالك: تاريخ السريان].",
-                    "الأسعار بالريال السعودي. وتُدفع الباقة إما عبر الإنترنت عند الدفع لدى Paddle.com، وهو البائع (التاجر المسجّل) في هذا الشراء، حيث يتيح تبويب «الباقة» الدفع عبر الإنترنت، وإما خارج المنصة بالطريقة التي نذكرها في ردّنا على طلبك، حيث لا يتيحه."
+                    "الأسعار بالريال السعودي. ولا يتوفر الدفع عبر الإنترنت بعد: يُدفع كل مبلغ خارج المنصة، بالطريقة التي نذكرها في ردّنا على طلبك، ويُردّ المبلغ المسترد خارجها كذلك."
                 ]
             },
             {
                 "heading": "الاسترداد الكامل",
                 "paragraphs": [
-                    "تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 14 يوماً من تفعيلها، ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد من الضيوف.",
-                    "[للمالك: أكّد مع Paddle أن 14 يوماً أقصر مدة يقبلها لهذا الحساب، وأنه يقبل شرط ألا تكون الدعوة قد نُشرت ولا وصلها رد. وإن لم يقبل الشرط فالقاعدة قرارك من جديد قبل اعتماد هذا النص]"
+                    "تُسترد قيمة الباقة كاملة إن طلبت ذلك خلال 14 يوماً من تفعيلها، ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد من الضيوف."
                 ]
             },
             {
@@ -26,16 +25,9 @@
                 ]
             },
             {
-                "heading": "استرداد Paddle",
-                "paragraphs": [
-                    "ولأن Paddle هو البائع في الدفع عبر الإنترنت، فقد يردّ المبلغ للمشتري من تلقاء نفسه وفق شروطه للمشترين. ويكون أثر ذلك على الباقة والدعوة كأثر استردادنا."
-                ]
-            },
-            {
                 "heading": "كيف يُردّ المبلغ",
                 "paragraphs": [
-                    "يردّ Paddle مبلغ الدفع عبر الإنترنت، بعد أن يوافق على الاسترداد، إلى وسيلة الدفع التي دُفع بها، وبالعملة التي دُفع بها. [للمالك: كم يستغرق Paddle للموافقة على الاسترداد ووصول المبلغ، حين يُعرف]",
-                    "أما المبلغ الذي دُفع بطريقة أخرى فيُردّ كما نذكر في ردّنا على طلبك. [للمالك: كيف يُردّ المبلغ، وخلال كم يوماً من ردّنا]"
+                    "يُردّ المبلغ المسترد خارج المنصة، كما نذكر في ردّنا على طلبك. [للمالك: كيف يُردّ المبلغ، وخلال كم يوماً من ردّنا]"
                 ]
             },
             {
@@ -47,22 +39,15 @@
             {
                 "heading": "ما يحدث عند الاسترداد",
                 "items": [
-                    "لا تنتهي إلا الباقة التي دُفع ذلك المبلغ لها، وما دامت لم تنتهِ: فاسترداد مبلغ سابق رُقّيت باقته أو حلّت محلها باقة أخرى لا يُنهي شيئاً، ولا استرداد جزء من المبلغ.",
-                    "تنتهي الباقة، ولا تعود للدعوة مدة تنتهي بها.",
+                    "تنتهي الباقة التي دُفع ذلك المبلغ لها، ولا تعود للدعوة مدة تنتهي بها.",
                     "تُحجب الدعوة المنشورة عن الضيوف، وتبقى المسودة مسودة.",
                     "لا يُحذف شيء: تبقى الدعوة وتهانيها وردودها وملفاتها في لوحة التحكم، ويمكنك الحصول على باقة لها من جديد لاحقاً."
                 ]
             },
             {
-                "heading": "الاعتراض على الدفع",
-                "paragraphs": [
-                    "الاعتراض على دفعة عبر الإنترنت لدى البنك (chargeback) يُنهي الباقة التي دُفعت لها، كما يفعل الاسترداد."
-                ]
-            },
-            {
                 "heading": "الحذف قبل الاسترداد",
                 "paragraphs": [
-                    "حذف الدعوة أو الحساب يحذف باقاتها دون استرداد، فاطلب الاسترداد قبل الحذف. ويبقى سجل الدفع عبر الإنترنت بعد الحذف، فيمكن تسوية استرداد أو اعتراض لاحق."
+                    "حذف الدعوة أو الحساب يحذف باقاتها دون استرداد، فاطلب الاسترداد قبل الحذف."
                 ]
             },
             {
@@ -80,7 +65,7 @@
             {
                 "heading": "كيف تطلب الاسترداد",
                 "paragraphs": [
-                    "راسلنا من وسائل التواصل في صفحة المساعدة، واذكر عنوان الدعوة والباقة. ولدفعة عبر الإنترنت يمكنك أيضاً أن تطلبه من Paddle عبر إيصاله. [للمالك: أكّد كيف يتيح إيصال Paddle طلب الاسترداد]"
+                    "راسلنا من وسائل التواصل في صفحة المساعدة، واذكر عنوان الدعوة والباقة."
                 ]
             }
         ]
@@ -93,14 +78,13 @@
                 "heading": "What this policy covers",
                 "paragraphs": [
                     "This policy applies to packages bought for invitations on Marhab from [owner: the legal name of the business or person running Marhab], from [owner: effective date].",
-                    "Prices are in Saudi riyals. A package is paid either online at checkout with Paddle.com, the seller (merchant of record) of that purchase, where the Package tab offers to pay online, or outside the platform by the means our reply to your request gives, where it doesn’t."
+                    "Prices are in Saudi riyals. Online payment is not offered yet: every payment is made outside the platform, by the means our reply to your request gives, and a refund is paid back outside it too."
                 ]
             },
             {
                 "heading": "A full refund",
                 "paragraphs": [
-                    "A package is refunded in full if you ask within 14 days of its activation, as long as the invitation has never been published and has no RSVPs.",
-                    "[owner: confirm with Paddle that 14 days is the shortest window it accepts for this account, and that it accepts the condition that the invitation has not been published and has no RSVPs. If it refuses the condition, the rule is yours to decide again before this text is approved]"
+                    "A package is refunded in full if you ask within 14 days of its activation, as long as the invitation has never been published and has no RSVPs."
                 ]
             },
             {
@@ -110,16 +94,9 @@
                 ]
             },
             {
-                "heading": "Paddle’s refunds",
-                "paragraphs": [
-                    "As the seller of an online payment, Paddle may also refund the buyer on its own, under its buyer terms. Such a refund has the same effect on the package and the invitation as ours."
-                ]
-            },
-            {
                 "heading": "How the money is paid back",
                 "paragraphs": [
-                    "A refund of an online payment is made by Paddle, once Paddle approves it, to the means of payment that paid, in the currency that was charged. [owner: how long Paddle takes to approve a refund and pay it back, once known]",
-                    "A payment made another way is paid back as our reply to your request says. [owner: how the money is paid back, and within how many days of our answer]"
+                    "A refund is paid back outside the platform, as our reply to your request says. [owner: how the money is paid back, and within how many days of our answer]"
                 ]
             },
             {
@@ -131,22 +108,15 @@
             {
                 "heading": "What a refund does",
                 "items": [
-                    "Only the package that payment bought ends, and only while it hasn’t ended: refunding an earlier payment whose package has since been upgraded or replaced ends nothing, and neither does refunding part of a payment.",
-                    "The package ends, and the invitation no longer has a period that ends.",
+                    "The package that payment bought ends, and the invitation no longer has a period that ends.",
                     "A published invitation is hidden from guests; a draft stays a draft.",
                     "Nothing is deleted: the invitation, its wishes, answers and files stay in your dashboard, and you can get a package for it again later."
                 ]
             },
             {
-                "heading": "Chargebacks",
-                "paragraphs": [
-                    "A chargeback of an online payment, disputed with the bank, ends the package it paid for, as a refund does."
-                ]
-            },
-            {
                 "heading": "Deleting before a refund",
                 "paragraphs": [
-                    "Deleting an invitation or your account deletes its packages without a refund, so ask for a refund before deleting. The record of an online payment stays after the deletion, so a later refund or chargeback can still be settled."
+                    "Deleting an invitation or your account deletes its packages without a refund, so ask for a refund before deleting."
                 ]
             },
             {
@@ -164,7 +134,7 @@
             {
                 "heading": "How to ask for a refund",
                 "paragraphs": [
-                    "Write to us from the contact details on the help page, with the invitation’s address and the package. For an online payment, you can also ask Paddle through its receipt. [owner: confirm how Paddle’s receipt lets a buyer ask for a refund]"
+                    "Write to us from the contact details on the help page, with the invitation’s address and the package."
                 ]
             }
         ]
