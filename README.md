@@ -117,12 +117,13 @@ Owies & Israa's has a complimentary one with everything and no end. A copy of an
 
 ### Orders and checkout settings
 
-Phase 6 adds paying online through Paddle, the merchant of record ([plan](docs/phases/phase-6.md)). So far there are only its records and settings: nothing calls Paddle, and couples ask for a package as above.
+Phase 6 adds paying online through Paddle, the merchant of record ([plan](docs/phases/phase-6.md)). So far there are its records, its settings and the client that will call Paddle: nothing calls it yet, and couples ask for a package as above.
 
 - **`orders`** holds one row each time a couple start paying for a package (`Order`, in `src/models/order.rs`): the package's snapshot as ordered, which activation uses in place of the live package (`Entitlement::quote` and `grant_as_quoted` take a `Snapshot`), what is due in halalas, what Paddle is asked to charge, Paddle's transaction id and totals, and a status that only moves forward (`pending` and `failed`, then `cancelled`, `paid`, `refunded`; `Order::may_become`). An invitation has one open order at most (the partial unique index `orders_open`). An entitlement an order activates has the source `order`. **`payment_events`** keeps each Paddle event's id, type and outcome, never its payload.
 - **Orders outlive what they name.** Their keys to the account, the invitation and the entitlements are set to null when those rows go, so deleting an invitation or an account keeps its orders (with the invitation's address as it was) for the purchase history and any later refund or chargeback; an open one is cancelled. The terms and the privacy policy say so.
 - **The charge currency.** Packages stay priced in SAR. `money::charged` is the only place the amount to charge is worked out: US dollars at the riyal's fixed peg of 3.75 (Basic 26.40, Standard 53.07, Premium 93.07), unless Paddle turns out to charge SAR, and `money::fee` states it beside the price, «99 ر.س، تُدفع 26.40 دولاراً أمريكياً عبر Paddle».
 - **`CHECKOUT`** is `requests` (the default: couples ask, as today), `admins` (administrators pay online, for the owner's live test) or `open` (everyone). Anything but `requests` needs `PADDLE_ENVIRONMENT` (`sandbox` or `live`), `PADDLE_API_KEY`, `PADDLE_CLIENT_TOKEN` and `PADDLE_WEBHOOK_SECRET` (`PADDLE_PRODUCT_ID` only if a catalog product is used); without them it counts as `requests`, and `serve` logs a warning naming what is missing, never a value. `checkout::is_open_for(user)` is the one answer every paying page and handler will read, from Phase 6's fourth pull request. The key and the secrets go only in the server's `.env`.
+- **The Paddle client**, `src/support/paddle.rs` (`paddle::Api`), makes the calls checkout will need with the framework's HTTP client: create an order's transaction (one item, quantity 1, at the order's charged amount and currency, with `custom_data.order_id`), read and cancel a transaction, get its invoice link, list or read adjustments, and ask for a refund. It uses `sandbox-api.paddle.com` or `api.paddle.com` as `PADDLE_ENVIRONMENT` says, waits 10 seconds at most, logs requests by host only, and keeps the key out of every error and `Debug`. Its tests fake Paddle (`tests/paddle.rs`); `tests/paddle_sandbox.rs` runs it against a sandbox account for the plan's gate, by hand only, as [the plan's Sandbox run](docs/phases/phase-6.md#sandbox-run) says.
 
 ## Help and the legal pages
 
@@ -173,6 +174,7 @@ That domain then serves the invitation, and its `/admin` and `/admin/login` redi
 | `src/support/share_card.rs` | Draws the share card picture from a theme's `og.svg` |
 | `src/support/package_requests.rs` | The WhatsApp and email links that ask for a package, from `SUPPORT_WHATSAPP` and `SUPPORT_EMAIL`, and the startup warning without either |
 | `src/support/checkout.rs` | `CHECKOUT`: who pays online through Paddle, and the startup warning when Paddle isn't configured for it |
+| `src/support/paddle.rs` | The Paddle client: transactions, invoices, adjustments and refunds, through the framework's HTTP client |
 | `resources/legal/`, `src/support/legal.rs` | The terms, privacy and refund policies, in Arabic and English, and the check that they are approved |
 | `resources/fonts/` | Fonts the share cards are drawn with |
 | `resources/css/fonts/` | The platform's own faces, Tajawal and the wordmark's Aref Ruqaa |
