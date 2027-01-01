@@ -106,3 +106,15 @@ pub struct Checkout {
     #[env("CHECKOUT", default = "requests")]
     pub mode: String,
 }
+
+/// Cloudflare Email Service, which sends the platform's email while `MAIL_MAILER` is `cloudflare`. The token is read
+/// only from the environment and is never written to a log; the section has no `Debug` so it can't be.
+#[derive(Clone, Section)]
+pub struct CloudflareEmail {
+    /// The Cloudflare account that sends, as in the dashboard's address.
+    #[env("CLOUDFLARE_EMAIL_ACCOUNT_ID")]
+    pub account_id: Option<String>,
+    /// An API token with the "Email Sending Write" permission.
+    #[env("CLOUDFLARE_EMAIL_API_TOKEN")]
+    pub api_token: Option<String>,
+}

@@ -47,6 +47,9 @@ pub fn on_database(url: &str) -> ApplicationBuilder {
             ("PADDLE_CLIENT_TOKEN", ""),
             ("PADDLE_WEBHOOK_SECRET", ""),
             ("PADDLE_PRODUCT_ID", ""),
+            // Nor a developer's own Cloudflare account: tests that send through it set made-up ones.
+            ("CLOUDFLARE_EMAIL_ACCOUNT_ID", ""),
+            ("CLOUDFLARE_EMAIL_API_TOKEN", ""),
             // A developer's own contact never reaches a test; tests that need one set a made-up one...
             ("SUPPORT_EMAIL", ""),
             ("SUPPORT_WHATSAPP", ""),

@@ -3,10 +3,11 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
-use crate::config::services::{Checkout, Paddle, Registration, Support};
+use crate::config::services::{Checkout, CloudflareEmail, Paddle, Registration, Support};
 use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
+use crate::support::cloudflare_email::{self, CloudflareTransport};
 use crate::support::hosts::Hosts;
 use crate::support::{checkout, package_requests};
 
@@ -52,6 +53,11 @@ pub fn configure() -> ApplicationBuilder {
                     .then(|| Redirect::back().status(303).with("status", "expired"))
             });
         })
+        .with_services(|app| {
+            app.mail().extend(cloudflare_email::DRIVER, async |app, _mailer| {
+                CloudflareTransport::new(app.config().section::<CloudflareEmail>())
+            });
+        })
         .booted(async |_| {
             // Every console command boots too, `schedule:run` each minute, so only the server says it...
             if !is_serving(std::env::args_os().skip(1)) {
@@ -63,6 +69,10 @@ pub fn configure() -> ApplicationBuilder {
                 .chain(checkout::startup_warnings(
                     config.section::<Checkout>(),
                     config.section::<Paddle>(),
+                ))
+                .chain(cloudflare_email::startup_warnings(
+                    config.section::<laravel::config::mail::Mail>(),
+                    config.section::<CloudflareEmail>(),
                 ));
             for warning in warnings {
                 tracing::warn!("{warning}");
