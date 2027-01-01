@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Red Sea: a white rounded card floating between turquoise sky and sand, waves drifting below. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stop-color="#cfeff0" />
@@ -40,9 +38,9 @@
     {%- endif %}
 
     <text x="600" y="300" text-anchor="middle" font-family="Lemonada" font-weight="500" fill="#0b7285"
-        font-size="{{ fit(names, 'Lemonada', 76, 760, 500) }}">{{ wedding.groom.ar }}<tspan fill="#e07a5f">&#160;و&#160;</tspan>{{ wedding.bride.ar }}</text>
+        font-size="{{ fit(names.spaced_ar, 'Lemonada', 76, 760, 500) }}">{{ names.first.ar }}{% if names.second %}<tspan fill="#e07a5f">&#160;و&#160;</tspan>{{ names.second.ar }}{% endif %}</text>
     <text x="600" y="376" text-anchor="middle" font-family="Josefin Sans" font-weight="300" fill="#12343b" letter-spacing="2"
-        font-size="{{ fit(names_en, 'Josefin Sans', 40, 680, 300) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Josefin Sans', 40, 680, 300) }}">{{ names.en }}</text>
 
     <rect x="530" y="396" width="140" height="14" fill="url(#waves)" opacity=".9" />
 

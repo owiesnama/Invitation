@@ -17,7 +17,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -55,12 +56,15 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </nav>
 
             <header class="grid gap-7">
-                <p v-if="copy.groomFamily || copy.brideFamily" :class="label">{{ copy.groomFamily }} {{ t.and }} {{ copy.brideFamily }}</p>
+                <p v-if="families.first || families.second" :class="label">{{ families.first }} <template v-if="families.first && families.second">{{ t.and }}</template> {{ families.second }}</p>
                 <p v-if="copy.title" class="text-lg">{{ copy.title }}</p>
                 <p v-if="copy.invite" class="max-w-[38ch] text-lg text-muted">{{ copy.invite }}</p>
                 <h1 class="text-6xl leading-[1.05] font-light sm:text-8xl rtl:leading-[1.35]">
-                    <span class="couple-name">{{ couple.groom }}</span><br />
-                    <span class="text-muted">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span>
+                    <span class="couple-name">{{ names.first }}</span>
+                    <template v-if="names.second">
+                        <br />
+                        <span class="text-muted">{{ t.and }}</span> <span class="couple-name">{{ names.second }}</span>
+                    </template>
                 </h1>
                 <p class="text-2xl tabular-nums sm:text-3xl">
                     {{ formatDate({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
@@ -68,7 +72,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
                 <p v-if="copy.blessing" class="max-w-[42ch] text-muted">{{ copy.blessing }}</p>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section class="grid gap-4 border-t border-ink pt-6" :aria-labelledby="dayOver ? undefined : 'minimal-countdown'">
                 <h2 v-if="!dayOver" id="minimal-countdown" :class="label">{{ t.countdownTitle }}</h2>
@@ -114,7 +118,7 @@ const label = 'text-xs tracking-[0.2em] text-muted uppercase rtl:text-sm rtl:tra
             </section>
 
             <footer class="border-t border-line pt-6 text-sm text-muted">
-                <span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span><template v-if="copy.closing"> · {{ copy.closing }}</template>
+                <span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template><template v-if="copy.closing"> · {{ copy.closing }}</template>
             </footer>
         </div>
     </div>

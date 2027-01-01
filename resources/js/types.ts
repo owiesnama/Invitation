@@ -5,13 +5,17 @@ export type Bilingual = Record<Lang, string>;
 /** Wording the couple may leave blank (null) in either language. */
 export type Wording = Record<Lang, string | null>;
 
+/** What an invitation is for, as `Occasion` in `src/models/occasion.rs` names it. */
+export type Occasion = 'wedding' | 'engagement' | 'marriage_contract' | 'graduation' | 'birthday' | 'newborn' | 'other';
+
 /** The invitation a dashboard page is about. */
 export interface InvitationSummary {
     slug: string;
     /** Where guests open it. */
     url: string;
-    groom: string;
-    bride: string;
+    occasion: Occasion;
+    /** In Arabic: a couple's two, or the one. */
+    names: [string] | [string, string];
     state: InvitationState;
 }
 
@@ -46,10 +50,14 @@ export interface AgendaItem {
 
 /** Everything the invitation says, as the couple wrote it. Any wording may be blank in either language. */
 export interface Wedding {
-    groom: Bilingual;
-    bride: Bilingual;
+    /** The couple, for an occasion that joins two, and only then. */
+    groom?: Bilingual;
+    bride?: Bilingual;
+    /** Whose day it is, or what it is called, for any other occasion, and only then. */
+    honoree?: Bilingual;
     groom_family: Wording;
     bride_family: Wording;
+    honoree_family?: Wording;
     title: Wording;
     invite: Wording;
     blessing: Wording;
@@ -179,6 +187,7 @@ export interface Wish {
 
 /** What every theme receives. A theme decides how this looks, never what it contains. */
 export interface ThemeProps {
+    occasion: Occasion;
     wedding: Wedding;
     approved_wishes: ApprovedWish[];
     own_wish: OwnWish | null;
@@ -297,6 +306,13 @@ export interface ThemeCard {
 }
 
 /** One of the FAQ's questions, written on the server (`marketing::faq`) in the page's language. */
+/** An invitation's link as a chat shows it. */
+export interface SharedLink {
+    title: string;
+    summary: string;
+    picture: string;
+}
+
 export interface Question {
     id: string;
     question: string;

@@ -52,7 +52,7 @@ async fn a_new_customer_creates_their_first_invitation(app: Application) -> lara
 
     let invitation = Invitation::find_by_slug("sara-and-omar").await?.expect("created");
     assert_eq!(invitation.user_id, customer.id);
-    assert_eq!(invitation.wedding().groom.ar, "اسم العريس");
+    assert_eq!(invitation.wedding().names().first.ar, "اسم العريس");
     assert_eq!(invitation.status, InvitationStatus::Draft);
     assert_eq!(invitation.details, None);
 

@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     {#- Desert dusk: warm brown type on a peach-to-mauve sky, with a low sun glowing over layered dunes. -#}
-    {%- set names = wedding.groom.ar ~ " و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
     <defs>
         <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stop-color="#fde7d0" />
@@ -36,9 +34,9 @@
     {%- endif %}
 
     <text x="600" y="240" text-anchor="middle" font-family="El Messiri" font-weight="700" fill="#4a2c1c"
-        font-size="{{ fit(names, 'El Messiri', 100, 800, 700) }}">{{ names }}</text>
+        font-size="{{ fit(names.spaced_ar, 'El Messiri', 100, 800, 700) }}">{{ names.spaced_ar }}</text>
     <text x="600" y="324" text-anchor="middle" font-family="Italiana" fill="#4a2c1c" letter-spacing="3"
-        font-size="{{ fit(names_en, 'Italiana', 46, 680 - 3 * names_en|length) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Italiana', 46, 680 - 3 * names.en|length) }}">{{ names.en }}</text>
 
     <path d="M480 354H720" stroke="#9a4523" stroke-opacity=".5" stroke-width="1.2" />
 

@@ -7,6 +7,8 @@ import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
+import OccasionPicker from '@/platform/OccasionPicker.vue';
+import type { Occasion } from '@/types';
 
 const props = defineProps<{
     customer: string;
@@ -17,7 +19,7 @@ const props = defineProps<{
     theme: string;
 }>();
 
-const form = useForm({ slug: '', theme: props.theme });
+const form = useForm({ occasion: 'wedding' as Occasion, slug: '', theme: props.theme });
 
 const wellFormed = computed(() => wellFormedSlug(form.slug));
 const preview = computed(() => props.address.replace('{slug}', form.slug || 'your-names'));
@@ -41,8 +43,11 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
             </Card>
 
             <Card v-else as="form" @submit.prevent="form.post('/dashboard/invitations')">
+                <OccasionPicker v-model="form.occasion" describedby="occasion_help">
+                    <p id="occasion_help" class="-mt-1 text-sm text-ui-muted">تبدأ الدعوة بنص يناسبها، ويمكنك تغييرها حتى تنشر الدعوة أول مرة.</p>
+                </OccasionPicker>
                 <p>
-                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً اسماكما بالإنجليزية. يمكنك تغييره لاحقاً من
+                    اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً الاسم بالإنجليزية. يمكنك تغييره لاحقاً من
                     «الإعدادات» في صفحة الدعوة، وتبقى الروابط القديمة توصل ضيوفك إليها.
                 </p>
                 <label class="grid gap-1.5 text-sm font-medium" for="slug">

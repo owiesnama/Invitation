@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const buds = Array.from({ length: 10 }, (_, index) => 10 + index * 7);
@@ -87,12 +89,11 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
 
             <div class="grid justify-items-center gap-3 text-center">
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-muted">{{ verse.reference }}</p>
+                </template>
             </div>
 
             <header :class="[glass, 'relative mt-16 grid justify-items-center gap-4 rounded-[3.5rem] px-6 pt-24 pb-10 text-center sm:px-10']">
@@ -102,15 +103,17 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                     <svg class="lavender-sway h-44 w-10 rotate-[24deg]"><use href="#lavender-sprig" /></svg>
                 </div>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="text-sm text-muted">
-                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="text-sm text-muted">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="rounded-full bg-gold-wash px-4 py-1 text-sm tracking-[0.18em] text-gold uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display grid justify-items-center text-6xl leading-[1.05] text-ink sm:text-7xl rtl:leading-[1.6]">
-                    <span><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="my-1 text-3xl text-gold rtl:my-0">{{ t.and }}</span>
-                    <span><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="my-1 text-3xl text-gold rtl:my-0">{{ t.and }}</span>
+                        <span><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 <div class="mt-2 grid justify-items-center gap-1 rounded-[2rem] bg-gold-wash px-8 py-4 tabular-nums">
@@ -120,7 +123,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'lavender-countdown'" class="grid gap-4">
                 <h2 v-if="!dayOver" id="lavender-countdown" class="display text-center text-2xl text-gold">{{ t.countdownTitle }}</h2>
@@ -181,7 +184,7 @@ const heading = 'display text-center text-3xl text-gold sm:text-4xl';
                     <svg class="h-16 w-6 -rotate-12"><use href="#lavender-sprig" /></svg>
                     <svg class="h-16 w-6 rotate-12"><use href="#lavender-sprig" /></svg>
                 </div>
-                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl text-gold rtl:leading-relaxed"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

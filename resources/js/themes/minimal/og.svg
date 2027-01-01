@@ -4,9 +4,8 @@
     {%- set paper = t["--color-paper"] | default("#ffffff") %}
     {%- set ink = t["--color-ink"] | default("#111111") %}
     {%- set muted = t["--color-muted"] | default("#6b6b6b") %}
-    {%- set second = "و " ~ wedding.bride.ar %}
-    {%- set names_en = wedding.groom.en ~ " & " ~ wedding.bride.en %}
-    {%- set size = [fit(wedding.groom.ar, 'Tajawal Light', 112, 900), fit(second, 'Tajawal Light', 112, 900)] | min %}
+    {%- set second = "و " ~ names.second.ar if names.second else "" %}
+    {%- set size = [fit(names.first.ar, 'Tajawal Light', 112, 900), fit(second, 'Tajawal Light', 112, 900)] | min %}
 
     <rect width="1200" height="630" fill="{{ paper }}" />
 
@@ -15,10 +14,14 @@
         font-size="{{ fit(wedding.title.ar, 'Tajawal', 28, 900) }}">{{ wedding.title.ar }}</text>
     {%- endif %}
 
-    <text x="1060" y="226" text-anchor="end" font-family="Tajawal Light" fill="{{ ink }}" font-size="{{ size }}">{{ wedding.groom.ar }}</text>
-    <text x="1060" y="346" text-anchor="end" font-family="Tajawal Light" fill="{{ ink }}" font-size="{{ size }}"><tspan fill="{{ muted }}">و</tspan> {{ wedding.bride.ar }}</text>
+    {%- if names.second %}
+    <text x="1060" y="226" text-anchor="end" font-family="Tajawal Light" fill="{{ ink }}" font-size="{{ size }}">{{ names.first.ar }}</text>
+    <text x="1060" y="346" text-anchor="end" font-family="Tajawal Light" fill="{{ ink }}" font-size="{{ size }}"><tspan fill="{{ muted }}">و</tspan> {{ names.second.ar }}</text>
+    {%- else %}
+    <text x="1060" y="312" text-anchor="end" font-family="Tajawal Light" fill="{{ ink }}" font-size="{{ fit(names.first.ar, 'Tajawal Light', 150, 900) }}">{{ names.first.ar }}</text>
+    {%- endif %}
     <text x="1060" y="408" text-anchor="end" font-family="Jost" font-weight="300" fill="{{ muted }}" letter-spacing="2"
-        font-size="{{ fit(names_en, 'Jost', 34, 900 - 2 * names_en|length, 300) }}">{{ names_en }}</text>
+        font-size="{{ fit(names.en, 'Jost', 34, 900 - 2 * names.en|length, 300) }}">{{ names.en }}</text>
 
     <line x1="140" y1="444" x2="1060" y2="444" stroke="{{ ink }}" stroke-opacity=".14" stroke-width="1.5" />
 

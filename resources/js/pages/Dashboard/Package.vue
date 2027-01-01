@@ -23,6 +23,7 @@ defineProps<{
     <InvitationLayout :invitation="invitation" :customer="customer" tab="package">
         <main class="mx-auto grid max-w-3xl gap-4.5 px-4 pt-5 pb-16">
             <PackagePanel
+                :occasion="invitation.occasion"
                 :package="package"
                 :packages="packages"
                 :retention="storage.retention"

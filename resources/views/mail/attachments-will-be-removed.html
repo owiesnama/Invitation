@@ -5,7 +5,7 @@
 {% block content %}
     <div dir="rtl" lang="ar" style="text-align: right">
         <h1>أهلاً {{ name }}</h1>
-        <p>انتهت مدة دعوة {{ couple_ar }}، وستُحذف المرفقات التي أرسلها ضيوفك فيها، وعددها {{ attachments }} بين صور ورسائل صوتية وفيديو، ابتداءً من {{ removed_from_ar }}.</p>
+        <p>انتهت مدة دعوة {{ names_ar }}، وستُحذف المرفقات التي أرسلها ضيوفك فيها، وعددها {{ attachments }} بين صور ورسائل صوتية وفيديو، ابتداءً من {{ removed_from_ar }}.</p>
         <p>يمكنك حتى ذلك اليوم تنزيل كل مرفق من صفحة الدعوة في لوحة التحكم. تبقى أسماء الضيوف ورسائلهم وصورة الدعوة كما هي.</p>
         {{ mail.button("فتح صفحة الدعوة", url, align="right") }}
         <p>إن اشتريت باقة جديدة للدعوة قبل ذلك اليوم، فلن يُحذف شيء.</p>
@@ -15,7 +15,7 @@
 
     <div dir="ltr" lang="en">
         <h1>Hello {{ name }}</h1>
-        <p>The period of {{ couple_en }}'s invitation is over, and the {{ attachments }} photos, voice notes and videos your guests attached will be removed from {{ removed_from_en }}.</p>
+        <p>The period of {{ names_en }}'s invitation is over, and the {{ attachments }} photos, voice notes and videos your guests attached will be removed from {{ removed_from_en }}.</p>
         <p>Until then, each one can be downloaded from the invitation's page in the dashboard. Your guests' names and messages, and the invitation's photo, stay as they are.</p>
         {{ mail.button("Open the invitation's page", url) }}
         <p>If you buy the invitation a new package before that day, nothing is removed.</p>

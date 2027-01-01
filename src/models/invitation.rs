@@ -12,7 +12,9 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::config::services::Invitations;
-use crate::models::{Allowance, Entitlement, MediaKind, Order, OrderStatus, Package, Rsvp, SlugRedirect, User, Wish};
+use crate::models::{
+    Allowance, Entitlement, MediaKind, Occasion, Order, OrderStatus, Package, Rsvp, SlugRedirect, User, Wish,
+};
 use crate::support::hosts::Hosts;
 use crate::support::photos::Photo;
 use crate::support::themes::{self, Chosen, Look};
@@ -38,6 +40,9 @@ pub struct Invitation {
     pub user_id: u64,
     /// The invitation's subdomain.
     pub slug: String,
+    /// What it is for, fixed once it is first published. Changed only through [`Invitation::change_occasion`].
+    #[default]
+    pub occasion: Occasion,
     pub theme: String,
     /// The details as JSON, once the owner has applied their own; until then guests would see the placeholder.
     #[serde(skip)]
@@ -159,26 +164,29 @@ impl Invitation {
     /// invitation's.
     pub fn wedding(&self) -> Wedding {
         let Some(saved) = &self.details else {
-            return wedding::placeholder();
+            return wedding::placeholder_for(self.occasion);
         };
 
-        serde_json::from_str(saved).unwrap_or_else(|error| {
-            tracing::warn!(
-                "The details of `{}` no longer read ({error}); showing the placeholder.",
-                self.slug
-            );
+        let problem = match serde_json::from_str::<Wedding>(saved) {
+            Ok(wedding) if wedding.is_named_for(self.occasion) => return wedding,
+            Ok(_) => "it lacks its names".to_string(),
+            Err(error) => error.to_string(),
+        };
+        tracing::warn!(
+            "The details of `{}` no longer read ({problem}); showing the placeholder.",
+            self.slug
+        );
 
-            wedding::placeholder()
-        })
+        wedding::placeholder_for(self.occasion)
     }
 
     /// A new draft in the default theme, showing the placeholder until its owner applies details of their own.
     pub async fn create_for(owner: &User, slug: &str) -> laravel::Result<Self> {
-        Self::create_in(owner, slug, themes::DEFAULT_THEME).await
+        Self::create_in(owner, slug, themes::DEFAULT_THEME, Occasion::default()).await
     }
 
-    /// A new draft in `theme`, such as one chosen from its demo, or the default theme for one the library doesn't have.
-    pub async fn create_in(owner: &User, slug: &str, theme: &str) -> laravel::Result<Self> {
+    /// A new draft for `occasion` in `theme`, such as one chosen from its demo, or the default theme for one the library doesn't have.
+    pub async fn create_in(owner: &User, slug: &str, theme: &str, occasion: Occasion) -> laravel::Result<Self> {
         let theme = if themes::exists(theme) {
             theme
         } else {
@@ -188,16 +196,18 @@ impl Invitation {
         create!(owner.invitations() {
             slug,
             theme,
+            occasion,
         })
         .await
     }
 
-    /// A new invitation at `slug` with everything the owner made in this one: theme, looks, details, draft, photo,
+    /// A new invitation at `slug` with everything the owner made in this one: occasion, theme, looks, details, draft, photo,
     /// music and whether it takes RSVPs. Wishes, RSVPs, guests' files and the share card belong to this one alone;
     /// the copy's card is drawn when it is first asked for. A copy starts as a draft, whatever the original is.
     pub async fn copy_for(&self, owner: &User, slug: &str) -> laravel::Result<Self> {
         let mut copy = create!(owner.invitations() {
             slug,
+            occasion: self.occasion,
             theme: self.theme.clone(),
             details: self.details.clone(),
             draft: self.draft.clone(),
@@ -336,7 +346,7 @@ impl Invitation {
 
     /// Applies details that passed full validation, for guests to see, and lets the draft they came from go.
     pub async fn save_wedding(&mut self, wedding: &Wedding) -> laravel::Result<()> {
-        let details = serde_json::to_string(wedding)?;
+        let details = serde_json::to_string(&wedding.clone().only_for(self.occasion))?;
 
         update!(self {
             details: Some(details),
@@ -366,6 +376,40 @@ impl Invitation {
 
     pub async fn discard_draft(&mut self) -> laravel::Result<()> {
         update!(self { draft: None::<String> }).await?;
+
+        Ok(())
+    }
+
+    /// Whether what it is for may still change: until it is first published, so guests never find it became
+    /// another occasion. A copy starts as a draft, and may.
+    pub fn can_change_occasion(&self) -> bool {
+        self.status == InvitationStatus::Draft
+    }
+
+    /// Makes it an invitation for `occasion`. Applied details go back to the draft, so nothing applied for one
+    /// occasion is published for another, with the starter text the owner left as it was in the new one's words.
+    pub async fn change_occasion(&mut self, occasion: Occasion) -> laravel::Result<()> {
+        let applied = self
+            .details
+            .as_deref()
+            .and_then(|details| serde_json::from_str::<WeddingDraft>(details).ok());
+        let draft = self
+            .wedding_draft()
+            .or(applied)
+            .map(|draft| {
+                serde_json::to_string(&draft.reworded(
+                    &wedding::placeholder_for(self.occasion),
+                    &wedding::placeholder_for(occasion),
+                ))
+            })
+            .transpose()?;
+
+        update!(self {
+            occasion,
+            details: None::<String>,
+            draft,
+        })
+        .await?;
 
         Ok(())
     }

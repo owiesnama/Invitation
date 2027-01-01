@@ -36,7 +36,10 @@ impl Share {
         let url = Hosts::current().invitation_url(invitation);
         // Until the owner applies details of their own, the names would be the placeholder's, so only the address goes.
         let message = match invitation.details {
-            Some(_) => format!("{}\n{url}", invitation.wedding().link_preview().title),
+            Some(_) => format!(
+                "{}\n{url}",
+                invitation.wedding().link_preview(invitation.occasion).title
+            ),
             None => url.clone(),
         };
 

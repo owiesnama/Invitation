@@ -24,8 +24,8 @@ async fn the_owner_shares_a_published_invitations_address(app: Application) -> l
         .create()
         .await?;
     let mut wedding = app::support::wedding::placeholder();
-    wedding.groom.ar = "عمر".to_string();
-    wedding.bride.ar = "سارة".to_string();
+    wedding.groom.as_mut().expect("a groom").ar = "عمر".to_string();
+    wedding.bride.as_mut().expect("a bride").ar = "سارة".to_string();
     invitation.save_wedding(&wedding).await?;
 
     app.get(dashboard(&invitation, "/overview"))

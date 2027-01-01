@@ -26,6 +26,7 @@
     .invitation .divider { width: min(220px, 70%); height: auto; color: var(--color-gold); }
     .invitation .families { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; width: 100%; font-family: var(--font-verse); font-size: clamp(16px, 4vw, 19px); font-weight: 700; color: var(--color-ink); line-height: 1.5; }
     html[lang="en"] .invitation .families { font-family: var(--font-display-en); font-weight: 400; font-size: 16px; }
+    .invitation .families > :only-child { grid-column: 1 / -1; }
     .invitation .families .amp { color: var(--color-gold); font-weight: 400; }
     .invitation .invite-line { margin: 0; max-width: 40ch; color: var(--color-muted); text-wrap: balance; font-size: 17px; }
     html[lang="ar"] .invitation .invite-line { font-family: var(--font-verse); font-size: 19px; line-height: 1.9; color: var(--color-ink); }

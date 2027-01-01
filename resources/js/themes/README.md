@@ -38,6 +38,7 @@ themes/
 | Prop | What it is |
 | --- | --- |
 | `wedding` | Everything the couple wrote in the dashboard: names, families, title, wording, day, agenda and notes, in Arabic and English |
+| `occasion` | What the invitation is for: `useInvitation` reads it for the words in `t` and `verse` |
 | `approved_wishes` | The wishes the couple approved |
 | `own_wish` | The wish this guest sent, if any |
 | `photo` | Where the couple's photo is served, or `null` |
@@ -49,7 +50,7 @@ Any wording may be blank (`null`) in either language, and so may an agenda item'
 
 ## What a theme may use
 
-- **`useInvitation(props)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`, `groomFamily`, `brideFamily`), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, the music with its toggle, and `rsvpsOpen`, whether guests may answer whether they will come. Show the countdown's heading only while `dayOver` is false, and in the countdown's place, once `remaining` reaches zero, show `celebration`: it says the wedding is today on the day and that it took place from the day after, where the wedding takes place. The wish form closes by itself once the server says wishes have. Show the music button only when `hasMusic` is true: the couple may choose no music.
+- **`useInvitation(props)`** from `@/invitation/useInvitation` gives you everything that is not about looks: the language and its switch, translated interface texts (`t`), the couple's wording in the current language (`copy`: `title`, `invite`, `blessing`, `closing`), whom it is for (`names` and `families`, below), formatted dates, the `agenda`, the dress and RSVP `notes`, the countdown, the calendar and map links, the music with its toggle, and `rsvpsOpen`, whether guests may answer whether they will come. `verse` is the verse on marriage (`arabic`, `translation`, blank in Arabic, and `reference`), or `null` for an occasion it doesn't suit, so show it inside `<template v-if="verse">` and never write a verse into a theme. Show the countdown's heading only while `dayOver` is false, and in the countdown's place, once `remaining` reaches zero, show `celebration`: it says the wedding is today on the day and that it took place from the day after, where the wedding takes place. The wish form closes by itself once the server says wishes have. Show the music button only when `hasMusic` is true: the couple may choose no music.
 - **`<InvitationPhoto :src="photo" :alt="…">`** from `@/components` draws the couple's photo in your frame shape (`--radius-photo`) and nothing when there is none. Every theme places it where it fits, usually under the names.
 - **`<WishForm>`** and **`<ApprovedWishes>`** from `@/components` are the guest's form and the list of wishes. Use them as they are: sending, editing, media, privacy and feedback are already handled, and they take their colours from your theme.
 - **`<RsvpForm :t="t" />`** from `@/components` is the guest's answer to whether they will come and how many they will be, and their change of answer. Place it in a section of its own, `<section v-if="rsvpsOpen" id="rsvp">`, after the details and before the wishes, headed `t.rsvp` with `t.rsvpLede` beneath, and shaped like your wishes section. It shows once the couple turn RSVPs on, until the wedding day ends; if they close while a guest has the page open, the form says so in its own place. `cargo test themes` checks that every theme has it.
@@ -121,7 +122,8 @@ The chosen tokens are set on the page, the body and your theme's root, outside a
 
 - Arabic (right to left) and English (left to right) must both read well. Use logical utilities such as `ps-4`, `text-start` and `border-s`.
 - It must work on a phone as narrow as 320 px without scrolling sideways, whatever the couple type. Every theme's root breaks a word that would run off the screen (`overflow-wrap: break-word`). Give fixed-width rows, such as a countdown, room to narrow on small phones. A decoration that sways or reaches past the edge needs `overflow-x: clip` on the theme's root, as Olive's sprigs do.
-- Wrap each of the couple's names in `<span class="couple-name">`, wherever they appear. The page shrinks a name, in your own font, letter spacing and case, while one of its words runs onto a second line, down to half your size; past that a word is broken. Names of ordinary length keep the size you set, so don't shrink them yourself.
+- An invitation has a couple's two names or, for a graduation, a birthday, a newborn or another occasion, one. `names.first` is always there and `names.second` only for a couple, so put the second, and the «و» or ornament that joins them, inside `<template v-if="names.second">`, and see that one name alone still looks placed rather than left over. Keep a space before a joining `{{ t.and }}` outside that template, since Vue drops one at its start. `names.joined` is both as read («يوسف وسارة»), for the photo's `alt`. `families.first` and `families.second` may each be blank, and a one-name invitation has only the first, so write `t.and` only when both are there.
+- Wrap each name in `<span class="couple-name">`, wherever it appears. The page shrinks a name, in your own font, letter spacing and case, while one of its words runs onto a second line, down to half your size; past that a word is broken. Names of ordinary length keep the size you set, so don't shrink them yourself.
 - Keep text readable against its background, including inside the wish form.
 - Give the root element the class `theme-<slug>` and keep `id="wishes"` on the wishes section and `id="rsvp"` on the RSVP section.
 - Respect `prefers-reduced-motion` for anything that moves.
@@ -135,7 +137,8 @@ When the invitation's link is sent on WhatsApp or another app, the app shows a 1
 
 | Value | What it is |
 | --- | --- |
-| `wedding` | The same details a theme gets: `wedding.groom.ar`, `wedding.bride.en`, `wedding.title.ar`, `wedding.agenda[0].place.ar`… |
+| `names` | Whom it is for: `names.spaced_ar` («يوسف و سارة») and `names.en` ("Yousif & Sara"), or the one name; `names.first.ar` and, for a couple only, `names.second.ar`, to colour the «و» between them or set them on two lines, inside `{% if names.second %}` |
+| `wedding` | The same details a theme gets: `wedding.title.ar`, `wedding.agenda[0].place.ar`… |
 | `date.ar`, `date.en` | The day in words: `weekday`, `day`, `month`, `year`, `full` ("الخميس ١٧ ديسمبر ٢٠٢٦", "Thursday 17 December 2026") and `time`, when the first agenda item starts ("٨:٠٠ م", "8:00 PM") |
 | `venue`, `address` | The first agenda item's place and address that are set, each `{ ar, en }`, or nothing |
 | `settings.tokens` | The tokens of the palette and font pair the couple chose, by name: `settings.tokens["--color-paper"]`. Empty for the theme's defaults, so read each with a default: `{% set paper = settings.tokens["--color-paper"] \| default("#0d2a22") %}` |

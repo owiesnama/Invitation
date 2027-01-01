@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const pill =
@@ -91,22 +93,23 @@ const heading = 'display text-center text-3xl text-gold';
                 </div>
 
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-muted">{{ verse.reference }}</p>
+                </template>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
-                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="mt-2 text-sm text-muted">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-sm tracking-[0.2em] text-rose uppercase rtl:tracking-normal">{{ copy.title }}</p>
                 <h1 class="display flex flex-wrap items-baseline justify-center gap-x-4 text-6xl leading-tight text-gold sm:text-7xl rtl:leading-[1.7]">
-                    <span><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="text-3xl text-rose">{{ t.and }}</span>
-                    <span><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="text-3xl text-rose">{{ t.and }}</span>
+                        <span><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
                 <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 <p class="rounded-full bg-gold-wash px-6 py-2.5 text-lg tabular-nums">
@@ -114,7 +117,7 @@ const heading = 'display text-center text-3xl text-gold';
                 </p>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'blush-countdown'" class="grid gap-3">
                 <h2 v-if="!dayOver" id="blush-countdown" class="display text-center text-xl text-gold">{{ t.countdownTitle }}</h2>
@@ -161,7 +164,7 @@ const heading = 'display text-center text-3xl text-gold';
 
             <footer class="grid justify-items-center gap-1 text-center text-sm text-muted">
                 <svg class="size-9" aria-hidden="true"><use href="#blush-flower" /></svg>
-                <p class="display text-3xl text-gold"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl text-gold"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watchEffect } from 'vue';
 
 import { fitNames } from '@/invitation/fitNames';
 import {
     DEMO,
+    DEMO_DETAILS,
     OWN_RSVP,
     OWN_WISH_NAME,
+    PREVIEW_READY,
     PREVIEWING,
     RSVPS_FULL,
     RSVPS_OPEN,
@@ -13,6 +15,7 @@ import {
     WISH_MEDIA,
     WISHES_FULL,
     WISHES_OPEN,
+    type DemoDetails,
 } from '@/invitation/preview';
 import { buttonClass } from '@/platform/button';
 import { themeComponent } from '@/themes';
@@ -34,6 +37,8 @@ const props = defineProps<
         start: string;
         /** Signed out while sign-up is closed, where `/start` leads to asking to join. */
         asks_to_join: boolean;
+        /** Drawn in the landing page's phone: without its bar, and with the names and day typed there. */
+        framed: boolean;
     }
 >();
 
@@ -72,7 +77,57 @@ onBeforeUnmount(() => {
     document.documentElement.style.removeProperty('scroll-padding-top');
 });
 
-fitNames(() => props.wedding);
+/* What a visitor typed on the landing page, in place of the made-up details. A name is shown as typed in both
+   languages, and lines that would contradict it (the made-up families, the date to reply by) are left out. */
+const typed = ref<DemoDetails>({ groom: '', bride: '', day: '' });
+const wedding = computed(() => {
+    const { groom, bride, day } = typed.value;
+    const wedding = { ...props.wedding };
+    const blank = { ar: null, en: null };
+    if (groom) wedding.groom = { ar: groom, en: groom };
+    if (bride) wedding.bride = { ar: bride, en: bride };
+    if (groom || bride) Object.assign(wedding, { groom_family: blank, bride_family: blank });
+    if (day) Object.assign(wedding, { day, rsvp_by: blank });
+
+    return wedding;
+});
+/* The made-up guests congratulate the couple by name. */
+const wishes = computed(() => {
+    const names = (['groom', 'bride'] as const).map((who) => [props.wedding[who]?.[props.lang] ?? '', wedding.value[who]?.[props.lang] ?? '']);
+
+    return props.approved_wishes.map((wish) => ({
+        ...wish,
+        message: names.reduce((message, [sample, name]) => message?.replaceAll(sample, () => name) ?? null, wish.message),
+    }));
+});
+
+async function receiveDetails(message: MessageEvent) {
+    if (message.origin !== window.location.origin || message.source !== window.parent) return;
+    if (message.data?.type !== DEMO_DETAILS) return;
+    const named = typed.value.groom !== message.data.details.groom || typed.value.bride !== message.data.details.bride;
+    typed.value = message.data.details;
+    if (!named) return;
+    await nextTick();
+    // Scrolled by hand: `scrollIntoView` would scroll the landing page too.
+    const name = document.querySelector('.couple-name')?.getBoundingClientRect();
+    if (name) window.scrollTo({ top: window.scrollY + name.top - window.innerHeight * 0.35 });
+}
+
+let gone = false;
+onMounted(async () => {
+    if (!props.framed || window.parent === window) return;
+    window.addEventListener('message', receiveDetails);
+    // The theme is drawn once its own code arrives; until then the landing page keeps its picture up.
+    while (!gone && !document.querySelector('.couple-name')) await new Promise(requestAnimationFrame);
+    await Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 1500))]);
+    window.parent.postMessage({ type: PREVIEW_READY }, window.location.origin);
+});
+onBeforeUnmount(() => {
+    gone = true;
+    window.removeEventListener('message', receiveDetails);
+});
+
+fitNames(wedding);
 
 const words = {
     ar: {
@@ -98,6 +153,7 @@ const t = computed(() => words[props.lang]);
 <template>
     <!-- Links out are plain: each page they lead to is drawn afresh, without the theme's styles and faces. -->
     <aside
+        v-if="!framed"
         ref="bar"
         class="sticky top-0 z-50 border-b border-ui-divider bg-ui-raised font-ui text-ui-text"
         :lang="lang"
@@ -120,5 +176,5 @@ const t = computed(() => words[props.lang]);
         </div>
     </aside>
 
-    <component :is="Theme" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />
+    <component :is="Theme" :occasion="occasion" :wedding="wedding" :approved_wishes="wishes" :own_wish="own_wish" :photo="photo" :music="music" />
 </template>

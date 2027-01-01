@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const button =
@@ -78,24 +80,25 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                 <div :class="[tagBody, 'justify-items-center gap-4 pt-16 pb-9 text-center']">
                     <span :class="hole" aria-hidden="true"></span>
                     <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                    <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
-                        ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                        وَرَحْمَةً﴾
-                    </p>
-                    <p v-if="t.verseEn" class="type max-w-[42ch] text-sm text-muted">{{ t.verseEn }}</p>
-                    <p class="type text-xs text-muted">{{ t.verseRef }}</p>
+                    <template v-if="verse">
+                        <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                        <p v-if="verse.translation" class="type max-w-[42ch] text-sm text-muted">{{ verse.translation }}</p>
+                        <p class="type text-xs text-muted">{{ verse.reference }}</p>
+                    </template>
 
                     <hr class="my-1 w-full border-t-2 border-dashed border-line" />
 
-                    <p v-if="copy.groomFamily || copy.brideFamily" class="type text-sm text-muted">
-                        {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                    <p v-if="families.first || families.second" class="type text-sm text-muted">
+                        {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                     </p>
                     <p v-if="copy.invite" class="type max-w-[36ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="type text-sm font-bold tracking-[0.2em] text-gold uppercase rtl:tracking-normal">{{ copy.title }}</p>
                     <h1 class="display grid justify-items-center text-6xl leading-none sm:text-7xl rtl:leading-[1.6]">
-                        <span><span class="couple-name">{{ couple.groom }}</span></span>
-                        <span class="text-4xl text-gold">{{ t.and }}</span>
-                        <span><span class="couple-name">{{ couple.bride }}</span></span>
+                        <span><span class="couple-name">{{ names.first }}</span></span>
+                        <template v-if="names.second">
+                            <span class="text-4xl text-gold">{{ t.and }}</span>
+                            <span><span class="couple-name">{{ names.second }}</span></span>
+                        </template>
                     </h1>
                     <p v-if="copy.blessing" class="type max-w-[38ch] text-sm text-muted">{{ copy.blessing }}</p>
 
@@ -107,7 +110,7 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'kraft-countdown'" class="grid gap-4">
                 <h2 v-if="!dayOver" id="kraft-countdown" :class="heading">{{ t.countdownTitle }}</h2>
@@ -170,7 +173,7 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
             </section>
 
             <footer class="grid justify-items-center gap-1 text-center">
-                <p class="display text-4xl rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-4xl rtl:leading-relaxed"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing" class="type text-sm">{{ copy.closing }}</p>
             </footer>
         </div>

@@ -4,7 +4,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import DetailsForm from '@/pages/Dashboard/builder/DetailsForm.vue';
-import { fromDraft, missingLabel, previewable, sendDraft, type WeddingDraft } from '@/pages/Dashboard/builder/draft';
+import { forOccasion, missingLabel, previewable, sendDraft, toForm, type WeddingDraft, type WeddingForm } from '@/pages/Dashboard/builder/draft';
 import PhotoAndMusic from '@/pages/Dashboard/builder/PhotoAndMusic.vue';
 import PreviewFrame from '@/pages/Dashboard/builder/PreviewFrame.vue';
 import ThemePicker from '@/pages/Dashboard/builder/ThemePicker.vue';
@@ -13,7 +13,8 @@ import { packageNote } from '@/packages';
 import { buttonClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Notice from '@/platform/Notice.vue';
-import type { InvitationSummary, Look, PackageOffer, ThemeManifest, Wedding } from '@/types';
+import OccasionPicker from '@/platform/OccasionPicker.vue';
+import type { InvitationSummary, Look, Occasion, PackageOffer, ThemeManifest, Wedding } from '@/types';
 
 const props = defineProps<{
     customer: string;
@@ -32,6 +33,8 @@ const props = defineProps<{
     /** The required fields the draft still lacks. */
     missing: string[] | null;
     placeholder: Wedding;
+    /** Until it is first published. */
+    can_change_occasion: boolean;
     /** The invitation's package, or null before it has one. */
     package: PackageOffer | null;
     /** The packages sold now, cheapest first. */
@@ -61,7 +64,7 @@ function activate(slug: string) {
 }
 
 /* ---------------- Details: the draft and applying it ---------------- */
-const form = useForm<Wedding>(props.draft ? fromDraft(props.draft) : JSON.parse(JSON.stringify(props.wedding)));
+const form = useForm<WeddingForm>(toForm(props.draft ?? props.wedding));
 
 /** Whether a draft is kept on the server, apart from the details guests see. */
 const hasDraft = ref(props.draft !== null);
@@ -72,23 +75,24 @@ const applied = ref(false);
 const DRAFT_PAUSE_MS = 1200;
 let pause: ReturnType<typeof setTimeout> | undefined;
 let unsaved = false;
-let discarding = false;
+/* While the form is refilled from the server, which is no change of the owner's to save. */
+let refilling = false;
 
-/* Draft saves, applying and discarding run one after another, so a late save can't undo an apply or a discard. */
+/* Draft saves, applying and refilling run one after another, so a late save can't undo an apply or a discard. */
 let queue: Promise<void> = Promise.resolve();
 function enqueue(step: () => Promise<void>): Promise<void> {
     queue = queue.then(step).catch(() => undefined);
     return queue;
 }
 
-const plain = (): Wedding => JSON.parse(JSON.stringify(form.data()));
+const plain = (): WeddingForm => JSON.parse(JSON.stringify(form.data()));
 
 /* Every change saves the draft once typing pauses. */
 watch(
     () => form.data(),
     () => {
         clearTimeout(pause);
-        if (discarding) return;
+        if (refilling) return;
         if (!form.isDirty && !hasDraft.value) {
             unsaved = false;
             drafting.value = 'idle';
@@ -138,7 +142,7 @@ function apply() {
             new Promise<void>((done) => {
                 const submitted = plain();
 
-                form.patch(`${base}/details`, {
+                form.transform((details) => forOccasion(details as WeddingForm, props.placeholder)).patch(`${base}/details`, {
                     preserveScroll: true,
                     preserveState: true,
                     onSuccess: (page: { flash?: Record<string, unknown> }) => {
@@ -172,7 +176,7 @@ function apply() {
 function discard() {
     clearTimeout(pause);
     unsaved = false;
-    discarding = true;
+    refilling = true;
 
     void enqueue(
         () =>
@@ -181,7 +185,7 @@ function discard() {
                     preserveScroll: true,
                     // The page stays, so its form goes back to the published details itself.
                     onSuccess: () => {
-                        form.defaults(JSON.parse(JSON.stringify(props.wedding)));
+                        form.defaults(toForm(props.wedding));
                         form.reset();
                         form.clearErrors();
                         hasDraft.value = false;
@@ -190,12 +194,64 @@ function discard() {
                     },
                     onFinish: () => {
                         // Let the reset's own change pass the watcher first.
-                        void nextTick(() => (discarding = false));
+                        void nextTick(() => (refilling = false));
                         done();
                     },
                 });
             }),
     );
+}
+
+/* ---------------- Occasion ---------------- */
+const changingOccasion = ref(false);
+const occasionChanged = ref(false);
+const occasionFailed = ref(false);
+// Draws the choices again after a failure, back on the one it still is.
+const occasionAttempts = ref(0);
+
+/* The server puts its starter text for the occasion into what it keeps, so what was typed is saved first and the
+   form is then filled from what comes back. */
+async function changeOccasion(occasion: Occasion) {
+    changingOccasion.value = true;
+    occasionChanged.value = false;
+    occasionFailed.value = false;
+    await saveDraft();
+
+    if (!unsaved && drafting.value !== 'refused') {
+        refilling = true;
+        await enqueue(
+            () =>
+                new Promise<void>((done) => {
+                    router.patch(
+                        `${base}/occasion`,
+                        { occasion },
+                        {
+                            preserveScroll: true,
+                            onSuccess: () => {
+                                form.defaults(toForm(props.draft ?? props.wedding));
+                                form.reset();
+                                form.clearErrors();
+                                hasDraft.value = props.draft !== null;
+                                missing.value = props.missing ?? [];
+                                drafting.value = props.draft ? 'saved' : 'idle';
+                                applied.value = false;
+                                occasionChanged.value = true;
+                            },
+                            onFinish: () => {
+                                void nextTick(() => (refilling = false));
+                                done();
+                            },
+                        },
+                    );
+                }),
+        );
+    }
+
+    changingOccasion.value = false;
+    if (!occasionChanged.value) {
+        occasionFailed.value = true;
+        occasionAttempts.value++;
+    }
 }
 
 const hasErrors = computed(() => Object.keys(form.errors).length > 0);
@@ -216,14 +272,14 @@ onBeforeUnmount(() => {
 });
 
 /* ---------------- Preview ---------------- */
-/* The frame reloads when the look, the photo or the music changes, since the preview reads them from what is saved. */
+/* The frame reloads when the occasion, the look, the photo or the music changes, since the preview reads them from what is saved. */
 const previewUrl = computed(() => {
     const look = previewedTheme.value === props.active_theme ? `&look=${props.look.palette ?? ''}.${props.look.font ?? ''}` : '';
     const photo = props.photo ? `&photo=${encodeURIComponent(props.photo.split('v=')[1] ?? '')}` : '';
 
-    return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}${look}${photo}&music=${props.music ?? ''}`;
+    return `${base}/preview?theme=${encodeURIComponent(previewedTheme.value)}&occasion=${props.invitation.occasion}${look}${photo}&music=${props.music ?? ''}`;
 });
-const previewed = computed(() => previewable(form.data() as Wedding, props.placeholder));
+const previewed = computed(() => previewable(form.data() as WeddingForm, props.placeholder));
 const device = ref<'phone' | 'desktop'>('phone');
 
 /* On a phone the editor and the preview take turns. */
@@ -278,7 +334,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     <div v-if="missing.length" class="grid gap-1">
                         <p>قبل الحفظ، أكمل:</p>
                         <ul class="list-inside list-disc font-medium">
-                            <li v-for="path in missing" :key="path">{{ missingLabel(path) }}</li>
+                            <li v-for="path in missing" :key="path">{{ missingLabel(path, invitation.occasion) }}</li>
                         </ul>
                     </div>
                     <button
@@ -320,7 +376,20 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     :music-note="packageNote(package, packages, (limits) => limits.music)"
                 />
 
-                <DetailsForm :form="form" />
+                <section
+                    v-if="can_change_occasion"
+                    class="grid gap-3 rounded-xl border border-ui-divider bg-ui-raised px-4.5 py-5"
+                >
+                    <OccasionPicker :key="occasionAttempts" :model-value="invitation.occasion" :disabled="changingOccasion" describedby="occasion_help" @update:model-value="changeOccasion">
+                        <p id="occasion_help" class="-mt-1 text-sm text-ui-muted">
+                            يتغيّر معها النص المبدئي وما يقرؤه ضيوفك، ويبقى ما كتبته كما هو. لا يمكن تغييرها بعد نشر الدعوة أول مرة.
+                        </p>
+                    </OccasionPicker>
+                    <Notice v-if="occasionChanged" tone="success">تغيّر نوع المناسبة. راجع النص، ثم احفظ التفاصيل.</Notice>
+                    <p v-if="occasionFailed" class="text-sm text-ui-danger" role="alert">لم تتغيّر المناسبة. تحقّق من اتصالك وحاول مجدداً.</p>
+                </section>
+
+                <DetailsForm :form="form" :occasion="invitation.occasion" />
 
                 <div
                     class="fixed inset-x-0 bottom-0 z-30 border-t border-ui-divider bg-ui-raised/95 backdrop-blur"

@@ -49,7 +49,7 @@ async fn the_dashboard_lists_even_a_lone_invitation(app: Application) -> laravel
         .has_count("invitations", 1)
         .equals("invitations.0.slug", &only.slug)
         .equals("invitations.0.url", at(&only, ""))
-        .equals("invitations.0.groom", "اسم العريس")
+        .equals("invitations.0.names", json!(["اسم العريس", "اسم العروس"]))
         .equals("invitations.0.state", "published")
         .equals("invitations.0.day", only.wedding().day.to_string())
         .equals("invitations.0.updated_at", only.updated_at.to_string())

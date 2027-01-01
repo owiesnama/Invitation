@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const button =
@@ -65,27 +67,28 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <div class="grid justify-items-center gap-3 rounded-[2.5rem] bg-card/70 px-5 py-7 text-center">
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-rose">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-rose">{{ verse.reference }}</p>
+                </template>
             </div>
 
             <div :class="wave" aria-hidden="true"></div>
 
             <header class="grid gap-6 text-start sm:grid-cols-[1fr_auto] sm:items-center">
                 <div class="grid gap-3">
-                    <p v-if="copy.groomFamily || copy.brideFamily" class="text-sm text-muted">
-                        {{ copy.groomFamily }} <span class="text-rose">{{ t.and }}</span> {{ copy.brideFamily }}
+                    <p v-if="families.first || families.second" class="text-sm text-muted">
+                        {{ families.first }} <span v-if="families.first && families.second" class="text-rose">{{ t.and }}</span> {{ families.second }}
                     </p>
                     <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
                     <p v-if="copy.title" class="w-fit rounded-full bg-rose/10 px-3 py-1 text-sm text-rose">{{ copy.title }}</p>
                     <h1 class="display grid text-5xl leading-tight text-gold sm:text-6xl rtl:text-4xl rtl:leading-[1.8] sm:rtl:text-5xl">
-                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.groom }}</span></span>
-                        <span class="ps-6 text-3xl text-rose rtl:text-2xl">{{ t.and }}</span>
-                        <span class="wrap-anywhere"><span class="couple-name">{{ couple.bride }}</span></span>
+                        <span class="wrap-anywhere"><span class="couple-name">{{ names.first }}</span></span>
+                        <template v-if="names.second">
+                            <span class="ps-6 text-3xl text-rose rtl:text-2xl">{{ t.and }}</span>
+                            <span class="wrap-anywhere"><span class="couple-name">{{ names.second }}</span></span>
+                        </template>
                     </h1>
                     <p v-if="copy.blessing" class="max-w-[40ch] text-muted">{{ copy.blessing }}</p>
                 </div>
@@ -96,7 +99,7 @@ const wave = 'red-sea-wave h-5 w-full';
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <div :class="wave" aria-hidden="true"></div>
 
@@ -153,7 +156,7 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <footer class="grid justify-items-center gap-2 pt-2 text-center text-sm text-muted">
                 <div :class="[wave, 'max-w-40']" aria-hidden="true"></div>
-                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-3xl text-gold rtl:text-2xl rtl:leading-loose"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

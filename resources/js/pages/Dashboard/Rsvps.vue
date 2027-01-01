@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
+import { occasions } from '@/occasions';
 import { attendingAnswersCount } from '@/pages/Dashboard/counts';
 import Pagination from '@/pages/Dashboard/Pagination.vue';
 import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
@@ -134,9 +135,9 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
                 </div>
                 <p data-testid="rsvp-state">
                     <template v-if="!takes_rsvps">الردود متوقفة. شغّلها ليرى الضيوف نموذج تأكيد الحضور في دعوتهم.</template>
-                    <template v-else-if="!rsvps_open">أُغلقت الردود بنهاية يوم الزفاف.</template>
+                    <template v-else-if="!rsvps_open">أُغلقت الردود بنهاية {{ occasions[invitation.occasion].day }}.</template>
                     <template v-else-if="!reaches_guests">الردود مشغّلة، وسيرى الضيوف نموذج تأكيد الحضور حين تُنشر دعوتك.</template>
-                    <template v-else-if="weddingDay">تُغلق الردود بنهاية يوم الزفاف، {{ weddingDay }}.</template>
+                    <template v-else-if="weddingDay">تُغلق الردود بنهاية {{ occasions[invitation.occasion].day }}، {{ weddingDay }}.</template>
                     <template v-else>الردود مفتوحة.</template>
                 </p>
                 <p class="text-sm text-ui-muted">يُطلب من الضيوف الاسم والحضور أو الاعتذار وعدد الحاضرين، ولا يرى أحد منهم ردود غيره.</p>

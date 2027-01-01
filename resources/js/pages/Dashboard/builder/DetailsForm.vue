@@ -2,15 +2,20 @@
 import type { InertiaForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+import { occasions } from '@/occasions';
+import type { WeddingForm } from '@/pages/Dashboard/builder/draft';
 import BilingualInput from '@/platform/BilingualInput.vue';
 import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
-import type { AgendaItem, Bilingual, Wedding } from '@/types';
+import type { AgendaItem, Bilingual, Occasion } from '@/types';
 
-const props = defineProps<{ form: InertiaForm<Wedding> }>();
+const props = defineProps<{ form: InertiaForm<WeddingForm>; occasion: Occasion }>();
 
 /* The form is the builder's, so the draft it saves and the details it applies are the same object. */
 const form = props.form;
+
+/* What the one name is, where the occasion doesn't join a couple. */
+const honoree = computed(() => occasions[props.occasion].honoree);
 
 const errors = computed(() => form.errors as Record<string, string | undefined>);
 
@@ -56,7 +61,18 @@ const heading = 'text-xl leading-snug font-bold';
 </script>
 
 <template>
-    <section :class="section" aria-labelledby="couple-heading">
+    <section v-if="honoree" :class="section" aria-labelledby="names-heading">
+        <h2 id="names-heading" :class="heading">الاسم</h2>
+        <BilingualInput v-model="form.honoree" :label="honoree.label" :hint="honoree.hint" required :errors="errorsFor('honoree')" />
+        <BilingualInput
+            v-model="form.honoree_family"
+            label="العائلة أو أصحاب الدعوة"
+            hint="مثل: آل خالد الأمين"
+            :errors="errorsFor('honoree_family')"
+        />
+    </section>
+
+    <section v-else :class="section" aria-labelledby="couple-heading">
         <h2 id="couple-heading" :class="heading">العروسان</h2>
         <BilingualInput v-model="form.groom" label="العريس" required :errors="errorsFor('groom')" />
         <BilingualInput v-model="form.bride" label="العروس" required :errors="errorsFor('bride')" />
@@ -69,11 +85,11 @@ const heading = 'text-xl leading-snug font-bold';
             <h2 id="wording-heading" :class="heading">نص الدعوة</h2>
             <p class="text-sm text-ui-muted">اترك أي حقل فارغاً في لغة ما ليختفي من الدعوة بتلك اللغة.</p>
         </div>
-        <BilingualInput v-model="form.title" label="عنوان المناسبة" hint="مثل: حفل الزفاف" :errors="errorsFor('title')" />
+        <BilingualInput v-model="form.title" label="عنوان المناسبة" :hint="`مثل: ${occasions[occasion].title}`" :errors="errorsFor('title')" />
         <BilingualInput
             v-model="form.invite"
             label="عبارة الدعوة"
-            hint="تظهر قبل اسمي العروسين مباشرة."
+            :hint="honoree ? 'تظهر قبل الاسم مباشرة.' : 'تظهر قبل اسمي العروسين مباشرة.'"
             multiline
             :errors="errorsFor('invite')"
         />
@@ -106,7 +122,7 @@ const heading = 'text-xl leading-snug font-bold';
     <section :class="section" aria-labelledby="agenda-heading">
         <div>
             <h2 id="agenda-heading" :class="heading">البرنامج</h2>
-            <p class="text-sm text-ui-muted">فقرات اليوم بالترتيب، مثل عقد القران والاستقبال والعشاء.</p>
+            <p class="text-sm text-ui-muted">فقرات اليوم بالترتيب، مثل الاستقبال والعشاء.</p>
             <p v-if="errors.agenda" class="text-sm text-ui-danger" role="alert">{{ errors.agenda }}</p>
         </div>
 

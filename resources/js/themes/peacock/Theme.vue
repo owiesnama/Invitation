@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const fan = [-64, -48, -32, -16, 0, 16, 32, 48, 64];
@@ -93,15 +95,14 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
 
             <header class="grid justify-items-center gap-4 text-center">
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-muted">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-muted">{{ verse.reference }}</p>
+                </template>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
-                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="mt-2 text-sm text-muted">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[38ch]">{{ copy.invite }}</p>
 
@@ -114,9 +115,11 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
                     </svg>
                     <div class="peacock-halo relative grid justify-items-center gap-2 px-4 py-4">
                         <h1 class="display flex flex-wrap items-baseline justify-center gap-x-3 text-5xl leading-tight sm:text-6xl rtl:leading-[1.7]">
-                            <span class="peacock-iris"><span class="couple-name">{{ couple.groom }}</span></span>
-                            <span class="text-2xl text-gold">{{ t.and }}</span>
-                            <span class="peacock-iris"><span class="couple-name">{{ couple.bride }}</span></span>
+                            <span class="peacock-iris"><span class="couple-name">{{ names.first }}</span></span>
+                            <template v-if="names.second">
+                                <span class="text-2xl text-gold">{{ t.and }}</span>
+                                <span class="peacock-iris"><span class="couple-name">{{ names.second }}</span></span>
+                            </template>
                         </h1>
                     </div>
                 </div>
@@ -133,7 +136,7 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
                 </div>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'peacock-countdown'" class="grid gap-5">
                 <h2 v-if="!dayOver" id="peacock-countdown" class="text-center text-sm tracking-[0.25em] text-gold uppercase rtl:text-base rtl:tracking-normal">{{ t.countdownTitle }}</h2>
@@ -188,7 +191,7 @@ const heading = 'display peacock-iris text-center text-3xl sm:text-4xl rtl:leadi
 
             <footer class="grid justify-items-center gap-2 text-center text-sm text-muted">
                 <svg class="h-12 w-10" aria-hidden="true"><use href="#peacock-eye" /></svg>
-                <p class="display peacock-iris text-3xl rtl:leading-relaxed"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display peacock-iris text-3xl rtl:leading-relaxed"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing">{{ copy.closing }}</p>
             </footer>
         </div>

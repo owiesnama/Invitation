@@ -22,7 +22,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -37,6 +38,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const dust = ref<HTMLCanvasElement | null>(null);
@@ -117,12 +119,11 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 </div>
 
                 <div class="basmala">بسم الله الرحمن الرحيم</div>
-                <p class="verse" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="verse-en">{{ t.verseEn }}</p>
-                <div class="verse-ref">{{ t.verseRef }}</div>
+                <template v-if="verse">
+                    <p class="verse" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="verse-en">{{ verse.translation }}</p>
+                    <div class="verse-ref">{{ verse.reference }}</div>
+                </template>
 
                 <svg class="divider" viewBox="0 0 220 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
                     <path d="M0 12 H86" />
@@ -133,17 +134,19 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                     <circle cx="128" cy="12" r="2" />
                 </svg>
 
-                <div v-if="copy.groomFamily || copy.brideFamily" class="families">
-                    <span>{{ copy.groomFamily }}</span>
-                    <span class="amp">{{ t.and }}</span>
-                    <span>{{ copy.brideFamily }}</span>
+                <div v-if="families.first || families.second" class="families">
+                    <span v-if="families.first">{{ families.first }}</span>
+                    <span v-if="families.first && families.second" class="amp">{{ t.and }}</span>
+                    <span v-if="families.second">{{ families.second }}</span>
                 </div>
                 <p v-if="copy.invite" class="invite-line">{{ copy.invite }}</p>
                 <div v-if="copy.title" class="occasion">{{ copy.title }}</div>
                 <h1 class="names disp">
-                    <span id="groom"><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="amp">{{ t.and }}</span>
-                    <span id="bride"><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span id="groom"><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="amp">{{ t.and }}</span>
+                        <span id="bride"><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
                 <p v-if="copy.blessing" class="dua">{{ copy.blessing }}</p>
                 <div v-if="copy.closing" class="presence">
@@ -194,7 +197,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
                 </svg>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="reveal mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="reveal mx-auto w-full max-w-xs" />
 
             <section class="reveal" :aria-labelledby="dayOver ? undefined : 'cd-title'">
                 <h2 v-if="!dayOver" id="cd-title" class="cd-title">{{ t.countdownTitle }}</h2>
@@ -261,7 +264,7 @@ onBeforeUnmount(() => cleanups.forEach((cleanup) => cleanup()));
             </section>
 
             <footer class="foot reveal">
-                <div class="disp"><span class="couple-name">{{ couple.groom }}</span> {{ t.and }} <span class="couple-name">{{ couple.bride }}</span></div>
+                <div class="disp"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second">{{ t.and }} <span class="couple-name">{{ names.second }}</span></template></div>
                 <div v-if="copy.closing">{{ copy.closing }}</div>
             </footer>
         </div>

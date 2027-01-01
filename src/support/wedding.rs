@@ -1,24 +1,37 @@
+use laravel::prelude::*;
 use laravel::time::civil::Date;
 use laravel::time::{Dates, Timestamp, ToSpan};
+use laravel::validation::{Rule, Rules};
 use serde::Serialize;
 
-use crate::models::InvitationPolicy;
+use crate::models::{Invitation, InvitationPolicy, Occasion};
 
 /// Everything the invitation says, as the couple wrote it in the dashboard. Themes decide only how it looks.
 #[laravel::input]
 #[derive(Clone, Debug, Serialize)]
-#[validate(authorize(InvitationPolicy::update, route("invitation")))]
+#[validate(authorize(InvitationPolicy::update, route("invitation")), rules = Self::rules)]
 pub struct Wedding {
-    pub groom: Name,
-    pub bride: Name,
+    /// The couple, for an occasion that joins two, and only then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub groom: Option<Name>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bride: Option<Name>,
+    /// Whose day it is, or what it is called, for any other occasion, and only then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub honoree: Option<Name>,
+    #[serde(default)]
     pub groom_family: Wording,
+    #[serde(default)]
     pub bride_family: Wording,
+    /// Left out of the JSON when blank, as `honoree` is, so a couple's details are stored as they always were.
+    #[serde(default, skip_serializing_if = "Wording::is_blank")]
+    pub honoree_family: Wording,
     /// The occasion, shown as the invitation's title.
     pub title: Wording,
     pub invite: Wording,
     pub blessing: Wording,
     pub closing: Wording,
-    #[validate(required.message("اختر يوم الزفاف."), invalid = "اختر يوم الزفاف من التقويم.")]
+    #[validate(required.message("اختر يوم المناسبة."), invalid = "اختر يوم المناسبة من التقويم.")]
     pub day: Date,
     #[validate(required.message("اختر المنطقة الزمنية."), timezone.message("اختر منطقة زمنية من القائمة."))]
     pub time_zone: String,
@@ -54,7 +67,7 @@ pub struct AgendaItem {
 
 /// Text the invitation cannot do without, in both languages.
 #[laravel::input]
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Name {
     #[validate(required.message("هذا الحقل مطلوب."), max_length(120).message("اكتب :max حرفاً على الأكثر."))]
     pub en: String,
@@ -78,15 +91,24 @@ pub struct Wording {
 #[derive(Clone, Debug, Serialize)]
 #[validate(authorize(InvitationPolicy::update, route("invitation")))]
 pub struct WeddingDraft {
+    /// A draft keeps the names of both kinds of occasion, so changing the occasion and back loses none.
+    #[serde(default)]
     pub groom: NameDraft,
+    #[serde(default)]
     pub bride: NameDraft,
+    #[serde(default, skip_serializing_if = "NameDraft::is_blank")]
+    pub honoree: NameDraft,
+    #[serde(default)]
     pub groom_family: Wording,
+    #[serde(default)]
     pub bride_family: Wording,
+    #[serde(default, skip_serializing_if = "Wording::is_blank")]
+    pub honoree_family: Wording,
     pub title: Wording,
     pub invite: Wording,
     pub blessing: Wording,
     pub closing: Wording,
-    #[validate(invalid = "اختر يوم الزفاف من التقويم.")]
+    #[validate(invalid = "اختر يوم المناسبة من التقويم.")]
     pub day: Option<Date>,
     #[validate(timezone.message("اختر منطقة زمنية من القائمة."))]
     pub time_zone: Option<String>,
@@ -122,10 +144,119 @@ pub struct NameDraft {
     pub ar: Option<String>,
 }
 
+impl Wording {
+    fn is_blank(&self) -> bool {
+        self.ar.is_none() && self.en.is_none()
+    }
+}
+
+impl NameDraft {
+    fn is_blank(&self) -> bool {
+        self.ar.is_none() && self.en.is_none()
+    }
+
+    fn of(name: Option<&Name>) -> Self {
+        Self {
+            ar: name.map(|name| name.ar.clone()),
+            en: name.map(|name| name.en.clone()),
+        }
+    }
+}
+
+impl Wedding {
+    /// The names are required by what the invitation is for, never by what the request says it is.
+    async fn rules(&self, request: &Request, mut rules: Rules) -> laravel::Result<Rules> {
+        let invitation: Invitation = request.model("invitation").await?;
+
+        for (field, name) in self.names_for(invitation.occasion) {
+            if name.is_none() {
+                for language in ["ar", "en"] {
+                    rules = rules.field(
+                        format!("{field}.{language}"),
+                        [Rule::required().message("هذا الحقل مطلوب.")],
+                    );
+                }
+            }
+        }
+
+        Ok(rules)
+    }
+
+    fn names_for(&self, occasion: Occasion) -> Vec<(&'static str, &Option<Name>)> {
+        if occasion.is_for_a_couple() {
+            vec![("groom", &self.groom), ("bride", &self.bride)]
+        } else {
+            vec![("honoree", &self.honoree)]
+        }
+    }
+
+    pub fn is_named_for(&self, occasion: Occasion) -> bool {
+        self.names_for(occasion).iter().all(|(_, name)| name.is_some())
+    }
+
+    /// The details without the names another kind of occasion would have.
+    pub fn only_for(self, occasion: Occasion) -> Self {
+        if occasion.is_for_a_couple() {
+            Self {
+                honoree: None,
+                honoree_family: Wording::default(),
+                ..self
+            }
+        } else {
+            Self {
+                groom: None,
+                bride: None,
+                groom_family: Wording::default(),
+                bride_family: Wording::default(),
+                ..self
+            }
+        }
+    }
+
+    /// Whom the invitation is for, as it is read: the couple's two names joined, or the one name.
+    pub fn names(&self) -> Names {
+        let first = self
+            .honoree
+            .as_ref()
+            .or(self.groom.as_ref())
+            .cloned()
+            .unwrap_or_default();
+        let second = self.bride.clone().filter(|_| self.honoree.is_none());
+
+        match &second {
+            Some(second) => Names {
+                ar: format!("{} و{}", first.ar, second.ar),
+                en: format!("{} & {}", first.en, second.en),
+                spaced_ar: format!("{} و {}", first.ar, second.ar),
+                second: Some(second.clone()),
+                first,
+            },
+            None => Names {
+                ar: first.ar.clone(),
+                en: first.en.clone(),
+                spaced_ar: first.ar.clone(),
+                second: None,
+                first,
+            },
+        }
+    }
+}
+
+/// The names an invitation is known by, in both languages.
+#[derive(Clone, Debug, Serialize)]
+pub struct Names {
+    pub ar: String,
+    pub en: String,
+    /// With a space on both sides of the «و», as it is drawn large on a share card.
+    pub spaced_ar: String,
+    pub first: Name,
+    pub second: Option<Name>,
+}
+
 impl WeddingDraft {
     /// The required fields the draft still lacks, by the names the form gives them, so the builder can list what
     /// is left before the details can be applied.
-    pub fn missing(&self) -> Vec<String> {
+    pub fn missing(&self, occasion: Occasion) -> Vec<String> {
         let mut missing = Vec::new();
         let mut name = |path: &str, name: &NameDraft| {
             for (language, value) in [("ar", &name.ar), ("en", &name.en)] {
@@ -135,8 +266,12 @@ impl WeddingDraft {
             }
         };
 
-        name("groom", &self.groom);
-        name("bride", &self.bride);
+        if occasion.is_for_a_couple() {
+            name("groom", &self.groom);
+            name("bride", &self.bride);
+        } else {
+            name("honoree", &self.honoree);
+        }
         for (index, item) in self.agenda.iter().enumerate() {
             name(&format!("agenda.{index}.title"), &item.title);
         }
@@ -157,6 +292,46 @@ impl WeddingDraft {
         }
 
         missing
+    }
+
+    /// The draft with any of `old`'s starter text the owner never changed in `new`'s words, and the rest as written.
+    pub fn reworded(mut self, old: &Wedding, new: &Wedding) -> Self {
+        for (text, old, new) in [
+            (&mut self.title, &old.title, &new.title),
+            (&mut self.invite, &old.invite, &new.invite),
+            (&mut self.blessing, &old.blessing, &new.blessing),
+            (&mut self.closing, &old.closing, &new.closing),
+        ] {
+            if text.en == old.en {
+                text.en = new.en.clone();
+            }
+            if text.ar == old.ar {
+                text.ar = new.ar.clone();
+            }
+        }
+        for (name, old, new) in [
+            (&mut self.groom, &old.groom, &new.groom),
+            (&mut self.bride, &old.bride, &new.bride),
+            (&mut self.honoree, &old.honoree, &new.honoree),
+        ] {
+            let (old, new) = (NameDraft::of(old.as_ref()), NameDraft::of(new.as_ref()));
+            if name.en == old.en {
+                name.en = new.en;
+            }
+            if name.ar == old.ar {
+                name.ar = new.ar;
+            }
+        }
+        if let (Some(item), Some(old), Some(new)) = (self.agenda.first_mut(), old.agenda.first(), new.agenda.first()) {
+            if item.title.en.as_ref() == Some(&old.title.en) {
+                item.title.en = Some(new.title.en.clone());
+            }
+            if item.title.ar.as_ref() == Some(&old.title.ar) {
+                item.title.ar = Some(new.title.ar.clone());
+            }
+        }
+
+        self
     }
 }
 
@@ -245,8 +420,8 @@ impl Wedding {
         self.agenda.first().map_or("", |item| item.start.as_str())
     }
 
-    pub fn link_preview(&self) -> LinkPreview {
-        let couple = format!("{} و{}", self.groom.ar, self.bride.ar);
+    pub fn link_preview(&self, occasion: Occasion) -> LinkPreview {
+        let names = self.names().ar;
         let date = arabic_date(self.day);
         let venue = self.agenda.iter().find_map(|item| item.place.ar.as_deref());
         let (at_venue, and_venue) = match venue {
@@ -255,9 +430,9 @@ impl Wedding {
         };
 
         LinkPreview {
-            title: format!("دعوة زفاف {couple}"),
+            title: format!("{} {names}", occasion.invitation_ar()),
             description: format!(
-                "{} {couple}، {date}{at_venue}.",
+                "{} {names}، {date}{at_venue}.",
                 self.invite.ar.as_deref().unwrap_or_default()
             )
             .trim_start()
@@ -265,7 +440,7 @@ impl Wedding {
             summary: format!("{date}{and_venue}. {}", self.closing.ar.as_deref().unwrap_or_default())
                 .trim_end()
                 .to_string(),
-            site_name: couple,
+            site_name: names,
         }
     }
 }
@@ -360,25 +535,98 @@ fn arabic_digits(text: &str) -> String {
         .collect()
 }
 
-/// What a new invitation says until its couple write their own: wording that fits any wedding, with places for the
-/// couple's own details, and a day a few months ahead so the countdown has somewhere to run.
+/// What a new wedding's invitation says until its couple write their own.
 pub fn placeholder() -> Wedding {
+    placeholder_for(Occasion::Wedding)
+}
+
+/// What a new invitation says until its couple write their own: wording that fits any such occasion, with places for
+/// the couple's own details, and a day a few months ahead so the countdown has somewhere to run.
+pub fn placeholder_for(occasion: Occasion) -> Wedding {
+    let (title, invite, first_item) = match occasion {
+        Occasion::Wedding => (
+            wording("Wedding Celebration", "حفل زفاف"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to share the wedding of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
+            ),
+            name("Wedding Celebration", "حفل الزفاف"),
+        ),
+        Occasion::Engagement => (
+            wording("Engagement Celebration", "حفل خطوبة"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to share the engagement of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة خطوبة",
+            ),
+            name("Engagement Celebration", "حفل الخطوبة"),
+        ),
+        Occasion::MarriageContract => (
+            wording("Marriage Contract", "عقد قران"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to the marriage contract of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لحضور عقد قران",
+            ),
+            name("Marriage Contract", "عقد القران"),
+        ),
+        Occasion::Graduation => (
+            wording("Graduation Celebration", "حفل تخرج"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to celebrate the graduation of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة تخرج",
+            ),
+            name("Graduation Celebration", "حفل التخرج"),
+        ),
+        Occasion::Birthday => (
+            wording("Birthday Celebration", "حفل عيد ميلاد"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to celebrate the birthday of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم للاحتفال معنا بعيد ميلاد",
+            ),
+            name("Birthday Celebration", "حفل عيد الميلاد"),
+        ),
+        Occasion::Newborn => (
+            wording("Aqiqah", "عقيقة"),
+            wording(
+                "With thanks to Allah, we are delighted to invite you to the aqiqah of",
+                "بحمد الله وشكره، يسعدنا دعوتكم لحضور عقيقة",
+            ),
+            name("Aqiqah", "العقيقة"),
+        ),
+        // Its name may already be its title, such as «لقاء العائلة», so it starts with none.
+        Occasion::Other => (
+            Wording::default(),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم إلى",
+            ),
+            name("Welcoming the guests", "استقبال الضيوف"),
+        ),
+    };
+
+    let couple = occasion.is_for_a_couple();
+    let honoree = match occasion {
+        Occasion::Wedding | Occasion::Engagement | Occasion::MarriageContract => None,
+        Occasion::Graduation => Some(name("Graduate's name", "اسم الخريج أو الخريجة")),
+        Occasion::Birthday => Some(name("Name", "اسم المحتفى به أو بها")),
+        Occasion::Newborn => Some(name("Baby's name", "اسم المولود أو المولودة")),
+        Occasion::Other => Some(name("Name of the occasion", "اسم المناسبة")),
+    };
+
     Wedding {
-        groom: name("Groom's name", "اسم العريس"),
-        bride: name("Bride's name", "اسم العروس"),
+        groom: couple.then(|| name("Groom's name", "اسم العريس")),
+        bride: couple.then(|| name("Bride's name", "اسم العروس")),
+        honoree,
         groom_family: Wording::default(),
         bride_family: Wording::default(),
-        title: wording("Wedding Celebration", "حفل زفاف"),
-        invite: wording(
-            "With hearts full of joy, we are delighted to invite you to share the wedding of",
-            "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
-        ),
+        honoree_family: Wording::default(),
+        title,
+        invite,
         blessing: Wording::default(),
         closing: wording("Your presence completes our joy", "حضوركم يكتمل به الفرح"),
         day: laravel::time::today().plus(6.months()),
         time_zone: "Asia/Riyadh".to_string(),
         agenda: vec![AgendaItem {
-            title: name("Wedding Celebration", "حفل الزفاف"),
+            title: first_item,
             start: "20:00".to_string(),
             end: None,
             place: Wording::default(),
@@ -409,10 +657,12 @@ fn wording(en: &str, ar: &str) -> Wording {
 /// the day arrives.
 pub fn sample() -> Wedding {
     Wedding {
-        groom: name("Yousif", "يوسف"),
-        bride: name("Sara", "سارة"),
+        groom: Some(name("Yousif", "يوسف")),
+        bride: Some(name("Sara", "سارة")),
+        honoree: None,
         groom_family: wording("The family of Khalid Al-Amin", "آل خالد الأمين"),
         bride_family: wording("The family of Hamza Al-Nour", "آل حمزة النور"),
+        honoree_family: Wording::default(),
         title: wording("Wedding Celebration", "حفل زفاف"),
         invite: wording(
             "With hearts full of joy, we are delighted to invite you to share the wedding of",

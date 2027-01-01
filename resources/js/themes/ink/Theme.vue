@@ -19,7 +19,8 @@ const {
     t,
     locale,
     formatDate,
-    couple,
+    families,
+    names,
     copy,
     agenda,
     notes,
@@ -33,6 +34,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const stroke = 'M3 15C40 7 96 3 160 6c52 2 104 2 157-2-30 9-82 15-150 14C110 17 55 15 3 15Z';
@@ -63,28 +65,29 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
 
             <header class="grid justify-items-center gap-4 text-center">
                 <p class="verse text-3xl leading-loose text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ t.verseEn }}</p>
-                <p class="text-xs text-gold">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ verse.translation }}</p>
+                    <p class="text-xs text-gold">{{ verse.reference }}</p>
+                </template>
 
                 <svg viewBox="0 0 320 22" :class="brush" aria-hidden="true">
                     <path :d="stroke" fill="currentColor" />
                     <circle cx="160" cy="18" r="2.6" fill="var(--color-gold)" />
                 </svg>
 
-                <p v-if="copy.groomFamily || copy.brideFamily" class="text-base text-muted">
-                    {{ copy.groomFamily }} <span class="text-gold">{{ t.and }}</span> {{ copy.brideFamily }}
+                <p v-if="families.first || families.second" class="text-base text-muted">
+                    {{ families.first }} <span v-if="families.first && families.second" class="text-gold">{{ t.and }}</span> {{ families.second }}
                 </p>
                 <p v-if="copy.invite" class="max-w-[36ch] text-lg leading-relaxed">{{ copy.invite }}</p>
                 <p v-if="copy.title" class="text-gold ltr:italic">{{ copy.title }}</p>
 
                 <h1 class="ink-names display grid w-full justify-items-center leading-[1.25] rtl:leading-[1.6]">
-                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.groom }}</span></span>
-                    <span class="text-4xl text-gold">{{ t.and }}</span>
-                    <span class="max-w-full break-words"><span class="couple-name">{{ couple.bride }}</span></span>
+                    <span class="max-w-full break-words"><span class="couple-name">{{ names.first }}</span></span>
+                    <template v-if="names.second">
+                        <span class="text-4xl text-gold">{{ t.and }}</span>
+                        <span class="max-w-full break-words"><span class="couple-name">{{ names.second }}</span></span>
+                    </template>
                 </h1>
 
                 <p v-if="copy.blessing" class="max-w-[38ch] text-lg text-muted ltr:italic">{{ copy.blessing }}</p>
@@ -95,7 +98,7 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                 </p>
             </header>
 
-            <InvitationPhoto :src="photo" :alt="`${couple.groom} ${t.and} ${couple.bride}`" class="mx-auto w-full max-w-xs" />
+            <InvitationPhoto :src="photo" :alt="names.joined" class="mx-auto w-full max-w-xs" />
 
             <section :aria-labelledby="dayOver ? undefined : 'ink-countdown'" class="grid gap-3 border-y-4 border-double border-ink/60 py-5">
                 <h2 v-if="!dayOver" id="ink-countdown" class="text-center text-sm text-muted ltr:italic">{{ t.countdownTitle }}</h2>
@@ -161,7 +164,7 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
                     <circle cx="20" cy="6" r="3.2" fill="currentColor" />
                     <circle cx="32" cy="6" r="2.4" fill="currentColor" />
                 </svg>
-                <p class="display text-4xl text-ink rtl:leading-[1.7]"><span class="couple-name">{{ couple.groom }}</span> <span class="text-gold">{{ t.and }}</span> <span class="couple-name">{{ couple.bride }}</span></p>
+                <p class="display text-4xl text-ink rtl:leading-[1.7]"><span class="couple-name">{{ names.first }}</span> <template v-if="names.second"><span class="text-gold">{{ t.and }}</span> <span class="couple-name">{{ names.second }}</span></template></p>
                 <p v-if="copy.closing" class="ltr:italic">{{ copy.closing }}</p>
             </footer>
         </div>

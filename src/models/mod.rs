@@ -1,6 +1,7 @@
 mod entitlement;
 mod exchange_rate;
 mod invitation;
+mod occasion;
 mod order;
 mod package;
 mod payment_event;
@@ -15,6 +16,7 @@ pub use exchange_rate::ExchangeRate;
 pub use invitation::{
     FILE_DELETION_BOUND, Invitation, InvitationFactory, InvitationPolicy, InvitationStatus, StorageUsed,
 };
+pub use occasion::Occasion;
 pub use order::{Order, OrderFactory, OrderProblem, OrderStatus};
 pub use package::{Limits, Package, Snapshot};
 pub use payment_event::{PaymentEvent, PaymentEventOutcome};
