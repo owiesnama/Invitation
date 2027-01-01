@@ -318,6 +318,7 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
     let from = removal_from(invitation).unwrap_or(Timestamp::MAX);
     let (removed_from_ar, removed_from_en) = wedding::written_day(from.to_zoned_datetime(wedding.shown_tz()).date());
 
+    // Sent here rather than queued, so the stamp below is written only once the mailer has accepted the notice.
     mail::to(&owner)
         .send(AttachmentsWillBeRemoved {
             name: owner.name.clone(),
