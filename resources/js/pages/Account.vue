@@ -13,7 +13,7 @@ import type { InvitationSummary, ShownCurrency } from '@/types';
 const props = defineProps<{
     /** The dashboard's header, once the dashboard opens for the account; null for administrators and before the address is confirmed. */
     customer: string | null;
-    /** The account's invitations, each with its package on its Package tab. */
+    /** A customer's invitations, each with its package on its Package tab; none until the dashboard opens for them. */
     invitations: InvitationSummary[];
     name: string;
     email: string;
@@ -40,7 +40,10 @@ const notices: Record<string, string> = {
     'password-updated': 'تغيّرت كلمة المرور، وسُجّل خروج حسابك من الأجهزة الأخرى.',
     'other-sessions-ended': 'سُجّل خروج حسابك من الأجهزة الأخرى.',
 };
-const notice = computed(() => (props.status ? (notices[props.status] ?? null) : null));
+// Each form says it worked in its own card, where the page stays once it is sent.
+function noticeOf(status: string): string | null {
+    return props.status === status ? notices[status] : null;
+}
 
 function deleteError(error: string | undefined) {
     if (error === 'mismatch') {
@@ -56,7 +59,7 @@ function deleteError(error: string | undefined) {
 const sections = computed(() => [
     { id: 'profile', label: 'الملف الشخصي' },
     { id: 'security', label: 'الأمان' },
-    { id: 'packages', label: 'الباقات والمدفوعات' },
+    ...(props.customer !== null ? [{ id: 'packages', label: 'الباقات والمدفوعات' }] : []),
     ...(props.can_delete ? [{ id: 'danger', label: 'منطقة الخطر' }] : []),
 ]);
 
@@ -80,18 +83,18 @@ const heading = 'text-xl leading-snug font-bold';
                 <a v-for="link in sections" :key="link.id" :href="`#${link.id}`" :class="buttonClass('tertiary')">{{ link.label }}</a>
             </nav>
 
-            <Notice v-if="notice" tone="success">{{ notice }}</Notice>
-
             <section id="profile" :class="section" aria-labelledby="profile-heading">
                 <h2 id="profile-heading" :class="sectionHeading">الملف الشخصي</h2>
                 <Card as="form" @submit.prevent="profile.patch('/account/profile', { preserveScroll: true })">
                     <h3 :class="heading">الاسم</h3>
+                    <Notice v-if="noticeOf('profile-updated')" tone="success">{{ noticeOf('profile-updated') }}</Notice>
                     <Field id="name" v-model="profile.name" label="الاسم" :error="profile.errors.name" type="text" autocomplete="name" required />
                     <Button type="submit" :disabled="profile.processing" class="justify-self-start">حفظ</Button>
                 </Card>
 
                 <Card as="form" @submit.prevent="currency.patch('/account/currency', { preserveScroll: true })">
                     <h3 :class="heading">العملة</h3>
+                    <Notice v-if="noticeOf('currency-updated')" tone="success">{{ noticeOf('currency-updated') }}</Notice>
                     <Field
                         id="currency"
                         label="العملة"
@@ -116,6 +119,7 @@ const heading = 'text-xl leading-snug font-bold';
                     @submit.prevent="email.patch('/account/email', { preserveScroll: true, onFinish: () => email.reset('current_password') })"
                 >
                     <h3 :class="heading">البريد الإلكتروني</h3>
+                    <Notice v-if="noticeOf('email-updated')" tone="success">{{ noticeOf('email-updated') }}</Notice>
                     <p class="text-sm text-ui-muted">بعد تغييره نرسل رابط تأكيد إلى العنوان الجديد، ولا تفتح لوحة التحكم حتى تؤكده.</p>
                     <Field
                         id="email"
@@ -142,6 +146,7 @@ const heading = 'text-xl leading-snug font-bold';
 
                 <Card as="form" @submit.prevent="password.patch('/account/password', { preserveScroll: true, onFinish: () => password.reset() })">
                     <h3 :class="heading">كلمة المرور</h3>
+                    <Notice v-if="noticeOf('password-updated')" tone="success">{{ noticeOf('password-updated') }}</Notice>
                     <p class="text-sm text-ui-muted">تغييرها يسجّل خروج حسابك من كل الأجهزة الأخرى.</p>
                     <Field
                         id="current_password"
@@ -178,6 +183,7 @@ const heading = 'text-xl leading-snug font-bold';
 
                 <Card as="form" @submit.prevent="sessions.delete('/account/sessions', { preserveScroll: true, onFinish: () => sessions.reset() })">
                     <h3 :class="heading">الأجهزة الأخرى</h3>
+                    <Notice v-if="noticeOf('other-sessions-ended')" tone="success">{{ noticeOf('other-sessions-ended') }}</Notice>
                     <p class="text-sm text-ui-muted">سجّل خروج حسابك من كل جهاز آخر، ويبقى هذا الجهاز مسجّلاً.</p>
                     <Field
                         id="sessions_password"
@@ -193,7 +199,7 @@ const heading = 'text-xl leading-snug font-bold';
                 </Card>
             </section>
 
-            <section id="packages" :class="section" aria-labelledby="packages-heading">
+            <section v-if="customer !== null" id="packages" :class="section" aria-labelledby="packages-heading">
                 <h2 id="packages-heading" :class="sectionHeading">الباقات والمدفوعات</h2>
                 <Card>
                     <p>باقة كل دعوة، ما تشمله ومدتها وطلبها، في تبويب «الباقة» منها.</p>

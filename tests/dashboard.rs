@@ -1,4 +1,5 @@
 use app::models::{Invitation, InvitationStatus, User, Wish, WishStatus};
+use app::support::share_card::ShareCard;
 use app::testing::{at, dashboard};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -72,7 +73,13 @@ async fn the_dashboard_lists_even_a_lone_invitation(app: Application) -> laravel
         .equals("invitations.0.state", "published")
         .equals("invitations.0.day", only.wedding().day.to_string())
         .equals("invitations.0.updated_at", only.updated_at.to_string())
-        .equals("invitations.0.card_url", dashboard(&only, "/share-card"))
+        .equals(
+            "invitations.0.card_url",
+            dashboard(
+                &only,
+                &format!("/share-card?v={}", ShareCard::current(&only).await?.version),
+            ),
+        )
         .equals("invitations.0.next", "share");
 
     Ok(())
@@ -114,6 +121,84 @@ async fn each_card_offers_what_its_invitation_needs_next(app: Application) -> la
         !response.text().contains(&someone_elses.slug),
         "another account's invitation is never listed"
     );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn cards_name_the_theme_publishing_renewing_and_keeping_wishes(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let mut outside = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .with_package("basic")
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
+    update!(outside { theme: "emerald" }).await?;
+    let ready = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .with_package("basic")
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
+    let mut ended = in_state(&owner, InvitationStatus::Published, true).await?;
+    update!(ended {
+        expires_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.travel(1.hour());
+
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    let list = response.assert_inertia();
+    list.has_count("invitations", 3);
+    for (index, (invitation, next)) in [(&ended, "renew"), (&ready, "publish"), (&outside, "theme")]
+        .into_iter()
+        .enumerate()
+    {
+        list.equals(&format!("invitations.{index}.slug"), invitation.slug.as_str())
+            .equals(&format!("invitations.{index}.next"), next);
+    }
+    list.equals("invitations.0.state", "expired");
+
+    // Once the wedding day is over, a published card keeps the guests' wishes instead of sharing.
+    let after_the_day = in_state(&owner, InvitationStatus::Published, true).await?;
+    app.travel(200.days());
+    app.get("/dashboard")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitations.0.slug", after_the_day.slug.as_str())
+        .equals("invitations.0.state", "published")
+        .equals("invitations.0.next", "keepsake");
+
+    Ok(())
+}
+
+/// The list links each card at its version, which the owner's browser keeps; any other link to it, as the builder's
+/// after each change, is never kept.
+#[laravel::test]
+async fn the_owners_browser_keeps_a_card_at_its_version_alone(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let version = ShareCard::current(&invitation).await?.version;
+
+    app.get(dashboard(&invitation, &format!("/share-card?v={version}")))
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "private, max-age=31536000, immutable");
+    for link in ["/share-card", "/share-card?v=older", "/share-card?theme=burgundy"] {
+        app.get(dashboard(&invitation, link))
+            .acting_as(&owner)
+            .await
+            .assert_ok()
+            .assert_header("cache-control", "private, no-store");
+    }
+    let stranger = User::factory().create().await?;
+    app.get(dashboard(&invitation, &format!("/share-card?v={version}")))
+        .acting_as(&stranger)
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

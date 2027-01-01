@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 
 import Badge from '@/platform/Badge.vue';
+import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
 import type { InvitationCard, NextStep } from '@/types';
@@ -40,9 +41,9 @@ const changed = computed(() =>
 
 const copied = ref(false);
 let copiedTimer: number | undefined;
-// Some browsers refuse the clipboard; the address is then selected for copying by hand.
+// Some browsers refuse the clipboard; the whole link is then shown in a field, selected for copying by hand.
 const refused = ref(false);
-const addressElement = ref<HTMLElement | null>(null);
+const field = ref<HTMLInputElement | null>(null);
 
 async function copy() {
     try {
@@ -53,14 +54,19 @@ async function copy() {
         copiedTimer = window.setTimeout(() => (copied.value = false), 2500);
     } catch {
         refused.value = true;
-        if (addressElement.value) {
-            window.getSelection()?.selectAllChildren(addressElement.value);
-        }
+        await nextTick();
+        selectLink();
     }
 }
 
+// select() alone doesn't select a read-only field on iOS.
+function selectLink() {
+    field.value?.focus();
+    field.value?.setSelectionRange(0, props.invitation.url.length);
+}
+
 const announcement = computed(() =>
-    copied.value ? 'نُسخ الرابط. ألصقه حيث تشاء.' : refused.value ? 'لم يسمح المتصفح بالنسخ. الرابط محدد أعلاه، فانسخه يدوياً.' : '',
+    copied.value ? 'نُسخ الرابط. ألصقه حيث تشاء.' : refused.value ? 'لم يسمح المتصفح بالنسخ. الرابط محدد في الحقل أعلاه، فانسخه يدوياً.' : '',
 );
 </script>
 
@@ -80,14 +86,14 @@ const announcement = computed(() =>
                 <Link
                     :href="base"
                     class="inline-flex min-h-11 items-center rounded-lg hover:text-ui-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
-                    >{{ invitation.groom }}&nbsp;<span class="text-ui-accent">و</span>&nbsp;{{ invitation.bride }}</Link
+                    ><span>{{ invitation.groom }} <span class="text-ui-accent">و</span> {{ invitation.bride }}</span></Link
                 >
             </h2>
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ui-muted">
                 <Badge :state="invitation.state" />
                 <span data-testid="card-day">{{ day ?? 'لم يُحدَّد يوم الزفاف بعد' }}</span>
             </p>
-            <p ref="addressElement" dir="ltr" class="justify-self-start text-sm text-ui-muted wrap-anywhere">{{ address }}</p>
+            <p dir="ltr" class="justify-self-start text-sm text-ui-muted wrap-anywhere">{{ address }}</p>
             <p class="text-sm text-ui-muted">
                 آخر تعديل <time :datetime="invitation.updated_at" class="tabular-nums">{{ changed }}</time>
             </p>
@@ -98,6 +104,10 @@ const announcement = computed(() =>
             <Button v-else-if="published" variant="secondary" @click="copy">{{ copied ? 'نُسخ الرابط' : 'انسخ الرابط' }}</Button>
             <Button :variant="designing || published ? 'tertiary' : 'secondary'" :href="base">إدارة الدعوة</Button>
         </div>
+        <label v-if="refused" class="grid gap-1.5 text-sm font-medium" :for="`link-${invitation.slug}`">
+            رابط الدعوة
+            <input :id="`link-${invitation.slug}`" ref="field" :value="invitation.url" dir="ltr" readonly :class="fieldClass" @focus="selectLink" />
+        </label>
         <p v-if="published" class="text-sm" :class="copied ? 'text-ui-success' : 'text-ui-muted'" role="status" aria-live="polite">{{ announcement }}</p>
     </Card>
 </template>

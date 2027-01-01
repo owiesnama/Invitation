@@ -53,8 +53,13 @@ async fn the_account_page_is_in_sections_with_the_dashboards_header(app: Applica
     assert!(!response.text().contains(&someone_elses.slug));
 
     // Before the address is confirmed the dashboard doesn't open, and an administrator's is the administration: both
-    // keep the page's own links.
+    // keep the page's own links, and neither has packages to link to.
     let unconfirmed = User::factory().unverified().create().await?;
+    // Its Package tabs would only send it to confirm its address, so the page links none.
+    Invitation::factory()
+        .for_(Invitation::user, &unconfirmed)
+        .create()
+        .await?;
     let admin = User::factory().admin().create().await?;
     for user in [&unconfirmed, &admin] {
         app.get("/account")

@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use crate::http::handlers::admin;
 use crate::http::handlers::dashboard::{self, InvitationSummary, overviews, wishes};
-use crate::models::{Invitation, InvitationPolicy, InvitationStatus, Package, User, WishStatus};
+use crate::models::{Allowance, Invitation, InvitationPolicy, InvitationStatus, Package, User, WishStatus};
 use crate::support::hosts::Hosts;
+use crate::support::share_card::ShareCard;
 use crate::support::{themes, wedding};
 
 #[laravel::input]
@@ -85,7 +86,11 @@ impl InvitationCard {
             summary: InvitationSummary::of(invitation),
             day: invitation.details.as_ref().map(|_| invitation.wedding().day),
             updated_at: invitation.updated_at,
-            card_url: format!("/dashboard/invitations/{}/share-card", invitation.slug),
+            card_url: format!(
+                "/dashboard/invitations/{}/share-card?v={}",
+                invitation.slug,
+                card_version(invitation, &allowance)?
+            ),
             next: overviews::next_step(invitation, &invitation.publishing_problems(&allowance), pending),
         })
     }
@@ -219,6 +224,19 @@ pub async fn destroy(invitation: Invitation, Valid(form): Valid<DeleteInvitation
     inertia::flash("invitation", "deleted")?;
 
     Ok(redirect!(index))
+}
+
+/// The version of the card guests' links show, so the owner's browser keeps it until it changes.
+fn card_version(invitation: &Invitation, allowance: &Allowance) -> laravel::Result<String> {
+    let theme = invitation.active_theme();
+
+    Ok(ShareCard::of(
+        invitation.id,
+        &theme,
+        &invitation.wedding(),
+        &invitation.look(&theme, allowance),
+    )?
+    .version)
 }
 
 /// Where the create page shows the slug being typed, in the address the invitation will have.
