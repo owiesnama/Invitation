@@ -44,6 +44,13 @@
                 ]
             },
             {
+                "heading": "عدّ الزيارات",
+                "paragraphs": [
+                    "لنعرف كيف يصل الناس إلى مرحب، نعدّ على خادمنا، دون ملف ارتباط ولا أداة إحصاء من جهة أخرى، ثلاثة أمور: عرض صفحة من صفحات الموقع التعريفية، والضغط على زر البدء فيها، ونشر دعوة لأول مرة.",
+                    "ولا نحفظ إلا مجموعاً لكل يوم، بحسب الصفحة ولغتها ومصدر الزيارة: قيمة utm_source في الرابط إن وُجدت، ما لم تشبه بريداً إلكترونياً أو عنوان IP أو رقم هاتف فنتركها، وإلا اسم الموقع الذي جاء منه الزائر وحده دون عنوان الصفحة فيه، ما لم يكن عنوان IP، ويُكتب invitation لأي دعوة. ولا نحفظ معه عنوان IP ولا وصف المتصفح ولا أي معرّف، فلا يدل أي مجموع على شخص. ولا نعدّ زيارات برامج محركات البحث ومعاينات الروابط في تطبيقات المحادثة، ولا نعدّ شيئاً في صفحات الدعوات."
+                ]
+            },
+            {
                 "heading": "خدمات تصل إليها البيانات",
                 "paragraphs": [
                     "لا تصل البيانات إلا إلى هذه الخدمات، ولا نبيع البيانات، ولا نعرض إعلانات، ولا نستخدم أدوات إحصاء من جهات أخرى:"
@@ -75,6 +82,7 @@
                     "ملفات الدعوة أو الحساب المحذوف تُحذف معه، أو في أقرب وقت نستطيعه إن انقطع الحذف. [للمالك: أكّد تشغيل التنظيف اليومي للملفات المتبقية]",
                     "النسخ الاحتياطية الليلية، وفيها قاعدة البيانات والملفات، تُحفظ على خادمنا 30 يوماً. [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل] [للمالك: أين تُحفظ النسخ الأخرى وكم مدتها]",
                     "الجلسات، 90 يوماً بعد آخر استخدام، وروابط تأكيد البريد وإعادة تعيين كلمة المرور صالحة ساعة واحدة.",
+                    "مجاميع الزيارات اليومية، ما دامت المنصة تعمل، فهي لا تدل على أحد.",
                     "[للمالك: مدة حفظ سجلات الخادم]"
                 ]
             },
@@ -149,6 +157,13 @@
                 ]
             },
             {
+                "heading": "Visit counts",
+                "paragraphs": [
+                    "To know how people find Marhab, we count on our server, with no cookie and no one else’s analytics, three things: a page of the marketing site being viewed, a start button on it being followed, and an invitation being published for the first time.",
+                    "We keep only a total for each day, by page, its language and where the visit came from: the link’s utm_source if it has one, unless it looks like an email address, an IP address or a phone number, which we leave out; otherwise only the name of the site the visitor came from, without the address of the page on it and never an IP address; and invitation for any invitation. No IP address, user agent or identifier is kept with it, so no total points to a person. Visits by search engines’ robots and link previews in chat apps are not counted, and nothing is counted on invitations’ pages."
+                ]
+            },
+            {
                 "heading": "Services that receive data",
                 "paragraphs": [
                     "Data reaches only these services, and we do not sell data, show advertising or use anyone else’s analytics:"
@@ -180,6 +195,7 @@
                     "A deleted invitation’s or account’s files are deleted with it, or as soon as we can if the deletion is interrupted. [owner: confirm the daily clean-up of left-over files is turned on]",
                     "Nightly backups, holding the database and the files, are kept on our server for 30 days. [owner: confirm the nightly backup job runs] [owner: where other copies are kept, and for how long]",
                     "Sessions, for 90 days after their last use; links to confirm an email address or reset a password work for one hour.",
+                    "The daily visit totals, for as long as the platform runs, as they point to no one.",
                     "[owner: how long server logs are kept]"
                 ]
             },

@@ -295,3 +295,12 @@ export interface ThemeCard {
     packages?: string[];
     in_every_package?: boolean;
 }
+
+/** One of the FAQ's questions, written on the server (`marketing::faq`) in the page's language. */
+export interface Question {
+    id: string;
+    question: string;
+    answer: string[];
+    items?: string[];
+    link?: { text: string; href: string };
+}

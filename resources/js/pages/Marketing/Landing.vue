@@ -4,14 +4,13 @@ import { computed } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
 import Faq from '@/pages/Marketing/Faq.vue';
-import { LANDING_QUESTIONS, questions, type FaqFacts } from '@/pages/Marketing/faq';
 import ThemeCard from '@/pages/Marketing/ThemeCard.vue';
 import { buttonClass } from '@/platform/button';
 import Card from '@/platform/Card.vue';
 import Notice from '@/platform/Notice.vue';
 import Wordmark from '@/platform/Wordmark.vue';
 import { features } from '@/packages';
-import type { Lang, PackagePrice, ThemeCard as Theme } from '@/types';
+import type { Lang, PackagePrice, Question, ThemeCard as Theme } from '@/types';
 
 const props = defineProps<{
     lang: Lang;
@@ -34,8 +33,9 @@ const props = defineProps<{
     /** The packages sold now, cheapest first, priced as the pricing page prices them. */
     packages: PackagePrice[];
     pricing: string;
-    /** What the FAQ's first questions answer from. */
-    faq: FaqFacts;
+    /** The FAQ's first questions, and the help page that has them all. */
+    questions: Question[];
+    help: string;
 }>();
 
 const words = {
@@ -140,7 +140,6 @@ const highlights = (offer: PackagePrice) =>
     features(offer, props.lang)
         .filter(({ feature }) => feature === 'themes' || feature === 'days')
         .map(({ text }) => text);
-const firstQuestions = computed(() => questions(props.lang, props.faq, '#join').slice(0, LANDING_QUESTIONS));
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);
 </script>
 
@@ -235,8 +234,8 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
 
         <section aria-labelledby="questions-title" class="mx-auto grid max-w-3xl gap-6 px-4 pb-14" data-testid="landing-faq">
             <h2 id="questions-title" class="text-center text-2xl font-bold">{{ t.questions }}</h2>
-            <Faq :questions="firstQuestions" />
-            <Link :href="faq.help" :class="[buttonClass('secondary'), 'justify-self-center']" data-testid="help-link">{{ t.allQuestions }}</Link>
+            <Faq :questions="questions" />
+            <Link :href="help" :class="[buttonClass('secondary'), 'justify-self-center']" data-testid="help-link">{{ t.allQuestions }}</Link>
         </section>
 
         <section id="join" aria-labelledby="join-title" class="scroll-mt-4 border-t border-ui-divider bg-ui-raised">

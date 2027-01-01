@@ -29,6 +29,11 @@ pub fn sar(halalas: u64) -> String {
     }
 }
 
+/// Writes halalas as a decimal number of SAR with two places, such as `99.00`, as structured data gives a price.
+pub fn sar_decimal(halalas: u64) -> String {
+    format!("{}.{:02}", halalas / 100, halalas % 100)
+}
+
 /// A currency prices are shown in beside SAR, approximately.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub struct Currency {

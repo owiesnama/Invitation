@@ -1,4 +1,6 @@
 use laravel::auth::Auth;
+use laravel::head::schema::{Availability, Brand, Offer, Product};
+use laravel::head::{self, Head};
 use laravel::inertia::props;
 use laravel::prelude::*;
 use serde::Serialize;
@@ -6,7 +8,8 @@ use serde::Serialize;
 use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::{self, About, RequestBy, Visitor, starts};
-use crate::models::{ExchangeRate, Limits, Package, User};
+use crate::models::{ExchangeRate, Limits, Package, Snapshot, User};
+use crate::support::hosts::Hosts;
 use crate::support::money::{self, Currency};
 use crate::support::package_requests::Contact;
 use crate::support::retention;
@@ -16,10 +19,10 @@ use crate::support::retention;
 #[derive(Serialize)]
 pub struct PackagePrice {
     slug: String,
-    name: String,
-    price: String,
+    pub(super) name: String,
+    pub(super) price: String,
     approximately: Option<String>,
-    limits: Limits,
+    pub(super) limits: Limits,
     themes_included: usize,
 }
 
@@ -39,6 +42,36 @@ impl PackagePrice {
             })
             .collect())
     }
+}
+
+/// One `Product` for each package sold, with its `Offer` in SAR, the currency it is priced and paid in.
+fn products(lang: Lang, packages: &[Snapshot]) -> Head {
+    let hosts = Hosts::current();
+    let (page, picture) = (
+        format!("{}{}", hosts.platform_url(), lang.path("/pricing")),
+        marketing::site_picture_url(&hosts),
+    );
+
+    packages.iter().fold(Head::new(), |head, package| {
+        head.schema(
+            Product::new()
+                .name(lang.pick(&package.name_ar, &package.name_en))
+                .description(lang.pick(
+                    "باقة لدعوة زفاف إلكترونية واحدة على مرحب، تُدفع مرة واحدة.",
+                    "A package for one wedding invitation on Marhab, paid once.",
+                ))
+                .image(&picture)
+                .sku(&package.slug)
+                .brand(Brand::new().name(lang.pick("مرحب", "Marhab")))
+                .offers(
+                    Offer::new()
+                        .price(money::sar_decimal(package.price))
+                        .currency("SAR")
+                        .availability(Availability::InStock)
+                        .url(&page),
+                ),
+        )
+    })
 }
 
 /// The currency a visitor asked for.
@@ -90,6 +123,7 @@ pub async fn show(lang: Lang, auth: Auth<User>, Query(asked): Query<Asked>) -> l
         (None, Some(code)) if code.eq_ignore_ascii_case("SAR") => "?currency=SAR".to_string(),
         (None, _) => String::new(),
     };
+    head::merge(products(lang, &Package::on_sale().await?));
 
     Ok(marketing::render(
         lang,

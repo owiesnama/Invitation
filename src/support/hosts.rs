@@ -138,8 +138,9 @@ impl Hosts {
 pub const EXAMPLE_SLUG: &str = "sara-yousif";
 
 /// Subdomains the platform keeps for itself. `create` is one because the create page's path would hide the
-/// dashboard of an invitation with that slug.
-const RESERVED: [&str; 12] = [
+/// dashboard of an invitation with that slug; the marketing site's words are kept so no invitation's address passes
+/// for one of its pages. Only a new address is refused: an invitation already at one still answers there.
+const RESERVED: [&str; 23] = [
     "www",
     "app",
     "admin",
@@ -152,6 +153,17 @@ const RESERVED: [&str; 12] = [
     "help",
     "create",
     EXAMPLE_SLUG,
+    "pricing",
+    "support",
+    "demo",
+    "templates",
+    "terms",
+    "privacy",
+    "refunds",
+    "start",
+    "pay",
+    "checkout",
+    "en",
 ];
 
 /// 3 to 63 lowercase letters, digits and hyphens, not starting or ending with a hyphen, and not reserved.
