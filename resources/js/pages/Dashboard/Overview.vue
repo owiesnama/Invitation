@@ -17,6 +17,8 @@ type NextStep = 'details' | 'theme' | 'package' | 'renew' | 'publish' | 'restore
 const props = defineProps<{
     customer: string;
     invitation: InvitationSummary;
+    /** Whether the invitation can ask for a package on the Package tab now, to upgrade from the RSVP limit. */
+    has_offers: boolean;
     /** The one thing the invitation needs next, as the server names it. */
     next_step: NextStep;
     publishing_problems: string[];
@@ -105,7 +107,7 @@ const stripLink =
                         </template>
                     </template>
                 </p>
-                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" :package-href="`${base}/package#packages`" only-full />
+                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" :package-href="`${base}/package#packages`" :can-upgrade="has_offers" only-full />
             </section>
 
             <Card v-if="waiting.length" aria-labelledby="waiting-heading" data-testid="waiting-wishes">

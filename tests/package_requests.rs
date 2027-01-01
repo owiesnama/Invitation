@@ -1,5 +1,5 @@
 use app::config::services::Support;
-use app::models::{Entitlement, EntitlementSource, Invitation, User};
+use app::models::{Entitlement, EntitlementSource, Invitation, Package, User};
 use app::support::package_requests::{self, Contact};
 use app::testing::dashboard;
 use laravel::config::app::Environment;
@@ -29,6 +29,18 @@ fn with_email() -> Application {
 fn with_an_unusable_number() -> Application {
     app::testing::configure()
         .with_env("SUPPORT_WHATSAPP", "call us")
+        .create()
+}
+
+fn with_a_local_number() -> Application {
+    app::testing::configure()
+        .with_env("SUPPORT_WHATSAPP", "0999123456")
+        .create()
+}
+
+fn with_an_international_prefix() -> Application {
+    app::testing::configure()
+        .with_env("SUPPORT_WHATSAPP", "00999 1234 5678")
         .create()
 }
 
@@ -237,7 +249,8 @@ async fn email_is_offered_beside_whatsapp(app: Application) -> laravel::Result<(
     assert_eq!(carried(&packages[2]["request"]["email"], "subject"), "طلب باقة «فاخرة»");
     assert_eq!(
         carried(&packages[2]["request"]["email"], "body"),
-        carried(&packages[2]["request"]["whatsapp"], "text")
+        carried(&packages[2]["request"]["whatsapp"], "text").replace('\n', "\r\n"),
+        "the same text, its lines broken as email breaks them"
     );
     app.get(dashboard(&invitation, "/package"))
         .acting_as(&owner)
@@ -290,6 +303,104 @@ async fn a_number_that_isnt_one_gives_no_link(app: Application) -> laravel::Resu
     Ok(())
 }
 
+#[laravel::test(app = with_a_local_number)]
+async fn a_local_number_gives_no_link(app: Application) -> laravel::Result<()> {
+    let (owner, invitation) = owned().await?;
+
+    app.get(dashboard(&invitation, "/package"))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("can_request", false)
+        .equals("packages.0.request.whatsapp", json!(null));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_an_international_prefix)]
+async fn an_international_prefix_is_dropped(app: Application) -> laravel::Result<()> {
+    let (owner, invitation) = owned().await?;
+
+    let packages = package_tab(&app, &owner, &invitation).await;
+
+    let link = packages[0]["request"]["whatsapp"].as_str().expect("a WhatsApp link");
+    assert!(link.starts_with("https://wa.me/99912345678?text="), "{link}");
+
+    Ok(())
+}
+
+#[laravel::test(app = with_both)]
+async fn email_breaks_lines_as_crlf_and_whatsapp_as_lf(app: Application) -> laravel::Result<()> {
+    let (owner, invitation) = owned().await?;
+
+    let packages = package_tab(&app, &owner, &invitation).await;
+
+    let whatsapp = packages[0]["request"]["whatsapp"].as_str().expect("a WhatsApp link");
+    let email = packages[0]["request"]["email"].as_str().expect("an email link");
+    assert!(whatsapp.contains("%0A") && !whatsapp.contains("%0D"), "{whatsapp}");
+    assert!(email.contains("%0D%0A"), "{email}");
+    assert_eq!(
+        email.matches("%0A").count(),
+        email.matches("%0D%0A").count(),
+        "every break is CRLF"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = with_both)]
+async fn characters_a_link_reads_stay_in_the_text(app: Application) -> laravel::Result<()> {
+    let (owner, invitation) = owned().await?;
+    let mut basic = Package::find_by_slug("basic").await?.expect("basic is sold");
+    update!(basic {
+        name_ar: "ذهبية & #1 +".to_string()
+    })
+    .await?;
+
+    let packages = package_tab(&app, &owner, &invitation).await;
+
+    let whatsapp = packages[0]["request"]["whatsapp"].as_str().expect("a WhatsApp link");
+    assert!(whatsapp.contains("%20%26%20%231%20%2B"), "{whatsapp}");
+    assert!(carried(&packages[0]["request"]["whatsapp"], "text").contains("«ذهبية & #1 +»"));
+    assert_eq!(
+        carried(&packages[0]["request"]["email"], "subject"),
+        "طلب باقة «ذهبية & #1 +»"
+    );
+    assert!(carried(&packages[0]["request"]["email"], "body").contains("«ذهبية & #1 +»"));
+
+    Ok(())
+}
+
+#[laravel::test(app = with_whatsapp)]
+async fn the_rsvp_limit_offers_an_upgrade_only_when_there_is_one(app: Application) -> laravel::Result<()> {
+    let (owner, invitation) = owned().await?;
+    let has_offers = async |path: &str| {
+        app.get(dashboard(&invitation, path))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .prop("has_offers")
+            .cloned()
+    };
+
+    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+        .await
+        .assert_successful();
+    assert_eq!(has_offers("/overview").await, Some(json!(true)));
+    assert_eq!(has_offers("/rsvps").await, Some(json!(true)));
+
+    app.command(&format!(
+        "package:grant {} premium --paid=250 --note=x",
+        invitation.slug
+    ))
+    .await
+    .assert_successful();
+    assert_eq!(has_offers("/overview").await, Some(json!(false)));
+    assert_eq!(has_offers("/rsvps").await, Some(json!(false)));
+
+    Ok(())
+}
+
 #[laravel::test(app = with_whatsapp)]
 async fn another_customer_never_sees_the_request(app: Application) -> laravel::Result<()> {
     let (_, invitation) = owned().await?;
@@ -303,20 +414,80 @@ async fn another_customer_never_sees_the_request(app: Application) -> laravel::R
     Ok(())
 }
 
+fn support(whatsapp: Option<&str>, email: Option<&str>) -> Support {
+    Support {
+        whatsapp: whatsapp.map(str::to_string),
+        email: email.map(str::to_string),
+    }
+}
+
 #[test]
 fn production_warns_at_startup_without_either_contact() {
-    let support = |whatsapp: Option<&str>, email: Option<&str>| {
-        Contact::of(&Support {
-            whatsapp: whatsapp.map(str::to_string),
-            email: email.map(str::to_string),
-        })
+    let neither = "Neither SUPPORT_WHATSAPP nor SUPPORT_EMAIL";
+    let warns = |environment: &Environment, support: &Support, about: &str| {
+        package_requests::startup_warnings(environment, support)
+            .iter()
+            .any(|warning| warning.starts_with(about))
     };
 
-    assert!(package_requests::startup_warning(&Environment::Production, &support(None, None)).is_some());
-    assert!(package_requests::startup_warning(&Environment::Production, &support(Some("0"), Some("nobody"))).is_some());
-    assert!(package_requests::startup_warning(&Environment::Production, &support(Some(NUMBER), None)).is_none());
+    assert!(warns(&Environment::Production, &support(None, None), neither));
+    assert!(warns(&Environment::Production, &support(Some(""), Some(" ")), neither));
+    assert!(warns(
+        &Environment::Production,
+        &support(Some("0"), Some("nobody")),
+        neither
+    ));
+    assert!(package_requests::startup_warnings(&Environment::Production, &support(Some(NUMBER), None)).is_empty());
     assert!(
-        package_requests::startup_warning(&Environment::Production, &support(None, Some("help@example.com"))).is_none()
+        package_requests::startup_warnings(&Environment::Production, &support(None, Some("help@example.com")))
+            .is_empty()
     );
-    assert!(package_requests::startup_warning(&Environment::Local, &support(None, None)).is_none());
+    assert!(package_requests::startup_warnings(&Environment::Local, &support(None, None)).is_empty());
+}
+
+#[test]
+fn a_setting_given_but_unusable_is_named_in_any_environment() {
+    for environment in [Environment::Local, Environment::Production] {
+        let warnings =
+            package_requests::startup_warnings(&environment, &support(Some("0999 123 456"), Some("help@example.com")));
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with("SUPPORT_WHATSAPP isn't a usable number"));
+
+        let warnings =
+            package_requests::startup_warnings(&environment, &support(Some(NUMBER), Some("help@example.com?cc=x")));
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].starts_with("SUPPORT_EMAIL isn't a usable address"));
+    }
+}
+
+#[test]
+fn a_number_is_read_in_international_form() {
+    let usable = |number: &str| Contact::of(&support(Some(number), None)).is_set();
+
+    assert!(usable("99912345678"));
+    assert!(usable("+999 1234-5678"));
+    assert!(usable("00999 1234 5678"), "a leading 00 is the international prefix");
+    assert!(!usable("0999123456"), "a local number");
+    assert!(!usable("000999123456"));
+    assert!(!usable("+0999123456"));
+    assert!(!usable("1234567"), "too short");
+    assert!(!usable("9991234567890123"), "too long");
+    assert!(!usable("999 12 34 56 ext 7"));
+}
+
+#[test]
+fn an_address_that_would_break_the_link_is_refused() {
+    let usable = |email: &str| Contact::of(&support(None, Some(email))).is_set();
+
+    assert!(usable(" help@example.com "));
+    for broken in [
+        "help",
+        "help @example.com",
+        "help@example.com?cc=x",
+        "a&b@example.com",
+        "help@example.com#x",
+        "100%@example.com",
+    ] {
+        assert!(!usable(broken), "{broken}");
+    }
 }

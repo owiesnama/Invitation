@@ -3,12 +3,12 @@ use laravel::http::middleware::TokenMismatch;
 use laravel::prelude::*;
 use laravel::{Application, inertia, model};
 
-use crate::config::services::Registration;
+use crate::config::services::{Registration, Support};
 use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
 use crate::support::hosts::Hosts;
-use crate::support::package_requests::{self, Contact};
+use crate::support::package_requests;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -53,11 +53,33 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .booted(async |_| {
-            let environment = &laravel::config().app.env;
-            if let Some(warning) = package_requests::startup_warning(environment, &Contact::current()) {
+            // Every console command boots too, `schedule:run` each minute, so only the server says it...
+            if !is_serving(std::env::args_os().skip(1)) {
+                return;
+            }
+            let config = laravel::config();
+            for warning in package_requests::startup_warnings(&config.app.env, config.section::<Support>()) {
                 tracing::warn!("{warning}");
             }
         })
+}
+
+/// Whether the binary was started to serve: `serve`, or no command at all, or only options, which the framework
+/// passes to `serve`. The global options `-n`, `-q` and `-v` (in any combination) and their long forms come first.
+fn is_serving(arguments: impl Iterator<Item = std::ffi::OsString>) -> bool {
+    let global = |argument: &str| {
+        matches!(argument, "--no-interaction" | "--quiet" | "--verbose")
+            || argument
+                .strip_prefix('-')
+                .is_some_and(|flags| !flags.is_empty() && flags.chars().all(|flag| "nqv".contains(flag)))
+    };
+    let mut arguments = arguments.map(|argument| argument.to_string_lossy().into_owned());
+
+    match arguments.find(|argument| !global(argument)) {
+        None => true,
+        Some(command) if command == "serve" => true,
+        Some(option) => option.starts_with('-') && !matches!(option.as_str(), "-h" | "--help" | "-V" | "--version"),
+    }
 }
 
 pub fn create() -> Application {

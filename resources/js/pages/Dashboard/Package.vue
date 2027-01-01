@@ -2,7 +2,6 @@
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
 import PackagePanel from '@/pages/Dashboard/lifecycle/PackagePanel.vue';
 import StoragePanel from '@/pages/Dashboard/lifecycle/StoragePanel.vue';
-import { canUpgrade } from '@/pages/Dashboard/packages';
 import type { ActivePackage, InvitationSummary, PricedOffer, StorageUsage } from '@/types';
 
 defineProps<{
@@ -30,7 +29,7 @@ defineProps<{
                 :can-request="can_request"
                 :support-email="support_email"
             />
-            <StoragePanel :storage="storage" :can-upgrade="canUpgrade(package, packages)" :time-zone="time_zone" />
+            <StoragePanel :storage="storage" :can-upgrade="packages.some((offer) => offer.request !== null)" :time-zone="time_zone" />
         </main>
     </InvitationLayout>
 </template>

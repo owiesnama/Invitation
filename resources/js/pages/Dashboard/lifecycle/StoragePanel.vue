@@ -8,7 +8,7 @@ import type { StorageUsage } from '@/types';
 /* The space the invitation's photo and guests' attachments take, against the package's storage. */
 const props = defineProps<{
     storage: StorageUsage;
-    /** Whether a pricier package is on sale, to ask for from the package panel. */
+    /** Whether the invitation can ask for a package in the package panel now. */
     canUpgrade: boolean;
     /** The wedding's time zone, so the removal day is the one the couple's email names. */
     timeZone: string;

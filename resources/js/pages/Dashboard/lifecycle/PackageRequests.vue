@@ -11,13 +11,22 @@ import type { PricedOffer } from '@/types';
 const props = defineProps<{
     /** Only those the invitation can take now, cheapest first. */
     offers: PricedOffer[];
-    /** A heading of their own under the active package, or null when they are the panel's subject. */
-    heading: string | null;
+    /** A first package, an upgrade of the active one, or a new one once its period is over. */
+    context: 'first' | 'upgrade' | 'renew';
     canRequest: boolean;
     supportEmail: string | null;
 }>();
 
 const byWhatsApp = computed(() => props.offers.some((offer) => offer.request?.whatsapp));
+const heading = computed(() => ({ first: null, upgrade: 'الترقية', renew: 'باقة جديدة' })[props.context]);
+const activation = computed(
+    () =>
+        ({
+            first: 'بعد الدفع نفعّل الباقة لدعوتك، فتظهر في هذه الصفحة وتستطيع نشر الدعوة.',
+            upgrade: 'بعد الدفع نرقّي باقة دعوتك، فتظهر الباقة الجديدة في هذه الصفحة.',
+            renew: 'بعد الدفع نفعّل الباقة الجديدة لدعوتك، فتبدأ مدة جديدة وتستطيع نشر الدعوة من جديد.',
+        })[props.context],
+);
 const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برسالة واتساب أو بريد' : 'برسالة واتساب') : 'برسالة بريد'));
 </script>
 
@@ -30,7 +39,7 @@ const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برس
             <ol class="grid list-decimal gap-1 ps-5">
                 <li>اطلبها {{ channel }} من زرّها أدناه، وفي الرسالة اسم الباقة ورابط دعوتك.</li>
                 <li>نردّ عليك بطريقة الدفع.</li>
-                <li>بعد الدفع نفعّل الباقة لدعوتك، فتظهر في هذه الصفحة وتستطيع نشر الدعوة.</li>
+                <li>{{ activation }}</li>
             </ol>
             <p v-if="supportEmail">
                 بريدنا:
@@ -62,7 +71,7 @@ const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برس
                         v-if="offer.request.whatsapp"
                         :href="offer.request.whatsapp"
                         target="_blank"
-                        rel="noopener"
+                        rel="noopener noreferrer"
                         :class="[buttonClass(), 'mt-1']"
                         :aria-label="`اطلب هذه الباقة، ${offer.name_ar}، عبر واتساب (في نافذة جديدة)`"
                         data-testid="request-whatsapp"
@@ -72,7 +81,7 @@ const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برس
                         v-if="offer.request.email"
                         :href="offer.request.email"
                         :class="offer.request.whatsapp ? buttonClass('tertiary') : [buttonClass(), 'mt-1']"
-                        :aria-label="`${offer.request.whatsapp ? 'أو بالبريد' : 'اطلب هذه الباقة'}، ${offer.name_ar}، بالبريد`"
+                        :aria-label="offer.request.whatsapp ? `أو بالبريد: طلب باقة ${offer.name_ar}` : `اطلب هذه الباقة، ${offer.name_ar}، بالبريد`"
                         data-testid="request-email"
                         >{{ offer.request.whatsapp ? 'أو بالبريد' : 'اطلب هذه الباقة' }}</a
                     >

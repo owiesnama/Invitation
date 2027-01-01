@@ -54,7 +54,7 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
         <PackageRequests
             v-if="requestable.length"
             :offers="requestable"
-            :heading="package ? (ended ? 'باقة جديدة' : 'الترقية') : null"
+            :context="package ? (ended ? 'renew' : 'upgrade') : 'first'"
             :can-request="canRequest"
             :support-email="supportEmail"
         />
