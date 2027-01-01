@@ -7,7 +7,7 @@ use serde::Serialize;
 use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing::{self, About, Picture, starts};
-use crate::models::{MediaKind, Package, Snapshot, User};
+use crate::models::{MediaKind, Occasion, Package, Snapshot, User};
 use crate::support::share_card::ShareCard;
 use crate::support::themes::{self, Bilingual, Look, Theme};
 use crate::support::wedding::{self, Wedding};
@@ -111,6 +111,7 @@ struct DemoPage {
     lang: Lang,
     theme: String,
     name: String,
+    occasion: Occasion,
     wedding: Wedding,
     look: Look,
     photo: Option<String>,
@@ -165,6 +166,7 @@ pub async fn show(
             lang,
             theme: slug.clone(),
             name,
+            occasion: Occasion::Wedding,
             wedding: wedding::sample(),
             look: theme.look(None),
             photo: None,

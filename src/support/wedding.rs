@@ -2,7 +2,7 @@ use laravel::time::civil::Date;
 use laravel::time::{Dates, Timestamp, ToSpan};
 use serde::Serialize;
 
-use crate::models::InvitationPolicy;
+use crate::models::{InvitationPolicy, Occasion};
 
 /// Everything the invitation says, as the couple wrote it in the dashboard. Themes decide only how it looks.
 #[laravel::input]
@@ -158,6 +158,33 @@ impl WeddingDraft {
 
         missing
     }
+
+    /// The draft with any of `old`'s starter text the owner never changed in `new`'s words, and the rest as written.
+    pub fn reworded(mut self, old: &Wedding, new: &Wedding) -> Self {
+        for (text, old, new) in [
+            (&mut self.title, &old.title, &new.title),
+            (&mut self.invite, &old.invite, &new.invite),
+            (&mut self.blessing, &old.blessing, &new.blessing),
+            (&mut self.closing, &old.closing, &new.closing),
+        ] {
+            if text.en == old.en {
+                text.en = new.en.clone();
+            }
+            if text.ar == old.ar {
+                text.ar = new.ar.clone();
+            }
+        }
+        if let (Some(item), Some(old), Some(new)) = (self.agenda.first_mut(), old.agenda.first(), new.agenda.first()) {
+            if item.title.en.as_ref() == Some(&old.title.en) {
+                item.title.en = Some(new.title.en.clone());
+            }
+            if item.title.ar.as_ref() == Some(&old.title.ar) {
+                item.title.ar = Some(new.title.ar.clone());
+            }
+        }
+
+        self
+    }
 }
 
 /// The card a messaging app shows when the invitation's link is shared. Crawlers never run JavaScript, so it is built here.
@@ -245,7 +272,7 @@ impl Wedding {
         self.agenda.first().map_or("", |item| item.start.as_str())
     }
 
-    pub fn link_preview(&self) -> LinkPreview {
+    pub fn link_preview(&self, occasion: Occasion) -> LinkPreview {
         let couple = format!("{} و{}", self.groom.ar, self.bride.ar);
         let date = arabic_date(self.day);
         let venue = self.agenda.iter().find_map(|item| item.place.ar.as_deref());
@@ -255,7 +282,7 @@ impl Wedding {
         };
 
         LinkPreview {
-            title: format!("دعوة زفاف {couple}"),
+            title: format!("{} {couple}", occasion.invitation_ar()),
             description: format!(
                 "{} {couple}، {date}{at_venue}.",
                 self.invite.ar.as_deref().unwrap_or_default()
@@ -360,25 +387,54 @@ fn arabic_digits(text: &str) -> String {
         .collect()
 }
 
-/// What a new invitation says until its couple write their own: wording that fits any wedding, with places for the
-/// couple's own details, and a day a few months ahead so the countdown has somewhere to run.
+/// What a new wedding's invitation says until its couple write their own.
 pub fn placeholder() -> Wedding {
+    placeholder_for(Occasion::Wedding)
+}
+
+/// What a new invitation says until its couple write their own: wording that fits any such occasion, with places for
+/// the couple's own details, and a day a few months ahead so the countdown has somewhere to run.
+pub fn placeholder_for(occasion: Occasion) -> Wedding {
+    let (title, invite, first_item) = match occasion {
+        Occasion::Wedding => (
+            wording("Wedding Celebration", "حفل زفاف"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to share the wedding of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
+            ),
+            name("Wedding Celebration", "حفل الزفاف"),
+        ),
+        Occasion::Engagement => (
+            wording("Engagement Celebration", "حفل خطوبة"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to share the engagement of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة خطوبة",
+            ),
+            name("Engagement Celebration", "حفل الخطوبة"),
+        ),
+        Occasion::MarriageContract => (
+            wording("Marriage Contract", "عقد قران"),
+            wording(
+                "With hearts full of joy, we are delighted to invite you to the marriage contract of",
+                "بقلوب يملؤها الفرح، يسعدنا دعوتكم لحضور عقد قران",
+            ),
+            name("Marriage Contract", "عقد القران"),
+        ),
+    };
+
     Wedding {
         groom: name("Groom's name", "اسم العريس"),
         bride: name("Bride's name", "اسم العروس"),
         groom_family: Wording::default(),
         bride_family: Wording::default(),
-        title: wording("Wedding Celebration", "حفل زفاف"),
-        invite: wording(
-            "With hearts full of joy, we are delighted to invite you to share the wedding of",
-            "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة زفاف",
-        ),
+        title,
+        invite,
         blessing: Wording::default(),
         closing: wording("Your presence completes our joy", "حضوركم يكتمل به الفرح"),
         day: laravel::time::today().plus(6.months()),
         time_zone: "Asia/Riyadh".to_string(),
         agenda: vec![AgendaItem {
-            title: name("Wedding Celebration", "حفل الزفاف"),
+            title: first_item,
             start: "20:00".to_string(),
             end: None,
             place: Wording::default(),

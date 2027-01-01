@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import InvitationLayout from '@/layouts/InvitationLayout.vue';
+import { occasions } from '@/occasions';
 import { answersCount, peopleComingCount } from '@/pages/Dashboard/counts';
 import SharePanel from '@/pages/Dashboard/lifecycle/SharePanel.vue';
 import StatePanel from '@/pages/Dashboard/lifecycle/StatePanel.vue';
@@ -46,7 +47,7 @@ const steps = computed<Record<NextStep, { text: string; action?: string; href?: 
     restore: { text: 'الدعوة مؤرشفة. أعدها من الأرشيف لتنشرها من جديد.', action: 'الإعدادات', href: `${base.value}/settings` },
     wishes: { text: 'رسائل من ضيوفك بانتظار موافقتك قبل أن تظهر في الدعوة.', action: 'راجع الرسائل', href: `${base.value}/wishes?status=pending` },
     share: { text: 'دعوتك منشورة. أرسل رابطها إلى ضيوفك.', action: 'شارك الدعوة', href: '#share' },
-    keepsake: { text: 'مضى يوم الزفاف. اقرأ تهاني ضيوفك، ونزّلها مع مرفقاتها لتحتفظ بها.', action: 'تهاني الضيوف', href: `${base.value}/wishes` },
+    keepsake: { text: `مضى ${occasions[props.invitation.occasion].day}. اقرأ تهاني ضيوفك، ونزّلها مع مرفقاتها لتحتفظ بها.`, action: 'تهاني الضيوف', href: `${base.value}/wishes` },
 }));
 const step = computed(() => steps.value[props.next_step]);
 

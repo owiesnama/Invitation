@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const stroke = 'M3 15C40 7 96 3 160 6c52 2 104 2 157-2-30 9-82 15-150 14C110 17 55 15 3 15Z';
@@ -63,12 +64,11 @@ const brush = 'mx-auto w-full max-w-xs text-ink';
 
             <header class="grid justify-items-center gap-4 text-center">
                 <p class="verse text-3xl leading-loose text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ t.verseEn }}</p>
-                <p class="text-xs text-gold">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted ltr:italic">{{ verse.translation }}</p>
+                    <p class="text-xs text-gold">{{ verse.reference }}</p>
+                </template>
 
                 <svg viewBox="0 0 320 22" :class="brush" aria-hidden="true">
                     <path :d="stroke" fill="currentColor" />

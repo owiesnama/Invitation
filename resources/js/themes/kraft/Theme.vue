@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const button =
@@ -78,12 +79,11 @@ const heading = 'display text-center text-4xl text-ink rtl:leading-relaxed';
                 <div :class="[tagBody, 'justify-items-center gap-4 pt-16 pb-9 text-center']">
                     <span :class="hole" aria-hidden="true"></span>
                     <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                    <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">
-                        ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                        وَرَحْمَةً﴾
-                    </p>
-                    <p v-if="t.verseEn" class="type max-w-[42ch] text-sm text-muted">{{ t.verseEn }}</p>
-                    <p class="type text-xs text-muted">{{ t.verseRef }}</p>
+                    <template v-if="verse">
+                        <p class="verse max-w-[32ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                        <p v-if="verse.translation" class="type max-w-[42ch] text-sm text-muted">{{ verse.translation }}</p>
+                        <p class="type text-xs text-muted">{{ verse.reference }}</p>
+                    </template>
 
                     <hr class="my-1 w-full border-t-2 border-dashed border-line" />
 

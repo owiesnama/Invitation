@@ -5,11 +5,15 @@ export type Bilingual = Record<Lang, string>;
 /** Wording the couple may leave blank (null) in either language. */
 export type Wording = Record<Lang, string | null>;
 
+/** What an invitation is for, as `Occasion` in `src/models/occasion.rs` names it. */
+export type Occasion = 'wedding' | 'engagement' | 'marriage_contract';
+
 /** The invitation a dashboard page is about. */
 export interface InvitationSummary {
     slug: string;
     /** Where guests open it. */
     url: string;
+    occasion: Occasion;
     groom: string;
     bride: string;
     state: InvitationState;
@@ -179,6 +183,7 @@ export interface Wish {
 
 /** What every theme receives. A theme decides how this looks, never what it contains. */
 export interface ThemeProps {
+    occasion: Occasion;
     wedding: Wedding;
     approved_wishes: ApprovedWish[];
     own_wish: OwnWish | null;

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
+import { occasions } from '@/occasions';
 import PackageRequests from '@/pages/Dashboard/lifecycle/PackageRequests.vue';
 import { canUpgrade as upgradable, includes, packageRules } from '@/packages';
 import Card from '@/platform/Card.vue';
-import type { ActivePackage, PricedOffer } from '@/types';
+import type { ActivePackage, Occasion, PricedOffer } from '@/types';
 
 const props = defineProps<{
+    occasion: Occasion;
     /** The invitation's package, or null before it has one. */
     package: ActivePackage | null;
     /** The packages sold now, cheapest first. */
@@ -38,7 +40,7 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
             </ul>
             <p class="text-sm text-ui-muted">{{ endsAt ? `${ended ? 'انتهت' : 'تنتهي'} الدعوة في ${endsAt}.` : 'لا تنتهي الدعوة.' }}</p>
             <p v-if="package.ends_before_wishes_close && !ended" class="text-sm text-ui-danger" role="note">
-                تنتهي الباقة قبل يوم الزفاف والثلاثين يوماً التي يكتب فيها الضيوف بعده.
+                تنتهي الباقة قبل {{ occasions[occasion].day }} والثلاثين يوماً التي يكتب فيها الضيوف بعده.
             </p>
             <p v-if="ended" class="text-sm text-ui-text">
                 رسائل ضيوفك محفوظة هنا. لتعود الدعوة إليهم اطلب باقة من جديد، فتبدأ مدة جديدة بسعرها الكامل.

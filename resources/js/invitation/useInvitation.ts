@@ -2,7 +2,8 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watch, watchE
 
 import { createMusic, pieceFor } from '@/invitation/music';
 import { RSVPS_OPEN, START_LANG } from '@/invitation/preview';
-import { translations } from '@/invitation/translations';
+import { wordsFor } from '@/invitation/translations';
+import { verseFor } from '@/occasions';
 import type { Lang, ThemeProps } from '@/types';
 
 /* Everything a theme needs to present the invitation: language, dates, the countdown and the music.
@@ -15,7 +16,8 @@ export function useInvitation(props: ThemeProps) {
     const startLang = inject(START_LANG, null);
     const remembers = startLang === null;
     const lang = ref<Lang>(startLang ?? 'ar');
-    const t = computed(() => translations[lang.value]);
+    const t = computed(() => wordsFor(props.occasion, lang.value));
+    const verse = computed(() => verseFor(props.occasion, lang.value));
     const locale = computed(() => (lang.value === 'ar' ? 'ar-SD-u-ca-gregory' : 'en-GB'));
 
     function setLang(next: Lang) {
@@ -211,6 +213,7 @@ export function useInvitation(props: ThemeProps) {
         lang,
         setLang,
         t,
+        verse,
         locale,
         formatDate,
         couple,

@@ -202,6 +202,7 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.delete("/draft", dashboard::drafts::destroy);
                     route.patch("/theme", dashboard::theme::update);
                     route.patch("/details", dashboard::details::update);
+                    route.patch("/occasion", dashboard::occasion::update);
                     route.get("/photo", dashboard::photos::show);
                     route.post("/photo", dashboard::photos::store);
                     route.delete("/photo", dashboard::photos::destroy);

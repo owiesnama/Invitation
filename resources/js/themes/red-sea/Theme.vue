@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const button =
@@ -65,12 +66,11 @@ const wave = 'red-sea-wave h-5 w-full';
 
             <div class="grid justify-items-center gap-3 rounded-[2.5rem] bg-card/70 px-5 py-7 text-center">
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-rose">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-rose">{{ verse.reference }}</p>
+                </template>
             </div>
 
             <div :class="wave" aria-hidden="true"></div>

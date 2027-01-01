@@ -184,13 +184,13 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 
 ## Phase 9a: Occasions beyond weddings
 
-Plan: [phases/phase-9a.md](phases/phase-9a.md) (written on 2027-01-01, awaiting approval; no code before it; after Phase 6, before Phase 9b). Today every invitation is a wedding: «نوع المناسبة» doesn't exist, a groom and a bride are always required, and guests read wedding words whatever the title says. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. One pull request each. Existing weddings don't change.
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request, part 2 one per item. Existing weddings don't change.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | To do |
-| P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | To do |
-| P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | To do |
+| P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | In review (part 1) |
+| P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | In review (part 1) |
+| P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | In review (part 1) |
 | P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | To do |
 | P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | To do |
 | P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | To do |

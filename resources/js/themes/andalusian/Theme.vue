@@ -33,6 +33,7 @@ const {
     playing,
     toggleMusic,
     quietMusic,
+    verse,
 } = useInvitation(props);
 
 const star = 'M10 10h20v20H10ZM20 5.86 34.14 20 20 34.14 5.86 20Z';
@@ -80,12 +81,11 @@ const heading = 'display text-center text-3xl text-gold rtl:leading-relaxed';
 
             <header class="grid justify-items-center gap-5 text-center">
                 <p class="verse text-xl text-gold">بسم الله الرحمن الرحيم</p>
-                <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">
-                    ﴿وَمِنْ آيَاتِهِ أَنْ خَلَقَ لَكُم مِّنْ أَنْفُسِكُمْ أَزْوَاجًا لِّتَسْكُنُوا إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً
-                    وَرَحْمَةً﴾
-                </p>
-                <p v-if="t.verseEn" class="max-w-[44ch] text-sm text-muted">{{ t.verseEn }}</p>
-                <p class="text-xs text-rose">{{ t.verseRef }}</p>
+                <template v-if="verse">
+                    <p class="verse max-w-[34ch] text-xl leading-loose" lang="ar" dir="rtl">{{ verse.arabic }}</p>
+                    <p v-if="verse.translation" class="max-w-[44ch] text-sm text-muted">{{ verse.translation }}</p>
+                    <p class="text-xs text-rose">{{ verse.reference }}</p>
+                </template>
 
                 <p v-if="copy.groomFamily || copy.brideFamily" class="mt-2 text-sm text-muted">
                     {{ copy.groomFamily }} <span class="text-rose">{{ t.and }}</span> {{ copy.brideFamily }}
