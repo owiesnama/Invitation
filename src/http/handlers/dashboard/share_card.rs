@@ -3,32 +3,44 @@ use laravel::storage;
 
 use crate::http::cache;
 use crate::http::handlers::dashboard;
-use crate::http::handlers::dashboard::preview::Preview;
 use crate::models::{Invitation, User};
 use crate::support::share_card::ShareCard;
 use crate::support::themes;
 
-/// The invitation's card in any theme, drawn from its saved details.
+#[laravel::query]
+pub struct CardQuery {
+    /// A theme the couple want to look at before choosing it for their guests.
+    pub theme: Option<String>,
+    /// The card's version, as the list of invitations links it.
+    pub v: Option<String>,
+}
+
+/// The invitation's card in any theme, drawn from its saved details. Linked at its version, as the list does, the
+/// owner's browser keeps it; otherwise, as the builder asks after each change, it is never kept.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
-    Query(preview): Query<Preview>,
+    Query(query): Query<CardQuery>,
 ) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
-    let theme = preview
+    let theme = query
         .theme
         .filter(|slug| themes::exists(slug))
         .unwrap_or_else(|| invitation.active_theme());
     let wedding = invitation.wedding();
-    let path = ShareCard::of(
+    let card = ShareCard::of(
         invitation.id,
         &theme,
         &wedding,
         &invitation.look(&theme, &invitation.allowance().await?),
-    )?
-    .store(&wedding)
-    .await?;
+    )?;
+    let path = card.store(&wedding).await?;
+    let caching = if query.v.as_deref() == Some(card.version.as_str()) {
+        cache::PRIVATE_IMMUTABLE
+    } else {
+        cache::NO_STORE
+    };
 
-    Ok(storage::response(&path)?.with_header("cache-control", cache::NO_STORE))
+    Ok(storage::response(&path)?.with_header("cache-control", caching))
 }

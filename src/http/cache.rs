@@ -15,6 +15,10 @@ pub const PRIVATE_BRIEFLY: &str = "private, max-age=300";
 /// account reaches it within that.
 pub const IMMUTABLE: &str = "public, max-age=31536000, s-maxage=300, immutable";
 
+/// Kept for a year by the owner's own browser alone, never by a shared cache: a private file whose URL names its
+/// version.
+pub const PRIVATE_IMMUTABLE: &str = "private, max-age=31536000, immutable";
+
 #[laravel::query]
 pub struct Version {
     pub v: Option<String>,

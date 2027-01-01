@@ -345,8 +345,11 @@ async fn send_notice(due: &Due) -> laravel::Result<Sent> {
         {
             return Ok(Sent::NotStamped);
         }
+        // A stamp of the platform's, not a change of the couple's: the list's «last change» stays where it was.
+        let updated_at = current.updated_at;
         update!(current {
-            files_notice_sent_at: Some(sent_at)
+            files_notice_sent_at: Some(sent_at),
+            updated_at
         })
         .await?;
 
@@ -396,8 +399,10 @@ async fn take_attachments(due: &Due) -> laravel::Result<Option<Vec<(String, u64)
         )
         .update()
         .await?;
+        let updated_at = current.updated_at;
         update!(current {
-            files_removed_at: Some(removed_at)
+            files_removed_at: Some(removed_at),
+            updated_at
         })
         .await?;
 

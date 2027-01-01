@@ -10,9 +10,7 @@ import RsvpLimitNotice from '@/pages/Dashboard/RsvpLimitNotice.vue';
 import { buttonClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
-import type { InvitationSummary, RsvpStatistics, Wish } from '@/types';
-
-type NextStep = 'details' | 'theme' | 'package' | 'renew' | 'publish' | 'restore' | 'wishes' | 'share' | 'keepsake';
+import type { InvitationSummary, NextStep, RsvpStatistics, Wish } from '@/types';
 
 const props = defineProps<{
     customer: string;

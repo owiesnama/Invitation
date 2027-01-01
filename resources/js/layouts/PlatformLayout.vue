@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<{ title: string; customer?: string; plain
 
 const page = usePage();
 const onList = computed(() => page.url === '/dashboard' || page.url.startsWith('/dashboard?'));
+const onAccount = computed(() => page.url === '/account' || page.url.startsWith('/account?') || page.url.startsWith('/account#'));
 const width = computed(() => (props.wide ? 'max-w-6xl' : 'max-w-3xl'));
 
 onMounted(() => {
@@ -48,7 +49,12 @@ onMounted(() => {
                         class="aria-[current=page]:bg-ui-primary-wash aria-[current=page]:font-bold"
                         :aria-current="onList ? 'page' : undefined"
                         >دعواتي</Button>
-                    <Button variant="tertiary" href="/account">حسابي</Button>
+                    <Button
+                        variant="tertiary"
+                        href="/account"
+                        class="aria-[current=page]:bg-ui-primary-wash aria-[current=page]:font-bold"
+                        :aria-current="onAccount ? 'page' : undefined"
+                        >حسابي</Button>
                     <Button variant="secondary" href="/session" method="delete" as="button">خروج</Button>
                 </nav>
                 <nav v-else-if="$slots.nav" class="flex flex-wrap items-center gap-2" aria-label="الحساب">

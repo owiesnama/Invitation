@@ -1,4 +1,5 @@
 use app::models::{Invitation, InvitationStatus, User, Wish, WishStatus};
+use app::support::share_card::ShareCard;
 use app::testing::{at, dashboard};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -55,16 +56,9 @@ async fn an_owner_can_sign_in(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Application) -> laravel::Result<()> {
+async fn the_dashboard_lists_even_a_lone_invitation(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
-    let first = Invitation::factory().for_(Invitation::user, &owner).create().await?;
-
-    app.get("/dashboard")
-        .acting_as(&owner)
-        .await
-        .assert_redirect_to(dashboard(&first, "/overview"));
-
-    let second = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let only = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     Invitation::factory().create().await?;
 
     app.get("/dashboard")
@@ -72,11 +66,162 @@ async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Applicati
         .await
         .assert_inertia()
         .component("Dashboard/Invitations")
-        .has_count("invitations", 2)
-        .equals("invitations.0.slug", &second.slug)
-        .equals("invitations.0.url", at(&second, ""))
+        .has_count("invitations", 1)
+        .equals("invitations.0.slug", &only.slug)
+        .equals("invitations.0.url", at(&only, ""))
         .equals("invitations.0.groom", "اسم العريس")
-        .equals("invitations.1.slug", &first.slug);
+        .equals("invitations.0.state", "published")
+        .equals("invitations.0.day", only.wedding().day.to_string())
+        .equals("invitations.0.updated_at", only.updated_at.to_string())
+        .equals(
+            "invitations.0.card_url",
+            dashboard(
+                &only,
+                &format!("/share-card?v={}", ShareCard::current(&only).await?.version),
+            ),
+        )
+        .equals("invitations.0.next", "share");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_card_offers_what_its_invitation_needs_next(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let archived = in_state(&owner, InvitationStatus::Archived, true).await?;
+    let published = in_state(&owner, InvitationStatus::Published, true).await?;
+    let awaited = in_state(&owner, InvitationStatus::Published, true).await?;
+    Wish::factory().for_(Wish::invitation, &awaited).create().await?;
+    let unpaid = in_state(&owner, InvitationStatus::Draft, true).await?;
+    let new = Invitation::create_for(&owner, "a-new-draft").await?;
+    let someone_elses = Invitation::factory().create().await?;
+
+    // Newest first, the archived one last.
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    let list = response.assert_inertia();
+    list.component("Dashboard/Invitations").has_count("invitations", 5);
+    for (index, (invitation, next)) in [
+        (&new, "details"),
+        (&unpaid, "package"),
+        (&awaited, "wishes"),
+        (&published, "share"),
+        (&archived, "restore"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        list.equals(&format!("invitations.{index}.slug"), invitation.slug.as_str())
+            .equals(&format!("invitations.{index}.next"), next);
+    }
+    // A new draft's day would be the placeholder's, not theirs.
+    list.equals("invitations.0.day", json!(null))
+        .equals("invitations.0.state", "draft")
+        .equals("invitations.4.state", "archived");
+    assert!(
+        !response.text().contains(&someone_elses.slug),
+        "another account's invitation is never listed"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn cards_name_the_theme_publishing_renewing_and_keeping_wishes(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let mut outside = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .with_package("basic")
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
+    update!(outside { theme: "emerald" }).await?;
+    let ready = Invitation::factory()
+        .for_(Invitation::user, &owner)
+        .with_package("basic")
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
+    let mut ended = in_state(&owner, InvitationStatus::Published, true).await?;
+    update!(ended {
+        expires_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    app.travel(1.hour());
+
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    let list = response.assert_inertia();
+    list.has_count("invitations", 3);
+    for (index, (invitation, next)) in [(&ended, "renew"), (&ready, "publish"), (&outside, "theme")]
+        .into_iter()
+        .enumerate()
+    {
+        list.equals(&format!("invitations.{index}.slug"), invitation.slug.as_str())
+            .equals(&format!("invitations.{index}.next"), next);
+    }
+    list.equals("invitations.0.state", "expired");
+
+    // Once the wedding day is over, a published card keeps the guests' wishes instead of sharing.
+    let after_the_day = in_state(&owner, InvitationStatus::Published, true).await?;
+    app.travel(200.days());
+    app.get("/dashboard")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitations.0.slug", after_the_day.slug.as_str())
+        .equals("invitations.0.state", "published")
+        .equals("invitations.0.next", "keepsake");
+
+    Ok(())
+}
+
+/// The list links each card at its version, which the owner's browser keeps; any other link to it, as the builder's
+/// after each change, is never kept.
+#[laravel::test]
+async fn the_owners_browser_keeps_a_card_at_its_version_alone(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(invitation.user_id).await?;
+    let version = ShareCard::current(&invitation).await?.version;
+
+    app.get(dashboard(&invitation, &format!("/share-card?v={version}")))
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_header("cache-control", "private, max-age=31536000, immutable");
+    for link in ["/share-card", "/share-card?v=older", "/share-card?theme=burgundy"] {
+        app.get(dashboard(&invitation, link))
+            .acting_as(&owner)
+            .await
+            .assert_ok()
+            .assert_header("cache-control", "private, no-store");
+    }
+    let stranger = User::factory().create().await?;
+    app.get(dashboard(&invitation, &format!("/share-card?v={version}")))
+        .acting_as(&stranger)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_moves_the_cards_last_change(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let invitation = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.travel(3.days());
+    app.patch(dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
+        .form([("theme", "emerald")])
+        .await
+        .assert_redirect();
+    let changed = Invitation::find_or_fail(invitation.id).await?;
+    assert!(changed.updated_at > invitation.updated_at);
+
+    app.get("/dashboard")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitations.0.updated_at", changed.updated_at.to_string());
 
     Ok(())
 }
@@ -194,7 +339,6 @@ async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Applicatio
         .assert_see(FONTS);
 
     app.get("/login").await.assert_ok().assert_dont_see(FONTS);
-    // With one invitation, the list opens it; a new customer's shows.
     let newcomer = User::factory().create().await?;
     app.get("/dashboard")
         .acting_as(&newcomer)
