@@ -1,6 +1,6 @@
 # Phase 6 plan: payments and checkout
 
-Status: written on 2027-01-01 and revised the same day after its review (see [Review of #91](#review-of-91)); awaiting approval. Covers backlog items P6-1 to P6-9 and requirements PAY-5 to PAY-12. The provider is Paddle (Paddle Billing), chosen by the owner on 2027-01-01 (P6-1).
+Status: written on 2027-01-01 and revised the same day after its review (see [Review of #91](#review-of-91)); approved by the owner on 2027-01-01, with the refund rule decided (see [Decisions](#decisions-to-confirm)). Covers backlog items P6-1 to P6-9 and requirements PAY-5 to PAY-12. The provider is Paddle (Paddle Billing), chosen by the owner on 2027-01-01 (P6-1).
 
 The goal is that a couple can pay for a package online and publish without anyone stepping in, and that a package activates only once Paddle has confirmed the payment and the server has checked it with Paddle.
 - **Paddle is the merchant of record.** Paddle sells the package to the couple on Marhab's behalf. It takes the payment, charges and pays the sales tax (VAT), issues the receipt and invoice, handles chargebacks, and pays Marhab out. So Paddle, not Marhab, is the seller on the couple's statement and receipt, and Paddle receives the buyer's payment and address details directly. As the seller, Paddle may also refund a buyer on its own.
@@ -312,7 +312,7 @@ Pull requests 1 and 2 can be built first. **Pull request 3 doesn't start until e
 6. **A non-catalog price on a catalog product** (or a non-catalog product) in one transaction.
 7. **Webhook retries:** whether each is signed again with a fresh `ts`, and the retry schedule.
 8. **Reading adjustments through the API**, by transaction and by date.
-9. **The refund window** Paddle accepts for this account.
+9. **The refund window** Paddle accepts for this account, and whether it accepts the owner's condition (only while the invitation has not been published and has no RSVPs).
 10. **mada and Apple Pay** for Saudi buyers (and Google Pay, STC Pay).
 11. **Buyer countries:** which of the eleven shown currencies' countries Paddle sells to (Sudan and Libya above all). The pages stop suggesting those it blocks can pay online, and point them to asking.
 12. **A live purchase by the seller** for testing: whether Paddle allows it.
@@ -515,7 +515,7 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 | The currency charged | SAR, if Paddle supports it; otherwise USD at the 3.75 peg; or another currency at a market rate | SAR if the gate finds it. Otherwise USD at the peg, stated on every fee before paying. Never a floating rate |
 | Automatic currency conversion | Off; on, with the wording | Off if Paddle allows it. Otherwise on, with «قد يعرض Paddle المبلغ بعملة بلدك بسعر صرفه», and the charged total shown from Paddle's report |
 | Tax | Prices include tax (Paddle takes it out); or tax is added at checkout | Included, so the fee the pages state is what is paid. You receive less where tax is higher. A tax Paddle adds anyway is shown, and isn't a problem |
-| The refund rule (**the owner's business call**) | Keep "7 days, if never published", which Paddle will likely refuse; an unconditional 14 days; 14 days unless the invitation has been shared or has RSVPs, if Paddle accepts a condition | Ask Paddle which conditions it accepts for this account. An unconditional window lets a couple use the invitation and ask for a refund on day 13. If Paddle insists on unconditional, 14 days is the least exposure. The policy also says Paddle may refund on its own |
+| The refund rule (**decided by the owner on 2027-01-01**) | Keep "7 days, if never published", which Paddle will likely refuse; an unconditional 14 days; 14 days unless the invitation has been shared or has RSVPs, if Paddle accepts a condition | **Decided: the shortest window Paddle accepts, in full, only while the invitation has not been shared and has no RSVPs, if Paddle accepts that condition.** "Shared" is read as "published": the app can see a publish, not a link being sent. The gate asks Paddle; if it insists on no condition, the owner decides again before pull request 1's policy text is approved. The policy also says Paddle may refund on its own |
 | Catalog or not | A catalog product and price per package; one catalog product with a non-catalog price per transaction; everything non-catalog | One catalog product for Marhab's packages with a non-catalog price each time, since upgrade differences vary. Fully non-catalog if the sandbox allows it, which needs no ID in the settings |
 | Overlay or inline checkout | Overlay; inline in the order page | Overlay: less to build and test, and the order page stays ours |
 | The event that activates | `transaction.paid`; `transaction.completed`; whichever comes first | Whichever comes first, confirmed by the API, since both mean the payment was captured |
