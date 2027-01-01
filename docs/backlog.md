@@ -16,7 +16,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 3. Invitation builder | 7 | 7 |
 | 4. Publishing and lifecycle | 8 | 8 |
 | 5. Packages and entitlements | 6 | 6 |
-| 6. Payments and checkout | 9 | 0 |
+| 6. Payments and checkout | 9 | 1 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
 | 9. Platform identity, dashboard and marketing site | 11 | 1 |
@@ -123,9 +123,11 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 6: Payments and checkout
 
+Plan: [phases/phase-6.md](phases/phase-6.md) (written on 2027-01-01 and revised after its review, #91; awaiting approval; built after Phase 9 and before Phase 9b, released after Phase 9's site release). Nine pull requests: orders, the settings and the policies (P6-2, merged before Phase 9's site release so the policies are approved once), the Paddle client (P6-3), then, once the gate is settled with the Paddle account first, applying Paddle's state and signed webhooks (P6-4), checkout for admins first (P6-3, P6-9), interrupted checkout and reconciliation (P6-5, P6-8), purchase history and receipts (P6-6), refunds and manual activation (P6-7), open checkout and its words (P6-9), and the sandbox gate on staging or the developer's machine, browser check and docs. Checkout opens to customers only after the owner's live test, with `CHECKOUT=open`.
+
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
-| P6-1 | Choose the payment provider | open decisions | To do |
+| P6-1 | Choose the payment provider | open decisions | Done: Paddle, chosen by the owner on 2027-01-01 |
 | P6-2 | Orders and payment records | PAY-6 | To do |
 | P6-3 | Checkout with the provider | PAY-6 | To do |
 | P6-4 | Verified webhooks, idempotent and order-safe | PAY-7 | To do |

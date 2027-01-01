@@ -201,7 +201,7 @@ Owies & Israa's invitation stays at its current address. After the Phase 1 migra
 | --- | --- | --- |
 | Platform domain name | Before the first public deploy (Phase 4) | Decided: `marhab.app`, with DNS on Cloudflare, whose API Let's Encrypt's DNS validation supports. |
 | Database for production | Phase 1, reviewed in 11 | Stay on SQLite, or move to PostgreSQL or MySQL before customers arrive. |
-| Payment provider | Before Phase 6 | Depends on target countries, currencies and fees (for example Stripe, Tap, Moyasar, Paymob). |
-| Packages and prices | Phase 5 | Decided: Basic, Standard and Premium at 99, 199 and 349 SAR, charged in SAR only and shown approximately in 11 Gulf and North African currencies ([plan](phases/phase-5.md)). |
+| Payment provider | Before Phase 6 | Decided on 2027-01-01: Paddle (Paddle Billing), the merchant of record; the currency it charges Saudi buyers, the payment methods and the refund window it accepts are confirmed in the [Phase 6 plan](phases/phase-6.md). |
+| Packages and prices | Phase 5 | Decided: Basic, Standard and Premium at 99, 199 and 349 SAR, priced in SAR and shown approximately in 11 Gulf and North African currencies ([plan](phases/phase-5.md)); charged in SAR if Paddle supports it, otherwise in US dollars at the fixed 3.75 peg, stated before paying ([Phase 6 plan](phases/phase-6.md)). |
 | After the event | Phase 4 | Keep the invitation readable, or show a closed notice, and for how long. |
 | Media storage | Phase 8 | Decided: a private Cloudflare R2 bucket, served only through the app (#29); guests' attachments removed 90 days after the period ends, only after a delivered notice at least 14 days before, built and switched off until Phase 11's mailer ([plan](phases/phase-8.md)). |
