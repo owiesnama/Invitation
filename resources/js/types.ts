@@ -15,6 +15,19 @@ export interface InvitationSummary {
     state: InvitationState;
 }
 
+/** What the Overview suggests doing next, as the server names it. */
+export type NextStep = 'details' | 'theme' | 'package' | 'renew' | 'publish' | 'restore' | 'wishes' | 'share' | 'keepsake';
+
+/** An invitation as the list of invitations shows it. */
+export interface InvitationCard extends InvitationSummary {
+    /** "YYYY-MM-DD", once details are applied. */
+    day: string | null;
+    updated_at: string;
+    /** Its link preview picture. */
+    card_url: string;
+    next: NextStep;
+}
+
 /** Who can see an invitation: only a published one, until it expires, reaches guests. */
 export type InvitationState = 'draft' | 'published' | 'unpublished' | 'archived' | 'expired';
 

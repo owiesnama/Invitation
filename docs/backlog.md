@@ -169,8 +169,8 @@ Plan: [phases/phase-9.md](phases/phase-9.md) (approved; planned ahead of Phase 6
 | --- | --- | --- | --- |
 | P9-7 | Platform identity: `ui` tokens beside the unchanged theme tokens, Tajawal for the interface and Aref Ruqaa only in the wordmark, components with contrast-tested states and 44 px controls, `PlatformLayout`; no invitation changes (audit M-12) | UX-1, NFR-4 | Done: the `ui` tokens and the self-hosted faces, `resources/js/platform/` (`Wordmark`, `Button`, `Field`, `Notice`, `Badge`, `Card`, `EmptyState`, `BilingualInput` moved there), `PlatformLayout` in place of `AdminLayout`, the sign-in, sign-up, verification and password pages, the account, `Error.vue`, `Home.vue`, `Admin/Home.vue` and `Closed.vue` (PR 1, #78); every page under `Dashboard/`, its `builder/` and `lifecycle/`, the owner's bar, the shell's full header, `StateBadge` replaced by `Badge`, the dashboard's controls at 44 px and the themes' Google Fonts only on the pages that draw a theme (PR 2); `tests/identity.rs` with no exemption but the pages that render a theme; the 20 themes and the invitation under the owner's bar identical to their screenshots from before |
 | P9-8 | Each invitation's dashboard in six tabs, the bare address opening on what its state calls for and each action returning straight to its tab (audit M-04) | UX-2 | Done |
-| P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | To do |
-| P9-11 | The account in four sections (audit M-15) | ACC-3 | To do |
+| P9-10 | The list of invitations, always shown, with picture, day, state, last change and next step (audit M-05) | UX-2, ACC-5 | Done: `/dashboard` always lists, each card with its share card, names, day, state badge, last change, the Overview's next step and «أكمل التصميم», «انسخ الرابط» or «إدارة الدعوة»; «أنشئ دعوة» the one primary button; deleting lands on the list (PR 5) |
+| P9-11 | The account in four sections (audit M-15) | ACC-3 | Done: profile, security, packages and payments (links to each invitation's Package tab) and the danger zone, linked from the top, with the dashboard's header; the same forms and routes (PR 5) |
 | P9-9 | Asking for a package from the Package tab, by WhatsApp or email, with the next step said; nothing stored, granted with `package:grant`; `SUPPORT_WHATSAPP` set in Forge at its release, the owner giving the number (audit M-02, closed beta) | PAY-12 | Done: **اطلب هذه الباقة** under each package the invitation can take, an upgrade for the difference, the message naming the package, the address and what is due; the `Support` settings and their startup warning; the overview's next step, the RSVP limit and full storage leading to it (PR 4). `SUPPORT_WHATSAPP` is set in Forge at its release |
 | P9-1 | Landing page in the new look, honest about the closed beta while sign-up is closed (audit M-01) | MKT-1 | To do |
 | P9-2 | Template gallery and live demos | MKT-1 | To do |
@@ -236,7 +236,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | M-02 No way to ask for or buy a package | P0 | 9, 6 | P9-9 (request, closed beta), P6-9 (checkout states); open as a P0 until Phase 6 | Request done (P9-9); checkout to do |
 | M-03 The create page says the address can't be changed, yet it can | P1 | 4, 9b | The copy (#69); the remainder P9b-13 | Copy done (#69); remainder to do |
 | M-04 The invitation's page is titled for guests' messages but holds everything | P1 | 9 | P9-8 | Done |
-| M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-10 | To do |
+| M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-10 | Done |
 | M-06 The builder is one long form with no steps or required marks | P1 | 9b | P9b-1 | To do |
 | M-07 Themes shown as swatches; preview and apply confused; no preview states | P1 | 9b | P9b-2 (link-preview cards, a partial answer; previewing is already apart from choosing) | To do |
 | M-08 Photo, music and design go live at once, details wait | P1 | 9b | P9b-3 | To do |
@@ -246,7 +246,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | M-12 Gold controls fail contrast; the platform borrows a theme's look | P1 | 9 | P9-7; a table, toasts, a wizard and mobile bottom navigation not yet | In progress: P9-7 done; the rest waits for a page that needs it |
 | M-13 Raw time-zone list; every field in both languages | P2 | 9b | P9b-7 (cities), P9b-12 (Arabic-only) | To do |
 | M-14 RSVP page's empty tools, faint switch and «في 0 من الردود» | P2 | 9b | The wording (#69); the rest P9b-8 | Wording done (#69); rest to do |
-| M-15 Account a stack of forms; reports without plan context | P2 | 9, 9b | P9-11 (account), P9b-9 (reports) | To do |
+| M-15 Account a stack of forms; reports without plan context | P2 | 9, 9b | P9-11 (account), P9b-9 (reports) | Account done (P9-11); reports to do |
 | M-16 Names and date below the fold; guest actions far down | P2 | 9b | P9b-10 | To do |
 
 ## Technical debt

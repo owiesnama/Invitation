@@ -32,6 +32,42 @@ async fn the_account_page_opens_before_the_address_is_confirmed(app: Application
     Ok(())
 }
 
+/// The profile, security, packages and, last, deleting the account: one page whose forms keep their own routes, each
+/// tested below.
+#[laravel::test]
+async fn the_account_page_is_in_sections_with_the_dashboards_header(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+    let older = Invitation::factory().for_(Invitation::user, &customer).create().await?;
+    let newer = Invitation::factory().for_(Invitation::user, &customer).create().await?;
+    let someone_elses = Invitation::factory().create().await?;
+
+    let response = app.get("/account").acting_as(&customer).await;
+    response
+        .assert_inertia()
+        .component("Account")
+        .equals("customer", customer.name.as_str())
+        .has_count("invitations", 2)
+        .equals("invitations.0.slug", newer.slug.as_str())
+        .equals("invitations.1.slug", older.slug.as_str())
+        .equals("can_delete", true);
+    assert!(!response.text().contains(&someone_elses.slug));
+
+    // Before the address is confirmed the dashboard doesn't open, and an administrator's is the administration: both
+    // keep the page's own links.
+    let unconfirmed = User::factory().unverified().create().await?;
+    let admin = User::factory().admin().create().await?;
+    for user in [&unconfirmed, &admin] {
+        app.get("/account")
+            .acting_as(user)
+            .await
+            .assert_inertia()
+            .equals("customer", json!(null))
+            .has_count("invitations", 0);
+    }
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn the_name_changes(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;

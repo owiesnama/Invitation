@@ -1,11 +1,14 @@
 use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
+use laravel::time::civil::Date;
 use laravel::validation::invalid;
+use serde::Serialize;
 
 use crate::http::handlers::admin;
 use crate::http::handlers::dashboard::{self, InvitationSummary, overviews, wishes};
-use crate::models::{Invitation, InvitationPolicy, InvitationStatus, Package, User};
+use crate::models::{Invitation, InvitationPolicy, InvitationStatus, Package, User, WishStatus};
 use crate::support::hosts::Hosts;
 use crate::support::{themes, wedding};
 
@@ -27,9 +30,9 @@ pub struct DeleteInvitation {
     pub slug: String,
 }
 
-/// The invitations the signed-in account owns; with only one, there is nothing to choose, so it opens on the tab its
-/// state calls for. A new customer
-/// owns none yet and is welcomed by name. Administrators own none, so their home is the administration instead.
+/// The invitations the signed-in account owns, each with its picture, wedding day, state, last change and next step.
+/// A new customer owns none yet and is welcomed by name. Administrators own none, so their home is the administration
+/// instead.
 #[laravel::auth::page(home)]
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Response> {
     if user.is_admin() {
@@ -43,17 +46,49 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
-    if let [only] = invitations.as_slice() {
-        return Ok(opening(only).into_response());
-    }
-
     // Archived ones are put away, so they come after the rest, still newest first.
     let (archived, current): (Vec<_>, Vec<_>) = invitations
         .iter()
         .partition(|invitation| invitation.status == InvitationStatus::Archived);
-    let invitations: Vec<InvitationSummary> = current.into_iter().chain(archived).map(InvitationSummary::of).collect();
+    let mut cards = Vec::with_capacity(invitations.len());
+    for invitation in current.into_iter().chain(archived) {
+        cards.push(InvitationCard::of(invitation).await?);
+    }
 
-    Ok(inertia::render("Dashboard/Invitations", props! { invitations, customer => user.name }).into_response())
+    Ok(inertia::render(
+        "Dashboard/Invitations",
+        props! { invitations => cards, customer => user.name },
+    )
+    .into_response())
+}
+
+/// An invitation as the list shows it.
+#[derive(Serialize)]
+pub struct InvitationCard {
+    #[serde(flatten)]
+    summary: InvitationSummary,
+    /// The wedding day once details are applied; a placeholder's day isn't theirs.
+    day: Option<Date>,
+    updated_at: Timestamp,
+    /// Its link preview picture, in its active theme.
+    card_url: String,
+    /// The Overview's next step, so the card offers what the invitation needs.
+    next: &'static str,
+}
+
+impl InvitationCard {
+    async fn of(invitation: &Invitation) -> laravel::Result<Self> {
+        let allowance = invitation.allowance().await?;
+        let pending = wishes::count(invitation, WishStatus::Pending).await?;
+
+        Ok(Self {
+            summary: InvitationSummary::of(invitation),
+            day: invitation.details.as_ref().map(|_| invitation.wedding().day),
+            updated_at: invitation.updated_at,
+            card_url: format!("/dashboard/invitations/{}/share-card", invitation.slug),
+            next: overviews::next_step(invitation, &invitation.publishing_problems(&allowance), pending),
+        })
+    }
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -168,11 +203,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
     ))
 }
 
-pub async fn destroy(
-    Authenticated(user): Authenticated<User>,
-    invitation: Invitation,
-    Valid(form): Valid<DeleteInvitation>,
-) -> laravel::Result<Redirect> {
+pub async fn destroy(invitation: Invitation, Valid(form): Valid<DeleteInvitation>) -> laravel::Result<Redirect> {
     if Hosts::current().is_kept(&invitation.slug) {
         laravel::abort!(403);
     }
@@ -187,13 +218,7 @@ pub async fn destroy(
     Invitation::delete_files(&ids, &attachments).await;
     inertia::flash("invitation", "deleted")?;
 
-    // Straight to where the dashboard would open, so the notice isn't spent on a redirect in between.
-    let left = user.invitations().get().await?;
-
-    Ok(match left.as_slice() {
-        [only] => opening(only),
-        _ => redirect!(index),
-    })
+    Ok(redirect!(index))
 }
 
 /// Where the create page shows the slug being typed, in the address the invitation will have.

@@ -768,7 +768,9 @@ async fn the_platform_home_can_send_visitors_to_an_invitation(app: Application) 
     app.get("/dashboard")
         .acting_as(&owner)
         .await
-        .assert_redirect_to(dashboard(&invitation, "/overview"));
+        .assert_inertia()
+        .component("Dashboard/Invitations")
+        .equals("invitations.0.slug", invitation.slug.as_str());
 
     Ok(())
 }
@@ -1274,6 +1276,30 @@ async fn each_tab_shows_only_its_own_invitation(app: Application) -> laravel::Re
         .assert_inertia()
         .equals("invitation.slug", ours.slug.as_str())
         .equals("has_package", false);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_holds_only_the_accounts_invitations_and_their_own_numbers(app: Application) -> laravel::Result<()> {
+    let ours = Invitation::factory().create().await?;
+    let owner = User::find_or_fail(ours.user_id).await?;
+    let theirs = Invitation::factory().create().await?;
+    Wish::factory().for_(Wish::invitation, &theirs).create().await?;
+
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    response
+        .assert_inertia()
+        .has_count("invitations", 1)
+        .equals("invitations.0.slug", ours.slug.as_str())
+        // Another invitation's wish waiting is not this one's next step.
+        .equals("invitations.0.next", "share");
+    assert!(!response.text().contains(&theirs.slug));
+
+    app.get(dashboard(&theirs, "/share-card"))
+        .acting_as(&owner)
+        .await
+        .assert_forbidden();
 
     Ok(())
 }

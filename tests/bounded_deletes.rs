@@ -96,7 +96,7 @@ async fn an_invitation_whose_files_outlast_the_bound_is_deleted_and_prune_takes_
         .acting_as(&owner)
         .form([("slug", invitation.slug.as_str())])
         .await
-        .assert_redirect_to(dashboard(&kept, "/overview"));
+        .assert_redirect_to("/dashboard");
     drop(stalling);
 
     assert!(Invitation::find(invitation.id).await?.is_none());

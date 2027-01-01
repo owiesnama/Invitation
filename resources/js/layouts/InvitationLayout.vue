@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import Badge from '@/platform/Badge.vue';
 import { buttonClass } from '@/platform/button';
-import Button from '@/platform/Button.vue';
-import Notice from '@/platform/Notice.vue';
 import Tabs from '@/platform/Tabs.vue';
 import type { InvitationSummary } from '@/types';
 
@@ -39,9 +36,6 @@ const paths: Record<InvitationTab, string> = {
     settings: '/settings',
 };
 
-// Deleting another invitation lands here when this one is the account's last.
-const anotherDeleted = computed(() => usePage().flash?.invitation === 'deleted');
-
 const tabs = computed(() =>
     (Object.keys(names) as InvitationTab[]).map((key) => ({ key, label: names[key], href: `${base.value}${paths[key]}` })),
 );
@@ -60,15 +54,11 @@ const tabs = computed(() =>
                         <span dir="ltr" class="wrap-anywhere" data-testid="invitation-address">{{ address }}</span>
                     </p>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <a v-if="invitation.state === 'published'" :class="buttonClass('secondary')" :href="invitation.url" target="_blank" rel="noopener"
-                        >عرض الدعوة</a
-                    >
-                    <Button variant="tertiary" href="/dashboard/invitations/create">دعوة جديدة</Button>
-                </div>
+                <a v-if="invitation.state === 'published'" :class="buttonClass('secondary')" :href="invitation.url" target="_blank" rel="noopener"
+                    >عرض الدعوة</a
+                >
             </div>
             <Tabs label="أقسام الدعوة" :tabs="tabs" :current="tab" />
-            <Notice v-if="anotherDeleted" tone="success">حُذفت الدعوة الأخرى، وهذه دعوتك المتبقية.</Notice>
         </div>
         <slot />
     </PlatformLayout>

@@ -55,16 +55,9 @@ async fn an_owner_can_sign_in(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test]
-async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Application) -> laravel::Result<()> {
+async fn the_dashboard_lists_even_a_lone_invitation(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
-    let first = Invitation::factory().for_(Invitation::user, &owner).create().await?;
-
-    app.get("/dashboard")
-        .acting_as(&owner)
-        .await
-        .assert_redirect_to(dashboard(&first, "/overview"));
-
-    let second = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+    let only = Invitation::factory().for_(Invitation::user, &owner).create().await?;
     Invitation::factory().create().await?;
 
     app.get("/dashboard")
@@ -72,11 +65,78 @@ async fn the_dashboard_opens_the_only_invitation_or_lists_several(app: Applicati
         .await
         .assert_inertia()
         .component("Dashboard/Invitations")
-        .has_count("invitations", 2)
-        .equals("invitations.0.slug", &second.slug)
-        .equals("invitations.0.url", at(&second, ""))
+        .has_count("invitations", 1)
+        .equals("invitations.0.slug", &only.slug)
+        .equals("invitations.0.url", at(&only, ""))
         .equals("invitations.0.groom", "اسم العريس")
-        .equals("invitations.1.slug", &first.slug);
+        .equals("invitations.0.state", "published")
+        .equals("invitations.0.day", only.wedding().day.to_string())
+        .equals("invitations.0.updated_at", only.updated_at.to_string())
+        .equals("invitations.0.card_url", dashboard(&only, "/share-card"))
+        .equals("invitations.0.next", "share");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn each_card_offers_what_its_invitation_needs_next(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let archived = in_state(&owner, InvitationStatus::Archived, true).await?;
+    let published = in_state(&owner, InvitationStatus::Published, true).await?;
+    let awaited = in_state(&owner, InvitationStatus::Published, true).await?;
+    Wish::factory().for_(Wish::invitation, &awaited).create().await?;
+    let unpaid = in_state(&owner, InvitationStatus::Draft, true).await?;
+    let new = Invitation::create_for(&owner, "a-new-draft").await?;
+    let someone_elses = Invitation::factory().create().await?;
+
+    // Newest first, the archived one last.
+    let response = app.get("/dashboard").acting_as(&owner).await;
+    let list = response.assert_inertia();
+    list.component("Dashboard/Invitations").has_count("invitations", 5);
+    for (index, (invitation, next)) in [
+        (&new, "details"),
+        (&unpaid, "package"),
+        (&awaited, "wishes"),
+        (&published, "share"),
+        (&archived, "restore"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        list.equals(&format!("invitations.{index}.slug"), invitation.slug.as_str())
+            .equals(&format!("invitations.{index}.next"), next);
+    }
+    // A new draft's day would be the placeholder's, not theirs.
+    list.equals("invitations.0.day", json!(null))
+        .equals("invitations.0.state", "draft")
+        .equals("invitations.4.state", "archived");
+    assert!(
+        !response.text().contains(&someone_elses.slug),
+        "another account's invitation is never listed"
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_change_moves_the_cards_last_change(app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let invitation = Invitation::factory().for_(Invitation::user, &owner).create().await?;
+
+    app.travel(3.days());
+    app.patch(dashboard(&invitation, "/theme"))
+        .acting_as(&owner)
+        .form([("theme", "emerald")])
+        .await
+        .assert_redirect();
+    let changed = Invitation::find_or_fail(invitation.id).await?;
+    assert!(changed.updated_at > invitation.updated_at);
+
+    app.get("/dashboard")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("invitations.0.updated_at", changed.updated_at.to_string());
 
     Ok(())
 }
@@ -194,7 +254,6 @@ async fn the_themes_faces_are_linked_only_where_a_theme_is_drawn(app: Applicatio
         .assert_see(FONTS);
 
     app.get("/login").await.assert_ok().assert_dont_see(FONTS);
-    // With one invitation, the list opens it; a new customer's shows.
     let newcomer = User::factory().create().await?;
     app.get("/dashboard")
         .acting_as(&newcomer)
