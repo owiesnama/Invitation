@@ -388,6 +388,47 @@ async fn the_check_finds_a_colour_from_outside_the_tokens(_app: Application) -> 
     Ok(())
 }
 
+/// A checkbox or radio keeps the browser's own look, so the platform's focus ring must be written on it or on the
+/// label around it (`has-focus-visible:`); the sign-in page's «تذكّرني» had neither (found by Phase 9's browser check).
+#[laravel::test]
+async fn every_checkbox_and_radio_shows_the_focus_ring(_app: Application) -> laravel::Result<()> {
+    let mut found = Vec::new();
+    for file in platform_files() {
+        let path = file.to_string_lossy().replace('\\', "/");
+        let source = fs::read_to_string(&file)?;
+        found.extend(
+            unringed_choices_in(&source)
+                .into_iter()
+                .map(|input| format!("{path}: {input}")),
+        );
+    }
+
+    assert!(
+        found.is_empty(),
+        "checkboxes and radios without a focus ring:\n{}",
+        found.join("\n")
+    );
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_check_finds_a_checkbox_without_a_focus_ring(_app: Application) -> laravel::Result<()> {
+    let source = r#"
+        <label class="flex"><input type="checkbox" class="size-5" /> Bare</label>
+        <label class="flex"><input type="checkbox" class="size-5 focus-visible:outline-2" /> Its own</label>
+        <label class="flex has-focus-visible:outline-2"><input type="radio" class="size-4" /> The label's</label>
+        <input type="text" class="w-full" />
+    "#;
+
+    assert_eq!(
+        unringed_choices_in(source),
+        vec![r#"<input type="checkbox" class="size-5" />"#]
+    );
+
+    Ok(())
+}
+
 #[laravel::test]
 async fn only_the_wordmark_draws_in_the_wordmark_face(_app: Application) -> laravel::Result<()> {
     let users: Vec<String> = platform_files()
@@ -436,6 +477,30 @@ fn files_with(folder: &Path, kind: &str) -> Vec<PathBuf> {
         .collect();
     files.sort();
     files
+}
+
+/// Each checkbox or radio `<input …>` in `source` with no focus ring of its own or on the nearest `<label` before it.
+fn unringed_choices_in(source: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for (start, _) in source.match_indices("<input") {
+        let Some(length) = source[start..].find('>') else {
+            continue;
+        };
+        let input = &source[start..=start + length];
+        if !(input.contains(r#"type="checkbox""#) || input.contains(r#"type="radio""#)) {
+            continue;
+        }
+        let label = source[..start]
+            .rfind("<label")
+            .map(|at| &source[at..start])
+            .filter(|label| !label.contains("</label>"));
+        let ringed = input.contains("focus-visible:outline")
+            || label.is_some_and(|label| label.contains("has-focus-visible:outline"));
+        if !ringed {
+            found.push(input.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    found
 }
 
 /// Each class or CSS variable in `source` that names a theme's colour, font or radius.

@@ -15,7 +15,7 @@ defineProps<{
     <div class="flex min-h-screen items-center justify-center bg-ui-surface px-6 font-ui text-ui-text">
         <main class="flex items-center gap-4 text-ui-muted">
             <span class="border-e border-ui-divider pe-4 text-lg font-bold text-ui-primary">{{ error.status }}</span>
-            <p class="text-sm">{{ error.message }}</p>
+            <h1 class="text-sm">{{ error.message }}</h1>
         </main>
     </div>
 </template>

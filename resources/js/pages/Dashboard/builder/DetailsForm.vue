@@ -145,7 +145,8 @@ const heading = 'text-xl leading-snug font-bold';
 
             <BilingualInput v-model="item.title" label="اسم الفقرة" required :errors="errorsFor(`agenda.${index}.title`)" />
 
-            <div class="grid grid-cols-2 gap-4">
+            <!-- Two columns only where a time field fits in each: at 320 px they would spill out of the card. -->
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4">
                 <label class="grid gap-1">
                     <span class="text-sm font-bold">تبدأ <span class="text-ui-danger" aria-hidden="true">*</span></span>
                     <input v-model="item.start" :class="field" type="time" required dir="ltr" :aria-invalid="Boolean(errors[`agenda.${index}.start`])" />
