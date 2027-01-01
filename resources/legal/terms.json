@@ -3,7 +3,7 @@
     "updated": "2027-01-01",
     "ar": {
         "title": "شروط الاستخدام",
-        "summary": "شروط استخدام مرحب لتصميم دعوات الزفاف ونشرها ومشاركتها: الحساب، وما يجوز نشره، والباقات ودفعها ومددها، وإنهاء الحساب، والمسؤولية، والقانون الحاكم.",
+        "summary": "شروط استخدام مرحب لتصميم دعوات الزفاف ونشرها ومشاركتها: الحساب، وما يجوز نشره، والباقات ومددها، وإنهاء الحساب، والمسؤولية، والقانون الحاكم.",
         "sections": [
             {
                 "heading": "من يدير مرحب",
@@ -47,10 +47,7 @@
                 "heading": "الباقات والدفع",
                 "paragraphs": [
                     "تصميم الدعوة ومعاينتها مجانيان، بكل التصاميم والخيارات. أما نشرها للضيوف فيحتاج إلى باقة، تُشترى مرة واحدة لكل دعوة، وتُسعَّر بالريال السعودي، وما يظهر بعملة أخرى تقريبي.",
-                    "حيث يتيح تبويب «الباقة» في صفحة الدعوة الدفع عبر الإنترنت، تشتري الباقة عند الدفع من Paddle.com، وهو موزّعنا والتاجر المسجّل (merchant of record) في هذا الشراء: يبيعك Paddle الباقة، ويتقاضى المبلغ، ويحصّل ما يجب من ضريبة، ويصدر الإيصال، ويتولى الاعتراضات على الدفع، وتسري على الشراء شروط Paddle للمشترين. [للمالك: أكّد أن Paddle وافق على الحساب، وأضف رابط شروط Paddle للمشترين]",
-                    "وحيث لا يتيحه، تطلب الباقة من تبويب «الباقة»، فنردّ عليك بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة يدوياً. ولا نعد بمدة محددة لذلك.",
-                    "ويُذكر المبلغ عند الدفع قبل أن تدفع. فإن كان Paddle يتقاضاه بعملة غير الريال، ذُكرت العملة والمبلغ بها، محوّلاً من الريال بسعر ثابت (بالدولار الأمريكي، بسعر 3.75 ريال للدولار)، وذُكر هل يشمل الضريبة. وقد يعرضه Paddle أو يحوّله بنكك بعملة بلدك. [للمالك: العملة التي يتقاضى بها Paddle، وهل تشمل الأسعار الضريبة، حين يؤكدهما Paddle]",
-                    "تُفعَّل الباقة المدفوعة عبر الإنترنت حين يتأكد دفعها لدى Paddle، ويصلك إيصالها من Paddle بالبريد. ويمكن إكمال دفع انقطع أو إلغاؤه من تبويب «الباقة»، ولا يُخصم شيء على دفع أُلغي قبل إتمامه.",
+                    "ولا يتوفر الدفع عبر الإنترنت بعد. تطلب الباقة من تبويب «الباقة» في صفحة الدعوة، أو تراسلنا من وسائل التواصل في صفحة المساعدة، فنردّ عليك بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة يدوياً. ولا نعد بمدة محددة لذلك.",
                     "تشمل الباقة ما كان في وصفها يوم تفعيلها، ولا يغيّر تعديلٌ لاحق على الباقة ما اشتُري منها قبله.",
                     "يمكنك الترقية إلى باقة أعلى بفرق السعر، وتبقى المدة محسوبة من أول تفعيل. ولا يمكن الانتقال إلى باقة أدنى."
                 ]
@@ -66,14 +63,13 @@
             {
                 "heading": "الاسترداد",
                 "paragraphs": [
-                    "يخضع الاسترداد لسياسة الاسترداد: كاملاً خلال 14 يوماً من التفعيل ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد، وفيما عدا ذلك وفق تقديرنا. وقد يردّ Paddle مبلغ الدفع عبر الإنترنت من تلقاء نفسه، بصفته البائع، وفق شروطه للمشترين."
+                    "يخضع الاسترداد لسياسة الاسترداد: كاملاً خلال 14 يوماً من التفعيل ما دامت الدعوة لم تُنشر قط ولم يصلها أي رد، وفيما عدا ذلك وفق تقديرنا."
                 ]
             },
             {
                 "heading": "حذف الدعوة أو الحساب",
                 "paragraphs": [
                     "يمكنك حذف الدعوة من إعداداتها، أو حذف حسابك من صفحة حسابك، في أي وقت، إلا الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فنحذفهما نحن عند طلبك. ويُحذف بذلك ما فيها من تهانٍ وردود وملفات وباقات فوراً، ولا يمكن التراجع عنه. والحذف لا يردّ ثمن الباقة، فاطلب الاسترداد أولاً إن كان لك.",
-                    "ويبقى بعد الحذف سجل كل دفع عبر الإنترنت (تاريخه، والباقة، والمبالغ، وعنوان الدعوة)، دون الدعوة ولا الحساب، لحساباتنا ولأي استرداد أو اعتراض على الدفع بعده. ويحتفظ Paddle بسجلاته الخاصة بصفته البائع.",
                     "[للمالك: كم تمنح من مهلة قبل إنهاء حساب أو إيقاف الخدمة، وما مصير الباقات المدفوعة إن توقّف مرحب]"
                 ]
             },
@@ -118,7 +114,7 @@
     },
     "en": {
         "title": "Terms of use",
-        "summary": "The terms for using Marhab to design, publish and share wedding invitations: the account, what may be published, packages, their payment and their periods, ending an account, liability and the governing law.",
+        "summary": "The terms for using Marhab to design, publish and share wedding invitations: the account, what may be published, packages and their periods, ending an account, liability and the governing law.",
         "sections": [
             {
                 "heading": "Who runs Marhab",
@@ -162,10 +158,7 @@
                 "heading": "Packages and payment",
                 "paragraphs": [
                     "Designing and previewing an invitation are free, with every design and option. Publishing it to guests needs a package, bought once per invitation and priced in Saudi riyals; a price shown in another currency is approximate.",
-                    "Where the invitation’s Package tab offers to pay online, you buy the package at checkout from Paddle.com, our reseller and the merchant of record for the purchase: Paddle sells you the package, takes the payment, collects any tax due, issues the receipt and handles chargebacks, and Paddle’s buyer terms apply to the purchase. [owner: confirm that Paddle has approved the account, and add the link to Paddle’s buyer terms]",
-                    "Where it doesn’t, you ask for the package from the Package tab, we reply with how to pay, and once the payment reaches us we activate the package by hand. We do not promise how soon.",
-                    "At checkout the amount is stated before you pay. If Paddle charges it in a currency other than riyals, the currency and the amount in it are stated, converted from riyals at a fixed rate (in US dollars, at 3.75 riyals to the dollar), and whether it includes tax. Paddle may show it, or your bank convert it, in your own currency. [owner: the currency Paddle charges in, and whether prices include tax, once Paddle confirms them]",
-                    "A package paid online is activated once its payment is confirmed with Paddle, and Paddle emails you its receipt. A payment that was interrupted can be completed or cancelled from the Package tab, and nothing is charged for one cancelled before it went through.",
+                    "Online payment is not offered yet. You ask for a package from the invitation’s Package tab, or write to us from the contact details on the help page, we reply with how to pay, and once the payment reaches us we activate the package by hand. We do not promise how soon.",
                     "A package includes what its description said on the day it was activated; a later change to the package does not change one already bought.",
                     "You can upgrade to a higher package for the difference in price, and the period still counts from the first activation. There are no downgrades."
                 ]
@@ -181,14 +174,13 @@
             {
                 "heading": "Refunds",
                 "paragraphs": [
-                    "Refunds follow the refund policy: in full within 14 days of activation as long as the invitation has never been published and has no RSVPs, and otherwise at our discretion. As the seller, Paddle may also refund an online payment on its own, under its buyer terms."
+                    "Refunds follow the refund policy: in full within 14 days of activation as long as the invitation has never been published and has no RSVPs, and otherwise at our discretion."
                 ]
             },
             {
                 "heading": "Deleting an invitation or your account",
                 "paragraphs": [
                     "You can delete an invitation from its settings, or your account from your account page, at any time, except an invitation served at a domain of its own or as the platform’s home page, and its owner’s account, which we delete when you ask. Its wishes, answers, files and packages are deleted with it at once, and this cannot be undone. Deleting does not refund a package, so ask for any refund first.",
-                    "The record of each online payment (its date, the package, the amounts and the invitation’s address) is kept after the deletion, without the invitation or the account, for our accounts and for any later refund or chargeback. Paddle keeps its own records as the seller.",
                     "[owner: how much notice is given before an account is ended or the service stops, and what happens to paid packages if Marhab closes]"
                 ]
             },

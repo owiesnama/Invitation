@@ -1,6 +1,6 @@
 # Phase 6 plan: payments and checkout
 
-Status: written on 2027-01-01 and revised the same day after its review (see [Review of #91](#review-of-91)); approved by the owner on 2027-01-01, with the refund rule decided (see [Decisions](#decisions-to-confirm)). Covers backlog items P6-1 to P6-9 and requirements PAY-5 to PAY-12. The provider is Paddle (Paddle Billing), chosen by the owner on 2027-01-01 (P6-1).
+Status: written on 2027-01-01 and revised the same day after its review (see [Review of #91](#review-of-91)); approved by the owner on 2027-01-01, with the refund rule decided (see [Decisions](#decisions-to-confirm)); the same day the owner moved the Paddle passages out of the policies until checkout (see [Legal text](#legal-text-pull-request-1-then-pull-request-8)). Covers backlog items P6-1 to P6-9 and requirements PAY-5 to PAY-12. The provider is Paddle (Paddle Billing), chosen by the owner on 2027-01-01 (P6-1).
 
 The goal is that a couple can pay for a package online and publish without anyone stepping in, and that a package activates only once Paddle has confirmed the payment and the server has checked it with Paddle.
 - **Paddle is the merchant of record.** Paddle sells the package to the couple on Marhab's behalf. It takes the payment, charges and pays the sales tax (VAT), issues the receipt and invoice, handles chargebacks, and pays Marhab out. So Paddle, not Marhab, is the seller on the couple's statement and receipt, and Paddle receives the buyer's payment and address details directly. As the seller, Paddle may also refund a buyer on its own.
@@ -9,7 +9,7 @@ The goal is that a couple can pay for a package online and publish without anyon
 
 There is no tenancy framework, no microservice, no payment SDK and no new abstraction layer. The phase adds one table of orders, one of received events, a small Paddle client in `src/support/paddle.rs`, a webhook handler, the Package tab's new buttons and one page for Paddle's payment link.
 
-**Phase 6 releases come after Phase 9's site release.** Pull request 1 rewrites the three policies so they are true before and after checkout. It is merged into `saas` before the public site goes out, so the owner approves the policies once, before the site is released and before Paddle reviews the domain. See [Production, step by step](#production-step-by-step).
+**Phase 6 releases come after Phase 9's site release.** Pull request 1 (#92) rewrote the three policies to be true before and after checkout, with Paddle as merchant of record, so the owner would approve them once. **The owner decided otherwise on 2027-01-01:** the Paddle passages were moved out (`policies-without-paddle`), so the policies describe today (packages asked for and activated by the operator, no online payment yet) and can be approved now for the site's release. Pull request 8 puts the Paddle passages back, with their owner markers, and the owner approves the policies again before that release and before `CHECKOUT=open`. See [Legal text](#legal-text-pull-request-1-then-pull-request-8) and [Production, step by step](#production-step-by-step).
 
 ## What exists today
 
@@ -266,9 +266,16 @@ One place, `resources/js/orders.ts`, words each status for the Package tab, the 
 
   So the pages stop describing a manual step exactly when checkout is open. They go back if the setting goes back to `requests`, for example if Paddle is unavailable.
 
-### Legal text (pull request 1)
+### Legal text (pull request 1, then pull request 8)
 
-The policies can't follow a setting, because the owner approves them as written. They are rewritten once, in pull request 1, to be true both before checkout and with any `CHECKOUT` value. Each point only the owner can supply or approve carries an owner marker in both languages:
+**Superseded in part by the owner's decision of 2027-01-01.** Pull request 1 (#92) wrote the text below into the policies, so they would be approved once. The owner then chose to approve the policies now, for the site's release, without waiting for Paddle, so its Paddle passages were taken out again (`policies-without-paddle`). Today the policies say:
+- **Terms, "Packages and payment":** online payment is not offered yet; you ask for a package from the Package tab or the help page's contact, we reply with how to pay, and activate it by hand. "Refunds" states the rule alone. "Deleting…" says deleting doesn't refund a package, and nothing about purchase records kept after deletion, since no order exists while `CHECKOUT` is `requests`.
+- **Refund policy:** the owner's rule (in full within 14 days of activation, only while the invitation has never been published and has no RSVPs) as the rule for today's packages, with no Paddle marker; every payment and refund is made outside the platform, paid back as our reply says (the owner's marker for how and how soon stays); upgrades, what a refund does (only the package that payment bought ends), deleting before a refund, cancellation, complimentary packages, and asking through the help page's contact. No Paddle refunds and no chargebacks section.
+- **Privacy policy:** as before #92, word for word: no payment processor among the services, no order or Paddle-event records, nothing on Paddle.js.
+
+Five owner markers went with the Paddle passages (Paddle's approval of the account and its buyer terms' link; the currency Paddle charges in and tax; Paddle's data processing terms and Paddle.js's cookies; how long Paddle takes to approve and pay a refund; how Paddle's receipt lets a buyer ask for a refund), and with them the refund rule's marker to confirm 14 days and the condition with Paddle, and the privacy policy's marker for how long purchase records are kept. **The refund rule is checked with Paddle before checkout** (the gate's item 9): if Paddle refuses the window or the condition, the owner decides the rule again, and pull request 8 changes it in the policy, `packageRules`, the FAQ and the README together. `tests/legal.rs` (`the_policies_offer_no_online_payment_before_checkout_opens`) fails while a policy names Paddle, and pull request 8 replaces it with the guards under [Test scenarios](#test-scenarios).
+
+**Pull request 8 restores the Paddle passages.** #92's text is in git: `git show 84e5200:resources/legal/terms.json` (and `privacy.json`, `refunds.json`), commit 84e5200, the tip of #92, whose policy text came from 434a167; its guard was `the_policies_say_the_refund_rule_and_paddles_part_as_the_pages_do` in `tests/legal.rs` at the same commit. Pull request 8 brings it back, updated with the gate's answers, with an owner marker for each point only the owner can supply or approve, in both languages, and the owner approves the policies again before pull request 8 is released (`legal:check` stops its deploy otherwise), so before `CHECKOUT=open`. The text is still true in every `CHECKOUT` state, as written for pull request 1:
 - **Terms, "Packages and payment":** a package is bought online at checkout through Paddle, our reseller and merchant of record, under Paddle's buyer terms for the purchase. Where checkout isn't available to you, you ask from the Package tab and we reply with how to pay. Packages are priced in Saudi riyals and charged as the checkout states (in US dollars at the fixed rate, if so), tax included where stated. A package activates once its payment is confirmed. An interrupted payment can be completed or cancelled from the Package tab. Receipts come from Paddle for online payments.
 - **Terms, "Deleting an invitation or your account":** deleting doesn't refund a package. The record of a purchase (date, package, amounts, the invitation's address) is kept for our accounts and for refunds and chargebacks after deletion, and Paddle keeps its own records as the seller.
 - **Refund policy:**
@@ -285,7 +292,7 @@ The policies can't follow a setting, because the owner approves them as written.
   - what we keep: each order's Paddle transaction id, amounts, tax and status, and the ids of Paddle's events for a year;
   - that Paddle.js is loaded from Paddle on the order and payment pages only, with Paddle's own cookies there (to list from Paddle's documentation);
   - that purchase records are kept after an account is deleted, without the account.
-- **The refund rule** in `packageRules.refund`, the FAQ and the README changes in the same pull request, so the pages and the policy say the same.
+- **The refund rule** in `packageRules.refund`, the FAQ and the README changes in the same pull request, so the pages and the policy say the same. (Pull request 1 did this: 14 days, never published, no RSVPs.)
 
 The help page's "How do we pay for a package?" is a dynamic answer (`faq::Facts`), so it changes with `CHECKOUT` in pull request 8, not here.
 
@@ -400,7 +407,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 | `resources/js/pages/Dashboard/Order.vue`, `resources/js/pages/Pay.vue`, `resources/js/orders.ts`, `resources/js/paddle.ts` | New: the review and status page, the payment link's page, the statuses' words, and loading Paddle.js and opening the overlay |
 | `resources/js/pages/Dashboard/Package.vue`, `lifecycle/PackagePanel.vue`, `lifecycle/PackageRequests.vue`, `Overview.vue`, `InvitationCard.vue`, `RsvpLimitNotice.vue`, `lifecycle/StoragePanel.vue`, `Account.vue`, `resources/js/types.ts` | Pay buttons, the design note, the open order, the history, and «لا تستطيع الدفع عبر الإنترنت؟». The words follow the setting |
 | `resources/js/pages/Marketing/Pricing.vue`, `Landing.vue`, `resources/js/packages.ts` | The steps, the charge currency and the refund rule |
-| `resources/legal/terms.json`, `refunds.json`, `privacy.json` | As described [above](#legal-text-pull-request-1) |
+| `resources/legal/terms.json`, `refunds.json`, `privacy.json` | Pull request 1, then without Paddle by the owner's decision of 2027-01-01, and Paddle's part back in pull request 8, as described [above](#legal-text-pull-request-1-then-pull-request-8) |
 | `Cargo.toml` | `hmac = "0.13"`, with the reason |
 | `deploy/production.env.example` | `CHECKOUT` and the `PADDLE_*` names, empty |
 | `tests/` | `paddle.rs` (each call through `client::fake()`), `paddle_sandbox.rs` (the sandbox run, ignored), `orders.rs`, `checkout.rs`, `paddle_webhooks.rs`, `reconciliation.rs`, `receipts.rs`, `refunds.rs`, and orders in `tenancy.rs` |
@@ -491,7 +498,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 - With `CHECKOUT=open`, no page, FAQ answer or structured data says «لا يوجد دفع إلكتروني», "no online payment", "activated by hand" or «نفعّلها يدوياً». With `requests`, none says the payment is online.
 - Wherever a fee is shown before paying, the charge currency is stated if it isn't SAR.
 - The refund rule reads the same in `packageRules`, the FAQ and the refund policy.
-- The refund policy mentions Paddle's own refunds, and the privacy policy names Paddle.
+- Until pull request 8, no policy names Paddle and the terms and refund policy say online payment is not offered yet. From pull request 8: the refund policy mentions Paddle's own refunds, the privacy policy names Paddle, and the terms keep purchase records after deletion (#92's guard, restored).
 - `legal:check` still fails while a policy has an owner marker.
 
 **Browser checks** (pull request 9, in Chromium at 360 and 1280 px, against the sandbox, on staging or the developer's machine):
@@ -517,7 +524,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
    - deleting invitations and accounts;
    - the three policies rewritten, true in every state, with owner markers, and the refund rule in `packageRules`, the FAQ and the README.
 
-   There is no Paddle call and no checkout page yet. It is merged into `saas` before Phase 9's site release, so the owner approves the policies once.
+   There is no Paddle call and no checkout page yet. It is merged into `saas` before Phase 9's site release. Its Paddle passages were then moved out of the policies by the owner's decision of 2027-01-01 (see [Legal text](#legal-text-pull-request-1-then-pull-request-8)), so the policies are approved for the site's release without them; the refund rule and the rest of pull request 1 stay.
 2. **The Paddle client** (P6-3): `src/support/paddle.rs` on the framework's HTTP client, with timeouts and no secret in a log, each call tested with `client::fake()`. The developer runs it against a sandbox account, as [Sandbox run](#sandbox-run) says, and writes the answers of [the gate](#the-gate-before-pull-request-3) into this plan.
 
    **Gate:** pull request 3 starts only once every item of the gate is settled, the Paddle account first.
@@ -545,6 +552,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
    - the blocked buyer countries pointed to asking;
    - the statuses' words and `Facts::checkout`;
    - pricing's data and the landing page;
+   - the Paddle passages back in the three policies, from #92's text (`git show 84e5200:resources/legal/{terms,privacy,refunds}.json`), updated with the gate's answers and with owner markers, and #92's guard back in `tests/legal.rs` in place of `the_policies_offer_no_online_payment_before_checkout_opens`. The owner approves the policies again before this pull request is released;
    - README and AGENTS.
 9. **The sandbox gate, browser check and docs**, on staging or the developer's machine, with real signed webhooks.
 
@@ -557,7 +565,7 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 | The currency charged | SAR, if Paddle supports it; otherwise USD at the 3.75 peg; or another currency at a market rate | SAR if the gate finds it. Otherwise USD at the peg, stated on every fee before paying. Never a floating rate |
 | Automatic currency conversion | Off; on, with the wording | Off if Paddle allows it. Otherwise on, with «قد يعرض Paddle المبلغ بعملة بلدك بسعر صرفه», and the charged total shown from Paddle's report |
 | Tax | Prices include tax (Paddle takes it out); or tax is added at checkout | Included, so the fee the pages state is what is paid. You receive less where tax is higher. A tax Paddle adds anyway is shown, and isn't a problem |
-| The refund rule (**decided by the owner on 2027-01-01**) | Keep "7 days, if never published", which Paddle will likely refuse; an unconditional 14 days; 14 days unless the invitation has been shared or has RSVPs, if Paddle accepts a condition | **Decided: the shortest window Paddle accepts, in full, only while the invitation has not been shared and has no RSVPs, if Paddle accepts that condition.** "Shared" is read as "published": the app can see a publish, not a link being sent. The gate asks Paddle; if it insists on no condition, the owner decides again before pull request 1's policy text is approved. The policy also says Paddle may refund on its own |
+| The refund rule (**decided by the owner on 2027-01-01**) | Keep "7 days, if never published", which Paddle will likely refuse; an unconditional 14 days; 14 days unless the invitation has been shared or has RSVPs, if Paddle accepts a condition | **Decided: the shortest window Paddle accepts, in full, only while the invitation has not been shared and has no RSVPs, if Paddle accepts that condition.** "Shared" is read as "published": the app can see a publish, not a link being sent. The gate asks Paddle; if it insists on no condition, the owner decides again before pull request 8's policy text is approved. Until then it is the rule for today's packages, granted by hand, with no Paddle marker in the policy |
 | Catalog or not | A catalog product and price per package; one catalog product with a non-catalog price per transaction; everything non-catalog | One catalog product for Marhab's packages with a non-catalog price each time, since upgrade differences vary. Fully non-catalog if the sandbox allows it, which needs no ID in the settings |
 | Overlay or inline checkout | Overlay; inline in the order page | Overlay: less to build and test, and the order page stays ours |
 | The event that activates | `transaction.paid`; `transaction.completed`; whichever comes first | Whichever comes first, confirmed by the API, since both mean the payment was captured |
@@ -573,10 +581,11 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 | Old open orders | Kept; cancelled after some days | Cancelled after 7 days with their transactions. If Paddle can't cancel one, a payment on it is listed |
 | The sandbox gate | Staging; the developer's machine; this cloud environment | Staging (P9b-14, provisioned during this phase), or the developer's own machine if staging isn't ready. It is required before live. This cloud environment can't receive webhooks |
 | Asking after checkout | Removed; kept as a fallback | Kept under `open` as «لا تستطيع الدفع عبر الإنترنت؟ راسلنا», for blocked countries and cards |
+| The policies before checkout (**decided by the owner on 2027-01-01**) | Approve #92's policies, true in every state, once Paddle answers their markers; move the Paddle passages out, approve now, and approve again with checkout | **Decided: move them out.** The policies say online payment isn't offered yet and are approved for the site's release. Pull request 8 adds the Paddle passages back from #92's text (commit 84e5200), and they are approved again before `CHECKOUT=open` |
 
 ## Risks
 
-- **Paddle doesn't approve the account or `marhab.app`.** The review checks the business, the Acceptable Use Policy, the refund policy and that the policies are reachable. So pull request 1's policies are approved with Phase 9's site release, before applying for domain approval. The refund rule may have to change, and a manual review may take a week. The gate makes the account a hard stop before pull request 3. Until approval, `CHECKOUT=requests` keeps today's way of asking.
+- **Paddle doesn't approve the account or `marhab.app`.** The review checks the business, the Acceptable Use Policy, the refund policy and that the policies are reachable. The policies approved with Phase 9's site release say online payment isn't offered yet and don't name Paddle. If Paddle's domain review asks for policies that name it, pull request 8's policy text (true in every `CHECKOUT` state) is released, approved, ahead of pull request 8's other changes. The refund rule may have to change, and a manual review may take a week. The gate makes the account a hard stop before pull request 3. Until approval, `CHECKOUT=requests` keeps today's way of asking.
 - **SAR isn't charged.** Then the couple pay in USD, converted by their bank or by Paddle. This is stated plainly on every fee, at the fixed peg, so the SAR price stays the price of record, and the order keeps what Paddle actually charged.
 - **Saudi payment methods.** If Paddle doesn't route mada, a mada-only debit card can't pay. Most are co-branded with Visa or Mastercard, which can. STC Pay isn't expected. The help page says which methods work once they are known. This may cost sales, and is for the owner to weigh.
 - **Buyers Paddle blocks.** Some of the eleven shown currencies' countries, Sudan above all, may be sanctioned or blocked. Those buyers keep the way to ask, and the pages don't promise them online payment.
@@ -597,7 +606,7 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 
 For the owner, in this order.
 
-1. **Phase 9's site release, with pull request 1.** Pull request 1 is merged into `saas` first. You approve the three policies once (their owner markers filled in, `approved` set), so `legal:check` passes in CI and in the deploy. Then the public site goes out as [Phase 9's steps](phase-9.md#production-step-by-step) say. Pull request 1 is inert there: `CHECKOUT` is `requests` and nothing calls Paddle. Every Phase 6 release comes after this one.
+1. **Phase 9's site release, with pull request 1.** Pull request 1 is merged into `saas` first, with the Paddle passages moved out of the policies (your decision of 2027-01-01). You approve the three policies as they are now (their owner markers filled in, `approved` set), so `legal:check` passes in CI and in the deploy. None of their markers waits for Paddle. Then the public site goes out as [Phase 9's steps](phase-9.md#production-step-by-step) say. Pull request 1 is inert there: `CHECKOUT` is `requests` and nothing calls Paddle. Every Phase 6 release comes after this one.
 2. **Paddle account: the hard stop.** Sign up for Paddle Billing, complete the business verification for your country and bank, and confirm that Paddle will pay out to that bank. With Paddle, settle the gate's items 1, 2, 3, 9, 10, 11 and 12: the currency, tax, refund window, payment methods, buyer countries and whether you may buy from yourself to test. Tell the lead the answers. Nothing after pull request 2 is built until then.
 3. **Sandbox account**, separate, at sandbox-vendors.paddle.com: an API key, a client-side token, the catalog product if used, the default payment link, and a webhook destination. The destination is staging's, or the developer's machine's, `/api/webhooks/paddle`, with the events `transaction.paid`, `transaction.completed`, `transaction.payment_failed`, `transaction.canceled`, `adjustment.created` and `adjustment.updated`. The values go into that machine's `.env`, never into a message or a document.
 4. **Staging** (P9b-14), provisioned now if it can be. Otherwise the developer's own machine. The [sandbox gate](#testing-and-the-sandbox-gate) runs there with real signed webhooks, and must pass. This cloud environment can't replace it. Approve the Paddle sandbox hosts for this cloud environment only if the lead asks, for the outgoing checks.
@@ -608,8 +617,9 @@ For the owner, in this order.
    - create the client-side token, and the product if used;
    - create the webhook destination `https://marhab.app/api/webhooks/paddle` with step 3's events.
 6. **Cloudflare.** Make sure no bot or firewall rule challenges `POST /api/webhooks/paddle`: add a rule that skips them for that path. Check production reaches Paddle with `curl -sI https://api.paddle.com` from the server.
-7. **Backup**, with `deploy/backup.sh`, as for every release.
-8. **Deploy** pull requests 2 to 8 with `CHECKOUT=requests`. Forge's previous release contains pull request 1 (step 1), so a rollback stays safe. Then add these to the site's `.env` in Forge, with values that contain no spaces:
+7. **Approve the policies again.** Pull request 8 puts the Paddle passages back into the three policies, as drafts with owner markers: Paddle's approval of the account and its buyer terms' link, the currency charged and tax, Paddle's data terms and Paddle.js's cookies, how long purchase records are kept, how long Paddle takes to approve and pay a refund, and how its receipt lets a buyer ask for one. Fill them in with step 2's answers, read the text, and set `approved` again, in a pull request into `saas`, before releasing. `legal:check` stops the deploy while any is a draft.
+8. **Backup**, with `deploy/backup.sh`, as for every release.
+9. **Deploy** pull requests 2 to 8 with `CHECKOUT=requests`. Forge's previous release contains pull request 1 (step 1), so a rollback stays safe. Then add these to the site's `.env` in Forge, with values that contain no spaces:
    - `PADDLE_ENVIRONMENT=live`;
    - `PADDLE_API_KEY`;
    - `PADDLE_CLIENT_TOKEN`;
@@ -617,13 +627,13 @@ For the owner, in this order.
    - `PADDLE_PRODUCT_ID`, if used.
 
    Restart the daemon. The log must show no warning naming a `PADDLE_` setting.
-9. **The live test**, if Paddle allows it (step 2). Set `CHECKOUT=admins` and restart. From the admin account, buy Basic for a test invitation of your own with a real card, or have someone else do it if Paddle forbids a seller's own purchase. Check:
+10. **The live test**, if Paddle allows it (step 2). Set `CHECKOUT=admins` and restart. From the admin account, buy Basic for a test invitation of your own with a real card, or have someone else do it if Paddle forbids a seller's own purchase. Check:
    - the order page, the overlay and «تم الدفع وفُعّلت الباقة»;
    - the receipt, and Paddle's email;
    - `order:list` shows the order `paid`, with Paddle's total.
 
    Then `order:refund` it. After Paddle approves, the package ends and `order:list` shows `refunded`. `payments:reconcile` reports nothing to change.
-10. **Open.** Set `CHECKOUT=open` and restart. Open the Package tab of a draft as a customer: the pay buttons and «لا تستطيع الدفع عبر الإنترنت؟» show. Pricing and help no longer say there is no online payment. Watch `order:list --problems` daily for the first weeks.
+11. **Open.** Set `CHECKOUT=open` and restart. Open the Package tab of a draft as a customer: the pay buttons and «لا تستطيع الدفع عبر الإنترنت؟» show. Pricing and help no longer say there is no online payment. Watch `order:list --problems` daily for the first weeks.
 
 **To go back:** `CHECKOUT=requests` and a restart bring every page back to asking, with no deploy, and orders already paid are still applied from Paddle's events. To roll back the code, activate the previous release in Forge and restart the daemon. Never go to a release without pull request 1.
 

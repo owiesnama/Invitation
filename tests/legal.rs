@@ -424,21 +424,10 @@ async fn sign_up_and_the_footer_link_to_pages_that_answer(app: Application) {
     }
 }
 
-/// The refund rule reads the same on the Package tab, the pricing page, the FAQ and the refund policy, which also says
-/// Paddle may refund on its own; the privacy policy names Paddle, and the terms keep purchase records after deletion.
+/// The refund rule reads the same on the Package tab, the pricing page, the FAQ and the refund policy.
 #[test]
-fn the_policies_say_the_refund_rule_and_paddles_part_as_the_pages_do() {
+fn the_refund_policy_says_the_refund_rule_as_the_pages_do() {
     let refunds = Policy::read(std::path::Path::new("resources/legal"), "refunds").unwrap();
-    let said = |policy: &Policy, lang: Lang| -> String {
-        policy
-            .text(lang)
-            .sections
-            .iter()
-            .flat_map(|section| section.paragraphs.iter().chain(&section.items))
-            .cloned()
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
     for (lang, rule) in [Lang::Ar, Lang::En]
         .into_iter()
         .zip(app::http::handlers::marketing::faq::REFUND)
@@ -450,14 +439,40 @@ fn the_policies_say_the_refund_rule_and_paddles_part_as_the_pages_do() {
             "the refund policy says {sentence}"
         );
     }
-    assert!(said(&refunds, Lang::En).contains("Paddle may also refund the buyer on its own"));
-    assert!(said(&refunds, Lang::Ar).contains("فقد يردّ المبلغ للمشتري من تلقاء نفسه"));
+}
 
-    let privacy = Policy::read(std::path::Path::new("resources/legal"), "privacy").unwrap();
-    assert!(said(&privacy, Lang::En).contains("Paddle.com, the seller (merchant of record)"));
-    assert!(said(&privacy, Lang::Ar).contains("Paddle.com، بائع الباقات"));
+/// Until checkout opens to customers (Phase 6's eighth pull request, which brings Paddle's part back into the policies
+/// for the owner to approve again), the policies say there is no online payment and name no payment provider.
+#[test]
+fn the_policies_offer_no_online_payment_before_checkout_opens() {
+    for name in legal::POLICIES {
+        let json = fs::read_to_string(format!("resources/legal/{name}.json")).unwrap();
+        assert!(
+            !json.to_lowercase().contains("paddle"),
+            "the {name} policy names Paddle"
+        );
+    }
+    for name in ["terms", "refunds"] {
+        let policy = Policy::read(std::path::Path::new("resources/legal"), name).unwrap();
+        assert!(
+            said(&policy, Lang::Ar).contains("لا يتوفر الدفع عبر الإنترنت بعد"),
+            "the {name} policy says so in Arabic"
+        );
+        assert!(
+            said(&policy, Lang::En).contains("Online payment is not offered yet"),
+            "the {name} policy says so"
+        );
+    }
+}
 
-    let terms = Policy::read(std::path::Path::new("resources/legal"), "terms").unwrap();
-    assert!(said(&terms, Lang::En).contains("is kept after the deletion, without the invitation or the account"));
-    assert!(said(&terms, Lang::Ar).contains("ويبقى بعد الحذف سجل كل دفع عبر الإنترنت"));
+/// Every paragraph and item of a policy in one language.
+fn said(policy: &Policy, lang: Lang) -> String {
+    policy
+        .text(lang)
+        .sections
+        .iter()
+        .flat_map(|section| section.paragraphs.iter().chain(&section.items))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n")
 }
