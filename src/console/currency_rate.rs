@@ -1,5 +1,6 @@
 use laravel::console::{Console, command};
 
+use crate::http::Lang;
 use crate::models::ExchangeRate;
 use crate::support::money;
 
@@ -44,7 +45,7 @@ pub async fn set_currency_rate(
     console.info(format!(
         "1 SAR buys {rate} {} from now: 99 SAR shows as {}.",
         currency.code,
-        money::price(9_900, Some((currency, millionths)))
+        money::price(9_900, Some((currency, millionths)), Lang::Ar)
     ));
 
     Ok(())

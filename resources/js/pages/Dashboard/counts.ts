@@ -27,3 +27,11 @@ export const attendingAnswersCount = (n: number) =>
 
 export const peopleComingCount = (n: number) =>
     counted(n, { zero: 'لن يحضر أحد حتى الآن', one: 'شخص واحد سيحضر', two: 'شخصان سيحضران', few: '{n} سيحضرون', many: '{n} سيحضرون', other: '{n} سيحضرون' });
+
+const englishRules = new Intl.PluralRules('en');
+
+/** A package's limit on answers in English, after "Up to". */
+export const answersLimitEnglish = (n: number) => `${n} ${englishRules.select(n) === 'one' ? 'RSVP' : 'RSVPs'}`;
+
+/** A package's limit on wishes in English, after "Up to". */
+export const wishesLimitEnglish = (n: number) => `${n} ${englishRules.select(n) === 'one' ? 'wish' : 'wishes'}`;

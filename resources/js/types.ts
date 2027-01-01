@@ -249,6 +249,17 @@ export interface ShownCurrency {
     ar: string;
 }
 
+/** A package on sale as the marketing site shows it, in the page's language. */
+export interface PackagePrice {
+    slug: string;
+    name: string;
+    /** In SAR: «99 ر.س» or "99 SAR". */
+    price: string;
+    /** In the visitor's currency, in brackets: «(تقريباً 96 ر.ق)» or "(approx. 96 QAR)"; null for SAR alone. */
+    approximately: string | null;
+    limits: PackageLimits;
+}
+
 /** A package on sale, with its price as the account reads it. */
 export interface PricedOffer extends PackageOffer {
     price_shown: string;

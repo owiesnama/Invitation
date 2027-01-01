@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import PackageRequests from '@/pages/Dashboard/lifecycle/PackageRequests.vue';
-import { canUpgrade as upgradable, includes } from '@/pages/Dashboard/packages';
+import { canUpgrade as upgradable, includes } from '@/packages';
 import Card from '@/platform/Card.vue';
 import type { ActivePackage, PricedOffer } from '@/types';
 

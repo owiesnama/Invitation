@@ -1,0 +1,352 @@
+use app::http::Lang;
+use app::models::{Invitation, Package, User};
+use app::support::money;
+use app::testing::{at, dashboard};
+use laravel::model::update;
+use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+use serde_json::{Value, json};
+
+fn with_sign_up_closed() -> Application {
+    app::testing::configure()
+        .with_env("REGISTRATION_OPEN", "false")
+        .create()
+}
+
+async fn customer_choosing(currency: &str) -> laravel::Result<User> {
+    let mut customer = User::factory().create().await?;
+    update!(customer {
+        currency: Some(currency.to_string())
+    })
+    .await?;
+
+    Ok(customer)
+}
+
+#[laravel::test]
+async fn pricing_is_in_arabic_at_its_address_and_in_english_under_en(app: Application) {
+    for (path, lang, dir, title, names, prices, start) in [
+        (
+            "/pricing",
+            "ar",
+            "rtl",
+            "أسعار الباقات · مرحب",
+            ["أساسية", "مميّزة", "فاخرة"],
+            ["99 ر.س", "199 ر.س", "349 ر.س"],
+            "/start?from=pricing",
+        ),
+        (
+            "/en/pricing",
+            "en",
+            "ltr",
+            "Pricing · Marhab",
+            ["Basic", "Standard", "Premium"],
+            ["99 SAR", "199 SAR", "349 SAR"],
+            "/start?from=pricing&lang=en",
+        ),
+    ] {
+        let response = app.get(path).await;
+        response
+            .assert_ok()
+            .assert_see(&format!(r#"<html lang="{lang}" dir="{dir}">"#))
+            .assert_dont_see(r#"name="robots""#);
+        let html = response.text();
+        for alternate in [
+            r#"rel="alternate" href="http://localhost:8000/pricing" hreflang="ar""#,
+            r#"rel="alternate" href="http://localhost:8000/en/pricing" hreflang="en""#,
+            r#"rel="alternate" href="http://localhost:8000/pricing" hreflang="x-default""#,
+        ] {
+            assert!(html.contains(alternate), "{path} names {alternate}\n\n{html}");
+        }
+        app.get(path)
+            .await
+            .assert_head()
+            .title(title)
+            .has("description")
+            .link("canonical", &format!("http://localhost:8000{path}"));
+
+        let page = response.assert_inertia();
+        page.component("Marketing/Pricing")
+            .equals("lang", lang)
+            .equals("visitor", "guest")
+            .equals("asks_to_join", false)
+            .equals("start", start)
+            .equals("address", path)
+            .equals("other_language", if lang == "ar" { "/en/pricing" } else { "/pricing" })
+            .equals("currency", Value::Null)
+            .has_count("packages", 3);
+        for (index, (name, price)) in names.iter().zip(prices).enumerate() {
+            page.equals(&format!("packages.{index}.name"), *name)
+                .equals(&format!("packages.{index}.price"), price)
+                .equals(&format!("packages.{index}.approximately"), Value::Null);
+        }
+        // The table's rows are the packages' own limits, from the `packages` table.
+        page.equals("packages.0.slug", "basic")
+            .equals("packages.0.limits.wishes", 150)
+            .equals("packages.0.limits.rsvps", 150)
+            .equals("packages.0.limits.storage_megabytes", 500)
+            .equals("packages.0.limits.days", 90)
+            .equals("packages.2.limits.wishes", Value::Null)
+            .equals("packages.2.limits.wish_media", json!(["photo", "audio", "video"]));
+    }
+}
+
+#[laravel::test]
+async fn the_currencies_offered_are_those_with_a_recent_rate(app: Application) {
+    // The Gulf's fixed rates, in the order prices are shown; none set by the operator yet.
+    app.get("/en/pricing").await.assert_inertia().equals(
+        "currencies",
+        json!([
+            { "code": "AED", "ar": "د.إ" },
+            { "code": "QAR", "ar": "ر.ق" },
+            { "code": "BHD", "ar": "د.ب" },
+            { "code": "OMR", "ar": "ر.ع" },
+        ]),
+    );
+
+    app.command("currency:rate EGP 13.25").await.assert_successful();
+    app.get("/en/pricing")
+        .await
+        .assert_inertia()
+        .has_count("currencies", 5)
+        .equals("currencies.4.code", "EGP");
+}
+
+#[laravel::test]
+async fn a_visitor_chooses_a_currency_shown_approximately(app: Application) {
+    let page = app.get("/en/pricing?currency=QAR").await;
+    page.assert_inertia()
+        .equals("currency", "QAR")
+        .equals("packages.0.price", "99 SAR")
+        .equals("packages.0.approximately", "(approx. 96 QAR)")
+        .equals("packages.2.approximately", "(approx. 339 QAR)");
+    // The canonical link leaves the query out.
+    app.get("/en/pricing?currency=QAR")
+        .await
+        .assert_head()
+        .link("canonical", "http://localhost:8000/en/pricing");
+
+    app.get("/pricing?currency=qar")
+        .await
+        .assert_inertia()
+        .equals("currency", "QAR")
+        .equals("packages.0.price", "99 ر.س")
+        .equals("packages.0.approximately", "(تقريباً 96 ر.ق)");
+
+    // Worth more than 10 SAR: one decimal.
+    app.get("/en/pricing?currency=BHD")
+        .await
+        .assert_inertia()
+        .equals("packages.2.approximately", "(approx. 35.0 BHD)");
+}
+
+#[laravel::test]
+async fn an_unknown_currency_shows_sar_alone(app: Application) {
+    for query in ["XYZ", "", "SAR", "USD"] {
+        app.get(format!("/en/pricing?currency={query}"))
+            .await
+            .assert_inertia()
+            .equals("currency", Value::Null)
+            .equals("packages.0.price", "99 SAR")
+            .equals("packages.0.approximately", Value::Null);
+    }
+}
+
+#[laravel::test]
+async fn an_operator_rate_is_shown_for_30_days_and_not_after(app: Application) {
+    app.command("currency:rate EGP 13.25").await.assert_successful();
+    app.get("/en/pricing?currency=EGP")
+        .await
+        .assert_inertia()
+        .equals("currency", "EGP")
+        .equals("packages.0.approximately", "(approx. 1312 EGP)");
+
+    app.travel(31.days());
+    app.get("/en/pricing?currency=EGP")
+        .await
+        .assert_inertia()
+        .equals("currency", Value::Null)
+        .equals("packages.0.approximately", Value::Null)
+        .has_count("currencies", 4);
+}
+
+#[laravel::test]
+async fn a_signed_in_visitor_starts_with_their_accounts_currency(app: Application) -> laravel::Result<()> {
+    app.command("currency:rate KWD 0.0816").await.assert_successful();
+    let kuwaiti = customer_choosing("KWD").await?;
+
+    app.get("/en/pricing")
+        .acting_as(&kuwaiti)
+        .await
+        .assert_inertia()
+        .equals("visitor", "customer")
+        .equals("currency", "KWD")
+        .equals("packages.0.approximately", "(approx. 8.1 KWD)");
+    // A choice in the address wins, SAR alone included.
+    app.get("/en/pricing?currency=QAR")
+        .acting_as(&kuwaiti)
+        .await
+        .assert_inertia()
+        .equals("packages.0.approximately", "(approx. 96 QAR)");
+    app.get("/en/pricing?currency=SAR")
+        .acting_as(&kuwaiti)
+        .await
+        .assert_inertia()
+        .equals("currency", Value::Null)
+        .equals("packages.0.approximately", Value::Null);
+
+    // An account currency without a recent rate shows SAR alone.
+    let egyptian = customer_choosing("EGP").await?;
+    app.get("/pricing")
+        .acting_as(&egyptian)
+        .await
+        .assert_inertia()
+        .equals("currency", Value::Null)
+        .equals("packages.0.approximately", Value::Null);
+
+    Ok(())
+}
+
+/// The page and the invitation's Package tab show one price, in the same words.
+#[laravel::test]
+async fn prices_match_the_package_tab(app: Application) -> laravel::Result<()> {
+    let qatari = customer_choosing("QAR").await?;
+    let invitation = Invitation::factory().for_(Invitation::user, &qatari).create().await?;
+
+    let tab = app.get(dashboard(&invitation, "/package")).acting_as(&qatari).await;
+    let tab = tab.assert_inertia();
+    let pricing = app.get("/pricing").acting_as(&qatari).await;
+    let pricing = pricing.assert_inertia();
+    let landing = app.get("/").acting_as(&qatari).await;
+    let landing = landing.assert_inertia();
+
+    for index in 0..3 {
+        let shown = tab.prop(&format!("packages.{index}.price_shown")).cloned();
+        for page in [&pricing, &landing] {
+            let price = page
+                .prop(&format!("packages.{index}.price"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let approximately = page
+                .prop(&format!("packages.{index}.approximately"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            assert_eq!(shown, Some(json!(format!("{price} {approximately}"))));
+        }
+        assert_eq!(
+            tab.prop(&format!("packages.{index}.limits")),
+            pricing.prop(&format!("packages.{index}.limits"))
+        );
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_package_not_on_sale_is_not_listed(app: Application) -> laravel::Result<()> {
+    let mut standard = Package::find_by_slug("standard").await?.expect("Standard is sold");
+    update!(standard { available: false }).await?;
+
+    for path in ["/en/pricing", "/en"] {
+        app.get(path)
+            .await
+            .assert_inertia()
+            .has_count("packages", 2)
+            .equals("packages.0.slug", "basic")
+            .equals("packages.1.slug", "premium");
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn with_no_package_on_sale_the_pages_list_none(app: Application) -> laravel::Result<()> {
+    for mut package in Package::in_order().await? {
+        update!(package { available: false }).await?;
+    }
+
+    for path in ["/pricing", "/en/pricing", "/"] {
+        app.get(path)
+            .await
+            .assert_ok()
+            .assert_inertia()
+            .has_count("packages", 0);
+    }
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_landing_page_shows_the_packages_prices(app: Application) {
+    for (path, pricing, price) in [("/", "/pricing", "99 ر.س"), ("/en", "/en/pricing", "99 SAR")] {
+        app.get(path)
+            .await
+            .assert_inertia()
+            .equals("pricing", pricing)
+            .has_count("packages", 3)
+            .equals("packages.0.price", price)
+            .equals("packages.0.approximately", Value::Null);
+    }
+}
+
+#[laravel::test(app = with_sign_up_closed)]
+async fn while_sign_up_is_closed_pricing_asks_to_join(app: Application) -> laravel::Result<()> {
+    app.get("/en/pricing")
+        .await
+        .assert_inertia()
+        .equals("asks_to_join", true)
+        .equals("start", "/start?from=pricing&lang=en");
+    app.get("/start?from=pricing&lang=en")
+        .await
+        .assert_redirect_to("/en#join");
+
+    // Anyone signed in has an account.
+    let customer = User::factory().create().await?;
+    app.get("/pricing")
+        .acting_as(&customer)
+        .await
+        .assert_inertia()
+        .equals("asks_to_join", false)
+        .equals("visitor", "customer");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn pricing_is_only_at_the_platforms_host(app: Application) -> laravel::Result<()> {
+    let invitation = Invitation::factory().create().await?;
+
+    for path in ["/pricing", "/en/pricing"] {
+        app.get(at(&invitation, path)).await.assert_not_found();
+    }
+
+    Ok(())
+}
+
+#[test]
+fn prices_are_written_in_the_pages_language() {
+    let qar = money::find("QAR").unwrap();
+    let kwd = money::find("KWD").unwrap();
+
+    assert_eq!(money::price(9_900, None, Lang::En), "99 SAR");
+    assert_eq!(money::price(9_950, None, Lang::En), "99.50 SAR");
+    assert_eq!(
+        money::price(9_900, Some((qar, 970_667)), Lang::En),
+        "99 SAR (approx. 96 QAR)"
+    );
+    assert_eq!(
+        money::price(9_900, Some((kwd, 81_600)), Lang::En),
+        "99 SAR (approx. 8.1 KWD)"
+    );
+    // Arabic, as the Package tab and `currency:rate` write it, is unchanged.
+    assert_eq!(money::price(9_900, None, Lang::Ar), "99 ر.س");
+    assert_eq!(money::price(9_950, None, Lang::Ar), "99.50 ر.س");
+    assert_eq!(
+        money::price(9_900, Some((qar, 970_667)), Lang::Ar),
+        "99 ر.س (تقريباً 96 ر.ق)"
+    );
+    assert_eq!(
+        money::price(9_900, Some((kwd, 81_600)), Lang::Ar),
+        "99 ر.س (تقريباً 8.1 د.ك)"
+    );
+}

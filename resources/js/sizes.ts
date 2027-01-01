@@ -1,0 +1,27 @@
+import type { Lang } from '@/types';
+
+const MEGABYTE = 1024 * 1024;
+
+// Latin digits in Arabic too, as the dashboard writes its numbers and dates.
+const numbers: Record<Lang, Intl.NumberFormat> = {
+    ar: new Intl.NumberFormat('ar-SA-u-nu-latn', { maximumFractionDigits: 1 }),
+    en: new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 }),
+};
+const units: Record<Lang, { kb: string; mb: string; gb: string }> = {
+    ar: { kb: 'ك.ب', mb: 'م.ب', gb: 'غ.ب' },
+    en: { kb: 'KB', mb: 'MB', gb: 'GB' },
+};
+
+/** Megabytes, with a decimal below ten; kilobytes below a tenth of one, so a few files never read as nothing; or
+ * gigabytes from a thousand megabytes. */
+export function fileSize(bytes: number, lang: Lang = 'ar'): string {
+    const number = numbers[lang];
+    const unit = units[lang];
+    const megabytes = bytes / MEGABYTE;
+    if (bytes > 0 && megabytes < 0.1) return `${number.format(Math.ceil(bytes / 1024))} ${unit.kb}`;
+    if (megabytes >= 1000) return `${number.format(megabytes / 1024)} ${unit.gb}`;
+
+    return `${number.format(megabytes < 10 ? megabytes : Math.round(megabytes))} ${unit.mb}`;
+}
+
+export const megabytes = (count: number) => count * MEGABYTE;

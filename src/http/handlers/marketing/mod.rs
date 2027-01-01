@@ -9,6 +9,7 @@ use crate::support::hosts::Hosts;
 use crate::support::share_card;
 
 pub mod landing;
+pub mod pricing;
 pub mod starts;
 pub mod template_cards;
 pub mod templates;

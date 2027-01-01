@@ -2,6 +2,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::http::Lang;
 use crate::http::handlers::dashboard::{self, InvitationSummary};
 use crate::models::{
     Allowance, Entitlement, EntitlementEnd, Invitation, MediaKind, Package, Snapshot, StorageUsed, User,
@@ -40,7 +41,7 @@ async fn priced(
 
     for package in Package::sold().await? {
         let request = Entitlement::quote(invitation, &package).await?.ok().map(|quote| {
-            let due_shown = money::price(quote.due, also);
+            let due_shown = money::price(quote.due, also, Lang::Ar);
             let upgrade = matches!(quote.replaces, Some((_, EntitlementEnd::Upgraded)));
             let links = contact.links(&Request {
                 address: &address,
@@ -57,7 +58,7 @@ async fn priced(
         });
 
         offers.push(Priced {
-            price_shown: money::price(package.price, also),
+            price_shown: money::price(package.price, also, Lang::Ar),
             package: package.snapshot(),
             request,
         });

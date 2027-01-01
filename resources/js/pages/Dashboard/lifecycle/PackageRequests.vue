@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { includes } from '@/pages/Dashboard/packages';
+import { includes } from '@/packages';
 import { buttonClass } from '@/platform/button';
 import Notice from '@/platform/Notice.vue';
 import type { PricedOffer } from '@/types';

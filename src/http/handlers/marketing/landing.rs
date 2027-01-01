@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::config::services::Registration;
 use crate::http::Lang;
+use crate::http::handlers::marketing::pricing::{self, PackagePrice};
 use crate::http::handlers::marketing::templates::ThemeCard;
 use crate::http::handlers::marketing::{self, About, starts};
 use crate::models::User;
@@ -19,10 +20,20 @@ const THEMES_SHOWN: usize = 6;
 /// Who is looking, for what the calls to action say: `/start` sends each of them on.
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
-enum Visitor {
+pub enum Visitor {
     Guest,
     Customer,
     Administrator,
+}
+
+impl Visitor {
+    pub fn of(user: Option<&User>) -> Self {
+        match user {
+            Some(user) if user.is_admin() => Self::Administrator,
+            Some(_) => Self::Customer,
+            None => Self::Guest,
+        }
+    }
 }
 
 /// How to reach the platform, for the join section: to ask to join while sign-up is closed and the visitor has no
@@ -52,11 +63,8 @@ pub async fn show(
     if uri.path() == "/en/" {
         return Ok(Redirect::to(lang.path("/")).permanent().into_response());
     }
-    let visitor = match auth.user().await? {
-        Some(user) if user.is_admin() => Visitor::Administrator,
-        Some(_) => Visitor::Customer,
-        None => Visitor::Guest,
-    };
+    let user = auth.user().await?;
+    let visitor = Visitor::of(user.as_ref());
     let registration_open = laravel::config().section::<Registration>().open;
     // Only a visitor without an account is told about the closed beta and asked to join; anyone signed in has one.
     let asks_to_join = !registration_open && matches!(visitor, Visitor::Guest);
@@ -93,6 +101,8 @@ pub async fn show(
             themes => ThemeCard::all_of(themes::library().iter().take(THEMES_SHOWN), lang, None)?,
             theme_count => themes::library().len(),
             gallery => lang.path("/templates"),
+            packages => PackagePrice::on_sale(lang, pricing::shown_currency(None, user.as_ref()).await?).await?,
+            pricing => lang.path("/pricing"),
         },
     )
     .into_response())

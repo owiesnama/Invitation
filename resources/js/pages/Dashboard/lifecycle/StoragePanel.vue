@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import Card from '@/platform/Card.vue';
 import Notice from '@/platform/Notice.vue';
+import { fileSize as size } from '@/sizes';
 import type { StorageUsage } from '@/types';
 
 /* The space the invitation's photo and guests' attachments take, against the package's storage. */
@@ -13,20 +14,6 @@ const props = defineProps<{
     /** The wedding's time zone, so the removal day is the one the couple's email names. */
     timeZone: string;
 }>();
-
-const MEGABYTE = 1024 * 1024;
-// Latin digits, as the rest of the dashboard writes its numbers and dates.
-const number = new Intl.NumberFormat('ar-SA-u-nu-latn', { maximumFractionDigits: 1 });
-
-/** Megabytes, with a decimal below ten; kilobytes below a tenth of one, so a few files never read as nothing; or
- * gigabytes from a thousand megabytes. */
-function size(bytes: number): string {
-    const megabytes = bytes / MEGABYTE;
-    if (bytes > 0 && megabytes < 0.1) return `${number.format(Math.ceil(bytes / 1024))} ك.ب`;
-    if (megabytes >= 1000) return `${number.format(megabytes / 1024)} غ.ب`;
-
-    return `${number.format(megabytes < 10 ? megabytes : Math.round(megabytes))} م.ب`;
-}
 
 // The whole bar is the limit, or the usage once it is past the limit, so the segments always fit.
 const scale = computed(() => Math.max(props.storage.limit ?? 0, props.storage.used, 1));

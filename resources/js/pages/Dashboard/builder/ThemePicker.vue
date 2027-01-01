@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-import { includesTheme, packageNote } from '@/pages/Dashboard/packages';
+import { includesTheme, packageNote } from '@/packages';
 import Button from '@/platform/Button.vue';
 import type { PackageOffer, ThemeManifest } from '@/types';
 
