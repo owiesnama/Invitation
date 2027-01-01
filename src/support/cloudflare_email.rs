@@ -6,6 +6,7 @@
 use std::fmt;
 
 use laravel::config::mail::{Mail, MailerConfig};
+use laravel::config::queue::{ConnectionConfig, Queue};
 use laravel::http::client::{self, Response};
 use laravel::mail::{Address, Email, SentMessage, Transport};
 use laravel::queue::Refused;
@@ -78,12 +79,15 @@ impl Transport for CloudflareTransport {
             return Err(refusal(&response));
         }
 
-        let sent = serde_json::from_slice::<Answer>(response.bytes())
-            .ok()
-            .filter(|answer| answer.success)
-            .and_then(|answer| answer.result)
-            .ok_or_else(|| laravel::Error::msg("Cloudflare accepted the email, but its answer couldn't be read"))?;
-        if sent.delivered.is_empty() && sent.queued.is_empty() {
+        // A 200 is Cloudflare's acceptance: an answer it doesn't fully describe is still sent, so a retry never sends
+        // the email twice. Only a refusal it states in the body, or no recipient left to deliver to, fails it.
+        let answer = serde_json::from_slice::<Answer>(response.bytes()).ok();
+        if answer.as_ref().is_some_and(|answer| answer.success == Some(false)) {
+            return Err(Refused::new("Cloudflare answered HTTP 200 with success false").into());
+        }
+        let sent = answer.and_then(|answer| answer.result).unwrap_or_default();
+        let undelivered = sent.permanent_bounces.len() + sent.suppressed_recipients.len();
+        if sent.delivered.is_empty() && sent.queued.is_empty() && undelivered > 0 {
             return Err(Refused::new(format!(
                 "Cloudflare delivered the email to no recipient: {} bounced permanently and {} are suppressed",
                 sent.permanent_bounces.len(),
@@ -92,21 +96,20 @@ impl Transport for CloudflareTransport {
             .into());
         }
 
-        Ok(SentMessage::new(sent.message_id))
+        Ok(sent.message_id.map(SentMessage::new).unwrap_or_default())
     }
 }
 
 #[derive(Deserialize)]
 struct Answer {
-    #[serde(default)]
-    success: bool,
+    success: Option<bool>,
     result: Option<Sent>,
 }
 
 /// Each list holds addresses, which are only counted.
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct Sent {
-    message_id: String,
+    message_id: Option<String>,
     #[serde(default)]
     delivered: Vec<String>,
     #[serde(default)]
@@ -228,23 +231,44 @@ pub fn missing(settings: &CloudflareEmail) -> Vec<&'static str> {
     .collect()
 }
 
-/// What the startup log says about email: the `cloudflare` mailer chosen without the settings it needs, named but
-/// never with their values.
-pub fn startup_warnings(mail: &Mail, settings: &CloudflareEmail) -> Vec<String> {
+/// What the startup log says about email while the `cloudflare` mailer is chosen: the settings it needs that are unset,
+/// named but never with their values; a sender still the framework's placeholder; and mail sent on a `sync` queue
+/// connection, where each email is sent while the request waits and one that fails is never tried again.
+pub fn startup_warnings(mail: &Mail, queue: &Queue, settings: &CloudflareEmail) -> Vec<String> {
     let chosen = matches!(
         mail.mailers.get(&mail.default),
         Some(MailerConfig::Custom(custom)) if custom.driver.eq_ignore_ascii_case(DRIVER)
     );
-    let missing = missing(settings);
-    if !chosen || missing.is_empty() {
+    if !chosen {
         return Vec::new();
     }
 
-    vec![format!(
-        "MAIL_MAILER is `cloudflare`, and {} {} unset, so no email can be sent.",
-        missing.join(", "),
-        if missing.len() == 1 { "is" } else { "are" }
-    )]
+    let mut warnings = Vec::new();
+    let missing = missing(settings);
+    if !missing.is_empty() {
+        warnings.push(format!(
+            "MAIL_MAILER is `cloudflare`, and {} {} unset, so no email can be sent.",
+            missing.join(", "),
+            if missing.len() == 1 { "is" } else { "are" }
+        ));
+    }
+    if mail.from.email() == Mail::default().from.email() {
+        warnings.push(format!(
+            "MAIL_FROM_ADDRESS is unset, so email is sent from {}, which Cloudflare refuses: set it to an address at \
+             the sending domain.",
+            mail.from.email()
+        ));
+    }
+    let connection = mail.queue_connection.as_deref().unwrap_or(&queue.default);
+    if matches!(queue.connections.get(connection), Some(ConnectionConfig::Sync)) {
+        warnings.push(format!(
+            "Mail is sent on the `sync` queue connection `{connection}`, so each email is sent while its request \
+             waits, up to {TIMEOUT_SECONDS} seconds, and one that fails is only logged, never tried again: run a \
+             queue worker."
+        ));
+    }
+
+    warnings
 }
 
 fn given(value: &Option<String>) -> Option<&str> {

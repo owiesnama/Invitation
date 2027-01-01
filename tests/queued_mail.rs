@@ -1,5 +1,9 @@
+use app::config::services::CloudflareEmail;
 use app::mail::{ResetYourPassword, VerifyYourEmail};
 use app::models::User;
+use app::support::cloudflare_email;
+use laravel::config::mail::Mail;
+use laravel::config::queue::Queue;
 use laravel::db;
 use laravel::http::client::{self, HttpFake};
 use laravel::mail;
@@ -14,6 +18,7 @@ fn queued_through_cloudflare() -> Application {
             ("MAIL_MAILER", "cloudflare"),
             ("CLOUDFLARE_EMAIL_ACCOUNT_ID", "made-up-account"),
             ("CLOUDFLARE_EMAIL_API_TOKEN", "made-up-api-token"),
+            ("MAIL_FROM_ADDRESS", "no-reply@example.com"),
         ])
         .create()
 }
@@ -57,6 +62,21 @@ async fn ask_for_a_reset_link(app: &Application, user: &User) {
         .await
         .assert_redirect_to("/forgot-password")
         .assert_session_has("status", "reset-link-sent");
+}
+
+#[laravel::test(app = queued_through_cloudflare)]
+async fn the_database_queue_does_not_warn_at_startup(_app: Application) -> laravel::Result<()> {
+    let config = laravel::config();
+
+    let warnings = cloudflare_email::startup_warnings(
+        config.section::<Mail>(),
+        config.section::<Queue>(),
+        config.section::<CloudflareEmail>(),
+    );
+
+    assert!(warnings.is_empty(), "{warnings:?}");
+
+    Ok(())
 }
 
 async fn work(app: &Application) {

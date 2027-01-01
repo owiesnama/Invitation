@@ -33,7 +33,7 @@ pub async fn update(
         email_verified_at: None
     })
     .await?;
-    email_verification::send_link(&verification, &user).await?;
+    email_verification::send_link(&verification, &user).await;
 
     Ok(Redirect::back()
         .with("status", "email-updated")
