@@ -4,6 +4,7 @@ use app::models::{
 };
 use app::support::retention::Expiry;
 use app::testing::dashboard;
+use laravel::db;
 use laravel::http::client;
 use laravel::mail;
 use laravel::model::{create, update};
@@ -44,11 +45,13 @@ fn with_a_broken_mailer() -> Application {
         .create()
 }
 
-/// Switched on, sending through Cloudflare with a made-up account; tests fake its API.
+/// Switched on, as production: sending through Cloudflare with a made-up account, which tests fake, and other email
+/// queued for the worker.
 fn retaining_through_cloudflare() -> Application {
     app::testing::configure()
         .with_envs([
             ("STORAGE_EXPIRE", "true"),
+            ("QUEUE_CONNECTION", "database"),
             ("MAIL_MAILER", "cloudflare"),
             ("CLOUDFLARE_EMAIL_ACCOUNT_ID", "made-up-account"),
             ("CLOUDFLARE_EMAIL_API_TOKEN", "made-up-token"),
@@ -347,6 +350,44 @@ async fn cloudflare_is_a_mailer_that_delivers(app: Application) -> laravel::Resu
     http.assert_sent_count(1);
     http.assert_sent(|request| request.data()["to"] == json!([{ "address": owner.email, "name": owner.name }]));
     assert!(fresh(&invitation).await?.files_notice_sent_at.is_some());
+    assert_kept(&disk, &wish).await?;
+    assert_eq!(queued_jobs().await?, 0, "the notice is sent, not queued");
+
+    Ok(())
+}
+
+async fn queued_jobs() -> laravel::Result<i64> {
+    Ok(db::query!("SELECT COUNT(*) FROM jobs")
+        .scalar::<i64>()
+        .await?
+        .unwrap_or(0))
+}
+
+#[laravel::test(app = retaining_through_cloudflare)]
+async fn a_notice_cloudflare_cannot_take_yet_is_neither_stamped_nor_queued(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let http = client::fake()
+        .with(
+            "api.cloudflare.com/client/v4/accounts/made-up-account/email/sending/send",
+            client::response().status(503).json(json!({
+                "success": false,
+                "errors": [{ "code": 10002, "message": "email.sending.error.internal_server" }],
+                "messages": [],
+                "result": null,
+            })),
+        )
+        .prevent_stray_requests();
+    let (invitation, wish) = ending_now(&disk).await?;
+
+    app.travel(days(76));
+    app.command("storage:expire")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("1 notices could not be sent");
+
+    http.assert_sent_count(1);
+    assert_eq!(fresh(&invitation).await?.files_notice_sent_at, None);
+    assert_eq!(queued_jobs().await?, 0);
     assert_kept(&disk, &wish).await?;
 
     Ok(())

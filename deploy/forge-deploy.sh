@@ -1,6 +1,6 @@
 # Forge deploy script for owiesandisraa.space, a zero-downtime site: each deploy builds in a new release folder and
-# switches to it only when every step succeeds. Paste this into the site's "Deploy Script" in Forge, with the
-# daemon's ID in the last line (daemon-1278614 is owiesandisraa.space's). The database and guests' files stay in the
+# switches to it only when every step succeeds. Paste this into the site's "Deploy Script" in Forge, with the web
+# server daemon's ID in the supervisorctl line (daemon-1278614 is owiesandisraa.space's). The database and guests' files stay in the
 # site's own storage/app, shared by releases.
 
 set -e
@@ -34,3 +34,7 @@ cargo build --release --locked
 
 $ACTIVATE_RELEASE()
 sudo -n supervisorctl restart 'daemon-1278614:*'
+# The queue worker, the site's second daemon, finishes the email it is sending and exits; its daemon starts it again
+# from the new release. The signal goes through the database cache, so this needs no daemon ID and succeeds even
+# before the worker's daemon exists.
+./target/release/wedding-invitation queue:restart

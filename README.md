@@ -266,10 +266,50 @@ To switch production to it:
 1. Cloudflare Email Sending is in beta. Sending to any address needs the **Workers Paid** plan on the account (3,000 emails a month included, then $0.35 per 1,000); on the free plan it sends only to destination addresses verified in the account. New accounts start with a daily limit that grows with good sending; past it, sends are refused with `429` until the limit allows more.
 2. In the dashboard, **Compute** > **Email Service** > **Email Sending**, onboard `marhab.app`. Cloudflare adds the sending records itself: three `MX` records and an SPF `TXT` on `cf-bounce.marhab.app` (for bounces), a DKIM `TXT` on `cf-bounce._domainkey.marhab.app`, and `_dmarc.marhab.app` (`v=DMARC1; p=reject;`) only if the domain has no DMARC record yet. They take a few minutes; until then Cloudflare answers `409` and the email is tried again.
 3. Create the API token and set the two variables, with `MAIL_FROM_ADDRESS` at that domain, such as `no-reply@marhab.app`, and `MAIL_FROM_NAME="Marhab"`.
-4. Have a queue worker send mail first (P11-5): with `QUEUE_CONNECTION=sync` a reset request waits for Cloudflare's answer, up to 10 seconds.
+4. Have the queue worker send mail first (see [The queue worker](#the-queue-worker)): with `QUEUE_CONNECTION=sync` a reset request would wait for Cloudflare's answer, up to 10 seconds, and fail for good on its first error.
 5. Set `MAIL_MAILER=cloudflare`, restart, ask for a password reset for your own account and check it arrives, and that the **Activity log** under Email Sending shows it delivered.
 
 Couples write to `SUPPORT_EMAIL=support@marhab.app`, received through Cloudflare **Email Routing** on the same domain, which forwards each email to a verified mailbox; Email Routing adds its own `MX`, SPF and DKIM records on `marhab.app` itself. Once emails are sent, the privacy policy's "[owner: confirm that emails are sent]" marker can go, in both languages, with the sentence before it saying they are only written to the log.
+
+### The queue worker
+
+The confirmation and reset emails are queued: the request that asks for one writes it, rendered and encrypted with `APP_KEY`, into the database's `jobs` table and answers at once, and a worker process sends it. With `QUEUE_CONNECTION=database`, as in `deploy/production.env.example`, a request never waits on the mail provider and never fails because of it. `QUEUE_CONNECTION=sync`, the local default, sends each email during the request instead. The notice before guests' attachments are removed is the exception: `storage:expire`, a console command, sends it itself and stamps it only once Cloudflare has accepted it, so attachments are never removed on the strength of a notice still waiting in the queue.
+
+The worker tries each email `MAIL_TRIES` times, waiting `MAIL_BACKOFF` seconds before each retry: 5 tries, 10 seconds, a minute, 5 and 15 minutes apart in production, so the last is about 21 minutes after the first, well within the hour a link works. It tries again after a timeout, an unreachable API, `409` (sending still being set up), `429` (the daily limit) and a `5xx`; any other refusal from Cloudflare, such as `403` for a sender not set up, fails the email at once, as trying again would get the same answer. An email that fails for good moves to `failed_jobs`, and the worker logs the error.
+
+On Forge, the worker is the site's second daemon, beside the web server's (**Daemons** on the server), created before `QUEUE_CONNECTION=database` is set:
+
+| Setting | Value |
+| --- | --- |
+| Command | `./target/release/wedding-invitation queue:work database --sleep=3` |
+| User | `forge` |
+| Directory | `/home/forge/owiesandisraa.space/current` |
+| Processes | 1 |
+| Stop signal, stop wait seconds | `SIGTERM`, 30 |
+
+To switch production to it, in this order:
+
+1. Deploy this release. The `jobs` and `failed_jobs` tables have been there since the first migration, and with `QUEUE_CONNECTION=sync` still set nothing changes yet.
+2. Create the worker's daemon as above, and check **View Logs** shows it running, with no error.
+3. In the site's `.env` in Forge, set `QUEUE_CONNECTION=database`, `MAIL_TRIES=5` and `MAIL_BACKOFF=10,60,300,900`, then restart the web server's daemon and the worker's (each reads `.env` when it starts).
+4. Ask for a password reset for your own account: the page answers at once, the worker's log shows the email sent and, with `MAIL_MAILER=log`, the email itself, now in the worker's log rather than the web server's. `queue:failed` lists nothing.
+
+To go back, set `QUEUE_CONNECTION=sync` and restart the web server's daemon; let the worker run until `jobs` is empty (`sqlite3 storage/app/database.sqlite 'SELECT COUNT(*) FROM jobs'`) before stopping it.
+
+It must start in `current`, where it finds `.env`. It polls the `jobs` table every 3 seconds when it is empty; one worker sends one email at a time, far more than the platform needs, and SQLite in WAL mode lets the web server read and write meanwhile. On `SIGTERM` it takes no new email and finishes the one it is sending, which Cloudflare answers within 10 seconds. The deploy script restarts it after switching releases with `queue:restart`, which tells a running worker, through the database cache, to finish its email and exit, so that Forge starts it again from the new release; it needs no daemon ID and succeeds whether or not the worker runs. Nothing else in the deploy depends on the worker, so a deploy before its daemon exists still succeeds; the emails then wait in the queue.
+
+Its output, one line per email with its outcome (`◆` sent, `▲` retrying, with the error), and the app's logs go to the daemon's log, **View Logs** on the daemon in Forge (`/home/forge/.forge/daemon-<id>.log`). The lines name the kind of email and the error, never its recipient or content.
+
+If the worker is down, or stopped, nothing is lost: each email waits in `jobs` and is sent once the worker runs again. A link that waits more than an hour has expired by then, and the person asks for another. An email that was being sent when the worker was killed is taken up again about a minute after it starts, and that counts as one try. From the site's `current` directory:
+
+```sh
+./target/release/wedding-invitation queue:failed                # the emails that failed for good, newest first
+./target/release/wedding-invitation queue:retry all             # or one ID from the list: back into the queue
+./target/release/wedding-invitation queue:forget <id>           # delete one
+./target/release/wedding-invitation queue:flush --hours=168     # delete those that failed more than a week ago
+```
+
+Retry once the cause is fixed, such as the sending domain set up after a `403`. A failed email keeps its recipient's address and its content, encrypted, until it is retried or deleted, so delete those that no longer matter; a reset or confirmation link older than an hour no longer works, and `queue:flush` is enough for them.
 
 ### On Laravel Forge
 
@@ -278,14 +318,14 @@ The `deploy/` folder has what Forge needs for a site that proxies Nginx to the a
 | File | Where it goes |
 | --- | --- |
 | `deploy/production.env.example` | The site's environment file, with `APP_KEY` filled in from `key:generate --show` |
-| `deploy/forge-deploy.sh` | The site's deploy script. It runs `legal:check`, which for now only warns while a policy is a draft (the owner released the site with draft policies on 2027-01-01); Phase 6's pull request 8 makes it stop the deploy again before checkout |
+| `deploy/forge-deploy.sh` | The site's deploy script. It restarts the web server's daemon by its ID and the queue worker with `queue:restart` (see [The queue worker](#the-queue-worker)). It runs `legal:check`, which for now only warns while a policy is a draft (the owner released the site with draft policies on 2027-01-01); Phase 6's pull request 8 makes it stop the deploy again before checkout |
 | `deploy/nginx-location.conf` | The `location /` block of the site's Nginx configuration, and a `location /build/` that lets browsers keep the fingerprinted assets for a year |
 | `deploy/backup.sh` | A Forge scheduled job each night, `0 0 * * *` (see [Backups](#backups)) |
 | `deploy/schedule.sh` | A Forge scheduled job every minute (see [The schedule](#the-schedule)) |
 
-The site uses Forge's zero-downtime deployments: each deploy builds in `releases/<id>` and switches `current` to it only when every step succeeds. The site's own `storage/app` holds the database and guests' attachments, and the deploy script links it into each release as `storage/app`, so the relative `DATABASE_URL` in the example reaches the same database from every release. Forge stops a deploy after ten minutes. Compiled crates are kept between releases (`build-dir` in `.cargo/config.toml`), so a deploy normally rebuilds only the app, but after a dependency or toolchain change everything is rebuilt and can take about that long; when a build will be that slow, run `cargo build --release --locked` once over SSH first. A deploy cut off after its migrations leaves the old release serving a newer database: deploy again. Forge's rollback only points `current` at the previous release, so restart the daemon afterwards; it doesn't undo migrations, so if the older code can't read the database, restore the backup taken before the deploy.
+The site uses Forge's zero-downtime deployments: each deploy builds in `releases/<id>` and switches `current` to it only when every step succeeds. The site's own `storage/app` holds the database and guests' attachments, and the deploy script links it into each release as `storage/app`, so the relative `DATABASE_URL` in the example reaches the same database from every release. Forge stops a deploy after ten minutes. Compiled crates are kept between releases (`build-dir` in `.cargo/config.toml`), so a deploy normally rebuilds only the app, but after a dependency or toolchain change everything is rebuilt and can take about that long; when a build will be that slow, run `cargo build --release --locked` once over SSH first. A deploy cut off after its migrations leaves the old release serving a newer database: deploy again. Forge's rollback only points `current` at the previous release, so restart the daemon afterwards, and the worker with `queue:restart`; it doesn't undo migrations, so if the older code can't read the database, restore the backup taken before the deploy.
 
-Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and a daemon that runs `./target/release/wedding-invitation` from the site's `current` directory. The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH, from the site's `current` directory, with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
+Nginx must accept uploads of 64 MB (`client_max_body_size` in `deploy/nginx-location.conf`). The server needs Rust 1.99 or newer (`rustup`) and Node 22.18 or newer for the `forge` user, and two daemons, both from the site's `current` directory: one that runs `./target/release/wedding-invitation`, the web server, and the [queue worker](#the-queue-worker). The app trusts a proxy on `127.0.0.1`, so the per-guest rate limit sees each guest's own address; run it behind Nginx on the same server, not exposed directly. After the first deploy, create the couple's account over SSH, from the site's `current` directory, with `./target/release/wedding-invitation account:create`, and your own with `admin:create`.
 
 ### Moving a live single invitation onto the platform
 
@@ -326,7 +366,7 @@ The database is copied before the attachments, so a backup taken while guests ar
 
 Backups on the same server are lost with the server, so copy `~/backups/invitation` somewhere else too, for example with `rclone` to object storage.
 
-To restore a backup, stop the app's daemon, then from the site's `current` directory (its `storage/app` is the shared one):
+To restore a backup, stop the app's daemon and the queue worker's, then from the site's `current` directory (its `storage/app` is the shared one):
 
 ```sh
 backup=~/backups/invitation/<folder>
@@ -342,4 +382,4 @@ mkdir -p /tmp/restore && tar -xzf "$backup/bucket.tar.gz" -C /tmp/restore
 ./target/release/wedding-invitation storage:upload --from=/tmp/restore/bucket
 ```
 
-and start the daemon again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
+and start both daemons again. Remove the `-wal` and `-shm` files: left behind, they belong to the old database and SQLite would apply them to the restored one.
