@@ -1,7 +1,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, toRef, watch, watchEffect } from 'vue';
 
 import { createMusic, pieceFor } from '@/invitation/music';
-import { RSVPS_OPEN } from '@/invitation/preview';
+import { RSVPS_OPEN, START_LANG } from '@/invitation/preview';
 import { translations } from '@/invitation/translations';
 import type { Lang, ThemeProps } from '@/types';
 
@@ -11,12 +11,16 @@ export function useInvitation(props: ThemeProps) {
     const wedding = toRef(props, 'wedding');
 
     /* ---------------- Language ---------------- */
-    const lang = ref<Lang>('ar');
+    /* A demo opens in its address's language and leaves the choice a guest made on a real invitation alone. */
+    const startLang = inject(START_LANG, null);
+    const remembers = startLang === null;
+    const lang = ref<Lang>(startLang ?? 'ar');
     const t = computed(() => translations[lang.value]);
     const locale = computed(() => (lang.value === 'ar' ? 'ar-SD-u-ca-gregory' : 'en-GB'));
 
     function setLang(next: Lang) {
         lang.value = next;
+        if (!remembers) return;
         try {
             localStorage.setItem('wedding-lang', next);
         } catch {
@@ -184,11 +188,13 @@ export function useInvitation(props: ThemeProps) {
     let clock: ReturnType<typeof setInterval> | undefined;
 
     onMounted(() => {
-        try {
-            const saved = localStorage.getItem('wedding-lang');
-            if (saved === 'ar' || saved === 'en') lang.value = saved;
-        } catch {
-            // Arabic stays the default.
+        if (remembers) {
+            try {
+                const saved = localStorage.getItem('wedding-lang');
+                if (saved === 'ar' || saved === 'en') lang.value = saved;
+            } catch {
+                // Arabic stays the default.
+            }
         }
 
         clock = setInterval(() => (now.value = Date.now()), 1000);

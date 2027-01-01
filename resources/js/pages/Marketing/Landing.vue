@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
+import ThemeCard from '@/pages/Marketing/ThemeCard.vue';
 import { buttonClass } from '@/platform/button';
 import Card from '@/platform/Card.vue';
 import Notice from '@/platform/Notice.vue';
 import Wordmark from '@/platform/Wordmark.vue';
-import type { Lang } from '@/types';
+import type { Lang, ThemeCard as Theme } from '@/types';
 
 const props = defineProps<{
     lang: Lang;
@@ -22,6 +24,10 @@ const props = defineProps<{
     /** How to reach the platform, each link missing while its setting isn't. */
     join: { whatsapp: string | null; email_link: string | null; email: string | null };
     status: string | null;
+    /** The first of the library's themes, each opening its demo. */
+    themes: Theme[];
+    theme_count: number;
+    gallery: string;
 }>();
 
 const words = {
@@ -37,6 +43,9 @@ const words = {
             { title: 'شاركا رابطاً واحداً', text: 'أرسلا رابط الدعوة على واتساب، فيظهر في المحادثة بصورتها وأسمائكما.' },
         ],
         addressIs: 'رابط دعوتكما مثل:',
+        designs: 'تصاميم للاختيار',
+        designsText: 'افتحا عرض أي تصميم لتريا الدعوة كما يراها الضيوف، بأسماء وتفاصيل افتراضية.',
+        allDesigns: (count: number) => `كل التصاميم (${count})`,
         preview: 'معاينة خاصة قبل النشر',
         previewText: [
             'تريان الدعوة كما سيراها ضيوفكما، في معاينة خاصة لا يفتحها غيركما، وتعدّلانها حتى تكون جاهزة.',
@@ -73,6 +82,9 @@ const words = {
             { title: 'Share one link', text: 'Send the invitation’s link on WhatsApp, where it shows with its picture and your names.' },
         ],
         addressIs: 'Your invitation’s address, such as:',
+        designs: 'Designs to choose from',
+        designsText: 'Open the demo of any design to see the invitation as guests do, with made-up names and details.',
+        allDesigns: (count: number) => `All designs (${count})`,
         preview: 'A private preview before you publish',
         previewText: [
             'You see the invitation as your guests will, in a private preview only you can open, and change it until it is ready.',
@@ -142,6 +154,21 @@ const hasContact = computed(() => props.join.whatsapp !== null || props.join.ema
                     <span dir="ltr" class="font-medium wrap-anywhere text-ui-text">{{ example_address }}</span>
                 </p>
             </div>
+        </section>
+
+        <section aria-labelledby="designs-title" class="mx-auto grid max-w-6xl gap-8 px-4 py-14">
+            <div class="grid justify-items-center gap-3 text-center">
+                <h2 id="designs-title" class="text-2xl font-bold">{{ t.designs }}</h2>
+                <p class="max-w-prose text-ui-muted">{{ t.designsText }}</p>
+            </div>
+            <ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="landing-themes">
+                <li v-for="theme in themes" :key="theme.slug" class="grid">
+                    <ThemeCard :theme="theme" :lang="lang" heading="h3" />
+                </li>
+            </ul>
+            <Link :href="gallery" :class="[buttonClass('primary'), 'justify-self-center']" data-testid="gallery-link">{{
+                t.allDesigns(theme_count)
+            }}</Link>
         </section>
 
         <div class="mx-auto grid max-w-6xl gap-6 px-4 py-14 md:grid-cols-2">

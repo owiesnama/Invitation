@@ -20,6 +20,22 @@ pub struct NewInvitation {
     #[transform(lowercase)]
     #[validate(required)]
     pub slug: String,
+    /// The theme to start in, picked on the page or from a demo; one the library doesn't have starts in the default.
+    pub theme: Option<String>,
+}
+
+#[laravel::query]
+pub struct StartIn {
+    /// The theme a demo's «استخدم هذا التصميم» chose, to preselect.
+    pub theme: Option<String>,
+}
+
+/// A theme as the create page's picker shows it.
+#[derive(Serialize)]
+struct ThemeChoice {
+    slug: &'static str,
+    name: &'static str,
+    swatches: &'static [String],
 }
 
 #[laravel::input]
@@ -96,8 +112,17 @@ impl InvitationCard {
     }
 }
 
-pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+pub async fn create(Authenticated(user): Authenticated<User>, Query(start): Query<StartIn>) -> laravel::Result<Page> {
     refuse_administrators(&user)?;
+
+    let choices: Vec<ThemeChoice> = themes::library()
+        .iter()
+        .map(|theme| ThemeChoice {
+            slug: &theme.slug,
+            name: &theme.name.ar,
+            swatches: &theme.swatches,
+        })
+        .collect();
 
     Ok(inertia::render(
         "Dashboard/CreateInvitation",
@@ -105,6 +130,8 @@ pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result
             customer => &user.name,
             address => Hosts::current().url_of(SLUG_MARK),
             limit_reached => Invitation::limit_reached(&user).await?,
+            themes => choices,
+            theme => start.theme.filter(|theme| themes::exists(theme)).unwrap_or_else(|| themes::DEFAULT_THEME.to_string()),
         },
     ))
 }
@@ -115,7 +142,8 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     refuse_administrators(&user)?;
 
-    let invitation = open_at(&user, &form.slug, Invitation::create_for(&user, &form.slug)).await?;
+    let theme = form.theme.as_deref().unwrap_or(themes::DEFAULT_THEME);
+    let invitation = open_at(&user, &form.slug, Invitation::create_in(&user, &form.slug, theme)).await?;
 
     Ok(redirect!(edit, &invitation).with("status", "invitation-created"))
 }

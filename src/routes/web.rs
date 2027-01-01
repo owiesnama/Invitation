@@ -69,6 +69,8 @@ fn marketing_pages(route: &mut Router, landing: bool) {
     if landing {
         route.get("/", marketing::landing::show);
     }
+    route.get("/templates", marketing::templates::index);
+    route.get("/templates/{theme}", marketing::templates::show);
 }
 
 /// The platform's own pages, at `APP_URL`'s host.
@@ -83,6 +85,14 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
     }
     route.prefix("/en").group(|route| marketing_pages(route, true));
     route.get("/start", marketing::starts::show);
+    // A file kept for a year, fetched by link previews and the gallery: no session, so no cookie, for a crawler.
+    route
+        .without_middleware::<StartSession>()
+        .without_middleware::<PreventRequestForgery>()
+        .middleware(cache_only_files)
+        .group(|route| {
+            route.get("/templates/{theme}/card.jpg", marketing::template_cards::show);
+        });
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);

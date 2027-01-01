@@ -1,14 +1,17 @@
 //! The marketing site at the platform's host, each page in Arabic at its own address and in English under `/en`. The
 //! same handler serves both, so nothing redirects to one by name: addresses come from `Lang::path`.
 
-use laravel::head::{self, Head};
+use laravel::head::{self, Head, OgImage, OgType};
 use laravel::inertia::{self, IntoProps, Page};
 
 use crate::http::Lang;
 use crate::support::hosts::Hosts;
+use crate::support::share_card;
 
 pub mod landing;
 pub mod starts;
+pub mod template_cards;
+pub mod templates;
 
 /// What a page says of itself in search results and link previews, in its language.
 pub struct About<'a> {
@@ -16,6 +19,14 @@ pub struct About<'a> {
     pub page: &'a str,
     pub title: &'a str,
     pub description: &'a str,
+    /// What link previews show beside the address: a demo's card.
+    pub picture: Option<Picture>,
+}
+
+/// A page's link preview picture, drawn at the share card's size.
+pub struct Picture {
+    pub url: String,
+    pub alt: String,
 }
 
 /// Renders a marketing page: its head, drawn on the server for crawlers and link previews (the title, description,
@@ -35,6 +46,17 @@ fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
         .exact_title(about.title)
         .description(about.description)
         .canonical_url(url(lang));
+    let head = match &about.picture {
+        Some(picture) => head
+            .og_type(OgType::Website)
+            .og_locale(lang.pick("ar_SA", "en_GB"))
+            .og_image(
+                OgImage::new(format!("{}{}", hosts.platform_url(), picture.url))
+                    .alt(&picture.alt)
+                    .size(share_card::WIDTH, share_card::HEIGHT),
+            ),
+        None => head,
+    };
 
     // `hreflang` must name addresses that answer: with `PLATFORM_HOME_INVITATION`, Arabic `/` is a redirect.
     let languages: Vec<Lang> = Lang::ALL

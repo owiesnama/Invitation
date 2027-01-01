@@ -21,6 +21,7 @@ export const translations = {
     ownWishRejected: "Your wish wasn't added to the wall.",
     needBoth: "Please add your name and a short message.",
     previewOnly: "Preview: only guests can send wishes.",
+    demoOnly: "This is a demo; nothing is sent.",
     failed: "Your wish didn't save. Check your connection and try again.",
     tooMany: "Too many attempts. Please wait a minute and try again.",
     expired: "Your session expired. Please try again.",
@@ -74,6 +75,7 @@ export const translations = {
     rsvpNotEditable: "We couldn't find your earlier answer. Please send it again.",
     rsvpFailed: "Your answer didn't save. Check your connection and try again.",
     rsvpPreviewOnly: "Preview: only guests can answer.",
+    rsvpDemoOnly: "This is a demo; no answer is sent.",
     count: (n: number) => String(n),
     calTitle: (g: string, b: string) => `Wedding of ${g} & ${b}`
   },
@@ -96,6 +98,7 @@ export const translations = {
     ownWishRejected: "لم تُضف تهنئتك إلى الجدار.",
     needBoth: "يرجى كتابة اسمك ورسالة قصيرة.",
     previewOnly: "معاينة — الإرسال متاح للضيوف فقط.",
+    demoOnly: "هذا نموذج تجريبي، لا تُرسل التهنئة.",
     failed: "لم تُحفظ التهنئة. تحقق من الاتصال وحاول مجدداً.",
     tooMany: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً.",
     expired: "انتهت صلاحية الجلسة. يرجى المحاولة مرة أخرى.",
@@ -149,6 +152,7 @@ export const translations = {
     rsvpNotEditable: "لم نجد ردّك السابق. أرسله من جديد.",
     rsvpFailed: "لم يُحفظ ردّك. تحقق من الاتصال وحاول مجدداً.",
     rsvpPreviewOnly: "معاينة — الرد متاح للضيوف فقط.",
+    rsvpDemoOnly: "هذا نموذج تجريبي، لا يُرسل الرد.",
     count: (n: number) => n.toLocaleString('ar-SD'),
     calTitle: (g: string, b: string) => `زفاف ${g} و${b}`
   }
