@@ -239,4 +239,17 @@ export interface ShownCurrency {
 /** A package on sale, with its price as the account reads it. */
 export interface PricedOffer extends PackageOffer {
     price_shown: string;
+    /** How to ask for it, or null when the invitation can't take it now. */
+    request: PackageRequest | null;
+}
+
+/** Asking the platform for a package by a message, until checkout exists. */
+export interface PackageRequest {
+    /** What is due: the full price, or the difference for an upgrade. */
+    due_shown: string;
+    upgrade: boolean;
+    /** A wa.me link with the message written, or null without a WhatsApp number. */
+    whatsapp: string | null;
+    /** A mailto link with the same message, or null without an address. */
+    email: string | null;
 }

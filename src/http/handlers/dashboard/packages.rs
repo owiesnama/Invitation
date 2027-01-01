@@ -3,26 +3,67 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::http::handlers::dashboard::{self, InvitationSummary};
-use crate::models::{Allowance, Entitlement, Invitation, MediaKind, Package, Snapshot, StorageUsed, User};
+use crate::models::{
+    Allowance, Entitlement, EntitlementEnd, Invitation, MediaKind, Package, Snapshot, StorageUsed, User,
+};
+use crate::support::hosts::Hosts;
 use crate::support::money;
+use crate::support::package_requests::{Contact, Links, Request};
 use crate::support::retention::{self, Removal};
 
-/// A package on sale, with its price as the account reads it.
+/// A package on sale, with its price as the account reads it and how to ask for it.
 #[derive(Serialize)]
 struct Priced {
     #[serde(flatten)]
     package: Snapshot,
     price_shown: String,
+    /// None when the invitation can't take it now: it has this one, a pricier one or a complimentary one.
+    request: Option<Requested>,
 }
 
-fn priced(packages: Vec<Snapshot>, also: Option<(&money::Currency, u64)>) -> Vec<Priced> {
-    packages
-        .into_iter()
-        .map(|package| Priced {
+/// What asking for a package would cost this invitation, and the links that ask.
+#[derive(Serialize)]
+struct Requested {
+    due_shown: String,
+    upgrade: bool,
+    #[serde(flatten)]
+    links: Links,
+}
+
+async fn priced(
+    invitation: &Invitation,
+    also: Option<(&money::Currency, u64)>,
+    contact: &Contact,
+) -> laravel::Result<Vec<Priced>> {
+    let address = Hosts::current().invitation_url(invitation);
+    let mut offers = Vec::new();
+
+    for package in Package::sold().await? {
+        let request = Entitlement::quote(invitation, &package).await?.ok().map(|quote| {
+            let due_shown = money::price(quote.due, also);
+            let upgrade = matches!(quote.replaces, Some((_, EntitlementEnd::Upgraded)));
+            let links = contact.links(&Request {
+                address: &address,
+                package: &package.name_ar,
+                due: &due_shown,
+                upgrade,
+            });
+
+            Requested {
+                due_shown,
+                upgrade,
+                links,
+            }
+        });
+
+        offers.push(Priced {
             price_shown: money::price(package.price, also),
-            package,
-        })
-        .collect()
+            package: package.snapshot(),
+            request,
+        });
+    }
+
+    Ok(offers)
 }
 
 /// The invitation's package, what it includes and when it ends.
@@ -71,11 +112,12 @@ impl Storage {
     }
 }
 
-/// The Package tab: the invitation's package or the packages on sale, and the storage its files take.
+/// The Package tab: the invitation's package, the packages it can ask for, and the storage its files take.
 pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Page> {
     dashboard::authorize(&user, &invitation).await?;
 
     let allowance = invitation.allowance().await?;
+    let contact = Contact::current();
 
     Ok(inertia::render(
         "Dashboard/Package",
@@ -89,7 +131,9 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
                 ends_at: invitation.expires_at,
                 ends_before_wishes_close: invitation.ends_before_wishes_close(),
             }),
-            packages => priced(Package::on_sale().await?, money::shown_to(&user).await?),
+            packages => priced(&invitation, money::shown_to(&user).await?, &contact).await?,
+            can_request => contact.is_set(),
+            support_email => &contact.email,
         },
     ))
 }

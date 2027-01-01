@@ -8,6 +8,7 @@ use crate::http::middleware::{HandleInertiaRequests, reject_cross_site_writes};
 use crate::models::User;
 use crate::routes;
 use crate::support::hosts::Hosts;
+use crate::support::package_requests::{self, Contact};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -50,6 +51,12 @@ pub fn configure() -> ApplicationBuilder {
                     .is_some()
                     .then(|| Redirect::back().status(303).with("status", "expired"))
             });
+        })
+        .booted(async |_| {
+            let environment = &laravel::config().app.env;
+            if let Some(warning) = package_requests::startup_warning(environment, &Contact::current()) {
+                tracing::warn!("{warning}");
+            }
         })
 }
 

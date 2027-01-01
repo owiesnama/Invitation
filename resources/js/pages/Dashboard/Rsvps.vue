@@ -162,7 +162,7 @@ const badge = 'rounded-full px-2.5 py-px text-sm';
                 </div>
             </section>
 
-            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}/package`" />
+            <RsvpLimitNotice :statistics="statistics" :package-href="`${base}/package#packages`" />
 
             <section id="rsvp-answers" class="grid scroll-mt-4 gap-3" aria-label="الردود">
                 <p class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

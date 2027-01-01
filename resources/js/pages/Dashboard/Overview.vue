@@ -40,8 +40,8 @@ const peopleComing = computed(() => peopleComingCount(props.rsvps?.people ?? 0))
 const steps = computed<Record<NextStep, { text: string; action?: string; href?: string }>>(() => ({
     details: { text: 'اكتب أسماءكما وتاريخ الحفل وبرنامجه، واعتمدها لتظهر في دعوتك.', action: 'أكمل التصميم', href: `${base.value}/edit` },
     theme: { text: 'المظهر المختار ليس في باقة دعوتك. اختر مظهراً تشمله باقتها.', action: 'اختر مظهراً', href: `${base.value}/edit` },
-    package: { text: 'دعوتك جاهزة للمعاينة. لتنشرها تحتاج إلى باقة.', action: 'اختر باقة', href: `${base.value}/package` },
-    renew: { text: 'انتهت مدة الدعوة، فلم تعد تصل إلى الضيوف. لتعود إليهم تحتاج إلى باقة جديدة.', action: 'الباقة', href: `${base.value}/package` },
+    package: { text: 'دعوتك جاهزة للمعاينة. لتنشرها تحتاج إلى باقة، تطلبها من «الباقة».', action: 'اطلب باقة', href: `${base.value}/package#packages` },
+    renew: { text: 'انتهت مدة الدعوة، فلم تعد تصل إلى الضيوف. لتعود إليهم تحتاج إلى باقة جديدة.', action: 'اطلب باقة جديدة', href: `${base.value}/package#packages` },
     publish: { text: 'كل شيء جاهز. انشر الدعوة من «حالة الدعوة» أدناه ليفتحها ضيوفك.' },
     restore: { text: 'الدعوة مؤرشفة. أعدها من الأرشيف لتنشرها من جديد.', action: 'الإعدادات', href: `${base.value}/settings` },
     wishes: { text: 'رسائل من ضيوفك بانتظار موافقتك قبل أن تظهر في الدعوة.', action: 'راجع الرسائل', href: `${base.value}/wishes?status=pending` },
@@ -105,7 +105,7 @@ const stripLink =
                         </template>
                     </template>
                 </p>
-                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" :package-href="`${base}/package`" only-full />
+                <RsvpLimitNotice v-if="rsvps" :statistics="rsvps" :package-href="`${base}/package#packages`" only-full />
             </section>
 
             <Card v-if="waiting.length" aria-labelledby="waiting-heading" data-testid="waiting-wishes">

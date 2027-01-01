@@ -69,14 +69,16 @@ impl Package {
 
     /// The packages sold now, cheapest first, as the dashboard offers them.
     pub async fn on_sale() -> laravel::Result<Vec<Snapshot>> {
-        Ok(Self::query()
+        Ok(Self::sold().await?.iter().map(Self::snapshot).collect())
+    }
+
+    /// The packages sold now, cheapest first.
+    pub async fn sold() -> laravel::Result<Vec<Self>> {
+        Self::query()
             .filter(Self::available.eq(true))
             .order_by(Self::position.asc())
             .get()
-            .await?
-            .iter()
-            .map(Self::snapshot)
-            .collect())
+            .await
     }
 
     /// The package as it is now, to keep with a purchase.
