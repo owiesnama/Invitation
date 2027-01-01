@@ -17,6 +17,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table
                 .foreign_id("replaces_id")
                 .nullable()
+                .index()
                 .references("entitlements")
                 .null_on_delete();
             table.string("replaces_reason").length(20).nullable();
@@ -34,6 +35,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table
                 .foreign_id("entitlement_id")
                 .nullable()
+                .index()
                 .references("entitlements")
                 .null_on_delete();
             table.timestamp("activated_at").nullable();

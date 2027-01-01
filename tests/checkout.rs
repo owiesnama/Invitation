@@ -67,10 +67,26 @@ async fn admins_alone_pay_online_while_checkout_is_for_admins(_app: Application)
     Ok(())
 }
 
-/// The default is asking, as before checkout.
+/// The default is asking, as before checkout, and a test app holds no Paddle key, whatever the developer's `.env`
+/// says: `app::testing` pins them.
 #[laravel::test]
 async fn nobody_pays_online_by_default(_app: Application) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
+    let config = laravel::config();
+    let paddle = config.section::<Paddle>();
+    for value in [
+        &paddle.environment,
+        &paddle.api_key,
+        &paddle.client_token,
+        &paddle.webhook_secret,
+        &paddle.product_id,
+    ] {
+        assert!(
+            value.as_deref().is_none_or(str::is_empty),
+            "a test app holds no Paddle setting"
+        );
+    }
+    assert_eq!(config.section::<Checkout>().mode, "requests");
 
     assert_eq!(checkout::mode(), Mode::Requests);
     assert!(!checkout::is_open_for(&admin));
