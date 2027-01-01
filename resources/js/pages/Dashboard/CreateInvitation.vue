@@ -7,7 +7,10 @@ import { slugErrorMessage, wellFormedSlug } from '@/pages/Dashboard/slug';
 import { fieldClass } from '@/platform/button';
 import Button from '@/platform/Button.vue';
 import Card from '@/platform/Card.vue';
+import Field from '@/platform/Field.vue';
 import OccasionPicker from '@/platform/OccasionPicker.vue';
+import { occasions } from '@/occasions';
+import { forgetTried, recallTried } from '@/tried';
 import type { Occasion } from '@/types';
 
 const props = defineProps<{
@@ -19,7 +22,11 @@ const props = defineProps<{
     theme: string;
 }>();
 
-const form = useForm({ occasion: 'wedding' as Occasion, slug: '', theme: props.theme });
+/* What they tried an invitation with on the landing page, to start this one from; with nothing tried, it isn't asked. */
+const tried = recallTried();
+const hasTried = Boolean(tried.groom || tried.bride || tried.day);
+
+const form = useForm({ occasion: 'wedding' as Occasion, slug: '', theme: props.theme, ...tried });
 
 const wellFormed = computed(() => wellFormedSlug(form.slug));
 const preview = computed(() => props.address.replace('{slug}', form.slug || 'your-names'));
@@ -42,10 +49,19 @@ const slugError = computed(() => slugErrorMessage(form.errors.slug));
                 <p class="text-ui-muted">وصلت إلى أكبر عدد من الدعوات المتاح لحسابك. احذف دعوة لا تحتاجها لتنشئ غيرها.</p>
             </Card>
 
-            <Card v-else as="form" @submit.prevent="form.post('/dashboard/invitations')">
+            <Card v-else as="form" @submit.prevent="form.post('/dashboard/invitations', { onSuccess: forgetTried })">
                 <OccasionPicker v-model="form.occasion" describedby="occasion_help">
                     <p id="occasion_help" class="-mt-1 text-sm text-ui-muted">تبدأ الدعوة بنص يناسبها، ويمكنك تغييرها حتى تنشر الدعوة أول مرة.</p>
                 </OccasionPicker>
+                <fieldset v-if="hasTried" class="grid gap-3" aria-describedby="tried_help" data-testid="tried">
+                    <legend class="text-sm font-medium">الأسماء واليوم</legend>
+                    <p id="tried_help" class="-mt-1 text-sm text-ui-muted">ما كتبته حين جرّبت الدعوة. تبدأ به مسودتها، وتكمله في «التصميم».</p>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <Field id="groom" v-model="form.groom" label="اسم العريس" maxlength="120" autocomplete="off" :error="form.errors.groom" />
+                        <Field id="bride" v-model="form.bride" label="اسم العروس" maxlength="120" autocomplete="off" :error="form.errors.bride" />
+                        <Field id="day" v-model="form.day" type="date" :label="occasions[form.occasion].day" :error="form.errors.day" />
+                    </div>
+                </fieldset>
                 <p>
                     اختر عنوان دعوتك، وهو ما يكتبه ضيوفك أو يفتحونه من الرابط، مثلاً اسماكما بالإنجليزية. يمكنك تغييره لاحقاً من
                     «الإعدادات» في صفحة الدعوة، وتبقى الروابط القديمة توصل ضيوفك إليها.

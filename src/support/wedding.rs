@@ -122,7 +122,72 @@ pub struct NameDraft {
     pub ar: Option<String>,
 }
 
+impl NameDraft {
+    /// A name written once, kept in the language whose letters it is in.
+    fn written(name: Option<&str>) -> Self {
+        let name = name.map(str::to_string);
+        let arabic = name
+            .as_deref()
+            .is_some_and(|name| name.chars().any(|letter| matches!(letter, '\u{0600}'..='\u{06FF}')));
+
+        match arabic {
+            true => Self { ar: name, en: None },
+            false => Self { ar: None, en: name },
+        }
+    }
+}
+
 impl WeddingDraft {
+    /// A draft for `occasion` with its starter text and what is already known of the couple, or none when nothing
+    /// is. What isn't known is left missing, so the placeholder's names or day are never applied as theirs.
+    pub fn started(occasion: Occasion, groom: Option<&str>, bride: Option<&str>, day: Option<Date>) -> Option<Self> {
+        if groom.is_none() && bride.is_none() && day.is_none() {
+            return None;
+        }
+        let Wedding {
+            groom_family,
+            bride_family,
+            title,
+            invite,
+            blessing,
+            closing,
+            time_zone,
+            agenda,
+            dress_code,
+            rsvp_by,
+            ..
+        } = placeholder_for(occasion);
+
+        Some(Self {
+            groom: NameDraft::written(groom),
+            bride: NameDraft::written(bride),
+            groom_family,
+            bride_family,
+            title,
+            invite,
+            blessing,
+            closing,
+            day,
+            time_zone: Some(time_zone),
+            agenda: agenda
+                .into_iter()
+                .map(|item| AgendaItemDraft {
+                    title: NameDraft {
+                        en: Some(item.title.en),
+                        ar: Some(item.title.ar),
+                    },
+                    start: Some(item.start),
+                    end: item.end,
+                    place: item.place,
+                    address: item.address,
+                    map: item.map,
+                })
+                .collect(),
+            dress_code,
+            rsvp_by,
+        })
+    }
+
     /// The required fields the draft still lacks, by the names the form gives them, so the builder can list what
     /// is left before the details can be applied.
     pub fn missing(&self) -> Vec<String> {

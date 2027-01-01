@@ -19,7 +19,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 6. Payments and checkout | 9 | 1 |
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
-| 9. Platform identity, dashboard and marketing site | 17 | 6 |
+| 9. Platform identity, dashboard and marketing site | 18 | 6 |
 | 9a. Occasions beyond weddings | 7 | 0 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
@@ -190,10 +190,11 @@ A first-impression review of the public site on a desktop, kept here as the poin
 | --- | --- | --- | --- |
 | P9-12 | Show the product at once: an interactive invitation in a phone in the hero | The Gold demo live in the hero's phone (`LivePhone.vue`, `/templates/gold?frame=1`, not counted as a view); a picture until it loads, by itself on a wide screen and on a tap on a phone | Done (#104) |
 | P9-13 | Words with more feeling («فرحتكم تبدأ من أول دعوة») and two buttons, try and explore | «فرحتكما تبدأ من الدعوة», in the dual as the rest of the site, with «جرّبا دعوتكما الآن» and «استكشفا التصاميم» | Done (#104) |
-| P9-14 | Less friction: let anyone see their own names and date before asking for access | Names and a day typed in the hero show in the phone, kept in the browser only, never sent or stored. Not yet: carrying them into the create page or the message asking to join | Done (#104) |
+| P9-14 | Less friction: let anyone see their own names and date before asking for access | Names and a day typed in the hero show in the phone, kept in the browser only; carried further by P9-18 | Done (#104) |
 | P9-15 | Packages that feel worth more: voice and video, guestbook, RSVPs, music | The landing page's cards lead with guests' attachments, music, wishes and RSVPs, each only as its package includes it | Done (#104) |
 | P9-16 | Trust: testimonials, published examples, a WhatsApp demonstration, privacy assurances | The guests' privacy section and an example of the link in a chat (`SharedLink.vue`). Testimonials and real invitations wait for couples who agree; none is invented | Done (#104) |
 | P9-17 | Position Marhab as a wedding experience that preserves memories, with downloadable memories | Not claimed until it is true: after the keepsake (P9b-5), and a download of every photo, voice note and video together, which doesn't exist (the downloads today are CSV files) and could be the top package's benefit | To do |
+| P9-18 | Follows P9-14: who likes the preview shouldn't start again | The names and day are kept in the browser for 30 days (`resources/js/tried.ts`, named in the privacy policy), written into the WhatsApp and email messages asking to join, and offered on the create page, whose invitation starts with them as its draft (`WeddingDraft::started`), each name in the language it was typed in | In review |
 
 ## Phase 9a: Occasions beyond weddings
 

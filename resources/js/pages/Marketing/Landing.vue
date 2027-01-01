@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 
 import MarketingLayout from '@/layouts/MarketingLayout.vue';
 import Faq from '@/pages/Marketing/Faq.vue';
@@ -12,6 +12,7 @@ import Card from '@/platform/Card.vue';
 import Field from '@/platform/Field.vue';
 import Notice from '@/platform/Notice.vue';
 import { features, type Feature } from '@/packages';
+import { keepTried, recallTried } from '@/tried';
 import type { Lang, PackagePrice, Question, SharedLink, ThemeCard as Theme } from '@/types';
 
 const props = defineProps<{
@@ -53,7 +54,7 @@ const words = {
         groom: 'اسم العريس',
         bride: 'اسم العروس',
         day: 'يوم الزفاف',
-        kept: 'للتجربة فقط: يبقى ما تكتبانه في متصفحكما، ولا يُرسل إلينا ولا يُحفظ.',
+        kept: 'يبقى ما تكتبانه في متصفحكما 30 يوماً لتبدآ به دعوتكما، ولا يصل إلينا إلا إن أنشأتما الدعوة أو أرسلتما طلب الانضمام.',
         tryNow: 'جرّبا دعوتكما الآن',
         explore: 'استكشفا التصاميم',
         whole: 'افتحا العرض في صفحة كاملة',
@@ -96,6 +97,7 @@ const words = {
         ],
         join: 'اطلب الانضمام',
         joinText: 'مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. راسلنا على واتساب أو بالبريد، وسنرد عليك.',
+        joinNames: 'كتبنا في الرسالة ما جرّبتما به الدعوة، ويمكنكما تعديله قبل إرسالها:',
         contact: 'تواصل معنا',
         contactText: 'لسؤال عن مرحب، قبل أن تبدأ أو بعده، راسلنا على واتساب أو بالبريد.',
         whatsapp: 'راسلنا على واتساب',
@@ -113,7 +115,7 @@ const words = {
         groom: 'Groom’s name',
         bride: 'Bride’s name',
         day: 'Wedding day',
-        kept: 'Only to try it: what you write stays in your browser, and is neither sent to us nor saved.',
+        kept: 'What you write stays in your browser for 30 days, to start your invitation from. It reaches us only if you create the invitation or send a request to join.',
         tryNow: 'Try your invitation now',
         explore: 'Explore the designs',
         whole: 'Open the demo on a page of its own',
@@ -156,6 +158,7 @@ const words = {
         ],
         join: 'Ask to join',
         joinText: 'Marhab is in a closed beta and accounts are opened by invitation. Message us on WhatsApp or by email and we will get back to you.',
+        joinNames: 'The message includes what you tried the invitation with, and you can change it before sending:',
         contact: 'Contact us',
         contactText: 'A question about Marhab, before you start or after? Message us on WhatsApp or by email.',
         whatsapp: 'Message us on WhatsApp',
@@ -183,8 +186,8 @@ const highlights = (offer: PackagePrice) => {
 };
 const hasContact = computed(() => props.join.whatsapp !== null || props.join.email_link !== null);
 
-/* What the visitor tries the invitation with; it goes to the phone and nowhere else. */
-const typed = reactive({ groom: '', bride: '', day: '' });
+/* What the visitor tries the invitation with, which their browser keeps. */
+const typed = reactive(recallTried());
 const today = new Date().toLocaleDateString('en-CA');
 const details = computed(() => ({
     groom: typed.groom.trim(),
@@ -192,6 +195,23 @@ const details = computed(() => ({
     // A year still being typed reads as one long past.
     day: /^\d{4}-/.test(typed.day) && typed.day >= today ? typed.day : '',
 }));
+watch(details, keepTried);
+
+/* Asking to join says who is asking, in the message they send themselves; the server's links end with its text. */
+const introduction = computed(() => {
+    const { groom, bride, day } = details.value;
+    const written = day && new Intl.DateTimeFormat(props.lang === 'ar' ? 'ar-u-ca-gregory-nu-latn' : 'en-GB', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(day));
+
+    return [
+        [t.value.groom, groom],
+        [t.value.bride, bride],
+        [t.value.day, written],
+    ]
+        .filter(([, value]) => value)
+        .map(([label, value]) => `${label}: ${value}`);
+});
+const introduced = (link: string, lineBreak: string) =>
+    closed.value && introduction.value.length ? link + encodeURIComponent(['', ...introduction.value].join(lineBreak)) : link;
 const phone = ref<InstanceType<typeof LivePhone> | null>(null);
 const stage = ref<HTMLElement | null>(null);
 function tryIt() {
@@ -338,10 +358,14 @@ function tryIt() {
                 <h2 id="join-title" class="text-2xl font-bold">{{ closed ? t.join : t.contact }}</h2>
                 <template v-if="hasContact">
                     <p class="max-w-prose text-ui-muted">{{ closed ? t.joinText : t.contactText }}</p>
+                    <div v-if="closed && introduction.length" class="text-sm text-ui-muted" data-testid="join-names">
+                        <p>{{ t.joinNames }}</p>
+                        <p v-for="line in introduction" :key="line" class="font-medium wrap-anywhere text-ui-text">{{ line }}</p>
+                    </div>
                     <div class="flex flex-wrap justify-center gap-3">
                         <a
                             v-if="join.whatsapp"
-                            :href="join.whatsapp"
+                            :href="introduced(join.whatsapp, '\n')"
                             target="_blank"
                             rel="noopener noreferrer"
                             :class="buttonClass('primary')"
@@ -350,7 +374,7 @@ function tryIt() {
                         >
                         <a
                             v-if="join.email_link"
-                            :href="join.email_link"
+                            :href="introduced(join.email_link, '\r\n')"
                             :class="buttonClass(join.whatsapp ? 'secondary' : 'primary')"
                             data-testid="join-email"
                             >{{ t.email }}</a

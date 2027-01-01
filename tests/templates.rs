@@ -556,6 +556,64 @@ async fn a_theme_from_a_demo_is_preselected_and_the_invitation_starts_in_it(app:
     Ok(())
 }
 
+/// The names keep the language they were typed in; the other language, and a day not given, stay for the couple to fill.
+#[laravel::test]
+async fn an_invitation_starts_from_what_was_tried_on_the_landing_page(app: Application) -> laravel::Result<()> {
+    let customer = User::factory().create().await?;
+
+    app.post("/dashboard/invitations")
+        .acting_as(&customer)
+        .form([
+            ("slug", "layla-and-adam"),
+            ("occasion", "engagement"),
+            ("groom", "آدم"),
+            ("bride", "Layla"),
+            ("day", "2030-05-09"),
+        ])
+        .await
+        .assert_redirect_to("/dashboard/invitations/layla-and-adam/edit");
+    let created = Invitation::find_by_slug("layla-and-adam").await?.expect("created");
+    assert!(created.details.is_none(), "nothing is applied yet");
+    let draft = created.wedding_draft().expect("a draft");
+    assert_eq!(draft.groom.ar.as_deref(), Some("آدم"));
+    assert_eq!(draft.bride.en.as_deref(), Some("Layla"));
+    assert_eq!(draft.day, Some(laravel::time::civil::date(2030, 5, 9)));
+    assert_eq!(draft.missing(), ["groom.en", "bride.ar"]);
+    assert_eq!(
+        draft.title.ar,
+        wedding::placeholder_for(created.occasion).title.ar,
+        "in the occasion's words"
+    );
+
+    for (slug, groom) in [("only-a-name", "Adam"), ("nothing-tried", "")] {
+        app.post("/dashboard/invitations")
+            .acting_as(&customer)
+            .form([("slug", slug), ("groom", groom), ("bride", ""), ("day", "")])
+            .await
+            .assert_redirect_to(format!("/dashboard/invitations/{slug}/edit"));
+    }
+    let named = Invitation::find_by_slug("only-a-name").await?.expect("created");
+    assert!(
+        named
+            .wedding_draft()
+            .expect("a draft")
+            .missing()
+            .contains(&"day".to_string())
+    );
+    let plain = Invitation::find_by_slug("nothing-tried").await?.expect("created");
+    assert!(plain.draft.is_none());
+
+    app.post("/dashboard/invitations")
+        .acting_as(&customer)
+        .from(CREATE)
+        .form([("slug", "too-long"), ("groom", "a".repeat(121).as_str())])
+        .await
+        .assert_invalid(&["groom"]);
+    assert!(Invitation::find_by_slug("too-long").await?.is_none());
+
+    Ok(())
+}
+
 /// Signed out with sign-up open, the theme chosen from a demo survives signing up and verifying in the same browser.
 #[laravel::test]
 async fn a_visitor_signs_up_and_lands_on_creating_in_the_theme_they_chose(app: Application) -> laravel::Result<()> {
