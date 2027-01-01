@@ -55,7 +55,11 @@ const link =
                 />
 
                 <label class="flex min-h-11 items-center gap-2 text-sm">
-                    <input v-model="form.remember" type="checkbox" class="size-5 accent-ui-primary" />
+                    <input
+                        v-model="form.remember"
+                        type="checkbox"
+                        class="size-5 accent-ui-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
+                    />
                     تذكّرني على هذا الجهاز
                 </label>
 

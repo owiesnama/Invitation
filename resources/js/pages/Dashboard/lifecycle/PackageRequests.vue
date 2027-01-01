@@ -60,7 +60,8 @@ const channel = computed(() => (byWhatsApp.value ? (props.supportEmail ? 'برس
                 class="grid content-start gap-2 rounded-lg bg-ui-surface p-3"
                 :data-testid="`offer-${offer.slug}`"
             >
-                <h4 class="text-lg font-bold">{{ offer.name_ar }}</h4>
+                <!-- Under «الترقية» or «باقة جديدة» when there is one, otherwise straight under the panel's h2. -->
+                <component :is="heading ? 'h4' : 'h3'" class="text-lg font-bold">{{ offer.name_ar }}</component>
                 <p class="text-sm font-bold text-ui-text">{{ offer.price_shown }}</p>
                 <p v-if="offer.request?.upgrade" class="text-sm text-ui-text">الترقية بفرق {{ offer.request.due_shown }}</p>
                 <ul class="grid gap-0.5 text-xs text-ui-muted">
