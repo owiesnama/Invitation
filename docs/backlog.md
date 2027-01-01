@@ -123,7 +123,7 @@ Plan: [phases/phase-5.md](phases/phase-5.md) (approved; done, with its browser c
 
 ## Phase 6: Payments and checkout
 
-Plan: [phases/phase-6.md](phases/phase-6.md) (written on 2027-01-01, awaiting approval; built after Phase 9 and before Phase 9b). Nine pull requests: orders and the settings (P6-2), the Paddle client (P6-3), checkout for admins first (P6-3, P6-9), verified webhooks (P6-4), interrupted checkout and reconciliation (P6-5, P6-8), purchase history and receipts (P6-6), refunds and manual activation (P6-7), open checkout and its words (P6-9), and the sandbox end to end, browser check and docs. Checkout opens to customers only after the owner's live test, with `CHECKOUT=open`.
+Plan: [phases/phase-6.md](phases/phase-6.md) (written on 2027-01-01 and revised after its review, #91; awaiting approval; built after Phase 9 and before Phase 9b, released after Phase 9's site release). Nine pull requests: orders, the settings and the policies (P6-2, merged before Phase 9's site release so the policies are approved once), the Paddle client (P6-3), then, once the gate is settled with the Paddle account first, applying Paddle's state and signed webhooks (P6-4), checkout for admins first (P6-3, P6-9), interrupted checkout and reconciliation (P6-5, P6-8), purchase history and receipts (P6-6), refunds and manual activation (P6-7), open checkout and its words (P6-9), and the sandbox gate on staging or the developer's machine, browser check and docs. Checkout opens to customers only after the owner's live test, with `CHECKOUT=open`.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
