@@ -1,6 +1,6 @@
 # The platform's own server
 
-Status: the new server was set up on 2027-01-02; `marhab.app` still points at the old one. What is left is under "The switch".
+Status: done on 2027-01-02. `marhab.app` and `*.marhab.app` point at the new server. On the old one, at the owner's word, the app's two daemons are stopped and its two scheduled jobs deleted, so `owiesandisraa.space` is down; its site, database, bucket and the backup taken just before (`~/backups/invitation/2027-01-02T184131Z`) are untouched. Still open from "The switch": the operator's account (step 2), the new server's scheduled jobs (step 3) and removing the old `marhab.app` site (step 6); step 1 applies only if the invitation is started again.
 
 The owner's decision of 2027-01-02: the platform, `marhab.app`, runs alone on a server of its own, as a new instance with an empty database and its own bucket. The first invitation, `owiesandisraa.space`, stays on the old server with the database it has, and staging joins it there. Nothing is moved between the two: they are two installations of the same app.
 
@@ -39,7 +39,7 @@ A first build compiles every crate and takes longer than the ten minutes Forge g
 
 ## The switch
 
-Not done yet, and only at the owner's word. Until then visitors of `marhab.app` reach the old server.
+The steps as planned; the status above says which are done.
 
 1. **Decide what the old instance's platform address becomes.** Today it is `marhab.app`: the owner signs in there to moderate `owiesandisraa.space`. After the switch it needs an address on the old server, such as `app.owiesandisraa.space`, which Nginx there redirects to `marhab.app` today: change `APP_URL` in the old site's `.env`, remove that redirect, and restart its daemons.
 2. **Accounts.** None exists on the new instance, and registration is closed as in production. Whoever registered at `marhab.app` before the switch stays in the old database. Create the operator's account on the new instance, and open registration when the owner says.
