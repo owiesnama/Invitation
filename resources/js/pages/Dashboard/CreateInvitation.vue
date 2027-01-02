@@ -20,13 +20,15 @@ const props = defineProps<{
     themes: { slug: string; name: string; swatches: string[] }[];
     /** Preselected: the one a demo chose, or the default. */
     theme: string;
+    /** Preselected: what the demo they chose was for, or a wedding. */
+    occasion: Occasion;
 }>();
 
 /* What they tried an invitation with on the landing page, to start this one from; with nothing tried, it isn't asked. */
 const tried = recallTried();
 const hasTried = Boolean(tried.groom || tried.bride || tried.day);
 
-const form = useForm({ occasion: 'wedding' as Occasion, slug: '', theme: props.theme, ...tried });
+const form = useForm({ occasion: props.occasion, slug: '', theme: props.theme, ...tried });
 
 /* An occasion with one name takes only the day. */
 const forCouple = computed(() => !occasions[form.occasion].honoree);

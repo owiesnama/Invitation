@@ -1,6 +1,6 @@
 # Phase 9a plan: occasions beyond weddings
 
-Status: in progress. The owner asked for the work to start on 2027-01-01, ahead of the rest of Phase 6, so it is built with the decisions proposed in [Decisions to confirm](#decisions-to-confirm), which the owner can still change. Part 1 (pull requests 1 to 3, sent as one) is merged into `saas` and pull requests 4 to 6, also sent as one, are in review; [Progress](#progress) has what was done and what is next. Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
+Status: in progress. The owner asked for the work to start on 2027-01-01, ahead of the rest of Phase 6, so it is built with the decisions proposed in [Decisions to confirm](#decisions-to-confirm), which the owner can still change. Part 1 (pull requests 1 to 3, sent as one) and pull requests 4 to 6, also sent as one, were released on 2027-01-01 (#108); pull request 7 is in review; [Progress](#progress) has what was done and what is next. Covers backlog items P9a-1 to P9a-7 and requirements INV-11 to INV-13.
 
 The problem: the platform is for anyone hosting an event, "at first a wedding" ([product requirements](../prd.md)), but every invitation is a wedding. There is no occasion type. «عنوان المناسبة» is free text, so someone can write «حفل تخرج» there and still has to name a groom and a bride, and their guests still read «تهاني للعروسين».
 
@@ -168,7 +168,7 @@ Each is reviewed, merged into `saas` on green CI and released with the owner's a
 
 Checked: the 20 themes' wedding demos in both languages read the same, with the same calendar entry and page height, before and after; an engagement in every theme in both languages shows no wedding word and no verse; creating, changing, and a failed change offline, in a browser at 390 px.
 
-**One name, built on 2027-01-01** (P9a-4 to P9a-6), in one pull request instead of three: the names, the themes and the four occasions can only be seen working together, and nothing unfinished is merged. Where it differs from the design above:
+**One name, built on 2027-01-01 and merged into `saas` as #106** (P9a-4 to P9a-6), in one pull request instead of three: the names, the themes and the four occasions can only be seen working together, and nothing unfinished is merged. Where it differs from the design above:
 
 - Applied details keep only the names of the invitation's own kind, so a guest's page never carries the others. The draft keeps both, so changing the occasion and back loses none; names typed for the other kind are lost only once details are applied without them.
 - A name still at its starter text is replaced with the new occasion's when it changes, as the wording is.
@@ -178,7 +178,16 @@ Checked: the 20 themes' wedding demos in both languages read the same, with the 
 
 Checked: 80 wedding share cards (20 themes, four sets of details) are byte for byte the same, and the 20 wedding demos in both languages read the same at the same height; details stored before read and are stored back the same; the four occasions in every theme in both languages (160 pages) show no wedding word, verse or stray «و»; one name in every theme at 320, 390, 768 and 1280 px doesn't scroll sideways; creating, changing and applying in a browser.
 
-**Next:** P9a-7, the public site and the policies. The landing page is as #104 left it, with a live invitation in its hero. The policies' text needs the owner's approval.
+**Released on 2027-01-01** (#108), with #104. Owies & Israa's page read the same at the same height before and after, and its share card was redrawn.
+
+**The public site, built on 2027-01-02** (P9a-7), in one pull request. As built:
+
+- The landing page, gallery, pricing, FAQ, structured data, site picture, tagline and the message asking to join widen to every occasion, weddings first. The landing page lists the seven and leads to a graduation demo, and the FAQ has a question on them, its fourteenth.
+- The site's Arabic speaks to its readers in the plural («دعوتكم») where it used the dual («دعوتكما»), which only fits a couple.
+- Every theme's demo can be seen as a graduation, with one invented name, at `?occasion=graduation`, from a switch in its bar. Its canonical address stays the demo's, and «استخدم هذا التصميم» carries the occasion to the create page. The hero's phone and its form stay a wedding's, for a couple's names.
+- The terms and privacy policy speak of hosts («أصحاب الدعوة») and name the occasions. They are still drafts. For the owner: an invitation can now name a child, which the policies don't address on their own.
+
+**Next:** the owner approves the policies and the wording; then the release. The phase has nothing else left to build.
 
 ## What it changes in Phase 9b
 

@@ -20,7 +20,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
 | 9. Platform identity, dashboard and marketing site | 18 | 7 |
-| 9a. Occasions beyond weddings | 7 | 3 |
+| 9a. Occasions beyond weddings | 7 | 6 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 11 | 0 |
@@ -198,17 +198,17 @@ A first-impression review of the public site on a desktop, kept here as the poin
 
 ## Phase 9a: Occasions beyond weddings
 
-Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second and P9a-7 a third. Existing weddings don't change.
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second (#106), both released on 2027-01-01 (#108), and P9a-7 a third. Existing weddings don't change.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | Done (#105) |
 | P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | Done (#105) |
 | P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | Done (#105) |
-| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | In review |
-| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | In review |
-| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | In review |
-| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | To do |
+| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | Done (#106) |
+| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | Done (#106) |
+| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | Done (#106) |
+| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | In review |
 
 ## Phase 9b: Guided builder and guest journey
 
@@ -253,7 +253,7 @@ Plan: [phases/phase-9b.md](phases/phase-9b.md) (approved on 2027-01-01; after Ph
 | P11-5 | Background jobs and scheduled tasks in production; mail goes through a queue worker, not `QUEUE_CONNECTION=sync`, before a real mailer is configured, so sending can neither slow nor fail the response (review of #15); once mail goes out, the scheduled storage tasks notify the operator when they fail (`on_failure`), which until then only `/home/forge/logs/schedule.log` shows (review of #75) | | In progress: mail is queued on the database queue for a worker daemon, restarted by the deploy with `queue:restart`, with 5 tries over about 21 minutes, and `storage:expire` still sends and stamps its notice itself (README, "The queue worker"); live since 2027-01-01: the worker's daemon (Forge background process 1338649) runs, `QUEUE_CONNECTION=database` is set, and the scheduler runs each minute (Forge scheduled job 2270524); left: the failure notifications |
 | P11-6 | Backups with a tested restore; deploy and rollback procedure; wildcard DNS and TLS certificate | NFR-6 | To do |
 | P11-7 | Phone and browser testing; end-to-end tests of the main journeys. Also bring to 44 px the controls Phase 7 left under it: the themes' own language switch, music button and calendar link (the `/dashboard` header and «إدارة الدعوة» buttons and the builder's buttons were done in P9-7) | NFR-4, NFR-8 | To do |
-| P11-8 | Privacy, retention and account deletion review; before `STORAGE_EXPIRE` is switched on, consider clearing a retention notice's stamp from the mail provider's bounce webhook, since `storage:expire` counts a notice the provider accepted as delivered (Phase 8) | NFR-7 | To do |
+| P11-8 | Privacy, retention and account deletion review; since `STORAGE_EXPIRE` was switched on (2027-01-02), clear a retention notice's stamp from the mail provider's bounce webhook, since `storage:expire` counts a notice the provider accepted as delivered (Phase 8). Bounce handling built: `mail:bounces` reads Cloudflare's sending events from the `marhab-email-events` queue (HTTP pull) every ten minutes and forgets an undelivered notice so it is sent again; the Cloudflare setup (queue, dead-letter queue, HTTP pull consumer, subscription) was done on 2027-01-02; waiting on `CLOUDFLARE_EMAIL_EVENTS_QUEUE_ID` in production and on whether events arrive for unverified addresses. The rest of the review is still to do | NFR-7 | In progress |
 | P11-9 | Capacity and cost check, then a limited beta | | To do |
 | P11-10 | Separate session policies for administrators and customers: a short administrator session and the password asked again before privileged actions. Required before commercial launch (review of #13, F06) | NFR-2 | To do |
 | P11-11 | Email sending through Cloudflare Email Service: the `cloudflare` mailer (`MAIL_MAILER=cloudflare`, `CLOUDFLARE_EMAIL_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN`), counted as delivering by `storage:expire`, and the privacy policy naming it (the owner's choice of 2027-01-01). `marhab.app` was onboarded for Email Sending on 2027-01-01 (the `cf-bounce` records, DKIM and `_dmarc` with `p=reject`), with email preview off, and Email Routing is on, forwarding `support@marhab.app` to the owner's mailbox; the platform's emails reply to `SUPPORT_EMAIL`. Live since 2027-01-01: production has `MAIL_MAILER=cloudflare`, sent from `no-reply@marhab.app` as Marhab through the queue worker (P11-5), and a test password reset was accepted by Cloudflare | ACC-1, ACC-2 | Done |
