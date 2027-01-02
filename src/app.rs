@@ -9,7 +9,7 @@ use crate::models::User;
 use crate::routes;
 use crate::support::cloudflare_email::{self, CloudflareTransport};
 use crate::support::hosts::Hosts;
-use crate::support::{checkout, package_requests};
+use crate::support::{checkout, package_requests, paddle_catalog};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -76,6 +76,9 @@ pub fn configure() -> ApplicationBuilder {
                     config.section::<CloudflareEmail>(),
                 ));
             for warning in warnings {
+                tracing::warn!("{warning}");
+            }
+            if let Some(warning) = paddle_catalog::startup_warning().await {
                 tracing::warn!("{warning}");
             }
         })

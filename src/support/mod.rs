@@ -10,6 +10,7 @@ pub mod money;
 pub mod orphans;
 pub mod package_requests;
 pub mod paddle;
+pub mod paddle_catalog;
 pub mod photos;
 pub mod retention;
 pub mod share_card;

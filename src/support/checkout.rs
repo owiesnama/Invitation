@@ -58,8 +58,7 @@ pub fn open_for(mode: Mode, user: &User) -> bool {
     }
 }
 
-/// The Paddle settings checkout needs that are unset or unusable, by name. The product is needed only if the
-/// packages' prices are given on one, which the sandbox decides, so it isn't among them.
+/// The Paddle settings checkout needs that are unset or unusable, by name.
 pub fn missing(paddle: &Paddle) -> Vec<&'static str> {
     let given = |value: &Option<String>| value.as_deref().is_some_and(|value| !value.trim().is_empty());
     let environment = paddle.environment.as_deref().and_then(Environment::named).is_some();

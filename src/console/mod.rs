@@ -6,6 +6,7 @@ mod expire_invitation;
 mod legal_check;
 mod mail_bounces;
 mod packages;
+mod paddle_catalog;
 mod site_stats;
 mod stored_files;
 

@@ -90,6 +90,8 @@ pub struct Order {
     pub paddle_tax: Option<u64>,
     pub paddle_currency: Option<String>,
     pub paddle_transaction_id: Option<String>,
+    /// The catalog price its transaction was created with (`PaddlePrice::sold_for`), or none for a one-off price.
+    pub paddle_price_id: Option<String>,
     pub status: OrderStatus,
     /// When the Paddle event or reading that set the status happened, to put events in order.
     pub status_at: Timestamp,

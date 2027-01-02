@@ -368,7 +368,7 @@ The variables below (`PADDLE_SANDBOX_KEEP=1`, `PADDLE_SANDBOX_TRANSACTION=txn_â€
 
 ## Revision of 2027-01-02: dollar prices, the catalog and the visitor's currency
 
-Status: written on 2027-01-02 from the owner's decisions of that day, and approved by the owner the same day. Pull request A is built. It changes three things the plan above decided, and where the two disagree this section wins: the prices and their currency ([Currency](#currency)), the catalog ("Catalog or not" in [Decisions](#decisions-to-confirm)) and how the second currency a price is shown in is chosen. Everything else stands, the gate included: these three pull requests need no checkout, so they are built before it.
+Status: written on 2027-01-02 from the owner's decisions of that day, and approved by the owner the same day. Pull request A is merged and pull request B is built (see [Progress of the revision](#progress-of-the-revision)). It changes three things the plan above decided, and where the two disagree this section wins: the prices and their currency ([Currency](#currency)), the catalog ("Catalog or not" in [Decisions](#decisions-to-confirm)) and how the second currency a price is shown in is chosen. Everything else stands, the gate included: these three pull requests need no checkout, so they are built before it.
 
 ### Decided by the owner on 2027-01-02
 
@@ -441,6 +441,14 @@ In this order, each into `saas`, before pull request 3:
 | Who makes the sandbox catalog | The owner runs `paddle:catalog --apply` on their machine; or this cloud environment does, with `sandbox-api.paddle.com` allowed and a sandbox key entered in the secure form | This environment, for the sandbox only; the live catalog is made on the server |
 | A price Paddle converts | Paddle's automatic currency conversion may charge some buyers in their own currency at its rate | As the plan says: off if Paddle allows it, otherwise stated on the review page |
 | Countries outside the twelve currencies | The dollar price alone; or more currencies | The dollar price alone |
+
+### Progress of the revision
+
+- **Pull request A** (P6-10, dollar prices) is merged into `saas` and runs on staging.
+- **Pull request B** (P6-11, the catalog) is built: `paddle_prices`, `paddle:catalog`, the client's catalog calls, and `create_transaction` taking what `PaddlePrice::sold_for` finds. `PADDLE_PRODUCT_ID` is gone. `orders.paddle_price_id` exists for the check before activating, which the pull request that builds activation writes and reads.
+- **The sandbox's catalog** was made on 2027-01-02 through Paddle's API, in the shape the command makes it, at the owner's word, before the command existed. Run against the sandbox the same day, `sandbox_transactions` found the three products and six prices in place, changed nothing and kept their ids.
+- **Seen in that run, for the gate:** Paddle refuses every transaction (`transaction_default_checkout_url_not_set`) until the account has a default payment link, set in Paddle's dashboard, so whether a transaction takes a catalog price id, or a one-off price on a catalog product, is still to see. `SAR` isn't a currency Paddle takes for a transaction, which settles that nothing is charged in it.
+- **The order of work**, as the owner put it on 2027-01-02: the integration is built and tried on staging with the sandbox; the live site stays on `CHECKOUT=requests` until the whole of it is ready, and Paddle's review of the live account is asked for then.
 
 ## Database changes
 

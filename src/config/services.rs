@@ -93,9 +93,6 @@ pub struct Paddle {
     /// The key webhooks are signed with. While it is unset, the webhook refuses every request.
     #[env("PADDLE_WEBHOOK_SECRET")]
     pub webhook_secret: Option<String>,
-    /// The catalog product the packages' prices are given on, if one is used.
-    #[env("PADDLE_PRODUCT_ID")]
-    pub product_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Section)]

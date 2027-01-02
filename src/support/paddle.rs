@@ -1,5 +1,6 @@
 //! Paddle's API, the few calls checkout makes with the framework's HTTP client: creating, reading and cancelling an
-//! order's transaction, its invoice, and reading and asking for refund adjustments. Only the fields the platform uses
+//! order's transaction, its invoice, reading and asking for refund adjustments, and the catalog's products and
+//! prices, which `paddle:catalog` makes from the packages. Only the fields the platform uses
 //! are read. The API key is sent as a bearer token and is never in a log, an error or `Debug`; requests are logged by
 //! host only. Fields and behaviour not yet seen in a sandbox run are marked in `docs/phases/phase-6.md` as "to
 //! confirm in the sandbox run".
@@ -27,9 +28,14 @@ const API_VERSION: &str = "1";
 /// paid. The plan's recommendation, settled at the gate.
 pub const TAX_MODE: &str = "internal";
 
-/// The tax category of the product a transaction gives in place of a catalog one. `standard` needs no approval
-/// from Paddle.
+/// The tax category of every package's product. `standard` needs no approval from Paddle.
 const TAX_CATEGORY: &str = "standard";
+
+/// How many products or prices a page of the catalog holds, Paddle's most.
+const CATALOG_PAGE: u32 = 200;
+
+/// How many pages of the catalog are read before giving up: far more than three packages fill.
+const CATALOG_PAGES: usize = 20;
 
 /// Which of Paddle's APIs the settings name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,6 +50,14 @@ impl Environment {
             "sandbox" => Some(Self::Sandbox),
             "live" => Some(Self::Live),
             _ => None,
+        }
+    }
+
+    /// As `PADDLE_ENVIRONMENT` and `paddle_prices.environment` write it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Sandbox => "sandbox",
+            Self::Live => "live",
         }
     }
 
@@ -154,7 +168,6 @@ impl Error {
 pub struct Api {
     environment: Environment,
     key: String,
-    product_id: Option<String>,
 }
 
 impl fmt::Debug for Api {
@@ -163,7 +176,6 @@ impl fmt::Debug for Api {
             .debug_struct("Api")
             .field("environment", &self.environment)
             .field("key", &"[hidden]")
-            .field("product_id", &self.product_id)
             .finish()
     }
 }
@@ -174,7 +186,7 @@ impl Api {
         Self::new(laravel::config().section::<Paddle>())
     }
 
-    /// Needs the environment and the API key; the product only if prices are given on a catalog one.
+    /// Needs the environment and the API key.
     pub fn new(settings: &Paddle) -> Result<Self, Error> {
         let environment = settings.environment.as_deref().and_then(Environment::named);
         let key = settings.api_key.as_deref().map(str::trim).filter(|key| !key.is_empty());
@@ -183,7 +195,6 @@ impl Api {
             (Some(environment), Some(key)) => Ok(Self {
                 environment,
                 key: key.to_owned(),
-                product_id: given(&settings.product_id),
             }),
             (environment, key) => Err(Error::NotConfigured(
                 [
@@ -201,33 +212,119 @@ impl Api {
         self.environment
     }
 
-    /// `POST /transactions` for `order`: one item, quantity 1, at the order's charged amount and currency, with a
-    /// price given in the request (on `PADDLE_PRODUCT_ID`, or on a product given with it), and `custom_data` holding
-    /// the order's id alone. The buyer's email isn't sent: Paddle.js fills it in at checkout.
-    pub async fn create_transaction(&self, order: &Order) -> Result<Transaction, Error> {
-        let name = item_name(order);
-        let mut price = json!({
-            "name": name,
-            "description": name,
-            "unit_price": {
-                "amount": order.charged_amount.to_string(),
-                "currency_code": order.charged_currency,
-            },
-            "tax_mode": TAX_MODE,
-            "quantity": { "minimum": 1, "maximum": 1 },
-        });
-        match &self.product_id {
-            Some(product_id) => price["product_id"] = json!(product_id),
-            None => price["product"] = json!({ "name": name, "tax_category": TAX_CATEGORY }),
-        }
+    /// `POST /transactions` for `order`: one item, quantity 1, and `custom_data` holding the order's id alone. The
+    /// item is the catalog price `sold` names, or a price given in the request on the package's catalog product, at
+    /// the order's charged amount and currency. The buyer's email isn't sent: Paddle.js fills it in at checkout.
+    pub async fn create_transaction(&self, order: &Order, sold: &Sold) -> Result<Transaction, Error> {
+        let item = match sold {
+            Sold::Catalog { price_id } => json!({ "quantity": 1, "price_id": price_id }),
+            Sold::OneOff { product_id } => {
+                let name = item_name(order);
 
+                json!({
+                    "quantity": 1,
+                    "price": {
+                        "name": name,
+                        "description": name,
+                        "product_id": product_id,
+                        "unit_price": {
+                            "amount": order.charged_amount.to_string(),
+                            "currency_code": order.charged_currency,
+                        },
+                        "tax_mode": TAX_MODE,
+                        "quantity": { "minimum": 1, "maximum": 1 },
+                    },
+                })
+            }
+        };
         let body = json!({
-            "items": [{ "quantity": 1, "price": price }],
+            "items": [item],
             "currency_code": order.charged_currency,
             "custom_data": { "order_id": order.id.to_string() },
         });
 
         data(self.request().post("/transactions").json(body)).await
+    }
+
+    /// `GET /products`: every active product of the catalog.
+    pub async fn products(&self) -> Result<Vec<Product>, Error> {
+        self.catalog("/products").await
+    }
+
+    /// `GET /prices`: every active price of the catalog.
+    pub async fn prices(&self) -> Result<Vec<CatalogPrice>, Error> {
+        self.catalog("/prices").await
+    }
+
+    /// `POST /products`: a package's product, which carries its slug in `custom_data`.
+    pub async fn create_product(&self, name: &str, package: &str) -> Result<Product, Error> {
+        let body = json!({
+            "name": name,
+            "tax_category": TAX_CATEGORY,
+            "custom_data": { "package": package },
+        });
+
+        data(self.request().post("/products").json(body)).await
+    }
+
+    /// `PATCH /products/{id}`: the product's name, after its package was renamed.
+    pub async fn rename_product(&self, id: &str, name: &str) -> Result<Product, Error> {
+        let request = self.request().patch("/products/{id}").url_parameters([("id", id)]);
+
+        data(request.json(json!({ "name": name }))).await
+    }
+
+    /// `POST /prices`: a one-time price for one of a product, tax included, which carries its package's slug and
+    /// the one upgraded from in `custom_data`.
+    pub async fn create_price(&self, price: &NewPrice<'_>) -> Result<CatalogPrice, Error> {
+        let mut custom_data = json!({ "package": price.package });
+        if let Some(upgrade_from) = price.upgrade_from {
+            custom_data["upgrade_from"] = json!(upgrade_from);
+        }
+        let body = json!({
+            "product_id": price.product_id,
+            "name": price.description,
+            "description": price.description,
+            "unit_price": { "amount": price.amount.to_string(), "currency_code": price.currency },
+            "tax_mode": TAX_MODE,
+            "quantity": { "minimum": 1, "maximum": 1 },
+            "custom_data": custom_data,
+        });
+
+        data(self.request().post("/prices").json(body)).await
+    }
+
+    /// `PATCH /prices/{id}` to `archived`: it can't be sold again, and stays on the transactions it was sold on.
+    pub async fn archive_price(&self, id: &str) -> Result<CatalogPrice, Error> {
+        let request = self.request().patch("/prices/{id}").url_parameters([("id", id)]);
+
+        data(request.json(json!({ "status": "archived" }))).await
+    }
+
+    /// Every active entity of one of the catalog's lists, page after page in the order of their ids.
+    async fn catalog<T: DeserializeOwned + Identified>(&self, path: &str) -> Result<Vec<T>, Error> {
+        let mut all: Vec<T> = Vec::new();
+
+        for _ in 0..CATALOG_PAGES {
+            let mut query = vec![
+                ("status", "active".to_owned()),
+                ("per_page", CATALOG_PAGE.to_string()),
+                ("order_by", "id[ASC]".to_owned()),
+            ];
+            if let Some(last) = all.last() {
+                query.push(("after", last.id().to_owned()));
+            }
+            let list: List<T> = answer(self.request().get(path).query(query)).await?;
+            let (read, more) = (list.data.len(), list.meta.pagination.has_more);
+            all.extend(list.data);
+            if !more || read == 0 {
+                return Ok(all);
+            }
+        }
+
+        Err(Error::Unreadable(format!(
+            "the catalog has more than {CATALOG_PAGES} pages of {path}"
+        )))
     }
 
     /// `GET /transactions/{id}`: what Paddle holds now, which alone decides what is applied.
@@ -310,14 +407,6 @@ impl Api {
             .timeout(TIMEOUT_SECONDS.seconds())
             .redact_url()
     }
-}
-
-fn given(value: &Option<String>) -> Option<String> {
-    value
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_owned)
 }
 
 /// «باقة أساسية لدعوة owies-israa.marhab.app · Basic package for owies-israa.marhab.app», shown at checkout and on
@@ -555,6 +644,93 @@ impl Adjustments<'_> {
         .filter(|(_, value)| !value.is_empty())
         .collect()
     }
+}
+
+/// What an order's transaction is created with.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sold {
+    /// A price of the catalog, at exactly what the order charges.
+    Catalog { price_id: String },
+    /// A price given with the transaction, on the package's catalog product.
+    OneOff { product_id: String },
+}
+
+/// An entity of the catalog, which a list pages through by id.
+trait Identified {
+    fn id(&self) -> &str;
+}
+
+/// A package's product in the catalog.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Product {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    custom_data: Option<Value>,
+}
+
+impl Product {
+    /// The slug of the package it was made for, or none for a product `paddle:catalog` didn't make.
+    pub fn package(&self) -> Option<&str> {
+        tagged(&self.custom_data, "package")
+    }
+}
+
+impl Identified for Product {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+/// A price of the catalog.
+#[derive(Clone, Debug, Deserialize)]
+pub struct CatalogPrice {
+    pub id: String,
+    pub product_id: String,
+    pub unit_price: Money,
+    #[serde(default)]
+    pub tax_mode: String,
+    #[serde(default)]
+    custom_data: Option<Value>,
+}
+
+impl CatalogPrice {
+    /// The slug of the package it sells, or none for a price `paddle:catalog` didn't make.
+    pub fn package(&self) -> Option<&str> {
+        tagged(&self.custom_data, "package")
+    }
+
+    /// The slug of the package it upgrades from, or none for a full price.
+    pub fn upgrade_from(&self) -> Option<&str> {
+        tagged(&self.custom_data, "upgrade_from")
+    }
+}
+
+impl Identified for CatalogPrice {
+    fn id(&self) -> &str {
+        &self.id
+    }
+}
+
+fn tagged<'a>(custom_data: &'a Option<Value>, key: &str) -> Option<&'a str> {
+    custom_data
+        .as_ref()?
+        .get(key)?
+        .as_str()
+        .filter(|value| !value.is_empty())
+}
+
+/// A price to add to the catalog.
+#[derive(Clone, Copy, Debug)]
+pub struct NewPrice<'a> {
+    pub product_id: &'a str,
+    /// What Paddle shows for it, such as "Premium, upgrade from Basic".
+    pub description: &'a str,
+    /// In the smallest unit of `currency`.
+    pub amount: u64,
+    pub currency: &'a str,
+    pub package: &'a str,
+    pub upgrade_from: Option<&'a str>,
 }
 
 /// One page of a list, and whether Paddle has more after its last item.
