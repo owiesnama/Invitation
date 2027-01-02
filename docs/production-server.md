@@ -16,7 +16,7 @@ Read from Forge and Cloudflare on 2027-01-02.
 | Queue worker | The same binary with `queue:work database --sleep=3`, as `forge`, in `current` |
 | Scheduled jobs | `deploy/backup.sh` nightly and `deploy/schedule.sh` every minute, as `forge` (README, "Backups" and "The schedule") |
 | Data | `storage/app/database.sqlite` and `storage/app/private/` in the site's own folder, shared by releases; guests' files in the R2 bucket; backups in `/home/forge/backups/invitation` |
-| DNS | Cloudflare zones `marhab.app` and `owiesandisraa.space`. `marhab.app` and `*.marhab.app` are A records to the server, not proxied, with automatic TTL |
+| DNS | Cloudflare zones `marhab.app` and `owiesandisraa.space`. `marhab.app` and `*.marhab.app` are A records to the server, not proxied, with automatic TTL. `owiesandisraa.space`, `app.` and `www.` are **proxied** through Cloudflare (an A record each for the first two, a CNAME for `www`) |
 
 ## The new server
 
@@ -51,7 +51,7 @@ Nothing in this part touches the running site. Every step can be undone by delet
 6. **The deploy script.** Paste `deploy/forge-deploy.sh` into the site, with the new web daemon's ID in its `supervisorctl` line. The ID in the repository's copy is updated in a pull request after the move.
 7. **The certificates, over DNS, before any traffic.**
    - `marhab.app` and `*.marhab.app`: Let's Encrypt with DNS verification. Forge gives a CNAME for `_acme-challenge.marhab.app`; if its target differs from today's, the record is changed in Cloudflare only at the move (step 5 below), and the certificate is issued then.
-   - `owiesandisraa.space`, `www` and `app.owiesandisraa.space`: today's are checked over HTTP, which only works once the domain points at the new server. Ask for them with DNS verification instead, so they exist beforehand, or install them in the first minutes after the move.
+   - `owiesandisraa.space`, `www` and `app.owiesandisraa.space`: today's are checked over HTTP, which only works once the domain points at the new server. Ask for them with DNS verification instead, so they exist beforehand. These names are behind Cloudflare's proxy, which connects to the server over HTTPS: check the zone's SSL mode first, since under Full (strict) the new server must hold a valid certificate before the records are switched.
 8. **A dry run.** Copy last night's backup (`database.sqlite` and `private.tar.gz`) into the new site's `storage/app`, start the web daemon alone, and check from any machine, without touching DNS:
 
    ```bash
@@ -76,7 +76,7 @@ Choose a quiet hour. Guests can't open invitations or send wishes for the few mi
 
    The counts must match the old server's.
 5. **Start the new server's app:** the web daemon, then the queue worker. Repeat the dry run's two `curl --resolve` checks.
-6. **Point DNS at the new server,** in Cloudflare: the A records `marhab.app` and `*.marhab.app`, and in the `owiesandisraa.space` zone every record that holds the old address. Change the `_acme-challenge.marhab.app` CNAME if Forge gave a new target. With automatic TTL the change reaches most visitors within five minutes.
+6. **Point DNS at the new server,** in Cloudflare: the A records `marhab.app` and `*.marhab.app`, and in the `owiesandisraa.space` zone the A records `owiesandisraa.space` and `app.owiesandisraa.space` (proxied, so they switch at once and visitors see no DNS change). Change the `_acme-challenge.marhab.app` CNAME if Forge gave a new target. With automatic TTL the change reaches most visitors within five minutes.
 7. **Check, on the real addresses:**
    - `https://marhab.app` and `https://marhab.app/en/pricing` load, with a valid certificate;
    - `https://owiesandisraa.space` shows the invitation, with its photo and a wish's attachment (which come from the bucket);
