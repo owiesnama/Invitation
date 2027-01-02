@@ -5,7 +5,7 @@ use laravel::session::StartSession;
 
 use crate::http::handlers::{
     account, admin, dashboard, email_verification, email_verification_link, invitation, marketing,
-    password_reset_links, password_resets, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
+    password_reset_links, password_resets, pay, photo, registrations, rsvps, sessions, share_card, wish_media, wishes,
 };
 use crate::http::middleware::{cache_only_files, count_views, follow_renamed_invitations};
 use crate::support::hosts::Hosts;
@@ -97,6 +97,7 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
     }
     route.prefix("/en").group(|route| marketing_pages(route, true));
     route.get("/start", marketing::starts::show);
+    route.get("/pay", pay::show);
     // A file kept for a year, fetched by link previews and the gallery: no session, so no cookie, for a crawler.
     route
         .without_middleware::<StartSession>()
@@ -184,6 +185,14 @@ fn platform(route: &mut Router, hosts: &Hosts, registration_open: bool) {
                     route.get("/overview", dashboard::overviews::show);
                     route.get("/wishes", dashboard::wishes::index);
                     route.get("/package", dashboard::packages::show);
+                    route
+                        .post("/orders", dashboard::orders::store)
+                        .middleware(Throttle::per_hour(10).bucket("orders"));
+                    route.get("/orders/{order}", dashboard::orders::show);
+                    route.delete("/orders/{order}", dashboard::orders::destroy);
+                    route
+                        .post("/orders/{order}/confirmation", dashboard::order_confirmations::store)
+                        .middleware(Throttle::per_hour(30).bucket("order-confirmations"));
                     route.get("/settings", dashboard::settings::show);
                     route.post("/copies", dashboard::invitation_copies::store);
                     route.get("/preview", dashboard::preview::show);

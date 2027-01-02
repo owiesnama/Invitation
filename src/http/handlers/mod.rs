@@ -7,6 +7,7 @@ pub mod invitation;
 pub mod marketing;
 pub mod password_reset_links;
 pub mod password_resets;
+pub mod pay;
 pub mod photo;
 pub mod registrations;
 pub mod rsvps;

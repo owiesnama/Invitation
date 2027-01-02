@@ -5,12 +5,14 @@ use serde::Serialize;
 use crate::http::Lang;
 use crate::http::handlers::dashboard::{self, InvitationSummary};
 use crate::models::{
-    Allowance, Entitlement, EntitlementEnd, Invitation, MediaKind, Package, Snapshot, StorageUsed, User,
+    Allowance, Entitlement, EntitlementEnd, Invitation, MediaKind, Order, OrderStatus, Package, Snapshot, StorageUsed,
+    User,
 };
 use crate::support::hosts::Hosts;
 use crate::support::money;
 use crate::support::package_requests::{Contact, Links, Request};
 use crate::support::retention::{self, Removal};
+use crate::support::{checkout, themes};
 
 /// A package on sale, with its price as the account reads it and how to ask for it.
 #[derive(Serialize)]
@@ -22,6 +24,8 @@ struct Priced {
     price_shown: String,
     /// None when the invitation can't take it now: it has this one, a pricier one or a complimentary one.
     request: Option<Requested>,
+    /// Whether the invitation's design isn't among its themes, so it couldn't be published as it is under it.
+    excludes_design: bool,
 }
 
 /// What asking for a package would cost this invitation, and the links that ask.
@@ -63,12 +67,22 @@ async fn priced(
         offers.push(Priced {
             price_shown: money::price(package.price, also, Lang::Ar),
             themes_included: package.limits.themes_included(),
+            excludes_design: !package.limits.allows_theme(&invitation.theme),
             package: snapshot,
             request,
         });
     }
 
     Ok(offers)
+}
+
+/// An order the invitation has yet to pay, to go back to or cancel.
+#[derive(Serialize)]
+struct OpenOrder {
+    id: u64,
+    failed: bool,
+    package: String,
+    due_shown: String,
 }
 
 /// The invitation's package, what it includes and when it ends.
@@ -140,6 +154,18 @@ pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitati
             }),
             packages => priced(&invitation, money::shown_to(&user).await?, &contact).await?,
             can_request => contact.is_set(),
+            // Whether this account pays online, and the order it has yet to pay.
+            checkout => checkout::is_open_for(&user),
+            open_order => match Order::open_for(&invitation).await? {
+                Some(order) if checkout::is_open_for(&user) => Some(OpenOrder {
+                    id: order.id,
+                    failed: order.status == OrderStatus::Failed,
+                    package: order.snapshot.name_ar,
+                    due_shown: money::price(order.due, None, Lang::Ar),
+                }),
+                _ => None,
+            },
+            design => &themes::find_or_default(&invitation.theme).name.ar,
             support_email => &contact.email,
         },
     ))

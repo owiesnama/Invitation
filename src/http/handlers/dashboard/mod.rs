@@ -5,6 +5,8 @@ pub mod invitation_copies;
 pub mod invitations;
 pub mod music;
 pub mod occasion;
+pub mod order_confirmations;
+pub mod orders;
 pub mod overviews;
 pub mod packages;
 pub mod photos;

@@ -279,6 +279,46 @@ export interface PricedOffer extends PackageOffer {
     price_shown: string;
     /** How to ask for it, or null when the invitation can't take it now. */
     request: PackageRequest | null;
+    /** Whether the invitation's design isn't among its themes. */
+    excludes_design: boolean;
+}
+
+/** An order the invitation has yet to pay. */
+export interface OpenOrder {
+    id: number;
+    /** Whether its last payment didn't go through. */
+    failed: boolean;
+    package: string;
+    due_shown: string;
+}
+
+export type OrderStatus = 'pending' | 'failed' | 'cancelled' | 'paid' | 'refunded';
+
+/** An order as its page shows it. */
+export interface OrderShown {
+    id: number;
+    status: OrderStatus;
+    /** Paid, and the package is the invitation's. */
+    activated: boolean;
+    /** Paid, and waiting for the platform to look at it. */
+    under_review: boolean;
+    package: PackageOffer;
+    themes_included: number;
+    due_shown: string;
+    /** What the payment provider charges, in dollars. */
+    charged_shown: string;
+    upgrade: boolean;
+    days: number | null;
+    /** The name of the invitation's design when the package doesn't include it. */
+    excludes_design: string | null;
+    /** The payment provider's transaction, which alone is given to its checkout. */
+    transaction: string | null;
+}
+
+/** What opens the payment provider's checkout in the browser. */
+export interface PaddleCheckout {
+    environment: 'sandbox' | 'live';
+    client_token: string;
 }
 
 /** Asking the platform for a package by a message, until checkout exists. */
