@@ -2,13 +2,14 @@
 import { computed } from 'vue';
 
 import { occasions } from '@/occasions';
+import PackageCheckout from '@/pages/Dashboard/lifecycle/PackageCheckout.vue';
 import PackageRequests from '@/pages/Dashboard/lifecycle/PackageRequests.vue';
 import { canUpgrade as upgradable, includes, packageRules } from '@/packages';
 import Card from '@/platform/Card.vue';
-import type { ActivePackage, Occasion, PricedOffer } from '@/types';
+import type { ActivePackage, InvitationSummary, OpenOrder, PricedOffer } from '@/types';
 
 const props = defineProps<{
-    occasion: Occasion;
+    invitation: InvitationSummary;
     /** The invitation's package, or null before it has one. */
     package: ActivePackage | null;
     /** The packages sold now, cheapest first. */
@@ -18,6 +19,11 @@ const props = defineProps<{
     /** Whether the platform has a WhatsApp number or an email address to ask at. */
     canRequest: boolean;
     supportEmail: string | null;
+    /** Whether this account pays online; otherwise it asks for a package. */
+    checkout: boolean;
+    openOrder: OpenOrder | null;
+    /** The invitation's design, by name. */
+    design: string;
 }>();
 
 const endsAt = computed(() =>
@@ -29,6 +35,7 @@ const paidFor = computed(() => (props.package?.price ?? 1) > 0);
 const canUpgrade = computed(() => upgradable(props.package, props.packages));
 const ended = computed(() => props.package?.ends_at != null && new Date(props.package.ends_at) <= new Date());
 const requestable = computed(() => props.packages.filter((offer) => offer.request !== null));
+const context = computed(() => (props.package ? (ended.value ? 'renew' : 'upgrade') : 'first'));
 </script>
 
 <template>
@@ -40,7 +47,7 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
             </ul>
             <p class="text-sm text-ui-muted">{{ endsAt ? `${ended ? 'انتهت' : 'تنتهي'} الدعوة في ${endsAt}.` : 'لا تنتهي الدعوة.' }}</p>
             <p v-if="package.ends_before_wishes_close && !ended" class="text-sm text-ui-danger" role="note">
-                تنتهي الباقة قبل {{ occasions[occasion].day }} والثلاثين يوماً التي يكتب فيها الضيوف بعده.
+                تنتهي الباقة قبل {{ occasions[invitation.occasion].day }} والثلاثين يوماً التي يكتب فيها الضيوف بعده.
             </p>
             <p v-if="ended" class="text-sm text-ui-text">
                 رسائل ضيوفك محفوظة هنا. لتعود الدعوة إليهم اطلب باقة من جديد، فتبدأ مدة جديدة بسعرها الكامل.
@@ -49,12 +56,19 @@ const requestable = computed(() => props.packages.filter((offer) => offer.reques
         </template>
         <h2 v-else id="package-heading" class="text-xl leading-snug font-bold">الباقات</h2>
         <p v-if="!package" class="text-sm text-ui-text">
-            جرّب كل التصاميم والخيارات في المعاينة كما تشاء. لتنشر الدعوة تحتاج إلى باقة، تُدفع مرة واحدة بالريال السعودي.
+            جرّب كل التصاميم والخيارات في المعاينة كما تشاء. لتنشر الدعوة تحتاج إلى باقة، تُدفع مرة واحدة.
         </p>
+        <template v-if="checkout && requestable.length">
+            <PackageCheckout :invitation="invitation" :offers="requestable" :context="context" :open-order="openOrder" :design="design" />
+            <details v-if="canRequest" class="text-sm" data-testid="cannot-pay-online">
+                <summary class="min-h-11 cursor-pointer content-center font-medium text-ui-primary">لا تستطيع الدفع عبر الإنترنت؟ راسلنا</summary>
+                <PackageRequests class="mt-3" :offers="requestable" :context="context" :can-request="canRequest" :support-email="supportEmail" />
+            </details>
+        </template>
         <PackageRequests
-            v-if="requestable.length"
+            v-else-if="requestable.length"
             :offers="requestable"
-            :context="package ? (ended ? 'renew' : 'upgrade') : 'first'"
+            :context="context"
             :can-request="canRequest"
             :support-email="supportEmail"
         />

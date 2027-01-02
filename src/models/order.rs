@@ -166,6 +166,20 @@ impl Order {
         .await
     }
 
+    /// Stops an open order, as its owner or a newer order asks; Paddle's transaction is the caller's to cancel.
+    pub async fn cancel(&mut self) -> laravel::Result<bool> {
+        self.move_to(OrderStatus::Cancelled, laravel::now().timestamp()).await
+    }
+
+    /// The invitation's order that is still waiting to be paid, if it has one.
+    pub async fn open_for(invitation: &Invitation) -> laravel::Result<Option<Self>> {
+        Self::query()
+            .filter(Self::invitation_id.eq(invitation.id))
+            .filter(Self::status.is_in(OrderStatus::OPEN))
+            .first()
+            .await
+    }
+
     /// Changes the status only if the row still has one that may become `next`, so of two requests at once only the
     /// first changes it, and so only one activates.
     async fn move_to(&mut self, next: OrderStatus, at: Timestamp) -> laravel::Result<bool> {

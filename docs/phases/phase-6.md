@@ -455,6 +455,12 @@ In this order, each into `saas`, before pull request 3:
   - no tolerance on the signature's timestamp, since whether Paddle signs a retry afresh is still unverified, and a replayed event does nothing;
   - a refused payment leaves Paddle's transaction as it was, so `failed` is the event's word, taken only while the API says the transaction is still `draft` or `ready`;
   - what was refunded is the sum of the approved refunds and chargebacks Paddle lists for the transaction, read afresh on every adjustment event, so the same adjustment told of twice is counted once; one in another currency is the new problem `refund_currency`.
+- **Pull request 3 is merged** and runs on staging, whose webhook refuses what isn't signed. No event of Paddle's own had arrived when pull request 4 was written.
+- **Pull request 4** (checkout) is built, for everyone on staging: the owner set staging to `CHECKOUT=open` on 2027-01-02, and live stays `requests`. Where it differs from the plan above:
+  - the acknowledgement for a package without the invitation's design is ticked on the Package tab, beside that package's pay button, since `orders::store` creates the order before the order's page exists; the order's page says it again;
+  - the order's page gives Paddle.js the transaction's id, the account's email and the Arabic locale, nothing else;
+  - the pages outside the Package tab (the Overview, pricing, the FAQ) still speak of asking, until pull request 8;
+  - the sandbox's default payment link is still the site's root; it should become `https://staging.marhab.app/pay`, the page that opens a transaction named by `?_ptxn=`.
 - **The order of work**, as the owner put it on 2027-01-02: the integration is built and tried on staging with the sandbox; the live site stays on `CHECKOUT=requests` until the whole of it is ready, and Paddle's review of the live account is asked for then.
 
 ## Database changes
