@@ -342,12 +342,21 @@ async fn a_rejected_notice_and_one_published_as_text_are_forgotten(app: Applicat
 }
 
 #[laravel::test(app = reading_bounces)]
-async fn a_message_that_isnt_an_event_is_acknowledged_without_its_payload(app: Application) -> laravel::Result<()> {
+async fn a_message_that_isnt_an_event_is_returned_for_the_dead_letter_queue_and_fails_the_run(
+    app: Application,
+) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let (invitation, _, owner) = notice_due(&disk).await?;
+    stamp(&invitation, laravel::now().timestamp()).await?;
+    let mut bounced = message("bounced", &event("bounced", &owner.email, true, Some("hard")));
+    bounced["timestamp_ms"] = laravel::now().timestamp().as_millisecond().to_string().into();
     let http = cloudflare(
         vec![batch(vec![
             json!({ "body": "not base64, secret@example.com", "lease_id": "garbage", "timestamp_ms": 1 }),
-            json!({ "body": base64(b"{\"no\":\"type\"}"), "lease_id": "typeless" }),
-            json!({ "body": 42, "lease_id": "number" }),
+            json!({ "body": base64(b"{\"no\":\"type\"}"), "lease_id": "typeless", "timestamp_ms": "soon" }),
+            json!({ "body": 42, "lease_id": "number", "timestamp_ms": null }),
+            json!({ "body": "secret@example.com", "attempts": 1 }),
+            bounced,
         ])],
         acknowledged(),
     );
@@ -356,15 +365,18 @@ async fn a_message_that_isnt_an_event_is_acknowledged_without_its_payload(app: A
 
     app.command("mail:bounces")
         .await
-        .assert_successful()
-        .assert_error_output_contains("Read 0 email events")
-        .assert_error_output_contains("3 messages weren't email events");
+        .assert_failed()
+        .assert_error_output_contains("Read 1 email events: 1 not delivered, and 1 retention notices forgotten")
+        .assert_error_output_contains("4 messages weren't email events")
+        .assert_error_output_contains("moves each to the dead-letter queue");
 
+    // The odd messages keep neither the rest of the batch from being read nor the event from being handled.
+    assert_eq!(notice_sent_at(&invitation).await?, None);
     assert_eq!(
         acknowledgements(&http),
         [(
-            ["garbage", "typeless", "number"].map(str::to_owned).to_vec(),
-            Vec::new()
+            vec!["bounced".to_owned()],
+            ["garbage", "typeless", "number"].map(str::to_owned).to_vec()
         )]
     );
     let lines = logged.lines();
@@ -372,6 +384,173 @@ async fn a_message_that_isnt_an_event_is_acknowledged_without_its_payload(app: A
         lines.iter().all(|line| !line.contains("secret@example.com")),
         "{lines:?}"
     );
+
+    Ok(())
+}
+
+#[laravel::test(app = reading_bounces)]
+async fn an_event_that_cannot_be_handled_is_returned_while_the_rest_are_acknowledged(
+    app: Application,
+) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let (handled, _, owner) = notice_due(&disk).await?;
+    let (refused, _, _) = notice_due(&disk).await?;
+    let mut refused_owner = User::find_or_fail(refused.user_id).await?;
+    update!(refused_owner {
+        email: "refused@example.com"
+    })
+    .await?;
+    stamp(&handled, laravel::now().timestamp()).await?;
+    stamp(&refused, laravel::now().timestamp()).await?;
+    // The test database refuses to forget this owner's notices.
+    laravel::db::query!(
+        "CREATE TRIGGER refuse_forgetting BEFORE UPDATE OF files_notice_sent_at ON invitations
+         WHEN OLD.user_id IN (SELECT id FROM users WHERE email = 'refused@example.com')
+         BEGIN SELECT RAISE(ABORT, 'refused by the test'); END"
+    )
+    .unprepared()
+    .await?;
+    let http = cloudflare(
+        vec![
+            batch(vec![
+                message("refused", &event("bounced", "refused@example.com", true, Some("hard"))),
+                message("handled", &event("bounced", &owner.email, true, Some("hard"))),
+                message("delivered", &event("delivered", &owner.email, true, None)),
+            ]),
+            batch(vec![message(
+                "never-pulled",
+                &event("delivered", &owner.email, true, None),
+            )]),
+        ],
+        acknowledged(),
+    );
+
+    app.command("mail:bounces")
+        .await
+        .assert_failed()
+        .assert_error_output_contains("1 email events could not be handled");
+
+    assert_eq!(notice_sent_at(&handled).await?, None);
+    assert!(notice_sent_at(&refused).await?.is_some());
+    assert_eq!(
+        acknowledgements(&http),
+        [(
+            ["handled", "delivered"].map(str::to_owned).to_vec(),
+            vec!["refused".to_owned()]
+        )]
+    );
+    http.assert_sent(|request| {
+        request.url() == ACK && request.data()["retries"] == json!([{ "lease_id": "refused", "delay_seconds": 300 }])
+    });
+    // The run stops at the batch it returned an event from.
+    assert_eq!(
+        http.recorded()
+            .iter()
+            .filter(|(request, _)| request.url() == PULL)
+            .count(),
+        1
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = reading_bounces)]
+async fn a_notice_stamped_up_to_an_hour_after_the_bounce_is_its_notice(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let (within, _, within_owner) = notice_due(&disk).await?;
+    let (beyond, _, beyond_owner) = notice_due(&disk).await?;
+    let now = laravel::now().timestamp();
+    stamp(&within, now + 59.minutes()).await?;
+    stamp(&beyond, now + 61.minutes()).await?;
+    let _http = cloudflare(
+        vec![batch(vec![
+            message("within", &event("bounced", &within_owner.email, true, Some("hard"))),
+            message("beyond", &event("bounced", &beyond_owner.email, true, Some("hard"))),
+        ])],
+        acknowledged(),
+    );
+
+    app.command("mail:bounces")
+        .await
+        .assert_successful()
+        .assert_error_output_contains(&format!("Forgotten the notices of invitations {}.", within.id));
+
+    assert_eq!(notice_sent_at(&within).await?, None);
+    assert!(notice_sent_at(&beyond).await?.is_some());
+
+    Ok(())
+}
+
+#[laravel::test(app = reading_bounces)]
+async fn a_bounce_forgets_each_of_the_owners_recent_notices(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let (first, _, owner) = notice_due(&disk).await?;
+    let (mut second, _, _) = notice_due(&disk).await?;
+    update!(second { user_id: owner.id }).await?;
+    let (mut removed, _, _) = notice_due(&disk).await?;
+    update!(removed {
+        user_id: owner.id,
+        files_removed_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    for invitation in [&first, &second, &removed] {
+        stamp(invitation, laravel::now().timestamp()).await?;
+    }
+    let _http = cloudflare(
+        vec![batch(vec![message(
+            "bounced",
+            &event("bounced", &owner.email, true, Some("hard")),
+        )])],
+        acknowledged(),
+    );
+
+    app.command("mail:bounces")
+        .await
+        .assert_successful()
+        .assert_error_output_contains(&format!(
+            "Forgotten the notices of invitations {}, {}.",
+            first.id, second.id
+        ));
+
+    assert_eq!(notice_sent_at(&first).await?, None);
+    assert_eq!(notice_sent_at(&second).await?, None);
+    assert!(
+        notice_sent_at(&removed).await?.is_some(),
+        "a removal already done is left as it is"
+    );
+
+    Ok(())
+}
+
+#[laravel::test(app = reading_bounces)]
+async fn a_new_address_forgets_the_notices_sent_to_the_old_one(app: Application) -> laravel::Result<()> {
+    let disk = storage::fake("local")?;
+    let _mail = laravel::mail::fake();
+    let (notified, _, owner) = notice_due(&disk).await?;
+    let (mut removed, _, _) = notice_due(&disk).await?;
+    update!(removed {
+        user_id: owner.id,
+        files_removed_at: Some(laravel::now().timestamp())
+    })
+    .await?;
+    let (someone_elses, _, _) = notice_due(&disk).await?;
+    for invitation in [&notified, &removed, &someone_elses] {
+        stamp(invitation, laravel::now().timestamp()).await?;
+    }
+    let before = Invitation::find_or_fail(notified.id).await?;
+
+    app.patch("/account/email")
+        .acting_as(&owner)
+        .from("/account")
+        .form([("email", "new-address@example.com"), ("current_password", "password")])
+        .await
+        .assert_redirect_to("/account");
+
+    let forgotten = Invitation::find_or_fail(notified.id).await?;
+    assert_eq!(forgotten.files_notice_sent_at, None);
+    assert_eq!(forgotten.updated_at, before.updated_at);
+    assert!(notice_sent_at(&removed).await?.is_some());
+    assert!(notice_sent_at(&someone_elses).await?.is_some());
 
     Ok(())
 }

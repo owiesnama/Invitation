@@ -502,3 +502,17 @@ pub async fn forget_undelivered_notice(recipient: &str, published_at: Timestamp)
 
     Ok(forgotten)
 }
+
+/// Forgets the notice of each of the user's invitations whose attachments are still there, as when their email address
+/// changes: a notice sent to the old address may never have reached them, and a bounce of it names an address no
+/// account has any more. The next run sends it again, once the new address is confirmed.
+pub async fn forget_notices_of(user_id: u64) -> laravel::Result<()> {
+    db::query!(
+        "UPDATE invitations SET files_notice_sent_at = NULL
+         WHERE user_id = {user_id} AND files_notice_sent_at IS NOT NULL AND files_removed_at IS NULL"
+    )
+    .update()
+    .await?;
+
+    Ok(())
+}

@@ -60,7 +60,7 @@
                     "[للمالك: مزوّد الاستضافة، وخدمة إدارة الخادم (Laravel Forge)، وبلد الخادم؛ وأكّد أن أي موقع ليس خلف وكيل Cloudflare، فإن كان أحدها خلفه فإن Cloudflare يرى كل طلب ويجب ذكره]، الذي تعمل عليه المنصة وقاعدة بياناتها.",
                     "Cloudflare R2، مخزن ملفات خاص تُحفظ فيه الصور ومرفقات الضيوف وصور معاينة الروابط، ولا يُعرض منه ملف إلا من خلال المنصة، التي تتحقق ممّن يحق له رؤيته.",
                     "Google Fonts: تحمّل صفحة الدعوة، وعرض التصميم التجريبي، ومنه الدعوة الحيّة في الصفحة الرئيسية، ومعاينة الدعوة في لوحة التحكم خطوطها من Google، فيصله عنوان IP للزائر وبيانات متصفحه. أما صفحات المنصة الأخرى فخطوطها من خادمنا.",
-                    "خدمة البريد من Cloudflare ‏(Cloudflare Email Service)، التي تديرها شركة Cloudflare, Inc.، ويصلها اسم المستلم وعنوانه ومحتوى الرسالة لتوصيل رسائلنا، وتبلغنا هل وصلت كل رسالة، ويبقى هذا البلاغ لديها 14 يوماً على الأكثر.",
+                    "خدمة البريد من Cloudflare ‏(Cloudflare Email Service)، التي تديرها شركة Cloudflare, Inc.، ويصلها اسم المستلم وعنوانه ومحتوى الرسالة لتوصيل رسائلنا، وتبلغنا هل وصلت كل رسالة، في بلاغ يذكر المستلم والمرسل وعنوان الرسالة، ينتظر في طابور لديها حتى نقرأه، 14 يوماً على الأكثر؛ وتحتفظ Cloudflare بسجل الإرسال الخاص بها وفق سياسة الاحتفاظ لديها.",
                     "واتساب، حين تختار مراسلتنا عليه أو مشاركة رابط دعوة فيه فقط، وتسري عليه شروطه وسياسة خصوصيته.",
                     "روابط الخرائط التي يضيفها العروسان، إلى أي موقع تشير إليه، وتقويم Google، حين يفتح الضيف رابطاً منها أو يضيف موعد الدعوة إلى تقويمه فقط."
                 ]
@@ -175,7 +175,7 @@
                     "[owner: the hosting provider, the server-management service (Laravel Forge) and the country of the server; confirm no site is behind Cloudflare’s proxy, and if one is, Cloudflare sees each request and must be listed], where the platform and its database run.",
                     "Cloudflare R2, a private file store that holds photos, guests’ attachments and link preview pictures. No file is served from it except through the platform, which checks who may see it.",
                     "Google Fonts: an invitation’s page, a design’s demo, the live one on the home page included, and the invitation’s preview in the dashboard load their typefaces from Google, which receives the visitor’s IP address and browser details. The platform’s other pages use fonts served by us.",
-                    "Cloudflare Email Service, run by Cloudflare, Inc., which receives the recipient’s name and address and the email’s content to deliver our emails, and tells us whether each one was delivered, keeping that report for 14 days at most.",
+                    "Cloudflare Email Service, run by Cloudflare, Inc., which receives the recipient’s name and address and the email’s content to deliver our emails, and tells us whether each one was delivered, in a report naming the recipient, the sender and the subject that waits in a queue there until we read it, 14 days at most; Cloudflare also keeps its own log of what it sent, under its own retention.",
                     "WhatsApp, only when you choose to message us there or share an invitation’s link on it; its own terms and privacy policy apply.",
                     "The map links a couple adds, to whatever site they point to, and Google Calendar, only when a guest opens one of those links or adds the invitation’s date to their calendar."
                 ]

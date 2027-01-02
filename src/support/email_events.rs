@@ -1,7 +1,8 @@
 //! Cloudflare Email Service's sending events, read by `mail:bounces` from the Cloudflare Queue they are published to,
 //! through the queue's HTTP pull consumer (`POST /accounts/{account_id}/queues/{queue_id}/messages/pull`, then
 //! `…/messages/ack`), with the framework's HTTP client. A retention notice that was not delivered is forgotten, so its
-//! attachments aren't removed and the next `storage:expire` sends it again; every other event is acknowledged and left.
+//! attachments aren't removed and the next `storage:expire` sends it again; every other event is acknowledged and left,
+//! and a message that isn't an event is returned to the queue, for its dead-letter queue.
 //! The token is never in a log, an error or `Debug`, requests are logged by host only, and neither an event's
 //! payload nor its recipient is ever logged.
 
@@ -113,7 +114,7 @@ impl Queue {
         #[derive(Deserialize)]
         struct Pulled {
             #[serde(default)]
-            messages: Vec<Message>,
+            messages: Vec<Value>,
         }
 
         let response = self
@@ -127,7 +128,10 @@ impl Queue {
         let answer = serde_json::from_slice::<Answer>(response.bytes())
             .map_err(|_| laravel::Error::msg("Cloudflare Queues' answer to the pull couldn't be read"))?;
 
-        Ok(answer.result.map(|pulled| pulled.messages).unwrap_or_default())
+        Ok(answer
+            .result
+            .map(|pulled| pulled.messages.iter().map(Message::of).collect())
+            .unwrap_or_default())
     }
 
     async fn acknowledge(&self, acks: &[String], retries: &[String]) -> laravel::Result<()> {
@@ -144,13 +148,28 @@ impl Queue {
     }
 }
 
-/// A message as a pull gives it: its body, the lease that acknowledges it and when it was published.
-#[derive(Deserialize)]
+/// A message as a pull gives it: its body, the lease that acknowledges it and when it was published. Read field by
+/// field, so one odd message never keeps the rest of its batch from being read.
 struct Message {
-    #[serde(default)]
     body: Value,
-    lease_id: String,
-    timestamp_ms: Option<i64>,
+    lease_id: Option<String>,
+    published_at: Option<Timestamp>,
+}
+
+impl Message {
+    fn of(message: &Value) -> Self {
+        let timestamp = &message["timestamp_ms"];
+        let ms = timestamp
+            .as_i64()
+            .or_else(|| timestamp.as_f64().map(|ms| ms as i64))
+            .or_else(|| timestamp.as_str()?.trim().parse().ok());
+
+        Self {
+            body: message.get("body").cloned().unwrap_or_default(),
+            lease_id: message["lease_id"].as_str().map(str::to_owned),
+            published_at: ms.and_then(|ms| Timestamp::from_millisecond(ms).ok()),
+        }
+    }
 }
 
 /// An Email Sending event, with only what tells whether a message was delivered.
@@ -248,15 +267,16 @@ pub struct Read {
     pub undelivered: usize,
     /// The invitations whose retention notice was forgotten.
     pub forgotten: Vec<u64>,
-    /// Messages that weren't an event, acknowledged so they aren't read again.
+    /// Messages that weren't an event, returned to the queue until Queues moves them to the dead-letter queue.
     pub unreadable: usize,
     /// Events that could not be handled, returned to the queue to be read again.
     pub retried: usize,
 }
 
 /// Reads the queue's events batch by batch until it is empty, or for at most 20 batches, and acknowledges each batch
-/// once every event in it is handled. An event whose handling failed is returned to the queue, and the run stops
-/// there. A failed pull or acknowledgement fails the run; an unacknowledged event is given out again once its lease
+/// once every event in it is handled. An event whose handling failed, and a message that isn't an event, is returned
+/// to the queue, and the run stops there; once Queues has given one out as often as the queue's retries allow, it
+/// moves it to the dead-letter queue. A failed pull or acknowledgement fails the run; an unacknowledged event is given out again once its lease
 /// ends, and handling it again changes nothing.
 pub async fn read_events(queue: &Queue) -> laravel::Result<Read> {
     let mut read = Read::default();
@@ -268,14 +288,29 @@ pub async fn read_events(queue: &Queue) -> laravel::Result<Read> {
         }
         let (mut acks, mut retries) = (Vec::new(), Vec::new());
         for message in batch {
+            let Some(lease_id) = message.lease_id.clone() else {
+                tracing::warn!(
+                    "A message in the email events queue has no lease; Queues gives it out again once its lease ends."
+                );
+                read.unreadable += 1;
+                continue;
+            };
             match handle(&message, &mut read).await {
-                Ok(()) => acks.push(message.lease_id),
+                Ok(true) => acks.push(lease_id),
+                Ok(false) => {
+                    tracing::warn!(
+                        "A message in the email events queue isn't an email event; it is returned to the queue, \
+                         which moves it to the dead-letter queue after its last retry."
+                    );
+                    read.unreadable += 1;
+                    retries.push(lease_id);
+                }
                 Err(error) => {
                     tracing::warn!(
                         "An email event could not be handled ({error}); it is returned to the queue to be read again."
                     );
                     read.retried += 1;
-                    retries.push(message.lease_id);
+                    retries.push(lease_id);
                 }
             }
         }
@@ -288,21 +323,17 @@ pub async fn read_events(queue: &Queue) -> laravel::Result<Read> {
     Ok(read)
 }
 
-async fn handle(message: &Message, read: &mut Read) -> laravel::Result<()> {
+/// Whether the message was an event, handled; a message that isn't one is left for the caller to return.
+async fn handle(message: &Message, read: &mut Read) -> laravel::Result<bool> {
     let Some(event) = event_of(&message.body) else {
-        tracing::warn!("A message in the email events queue isn't an email event; it is acknowledged and left.");
-        read.unreadable += 1;
-        return Ok(());
+        return Ok(false);
     };
     read.events += 1;
     let Some(recipient) = event.undelivered_to() else {
-        return Ok(());
+        return Ok(true);
     };
     read.undelivered += 1;
-    let published_at = message
-        .timestamp_ms
-        .and_then(|ms| Timestamp::from_millisecond(ms).ok())
-        .unwrap_or_else(|| laravel::now().timestamp());
+    let published_at = message.published_at.unwrap_or_else(|| laravel::now().timestamp());
 
     for id in retention::forget_undelivered_notice(recipient, published_at).await? {
         tracing::info!(
@@ -312,7 +343,7 @@ async fn handle(message: &Message, read: &mut Read) -> laravel::Result<()> {
         read.forgotten.push(id);
     }
 
-    Ok(())
+    Ok(true)
 }
 
 /// Cloudflare's refusal of a pull or an acknowledgement, with the status and its error codes and messages.
