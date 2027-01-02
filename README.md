@@ -213,7 +213,7 @@ An attachment's file is deleted only after the database has let go of it, and a 
 
 ### The schedule
 
-`schedule:run` runs the two daily storage tasks, each only while its own setting is on, both off by default, and deletes the emails that failed more than a week before (see [The queue worker](#the-queue-worker)), whatever the settings:
+`schedule:run` runs the two daily storage tasks, each only while its own setting is on (both off by default, both on in production since 2027-01-02), and deletes the emails that failed more than a week before (see [The queue worker](#the-queue-worker)), whatever the settings:
 
 | Task | Runs while | When (UTC) | In Riyadh / Khartoum |
 | --- | --- | --- | --- |
@@ -249,7 +249,7 @@ Before turning `STORAGE_PRUNE` on in production, follow the steps, in order, in 
 
 The scheduler reads times in UTC, and the server's clock should be too (`date` prints `UTC`). One missed night's backup is tolerated, as the one before is 25 hours old at the prune's time, within 26; from a second missed night the prune is refused, and the log says so.
 
-If the backup job fails or is removed, set `STORAGE_PRUNE=false`; it takes effect from the next minute. `STORAGE_EXPIRE` stays off until production sends email through a real mailer (see [Email](#email)).
+If the backup job fails or is removed, set `STORAGE_PRUNE=false`; it takes effect from the next minute. Keep `STORAGE_EXPIRE` off on any site that doesn't send email through a real mailer (see [Email](#email)); production has had both on since 2027-01-02.
 
 ### Email
 
