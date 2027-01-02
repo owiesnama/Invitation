@@ -1,109 +1,56 @@
-# Moving production to its own server
+# The platform's own server
 
-Status: prepared on 2027-01-02 at the owner's request; nothing here is done yet. The app runs today on `elnamaInventory` (Frankfurt, 164.90.161.42), a Forge server it shares with two other applications. This moves it to a server of its own before checkout opens, and leaves the old server for staging.
+Status: the new server was set up on 2027-01-02; `marhab.app` still points at the old one. What is left is under "The switch".
 
-The move changes no code and no setting of the app. The new server is set up the same way as the old one, with the same site names and paths, so `deploy/`, the README and the `.env` stay true. Only the web daemon's ID in the deploy script changes.
+The owner's decision of 2027-01-02: the platform, `marhab.app`, runs alone on a server of its own, as a new instance with an empty database and its own bucket. The first invitation, `owiesandisraa.space`, stays on the old server with the database it has, and staging joins it there. Nothing is moved between the two: they are two installations of the same app.
 
-## What runs today
+## The two servers
 
-Read from Forge and Cloudflare on 2027-01-02.
+| | `marhab` (new) | `elnamaInventory` (old) |
+| --- | --- | --- |
+| Where | DigitalOcean, Frankfurt, 134.209.251.74; 2 CPUs, 4 GB, 80 GB; Ubuntu 24.04, no database server | DigitalOcean, Frankfurt, 164.90.161.42; shared with two other applications |
+| Serves | `marhab.app` and `*.marhab.app` | `owiesandisraa.space`; later `staging.marhab.app` |
+| Forge site that builds the app | `marhab.app`, from `main`, zero-downtime deployments | `owiesandisraa.space`, from `main`, zero-downtime deployments |
+| Folder | `/home/forge/marhab.app` | `/home/forge/owiesandisraa.space` |
+| Database | `storage/app/database.sqlite` in that folder; started empty | The one it has |
+| Bucket | `marhab-invitations` (Western Europe), with a key limited to it | `owiesandisraa-invitations` |
+| Daemons | Web server (ID 1340731, named in the site's deploy script) and queue worker | Web server (ID 1278614) and queue worker |
+| Certificate | Let's Encrypt for `marhab.app` and `*.marhab.app`, checked over DNS through the `_acme-challenge.marhab.app` CNAME, which both servers' Forge sites share | Let's Encrypt, checked over HTTP |
 
-| Part | Today |
+Each site's deploy script in Forge is `deploy/forge-deploy.sh` with its own web daemon's ID in the `supervisorctl` line. Each site's Nginx has the two blocks from `deploy/nginx-location.conf`.
+
+## The new instance's settings
+
+Its `.env` was copied from the old site's inside Forge, never through a message or a document, and differs only in:
+
+| Setting | New instance |
 | --- | --- |
-| Site `owiesandisraa.space` | Builds and runs the app from `main`, with zero-downtime deployments, in `/home/forge/owiesandisraa.space`. Domains: `owiesandisraa.space` (with `www` redirected to it) and the alias `app.owiesandisraa.space`. Certificates: Let's Encrypt, checked over HTTP |
-| Site `marhab.app` | No repository: its Nginx passes every request to the same app. Domain `marhab.app` with wildcard subdomains. Certificate: Let's Encrypt for `marhab.app` and `*.marhab.app`, checked over DNS through the `_acme-challenge.marhab.app` CNAME |
-| Web daemon | `/home/forge/owiesandisraa.space/current/target/release/wedding-invitation`, as `forge`, in `current` (ID 1278614, named in the deploy script) |
-| Queue worker | The same binary with `queue:work database --sleep=3`, as `forge`, in `current` |
-| Scheduled jobs | `deploy/backup.sh` nightly and `deploy/schedule.sh` every minute, as `forge` (README, "Backups" and "The schedule") |
-| Data | `storage/app/database.sqlite` and `storage/app/private/` in the site's own folder, shared by releases; guests' files in the R2 bucket; backups in `/home/forge/backups/invitation` |
-| DNS | Cloudflare zones `marhab.app` and `owiesandisraa.space`. `marhab.app` and `*.marhab.app` are A records to the server, not proxied, with automatic TTL. `owiesandisraa.space`, `app.` and `www.` are **proxied** through Cloudflare (an A record each for the first two, a CNAME for `www`) |
+| `APP_KEY` | A key of its own |
+| `DATABASE_URL` | The database in `/home/forge/marhab.app/storage/app/` |
+| `SESSION_COOKIE` | `marhab_session` |
+| `AWS_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | The `marhab-invitations` bucket and its own key |
+| `INVITATION_DOMAINS` | Empty: no invitation there has a domain of its own |
 
-## The new server
+Two instances must never share a bucket: each one's `storage:prune` takes the other's files for orphans, and their invitations' numbers collide.
 
-Created by the owner in Forge, since it is a purchase on the owner's cloud account.
+## A first build on a new server
 
-| Setting | Value |
-| --- | --- |
-| Provider and region | The same as today: DigitalOcean, Frankfurt |
-| Size | 2 CPUs and 4 GB of memory, for the Rust build; 80 GB of disk or more, for the build cache, releases and the nightly copy of the bucket. Check the disk the backups take today (`du -sh ~/backups/invitation`) before choosing |
-| Name | `marhab` |
-| Type | App server, Ubuntu 24.04. No database is needed: the app uses SQLite |
-| PHP | Whatever Forge installs; the app doesn't use it |
-| Firewall | Forge's default: SSH, HTTP and HTTPS only. The app listens on `127.0.0.1:8000`, never on a public port |
+A first build compiles every crate and takes longer than the ten minutes Forge gives a deploy, so the first deploys fail. Run `cargo build --release --locked` once in the failed release's folder, outside Forge's deploy (over SSH, or detached from a site command), which fills the shared build cache (`build-dir` in `.cargo/config.toml`); then deploy from Forge. The server needs Rust for the `forge` user (`rustup`); Forge's own Node and `sqlite3` are enough.
 
-Then, over SSH as `forge`:
+## The switch
 
-```bash
-sudo apt install -y sqlite3 build-essential pkg-config
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust 1.99 or newer
-node --version                                                   # 22.18 or newer; install it if Forge's is older
-```
+Not done yet, and only at the owner's word. Until then visitors of `marhab.app` reach the old server.
 
-## Setting it up, before the move
+1. **Decide what the old instance's platform address becomes.** Today it is `marhab.app`: the owner signs in there to moderate `owiesandisraa.space`. After the switch it needs an address on the old server, such as `app.owiesandisraa.space`, which Nginx there redirects to `marhab.app` today: change `APP_URL` in the old site's `.env`, remove that redirect, and restart its daemons.
+2. **Accounts.** None exists on the new instance, and registration is closed as in production. Whoever registered at `marhab.app` before the switch stays in the old database. Create the operator's account on the new instance, and open registration when the owner says.
+3. **The scheduled jobs on the new server,** as the `forge` user: `cd /home/forge/marhab.app/current && deploy/backup.sh` nightly and `/home/forge/marhab.app/current/deploy/schedule.sh` every minute. Check the first backup before relying on `STORAGE_PRUNE`, as the README's "The schedule" says.
+4. **Point DNS at the new server,** in Cloudflare: the A records `marhab.app` and `*.marhab.app` to 134.209.251.74. The `owiesandisraa.space` zone doesn't change.
+5. **Check:** `https://marhab.app` and `https://marhab.app/en/pricing` load with a valid certificate; sign in and create an invitation; ask for a password reset and see the email arrive; the web daemon's log shows no error or startup warning.
+6. **Remove the `marhab.app` site from the old server** once the switch has settled. Its certificate there can no longer renew over HTTP, and nothing reaches it.
 
-Nothing in this part touches the running site. Every step can be undone by deleting what it made.
+Going back is pointing the two A records at 164.90.161.42 again; anything created on the new instance in between stays in its own database.
 
-1. **The two sites, as today.** `owiesandisraa.space` with the repository `owiesnama/Invitation`, branch `main`, zero-downtime deployments on and quick deploy off for now; its alias `app.owiesandisraa.space` and the `www` redirect. Then `marhab.app` with no repository and wildcard subdomains allowed.
-2. **Nginx.** In both sites, replace the `location /` and PHP blocks with `deploy/nginx-location.conf`, as the README's "On Laravel Forge" says.
-3. **The `.env`.** Copy the old site's `.env` into the new site's, unchanged, in Forge's editor and never through a message or a document. `APP_KEY` must be the same: sessions, cookies and queued emails are sealed with it. `BACKUP_PATH` keeps its value, since the paths are the same.
-4. **The first build, by hand.** A first build compiles every crate and takes longer than Forge's ten minutes. Over SSH, clone the repository somewhere temporary and run `cargo build --release --locked` once, which fills the shared build cache (`build-dir` in `.cargo/config.toml`); then deploy from Forge.
-5. **The daemons.** Both as `forge`, in `/home/forge/owiesandisraa.space/current`, as the README's "The queue worker" has them. **Leave both stopped** until the move: the worker and the scheduler must never run on two servers at once, or an email could be sent twice.
-6. **The deploy script.** Paste `deploy/forge-deploy.sh` into the site, with the new web daemon's ID in its `supervisorctl` line. The ID in the repository's copy is updated in a pull request after the move.
-7. **The certificates, over DNS, before any traffic.**
-   - `marhab.app` and `*.marhab.app`: Let's Encrypt with DNS verification. Forge gives a CNAME for `_acme-challenge.marhab.app`; if its target differs from today's, the record is changed in Cloudflare only at the move (step 5 below), and the certificate is issued then.
-   - `owiesandisraa.space`, `www` and `app.owiesandisraa.space`: today's are checked over HTTP, which only works once the domain points at the new server. Ask for them with DNS verification instead, so they exist beforehand. These names are behind Cloudflare's proxy, which connects to the server over HTTPS: check the zone's SSL mode first, since under Full (strict) the new server must hold a valid certificate before the records are switched.
-8. **A dry run.** Copy last night's backup (`database.sqlite` and `private.tar.gz`) into the new site's `storage/app`, start the web daemon alone, and check from any machine, without touching DNS:
+## After the switch
 
-   ```bash
-   curl -sI --resolve marhab.app:443:NEW_IP https://marhab.app/ | head -1
-   curl -sI --resolve owies-israa.marhab.app:443:NEW_IP https://owies-israa.marhab.app/ | head -1
-   ```
-
-   Then stop the daemon and delete that copy of the data, so the move starts clean.
-
-## The move
-
-Choose a quiet hour. Guests can't open invitations or send wishes for the few minutes between steps 2 and 6.
-
-1. **Tell no one to deploy.** Nothing is merged into `main` during the move.
-2. **Stop the old server's app:** in Forge, stop the web daemon and the queue worker, and delete or pause the two scheduled jobs (`schedule.sh` and `backup.sh`). From here nothing writes to the database.
-3. **Back up,** over SSH on the old server: `cd /home/forge/owiesandisraa.space/current && deploy/backup.sh`. Check the new folder under `~/backups/invitation` holds `database.sqlite` and `private.tar.gz`.
-4. **Copy the data** to the new server: that backup's `database.sqlite` into `/home/forge/owiesandisraa.space/storage/app/`, and `private.tar.gz` unpacked there as `private/`. The bucket isn't copied: both servers read the same one. Check on the new server:
-
-   ```bash
-   sqlite3 storage/app/database.sqlite 'PRAGMA integrity_check; SELECT COUNT(*) FROM invitations; SELECT COUNT(*) FROM wishes;'
-   ```
-
-   The counts must match the old server's.
-5. **Start the new server's app:** the web daemon, then the queue worker. Repeat the dry run's two `curl --resolve` checks.
-6. **Point DNS at the new server,** in Cloudflare: the A records `marhab.app` and `*.marhab.app`, and in the `owiesandisraa.space` zone the A records `owiesandisraa.space` and `app.owiesandisraa.space` (proxied, so they switch at once and visitors see no DNS change). Change the `_acme-challenge.marhab.app` CNAME if Forge gave a new target. With automatic TTL the change reaches most visitors within five minutes.
-7. **Check, on the real addresses:**
-   - `https://marhab.app` and `https://marhab.app/en/pricing` load, with a valid certificate;
-   - `https://owiesandisraa.space` shows the invitation, with its photo and a wish's attachment (which come from the bucket);
-   - sign in at `https://marhab.app/login` and open a dashboard;
-   - send a test wish on a test invitation, and ask for a password reset for your own account: the email arrives;
-   - the web daemon's log in Forge shows no error or startup warning.
-8. **Turn the rest on:** the two scheduled jobs on the new server, then quick deploy if it was on. After a minute `~/logs/schedule.log` has a new line.
-9. **Leave the old server's site stopped and untouched** for a week.
-
-## Going back
-
-Within the first minutes, if a check in step 7 fails: point the DNS records back at 164.90.161.42 and start the old daemons and scheduled jobs. Nothing was written on the old server since step 2, so anything guests sent to the new server in between is lost unless the new `database.sqlite` is copied back first (stop the new daemons, then copy it as in step 4, in the other direction).
-
-After that, the new server is production: a problem is fixed there.
-
-## After a week
-
-- Delete the `owiesandisraa.space` and `marhab.app` sites from the old server, with their daemons, and keep one last copy of `~/backups/invitation`.
-- Update the daemon ID in `deploy/forge-deploy.sh` and the server's name in the README, in a pull request.
-- Set up staging on the old server (`staging.marhab.app`, from the `saas` branch, with the Paddle sandbox), as planned for Phase 6's sandbox gate.
-- Cloudflare's proxy for `marhab.app` (P6-12) is turned on only after this move has settled.
-
-## Who does what
-
-| Step | Who |
-| --- | --- |
-| Create the server, the sites, the daemons and the certificates in Forge; copy the `.env` | The owner |
-| The SSH steps (tools, first build, backup, copying the data) | The owner, or the developer with SSH access |
-| The DNS changes in Cloudflare | The developer's session, at the owner's word, or the owner |
-| The checks | Both |
+- Staging on the old server: `staging.marhab.app`, from the `saas` branch, with the Paddle sandbox, for Phase 6's sandbox gate. It needs its own A records, since `*.marhab.app` then points at the new server, and a port, database and bucket of its own.
+- Cloudflare's proxy for `marhab.app` (P6-12) is turned on only after the switch has settled.
