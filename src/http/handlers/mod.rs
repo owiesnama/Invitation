@@ -12,5 +12,6 @@ pub mod registrations;
 pub mod rsvps;
 pub mod sessions;
 pub mod share_card;
+pub mod webhooks;
 pub mod wish_media;
 pub mod wishes;

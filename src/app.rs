@@ -25,8 +25,11 @@ pub fn configure() -> ApplicationBuilder {
             let registration_open = config.section::<Registration>().open;
 
             routing
-                .web(move |route| routes::web::routes(route, &hosts, registration_open))
-                .api(routes::api::routes)
+                .web({
+                    let hosts = hosts.clone();
+                    move |route| routes::web::routes(route, &hosts, registration_open)
+                })
+                .api(move |route| routes::api::routes(route, &hosts))
                 .channels(routes::channels::routes)
                 .health("/up");
         })

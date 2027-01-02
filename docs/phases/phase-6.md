@@ -106,7 +106,7 @@ Packages stay priced in SAR halalas, the price of record: every quote, upgrade d
 
 ### Signed webhooks and activation (P6-4, PAY-6, PAY-7)
 
-- **`POST /api/webhooks/paddle`** in `src/routes/api.rs`, at the platform's host only. The api routes aren't grouped by host today, so `src/app.rs` passes `Hosts` into `routes::api::routes` as it does for `web`, and the route is put under `.domain(&hosts.platform)`. It is stateless, so no session, no CSRF token and no cookie, as `docs/csrf.md` advises for a provider's webhook. Its handler, `webhooks::paddle::store`, reads the exact bytes with `request.content()` (`docs/requests.md`) and the `Paddle-Signature` header.
+- **`POST /api/webhooks/payment`** in `src/routes/api.rs`, at the platform's host only. The api routes aren't grouped by host today, so `src/app.rs` passes `Hosts` into `routes::api::routes` as it does for `web`, and the route is put under `.domain(&hosts.platform)`. It is stateless, so no session, no CSRF token and no cookie, as `docs/csrf.md` advises for a provider's webhook. Its handler, `webhooks::payment::store`, reads the exact bytes with `request.content()` (`docs/requests.md`) and the `Paddle-Signature` header.
 - **No secret, no webhook.** While `PADDLE_WEBHOOK_SECRET` is empty the handler answers `503` to everything, before reading anything, so an unconfigured server can't be sent an event that counts.
 - **The signature** is checked before the body is parsed. Split the header on `;` and take `ts` and every `h1`. Compute HMAC-SHA256 of `ts:body` with the secret, and compare it in constant time with each `h1`. Anything else is a `401` with no detail, logged with the body's length and not the body. This needs the `hmac` crate (0.13, already in `Cargo.lock` through the framework, alongside the app's `sha2` 0.11), because the framework's own helper is crate-private in 0.7.0. The pull request gives the reason.
 - **The timestamp.** If Paddle signs each retry again with a fresh `ts` (to verify), a `ts` more than 5 minutes from the server's clock is refused. If retries keep the first `ts`, a tolerance would drop every retry after an outage, so none is applied. Replaying an event is harmless either way: event ids are recorded once, and nothing activates without reading the transaction from Paddle.
@@ -206,6 +206,7 @@ If Paddle refuses or doesn't answer within 10 seconds, the order is cancelled, t
   | `not_activated` | Paid, and couldn't be activated |
   | `paid_after_cancel` | Paid on a transaction the order had cancelled |
   | `refund_pending` | A refund waiting for Paddle's approval for more than 3 days |
+  | `refund_currency` | Refunded in a currency other than the one charged, so the amount isn't compared with what was charged |
   | `refund_of_replaced` | Refunded after its entitlement had already ended or been replaced, so nothing was ended |
   | `chargeback`, `chargeback_reverse` | A chargeback, or its reversal |
   | `unknown_transaction` | An event for no order (from `payment_events`) |
@@ -422,7 +423,7 @@ Today the second currency is the one asked for with `?currency=`, or the account
   - the visitor's address: behind the proxy every request comes from Cloudflare, so the throttles and the logs must read `CF-Connecting-IP` from Cloudflare's ranges only (the framework's trusted proxies, and nginx's real-IP settings in Forge);
   - the certificate's renewal, which already uses the `_acme-challenge` DNS record and so doesn't depend on the proxy;
   - caching: Cloudflare doesn't cache pages by default, and the pages that show a price are sent `private`, so no visitor is served another country's page;
-  - Paddle's webhook: a rule that skips bot and firewall checks for `POST /api/webhooks/paddle` ([Production](#production-step-by-step), step 6, which now applies);
+  - Paddle's webhook: a rule that skips bot and firewall checks for `POST /api/webhooks/payment` ([Production](#production-step-by-step), step 6, which now applies);
   - the privacy policy: its hosting passage says no site is behind Cloudflare's proxy. It changes to say that the platform's own pages pass through Cloudflare, which sees the visitor's address and tells us their country, used only to choose the currency shown and not stored. The owner approves it.
 - **The switch itself** is a production change the owner approves when this pull request is released: the proxy is turned on for the `marhab.app` record, then the site, sign-in, an upload in the dashboard and the pricing page's currency are checked, and it is turned off again if any fails.
 
@@ -445,9 +446,15 @@ In this order, each into `saas`, before pull request 3:
 ### Progress of the revision
 
 - **Pull request A** (P6-10, dollar prices) is merged into `saas` and runs on staging.
-- **Pull request B** (P6-11, the catalog) is built: `paddle_prices`, `paddle:catalog`, the client's catalog calls, and `create_transaction` taking what `PaddlePrice::sold_for` finds. `PADDLE_PRODUCT_ID` is gone. `orders.paddle_price_id` exists for the check before activating, which the pull request that builds activation writes and reads.
+- **Pull request B** (P6-11, the catalog) is merged into `saas` and runs on staging, whose database holds the sandbox's six price ids. It was built as: `paddle_prices`, `paddle:catalog`, the client's catalog calls, and `create_transaction` taking what `PaddlePrice::sold_for` finds. `PADDLE_PRODUCT_ID` is gone. `orders.paddle_price_id` exists for the check before activating, which the pull request that builds activation writes and reads.
 - **The sandbox's catalog** was made on 2027-01-02 through Paddle's API, in the shape the command makes it, at the owner's word, before the command existed. Run against the sandbox the same day, `sandbox_transactions` found the three products and six prices in place, changed nothing and kept their ids.
 - **Seen in that run, for the gate:** Paddle refuses every transaction (`transaction_default_checkout_url_not_set`) until the account has a default payment link, set in Paddle's dashboard, so whether a transaction takes a catalog price id, or a one-off price on a catalog product, is still to see. `SAR` isn't a currency Paddle takes for a transaction, which settles that nothing is charged in it.
+- **Seen once the owner had set the default payment link** (`https://staging.marhab.app`, 2027-01-02): a transaction is created by a catalog price id, and by a one-off price on a catalog product; it starts `draft`, not `ready`, with no tax until a buyer's country is known; its `checkout.url` is the payment link with `?_ptxn=`; both were cancelled through the API. The gate's question about the catalog is settled.
+- **Pull request 3** (P6-4, applying Paddle's state) is built, with four things the plan above left open or said otherwise:
+  - the webhook's address is `/api/webhooks/payment`, as the owner set the sandbox's destination;
+  - no tolerance on the signature's timestamp, since whether Paddle signs a retry afresh is still unverified, and a replayed event does nothing;
+  - a refused payment leaves Paddle's transaction as it was, so `failed` is the event's word, taken only while the API says the transaction is still `draft` or `ready`;
+  - what was refunded is the sum of the approved refunds and chargebacks Paddle lists for the transaction, read afresh on every adjustment event, so the same adjustment told of twice is counted once; one in another currency is the new problem `refund_currency`.
 - **The order of work**, as the owner put it on 2027-01-02: the integration is built and tried on staging with the sandbox; the live site stays on `CHECKOUT=requests` until the whole of it is ready, and Paddle's review of the live account is asked for then.
 
 ## Database changes
@@ -469,7 +476,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 - `POST /dashboard/invitations/{invitation}/orders/{order}/confirmation` (`dashboard::order_confirmations::store`): reads the transaction from Paddle and applies it. Throttled, as `orders::store` is.
 - `GET /dashboard/orders/{order}/receipt` (`dashboard::order_receipts::show`), for the account's orders, including those of a deleted invitation.
 - `GET /pay` (`payments::show`): Paddle's default payment link, at the platform's host.
-- `POST /api/webhooks/paddle` (`webhooks::paddle::store`), at the platform's host only, with `Hosts` passed into `routes::api::routes`.
+- `POST /api/webhooks/payment` (`webhooks::payment::store`), at the platform's host only, with `Hosts` passed into `routes::api::routes`.
 - The Package tab, the Overview, the list and the account get props for the open order, the history and `checkout`.
 - Console: `payments:reconcile`, `order:list`, `order:refund`; `package:grant --order`; `package:end`'s refusal.
 
@@ -487,7 +494,7 @@ Since pull request 1 goes out with Phase 9's site release, this holds as long as
 | `src/config/services.rs` | The `Paddle` and `Checkout` sections |
 | `src/app.rs`, `src/routes/web.rs`, `src/routes/api.rs` | `Hosts` passed to the api routes, and the routes above |
 | `src/http/handlers/dashboard/orders.rs`, `order_confirmations.rs`, `order_receipts.rs`, `packages.rs`, `overviews.rs`, `invitations.rs`, `src/http/handlers/account/mod.rs`, `src/http/handlers/payments.rs` | New handlers. The Package tab's offers, open order and history; the account's purchases; `/pay` |
-| `src/http/handlers/webhooks/paddle.rs`, `src/http/handlers/mod.rs` | New: the webhook |
+| `src/http/handlers/webhooks/payment.rs`, `src/http/handlers/mod.rs` | New: the webhook |
 | `src/http/handlers/marketing/faq.rs`, `pricing.rs`, `mod.rs` | `Facts::checkout`. The answers and the `Product` data follow the setting |
 | `src/console/orders.rs`, `src/console/site_stats.rs`, `src/console/mod.rs` | New commands, the hourly and daily tasks, and the stats |
 | `database/migrations/` | The two tables |
@@ -683,7 +690,7 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 - **Double activation.** Event ids are unique, statuses only move forward, the order changes with a conditional update below `paid`, everything is one database transaction, and the partial unique index allows one active entitlement.
 - **Refunds ending the wrong package.** A refund ends only the entitlement its order activated, and only while that one is active. Anything else is listed.
 - **Rolling back past pull request 1.** An older binary can't read an `order` entitlement. Pull request 1 goes out with Phase 9's site release, long before the first order, and rollbacks never go earlier once one exists.
-- **Cloudflare blocking Paddle.** Bot protection or firewall rules in front of `marhab.app` could challenge Paddle's POSTs, and webhooks would then never arrive. A rule lets `/api/webhooks/paddle` through; reconciliation covers it if something slips.
+- **Cloudflare blocking Paddle.** Bot protection or firewall rules in front of `marhab.app` could challenge Paddle's POSTs, and webhooks would then never arrive. A rule lets `/api/webhooks/payment` through; reconciliation covers it if something slips.
 - **Network.** Production must reach `api.paddle.com`. The sandbox gate needs a machine Paddle can reach. This cloud environment needs the owner's approval for Paddle's sandbox hosts, and even then can't receive webhooks.
 - **Refunds pending.** Live refunds wait for Paddle's approval. The package stays until then, and a refund pending more than 3 days is listed with its age.
 - **Fees on small amounts.** Paddle's fee (about 5% plus 50 cents, to verify) takes a larger share of a 100 SAR upgrade. That is a business point for the owner, not a code one.
@@ -695,15 +702,15 @@ For the owner, in this order.
 
 1. **Phase 9's site release, with pull request 1.** Pull request 1 is merged into `saas` first, with the Paddle passages moved out of the policies (your decision of 2027-01-01). You approve the three policies as they are now (their owner markers filled in, `approved` set), so `legal:check` passes (it only reports drafts in CI and the deploy until pull request 8). None of their markers waits for Paddle. Then the public site goes out as [Phase 9's steps](phase-9.md#production-step-by-step) say. Pull request 1 is inert there: `CHECKOUT` is `requests` and nothing calls Paddle. Every Phase 6 release comes after this one.
 2. **Paddle account: the hard stop.** Sign up for Paddle Billing, complete the business verification for your country and bank, and confirm that Paddle will pay out to that bank. With Paddle, settle the gate's items 1, 2, 3, 9, 10, 11 and 12: the currency, tax, refund window, payment methods, buyer countries and whether you may buy from yourself to test. Tell the lead the answers. Nothing after pull request 2 is built until then.
-3. **Sandbox account**, separate, at sandbox-vendors.paddle.com: an API key, a client-side token, the catalog product if used, the default payment link, and a webhook destination. The destination is staging's, or the developer's machine's, `/api/webhooks/paddle`, with the events `transaction.paid`, `transaction.completed`, `transaction.payment_failed`, `transaction.canceled`, `adjustment.created` and `adjustment.updated`. The values go into that machine's `.env`, never into a message or a document.
+3. **Sandbox account**, separate, at sandbox-vendors.paddle.com: an API key, a client-side token, the catalog product if used, the default payment link, and a webhook destination. The destination is staging's, or the developer's machine's, `/api/webhooks/payment`, with the events `transaction.paid`, `transaction.completed`, `transaction.payment_failed`, `transaction.canceled`, `adjustment.created` and `adjustment.updated`. The values go into that machine's `.env`, never into a message or a document.
 4. **Staging** (P9b-14), provisioned now if it can be. Otherwise the developer's own machine. The [sandbox gate](#testing-and-the-sandbox-gate) runs there with real signed webhooks, and must pass. This cloud environment can't replace it. Approve the Paddle sandbox hosts for this cloud environment only if the lead asks, for the outgoing checks.
 5. **Live setup**, in the live Paddle account:
    - submit `marhab.app` for domain approval (Checkout › Website approval), and wait for it;
    - set the default payment link to `https://marhab.app/pay`;
    - create the API key, with only transactions, adjustments and invoices;
    - create the client-side token, and the product if used;
-   - create the webhook destination `https://marhab.app/api/webhooks/paddle` with step 3's events.
-6. **Cloudflare.** First check in Cloudflare's DNS whether `marhab.app` is proxied (orange cloud): it isn't today, and then no Cloudflare rule is in Paddle's way. If it is, make sure no bot or firewall rule challenges `POST /api/webhooks/paddle`: add a rule that skips them for that path. Check production reaches Paddle with `curl -sI https://api.paddle.com` from the server.
+   - create the webhook destination `https://marhab.app/api/webhooks/payment` with step 3's events.
+6. **Cloudflare.** First check in Cloudflare's DNS whether `marhab.app` is proxied (orange cloud): it isn't today, and then no Cloudflare rule is in Paddle's way. If it is, make sure no bot or firewall rule challenges `POST /api/webhooks/payment`: add a rule that skips them for that path. Check production reaches Paddle with `curl -sI https://api.paddle.com` from the server.
 7. **Approve the policies again.** Pull request 8 adds the Paddle passages into your approved policies, keeping every answer you filled, and sets them back to drafts with only the seven Paddle markers: Paddle's approval of the account and its buyer terms' link, the currency charged and tax, Paddle's data terms and Paddle.js's cookies, how long purchase records are kept, how long Paddle takes to approve and pay a refund, and how its receipt lets a buyer ask for one. Fill them in with step 2's answers, read the text, and set `approved` again, in a pull request into `saas`, before releasing. `legal:check` stops the deploy while any is a draft.
 8. **Backup**, with `deploy/backup.sh`, as for every release.
 9. **Deploy** pull requests 2 to 8 with `CHECKOUT=requests`. Forge's previous release contains pull request 1 (step 1), so a rollback stays safe. Then add these to the site's `.env` in Forge, with values that contain no spaces:

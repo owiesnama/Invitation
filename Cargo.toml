@@ -11,6 +11,8 @@ name = "app"
 
 [dependencies]
 hex = "0.4"
+# Paddle signs its webhooks with HMAC-SHA256; the framework's own helper is private. Already in the tree through it.
+hmac = "0.13"
 # Photos are decoded and re-encoded, never stored as sent; only the formats the photo form takes.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 jpeg-encoder = "0.7"

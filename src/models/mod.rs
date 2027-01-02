@@ -12,7 +12,7 @@ mod slug_redirect;
 mod user;
 mod wish;
 
-pub use entitlement::{Allowance, Entitlement, EntitlementEnd, EntitlementSource, GrantRefused};
+pub use entitlement::{Allowance, Entitlement, EntitlementEnd, EntitlementSource, GrantRefused, Quote};
 pub use exchange_rate::ExchangeRate;
 pub use invitation::{
     FILE_DELETION_BOUND, Invitation, InvitationFactory, InvitationPolicy, InvitationStatus, StorageUsed,
