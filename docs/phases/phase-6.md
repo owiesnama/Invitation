@@ -1,5 +1,7 @@
 # Phase 6 plan: payments and checkout
 
+**Revised on 2027-01-02** by the owner's decisions: packages are priced in US dollars (5, 15 and 25), sold from a Paddle catalog, and shown in the visitor's country's currency; see [the revision](#revision-of-2027-01-02-dollar-prices-the-catalog-and-the-visitors-currency), which wins where it disagrees with the text below.
+
 Status: written on 2027-01-01 and revised the same day after its review (see [Review of #91](#review-of-91)); approved by the owner on 2027-01-01, with the refund rule decided (see [Decisions](#decisions-to-confirm)); the same day the owner moved the Paddle passages out of the policies until checkout (see [Legal text](#legal-text-pull-request-1-then-pull-request-8)). Covers backlog items P6-1 to P6-9 and requirements PAY-5 to PAY-12. The provider is Paddle (Paddle Billing), chosen by the owner on 2027-01-01 (P6-1).
 
 The goal is that a couple can pay for a package online and publish without anyone stepping in, and that a package activates only once Paddle has confirmed the payment and the server has checked it with Paddle.
@@ -364,6 +366,82 @@ The variables below (`PADDLE_SANDBOX_KEEP=1`, `PADDLE_SANDBOX_TRANSACTION=txn_�
 7. **Retries (item 7).** Needs a webhook receiver, so it waits for pull request 3 on staging or the developer's machine with a tunnel: a notification destination whose endpoint answers `500` (and one that answers after 6 to 10 seconds), logging the `Paddle-Signature` header and the time of each attempt, shows whether a retry is signed again with a fresh `ts`, how far apart the attempts are, and how long Paddle waits for an answer.
 8. **After.** Revoke the key if it was ever written anywhere. The transactions kept, paid and refunded stay in the disposable sandbox account, which is for this run only. Write the answers into the facts table and [the gate](#the-gate-before-pull-request-3), drop their "to confirm" marks, and change the client in pull request 3 where a field turned out different.
 
+## Revision of 2027-01-02: dollar prices, the catalog and the visitor's currency
+
+Status: written on 2027-01-02 from the owner's decisions of that day; awaiting the owner's approval before any code. It changes three things the plan above decided, and where the two disagree this section wins: the prices and their currency ([Currency](#currency)), the catalog ("Catalog or not" in [Decisions](#decisions-to-confirm)) and how the second currency a price is shown in is chosen. Everything else stands, the gate included: these three pull requests need no checkout, so they are built before it.
+
+### Decided by the owner on 2027-01-02
+
+| Decision | Decided |
+| --- | --- |
+| The prices | Basic 5 USD, Standard 15 USD, Premium 25 USD, in place of 99, 199 and 349 SAR |
+| The price of record | The US dollar. Packages are stored, quoted, charged and refunded in US cents; nothing is converted at the peg any more |
+| The currency a visitor sees | Their country's, approximately, beside the dollar price |
+| How the country is known | Cloudflare's proxy in front of `marhab.app`, which adds the `CF-IPCountry` header |
+| The sandbox | The owner has opened a Paddle sandbox account (the [sandbox run](#sandbox-run)'s step 1). The live account's approval stays the gate's first item |
+
+### Dollar prices (P6-10)
+
+- **`packages.price` is in US cents**: 500, 1500 and 2500, set by a migration. So the upgrades are 10 USD (Basic to Standard), 20 USD (Basic to Premium) and 10 USD (Standard to Premium).
+- **What was already granted stays as it was.** A `Snapshot` gains `currency` (`SAR` when missing, so every stored snapshot reads as before) and `entitlements` a `paid_currency` column defaulting to `SAR`; no stored row is rewritten. `Entitlement::quote` for an upgrade from a package granted in SAR takes that package's price at the peg (`halalas × 4 / 15`, today's `money::charged_in`, kept for this alone), so the difference is in cents.
+- **Orders** are in cents: `due` is what is charged, and `charged_amount` and `charged_currency` repeat it (`USD`). No order exists in production, since checkout never opened, so nothing is migrated.
+- **`src/support/money.rs`** writes dollars as the price («5 دولارات», "$5") and, beside it, the approximate amount in a shown currency, as it does today beside SAR. `CHARGED_IN`, `fee` and the wording «تُدفع … دولاراً أمريكياً عبر Paddle» go: the price is the charge.
+- **`exchange_rates` are per US dollar.** The migration multiplies each stored rate by 3.75, and SAR joins the shown currencies as the twelfth, at the peg. `currency:rate` then takes a rate per dollar.
+- **The words change together:** pricing and its `Product` data (`USD`), the Package tab, the Overview, the FAQ (`faq::Facts`), `packageRules`, the README, `docs/prd.md`, and the terms' sentence that packages are priced in Saudi riyals, which is the owner's text to approve.
+- **For the owner to weigh:** Paddle's public fee is about 5% plus 50 US cents a transaction (to verify, as the facts table says), so about 75 cents of a 5 USD sale and 1 USD of a 10 USD upgrade. With tax included, a Saudi buyer's 15% VAT also comes out of the 5 USD.
+
+### The Paddle catalog (P6-11)
+
+The plan gave each transaction a one-off price, since "upgrade differences vary". They don't: an upgrade is the new package's price less the current one's, so three packages have three upgrades, and everything sold fits a catalog of three products and six prices.
+
+| Product | Price | USD |
+| --- | --- | --- |
+| Basic | Full | 5 |
+| Standard | Full | 15 |
+| Standard | Upgrade from Basic | 10 |
+| Premium | Full | 25 |
+| Premium | Upgrade from Basic | 20 |
+| Premium | Upgrade from Standard | 10 |
+
+- **The `packages` table is the source; Paddle's catalog is made from it.** `paddle:catalog` reads Paddle's products and prices and prints what differs from the packages on sale; with `--apply` it creates what is missing. Nothing is made by hand in Paddle's dashboard. Each product is named after its package in both languages, with tax category `standard`; each price has `tax_mode: internal` and a quantity of exactly 1, and carries the package's slug (and the one upgraded from) in its `custom_data`, so the command recognises its own.
+- **A `paddle_prices` table** keeps Paddle's ids: the environment (`sandbox` or `live`, so the two never mix), the package, the package upgraded from (or none), Paddle's product and price ids, and the amount and currency the price was created at. `PADDLE_PRODUCT_ID` and its setting go.
+- **A changed price is a new Paddle price.** `--apply` creates the new one and archives the old, so a past transaction keeps the price it was sold at (that an archived price stays on its transactions, and can't be sold again, is to confirm in the sandbox). A package no longer on sale has its prices archived.
+- **`Api::create_transaction` sends the catalog price's id** when `paddle_prices` holds one for the order's package and upgrade at exactly the order's amount and currency. Otherwise it sends today's one-off price on the package's catalog product, which covers an order whose snapshot is older than a price change and an upgrade from a package granted in SAR. Without any product for the package, the order is refused as Paddle refusing is today, and the log says to run `paddle:catalog --apply`.
+- **Before activating**, the transaction's item must also name the catalog price the order was created with, beside the quantity, unit price and currency the plan already checks.
+- **The client** (`src/support/paddle.rs`) gains listing, creating and updating products and prices, each tested with `client::fake()`. The [sandbox run](#sandbox-run) gains a step: `paddle:catalog --apply` against the sandbox, then a transaction by catalog price id, read back. The gate's item 6 becomes whether a transaction takes a catalog price id, and a one-off price on a catalog product.
+- **Startup:** while `CHECKOUT` isn't `requests`, the server warns if a package on sale has no current price in `paddle_prices` for the environment.
+
+### The visitor's currency (P6-12)
+
+Today the second currency is the one asked for with `?currency=`, or the account's. With no choice made, it becomes the visitor's country's.
+
+- **Cloudflare's proxy for `marhab.app` only.** `*.marhab.app` and invitations' own domains stay unproxied: guests' pages show no price, and the free plan refuses uploads over 100 MB, which guests' videos must never meet. Checked on 2027-01-02: the zone is on the free plan, `marhab.app` and `*.marhab.app` are A records and not proxied, and its SSL mode is Full.
+- **The header.** The pricing page, the Package tab and the Overview read `CF-IPCountry` and take that country's currency if it is one of the twelve shown and has a recent rate; otherwise the dollar price stands alone. The order is: the currency asked for, then the account's, then the country's. The server can still be reached without the proxy, so the header can be forged: it only ever chooses which approximate amount is shown, never a price, a tax or what is allowed.
+- **The dollar price is always shown**, with the local amount marked approximate, since Paddle charges the dollars (or its own conversion of them, the gate's item 2).
+- **What the proxy changes besides**, each checked in this pull request or at the switch:
+  - the visitor's address: behind the proxy every request comes from Cloudflare, so the throttles and the logs must read `CF-Connecting-IP` from Cloudflare's ranges only (the framework's trusted proxies, and nginx's real-IP settings in Forge);
+  - the certificate's renewal, which already uses the `_acme-challenge` DNS record and so doesn't depend on the proxy;
+  - caching: Cloudflare doesn't cache pages by default, and the pages that show a price are sent `private`, so no visitor is served another country's page;
+  - Paddle's webhook: a rule that skips bot and firewall checks for `POST /api/webhooks/paddle` ([Production](#production-step-by-step), step 6, which now applies);
+  - the privacy policy: its hosting passage says no site is behind Cloudflare's proxy. It changes to say that the platform's own pages pass through Cloudflare, which sees the visitor's address and tells us their country, used only to choose the currency shown and not stored. The owner approves it.
+- **The switch itself** is a production change the owner approves when this pull request is released: the proxy is turned on for the `marhab.app` record, then the site, sign-in, an upload in the dashboard and the pricing page's currency are checked, and it is turned off again if any fails.
+
+### Pull requests
+
+In this order, each into `saas`, before pull request 3:
+
+- **A. Dollar prices** (P6-10).
+- **B. The Paddle catalog** (P6-11), with its sandbox step.
+- **C. The visitor's currency** (P6-12), released with the Cloudflare switch and the privacy policy's new passage.
+
+### To confirm
+
+| Question | Options | Recommended |
+| --- | --- | --- |
+| Who makes the sandbox catalog | The owner runs `paddle:catalog --apply` on their machine; or this cloud environment does, with `sandbox-api.paddle.com` allowed and a sandbox key entered in the secure form | This environment, for the sandbox only; the live catalog is made on the server |
+| A price Paddle converts | Paddle's automatic currency conversion may charge some buyers in their own currency at its rate | As the plan says: off if Paddle allows it, otherwise stated on the review page |
+| Countries outside the twelve currencies | The dollar price alone; or more currencies | The dollar price alone |
+
 ## Database changes
 
 | Migration | Change |
@@ -563,11 +641,11 @@ Each follows the usual process: a review, the fixes, green CI, then merged into 
 
 | Decision | Options | Recommended |
 | --- | --- | --- |
-| The currency charged | SAR, if Paddle supports it; otherwise USD at the 3.75 peg; or another currency at a market rate | SAR if the gate finds it. Otherwise USD at the peg, stated on every fee before paying. Never a floating rate |
+| The currency charged (**decided by the owner on 2027-01-02**) | SAR, if Paddle supports it; otherwise USD at the 3.75 peg; or priced in USD | **Decided: priced and charged in US dollars**, 5, 15 and 25 (see [the revision](#revision-of-2027-01-02-dollar-prices-the-catalog-and-the-visitors-currency)) |
 | Automatic currency conversion | Off; on, with the wording | Off if Paddle allows it. Otherwise on, with «قد يعرض Paddle المبلغ بعملة بلدك بسعر صرفه», and the charged total shown from Paddle's report |
 | Tax | Prices include tax (Paddle takes it out); or tax is added at checkout | Included, so the fee the pages state is what is paid. You receive less where tax is higher. A tax Paddle adds anyway is shown, and isn't a problem |
 | The refund rule (**decided by the owner on 2027-01-01**) | Keep "7 days, if never published", which Paddle will likely refuse; an unconditional 14 days; 14 days unless the invitation has been shared or has RSVPs, if Paddle accepts a condition | **Decided: the shortest window Paddle accepts, in full, only while the invitation has not been shared and has no RSVPs, if Paddle accepts that condition.** "Shared" is read as "published": the app can see a publish, not a link being sent. The gate asks Paddle; if it insists on no condition, the owner decides again before pull request 8's policy text is approved. Until then it is the rule for today's packages, granted by hand, with no Paddle marker in the policy |
-| Catalog or not | A catalog product and price per package; one catalog product with a non-catalog price per transaction; everything non-catalog | One catalog product for Marhab's packages with a non-catalog price each time, since upgrade differences vary. Fully non-catalog if the sandbox allows it, which needs no ID in the settings |
+| Catalog or not (**decided by the owner on 2027-01-02**) | A catalog product and price per package; one catalog product with a non-catalog price per transaction; everything non-catalog | **Decided: a catalog**, three products and six prices made from the `packages` table by `paddle:catalog` (see the revision) |
 | Overlay or inline checkout | Overlay; inline in the order page | Overlay: less to build and test, and the order page stays ours |
 | The event that activates | `transaction.paid`; `transaction.completed`; whichever comes first | Whichever comes first, confirmed by the API, since both mean the payment was captured |
 | Webhook trust | Apply the signed payload; or read the transaction from the API before acting | Read the API before acting, one call per payment event, so a leaked secret can't activate anything. A `503` when Paddle's API is down, with reconciliation behind it |
