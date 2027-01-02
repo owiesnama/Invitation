@@ -1,7 +1,7 @@
 use app::models::{Invitation, User};
 use app::support::share_card::ShareCard;
 use app::support::themes::{self, Choice, Settings};
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -31,6 +31,7 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
         .form([("palette", "night"), ("font", "naskh")])
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/"))
         .await
@@ -47,6 +48,7 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
         .form([("palette", "rose")])
         .await
         .assert_redirect();
+    update_for_guests(&app, &invitation).await?;
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
@@ -57,6 +59,7 @@ async fn the_owner_picks_a_palette_and_fonts_their_guests_see(app: Application) 
         .form([("palette", "night")])
         .await
         .assert_redirect();
+    update_for_guests(&app, &invitation).await?;
 
     // The share card follows the palette, and the one it replaces is cleared away.
     let invitation = Invitation::find_or_fail(invitation.id).await?;
@@ -129,6 +132,7 @@ async fn each_theme_keeps_its_own_settings(app: Application) -> laravel::Result<
 
     // Minimal has a palette called `night` too, but the owner never picked it there.
     choose("minimal").await.assert_redirect();
+    update_for_guests(&app, &invitation).await?;
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()
@@ -137,6 +141,7 @@ async fn each_theme_keeps_its_own_settings(app: Application) -> laravel::Result<
         .equals("look.tokens", json!({}));
 
     choose("gold").await.assert_redirect();
+    update_for_guests(&app, &invitation).await?;
     app.get(at(&invitation, "/"))
         .await
         .assert_inertia()

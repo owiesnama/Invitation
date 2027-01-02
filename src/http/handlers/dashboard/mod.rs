@@ -20,6 +20,7 @@ pub mod share_card;
 pub mod slugs;
 pub mod theme;
 pub mod theme_settings;
+pub mod updates;
 pub mod wish_exports;
 pub mod wish_media;
 pub mod wishes;

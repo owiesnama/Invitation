@@ -373,6 +373,7 @@ async fn a_copy_has_everything_the_owner_made_and_nothing_of_the_guests(app: App
     original
         .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
         .await?;
+    original.apply_draft().await?;
     let photo = original.photo.clone().expect("the original has a photo");
     let wish = Wish::factory()
         .for_(Wish::invitation, &original)
@@ -450,6 +451,7 @@ async fn deleting_a_copy_leaves_the_original_whole(app: Application) -> laravel:
     original
         .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
         .await?;
+    original.apply_draft().await?;
     let photo = original.photo.clone().expect("the original has a photo");
     let copy = original.copy_for(&owner, "the-copy").await?;
 
@@ -475,6 +477,7 @@ async fn a_photo_that_cannot_be_copied_leaves_the_copy_without_one(app: Applicat
     original
         .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
         .await?;
+    original.apply_draft().await?;
     storage::delete(original.photo.as_deref().expect("the original has a photo")).await?;
 
     let copied = app

@@ -19,7 +19,7 @@ import { pageTitle } from '@/occasions';
 import { themeComponent } from '@/themes';
 import type { Look, MediaKind, OwnRsvp, ThemeProps, Wedding } from '@/types';
 
-const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; wishes_open: boolean; wishes_full: boolean; wish_media: MediaKind[]; rsvps_open: boolean; rsvps_full: boolean; own_rsvp: OwnRsvp | null }>();
+const props = defineProps<ThemeProps & { theme: string; look: Look; previewing: boolean; hidden_from_guests: boolean; waiting_for_update: boolean; wishes_open: boolean; wishes_full: boolean; wish_media: MediaKind[]; rsvps_open: boolean; rsvps_full: boolean; own_rsvp: OwnRsvp | null }>();
 
 const Theme = computed(() => themeComponent(props.theme));
 
@@ -88,7 +88,7 @@ const title = computed(() => pageTitle(props.occasion, wedding.value));
         role="status"
         data-testid="preview-bar"
     >
-        {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف الآن.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
+        {{ hidden_from_guests ? 'معاينة خاصة: لا يراها الضيوف الآن.' : waiting_for_update ? 'معاينة المسودة: لم تصل تعديلاتك إلى ضيوفك بعد.' : 'معاينة: هكذا يرى الضيوف دعوتك.' }}
     </p>
 
     <component :is="Theme" :occasion="occasion" :wedding="wedding" :approved_wishes="approved_wishes" :own_wish="own_wish" :photo="photo" :music="music" />

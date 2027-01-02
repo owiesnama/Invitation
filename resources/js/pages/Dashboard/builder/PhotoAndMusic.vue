@@ -14,6 +14,8 @@ const props = defineProps<{
     base: string;
     /** Whether the package includes music; without, guests hear none and only `none` may be chosen. */
     musicAllowed: boolean;
+    /** Whether a change waits for an update. */
+    waits: boolean;
     /** Which package includes music, or that this one doesn't. */
     musicNote: string | null;
 }>();
@@ -105,7 +107,7 @@ const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
     <section class="grid gap-5 rounded-xl border border-ui-divider bg-ui-raised px-4.5 py-5" aria-labelledby="photo-music-heading">
         <div>
             <h2 id="photo-music-heading" class="text-xl leading-snug font-bold">الصورة والموسيقى</h2>
-            <p class="text-sm text-ui-muted">تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة.</p>
+            <p class="text-sm text-ui-muted">{{ waits ? 'تُحفظ في المسودة، ولا يراها ضيوفك حتى تحدّث الدعوة.' : 'تُحفظ فوراً، ويراها ضيوفك حين تنشر الدعوة.' }}</p>
         </div>
 
         <div class="grid gap-3">
@@ -143,7 +145,7 @@ const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
             <h3 class="text-sm font-bold">الموسيقى</h3>
             <p class="text-sm text-ui-muted">ألحان أصلية يعزفها المتصفح. لا تبدأ إلا حين يضغط الضيف زر الموسيقى، وتستطيع تجربتها في المعاينة.</p>
             <p v-if="musicNote" class="text-sm text-ui-danger" data-package-note>
-                {{ musicNote }}<template v-if="!musicAllowed">، فلا يسمع الضيوف موسيقى.</template>
+                {{ musicNote }}<template v-if="waits">. جرّبها هنا، ولا تصل إلى ضيوفك إلا بباقة تشملها.</template><template v-else-if="!musicAllowed">، فلا يسمع الضيوف موسيقى.</template>
             </p>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="الموسيقى">
                 <button

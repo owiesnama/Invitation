@@ -24,12 +24,15 @@ pub async fn update(mut invitation: Invitation, Valid(choice): Valid<ThemeChoice
     if !themes::exists(&choice.theme) {
         invalid!(theme => "unknown");
     }
-    if !invitation.allowance().await?.allows_theme(&choice.theme) {
+    // One that waits for an update may be tried first; updating is what the package decides.
+    if !invitation.waits_for_update() && !invitation.allowance().await?.allows_theme(&choice.theme) {
         invalid!(theme => "package");
     }
 
     invitation.activate_theme(&choice.theme).await?;
-    share_card::refresh(&invitation).await;
+    if !invitation.waits_for_update() {
+        share_card::refresh(&invitation).await;
+    }
     inertia::flash("theme", "activated")?;
 
     Ok(Redirect::back())

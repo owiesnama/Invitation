@@ -521,7 +521,7 @@ async fn files_of_a_deleted_invitation_stay_in_the_quarantine(app: Application) 
 /// A new one must be read there, or its files would be taken for orphans, and then added here.
 #[laravel::test]
 async fn prune_reads_every_column_that_holds_a_file(_app: Application) -> laravel::Result<()> {
-    const READ_BY_PRUNE: [&str; 2] = ["invitations.photo", "wishes.media_path"];
+    const READ_BY_PRUNE: [&str; 3] = ["invitations.draft_photo", "invitations.photo", "wishes.media_path"];
     let tables = laravel::db::query!(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
     )
@@ -553,6 +553,7 @@ async fn prune_reads_every_column_that_holds_a_file(_app: Application) -> larave
                 && !name.ends_with("_kind")
                 && !name.ends_with("_status")
                 && !name.ends_with("_is_public")
+                && !name.ends_with("_removed")
             {
                 holding_files.push(format!("{table}.{column}"));
             }

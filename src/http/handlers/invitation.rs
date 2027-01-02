@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use crate::http::InvitationVisit;
 use crate::http::handlers::{rsvps, wishes};
-use crate::models::{Invitation, MediaKind, Occasion, Rsvp, Wish, WishStatus};
+use crate::models::{Allowance, Invitation, MediaKind, Occasion, Rsvp, Wish, WishStatus};
 use crate::support::share_card::ShareCard;
 use crate::support::themes::Look;
 use crate::support::wedding::{Name, Wedding};
@@ -18,6 +18,8 @@ struct InvitationPage {
     previewing: bool,
     /// The owner is previewing an invitation guests can't open yet, so the page says so.
     hidden_from_guests: bool,
+    /// The preview holds changes guests get only with the next update.
+    waiting_for_update: bool,
     /// Whether guests may still send, change and take back wishes; they close some days after the wedding day.
     wishes_open: bool,
     /// Whether the invitation has as many wishes as its package allows; never how many.
@@ -90,6 +92,30 @@ impl Media {
     }
 }
 
+/// What an invitation's page shows: what guests were given, or, in the couple's preview, what waits in the draft.
+pub struct Shown {
+    pub theme: String,
+    pub look: Look,
+    pub wedding: Wedding,
+    pub photo_version: Option<String>,
+    pub music: Option<String>,
+    /// Whether any of it waits for the next update.
+    pub waiting: bool,
+}
+
+impl Shown {
+    pub fn to_guests(invitation: &Invitation, theme: String, allowance: &Allowance) -> Self {
+        Self {
+            look: invitation.look(&theme, allowance),
+            theme,
+            wedding: invitation.wedding(),
+            photo_version: invitation.photo_version().map(str::to_string),
+            music: invitation.music_for_guests(allowance),
+            waiting: false,
+        }
+    }
+}
+
 /// Reached by an Inertia visit only from itself, once a guest sends a wish or an answer, so unlike the preview it never
 /// needs a full load to link the themes' faces; forcing one would lose the notice the visit brings.
 pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<Page> {
@@ -99,9 +125,10 @@ pub async fn show(visit: InvitationVisit, session: Session) -> laravel::Result<P
     };
     let own_wish = wishes::own_wish(&session, &invitation).await?;
     let own_rsvp = rsvps::own_rsvp(&session, &invitation).await?;
-    let theme = invitation.active_theme();
+    let allowance = invitation.allowance().await?;
+    let shown = Shown::to_guests(&invitation, invitation.active_theme(), &allowance);
 
-    render(&invitation, theme, invitation.wedding(), own_wish, own_rsvp, false).await
+    render(&invitation, shown, &allowance, own_wish, own_rsvp, false).await
 }
 
 /// What guests see once the invitation's lifetime is over: whose it was, and that it has ended. Nothing else it held,
@@ -121,15 +148,23 @@ fn closed(invitation: &Invitation) -> Page {
     )
 }
 
-/// The invitation's page in a theme, with the given details, as guests or the couple's preview see it.
+/// The invitation's page with what is given to show, as guests or the couple's preview see it.
 pub async fn render(
     invitation: &Invitation,
-    theme: String,
-    wedding: Wedding,
+    shown: Shown,
+    allowance: &Allowance,
     own_wish: Option<Wish>,
     own_rsvp: Option<Rsvp>,
     previewing: bool,
 ) -> laravel::Result<Page> {
+    let Shown {
+        theme,
+        look,
+        wedding,
+        photo_version,
+        music,
+        waiting,
+    } = shown;
     // The preview is served from the dashboard, whose host can't reach the invitation's private attachments...
     let (media_base, photo) = if previewing {
         let dashboard = format!("/dashboard/invitations/{}", invitation.slug);
@@ -138,12 +173,10 @@ pub async fn render(
         ("/wishes".to_string(), "/photo.jpg".to_string())
     };
     // The version keeps a replaced photo from being served out of the browser's cache.
-    let photo = invitation.photo_version().map(|version| format!("{photo}?v={version}"));
+    let photo = photo_version.map(|version| format!("{photo}?v={version}"));
     let link_preview = wedding.link_preview(invitation.occasion);
     // The page is titled with this invitation's own words, never the platform's name.
     head::merge(Head::new().exact_title(&link_preview.title));
-    let allowance = invitation.allowance().await?;
-    let look = invitation.look(&theme, &allowance);
     let share_card = ShareCard::of(invitation.id, &theme, &wedding, &look)?.version;
 
     let approved_wishes = invitation
@@ -169,7 +202,7 @@ pub async fn render(
 
     let wish_media = invitation
         .media_for_guests(
-            &allowance,
+            allowance,
             own_wish.as_ref().is_some_and(|wish| wish.media_path.is_some()),
         )
         .await?;
@@ -188,18 +221,19 @@ pub async fn render(
             theme,
             previewing,
             hidden_from_guests: previewing && !invitation.is_public(),
+            waiting_for_update: waiting,
             wishes_open: invitation.wishes_open(),
-            wishes_full: invitation.wishes_full(&allowance).await?,
+            wishes_full: invitation.wishes_full(allowance).await?,
             wish_media,
             occasion: invitation.occasion,
             wedding,
             look,
             photo,
-            music: invitation.music_for_guests(&allowance),
+            music,
             approved_wishes,
             own_wish,
             rsvps_open: invitation.rsvps_open(),
-            rsvps_full: invitation.takes_rsvps && invitation.rsvps_full(&allowance).await?,
+            rsvps_full: invitation.takes_rsvps && invitation.rsvps_full(allowance).await?,
             own_rsvp: own_rsvp.map(|rsvp| OwnRsvp {
                 name: rsvp.name,
                 attending: rsvp.attending,

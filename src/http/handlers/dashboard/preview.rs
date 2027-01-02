@@ -2,7 +2,7 @@ use laravel::inertia;
 use laravel::prelude::*;
 
 use crate::http::handlers::dashboard;
-use crate::http::handlers::invitation;
+use crate::http::handlers::invitation::{self, Shown};
 use crate::models::{Invitation, User};
 use crate::support::themes;
 
@@ -10,9 +10,11 @@ use crate::support::themes;
 pub struct Preview {
     /// A theme the couple want to look at before choosing it for their guests.
     pub theme: Option<String>,
+    /// Present to see what guests were last given, without what waits in the draft.
+    pub published: Option<String>,
 }
 
-/// The invitation as guests will see it, in any theme. The theme page frames it and sends it unsaved details.
+/// The invitation as guests will see it once it is next published or updated, in any theme, or as they see it now. The theme page frames it and sends it unsaved details.
 pub async fn show(
     Authenticated(user): Authenticated<User>,
     invitation: Invitation,
@@ -27,14 +29,31 @@ pub async fn show(
         return Ok(inertia::location(request.full_url())?.into_response());
     }
 
+    let allowance = invitation.allowance().await?;
+    let guests_version = preview.published.is_some();
+    let base = if guests_version {
+        invitation.clone()
+    } else {
+        invitation.revised()
+    };
     let theme = preview
         .theme
         .filter(|slug| themes::exists(slug))
-        .unwrap_or_else(|| invitation.active_theme());
+        .unwrap_or_else(|| base.active_theme());
+    let shown = if guests_version {
+        Shown::to_guests(&invitation, theme, &allowance)
+    } else {
+        Shown {
+            look: invitation.look_in_draft(&theme, &allowance),
+            theme,
+            wedding: invitation.wedding_in_draft(),
+            photo_version: base.photo_version().map(str::to_string),
+            music: invitation.music_in_draft(&allowance),
+            waiting: invitation.waits_for_update() && !invitation.pending_changes().is_empty(),
+        }
+    };
 
-    Ok(
-        invitation::render(&invitation, theme, invitation.wedding(), None, None, true)
-            .await?
-            .into_response(),
-    )
+    Ok(invitation::render(&invitation, shown, &allowance, None, None, true)
+        .await?
+        .into_response())
 }

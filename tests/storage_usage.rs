@@ -1,4 +1,4 @@
-use app::models::{Entitlement, EntitlementSource, Invitation, MediaKind, StorageUsed, User, Wish};
+use app::models::{Entitlement, EntitlementSource, Invitation, InvitationStatus, MediaKind, StorageUsed, User, Wish};
 use app::support::photos::Photo;
 use app::testing::{at, dashboard, guest_session};
 use laravel::db;
@@ -128,7 +128,10 @@ async fn a_replaced_attachment_counts_the_new_one_and_a_removed_one_nothing(app:
 #[laravel::test]
 async fn the_couples_photo_counts_its_stored_jpeg(app: Application) -> laravel::Result<()> {
     let disk = storage::fake("local")?;
-    let invitation = Invitation::factory().create().await?;
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let png = a_png();
     let sent = png.len() as u64;
@@ -166,6 +169,7 @@ async fn a_copy_keeps_the_size_of_its_photo(app: Application) -> laravel::Result
     original
         .replace_photo(&Photo::prepare(&a_png()).expect("the photo is prepared"))
         .await?;
+    original.apply_draft().await?;
 
     app.post(dashboard(&original, "/copies"))
         .acting_as(&owner)

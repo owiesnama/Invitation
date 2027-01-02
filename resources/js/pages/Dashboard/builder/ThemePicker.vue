@@ -7,8 +7,12 @@ import type { PackageOffer, ThemeManifest } from '@/types';
 
 const props = defineProps<{
     themes: ThemeManifest[];
-    /** The theme guests see. */
+    /** The theme chosen, which may wait for an update. */
     active_theme: string;
+    /** The theme guests see. */
+    guests_theme: string;
+    /** Whether a choice waits for an update, and so may be tried whatever the package. */
+    waits: boolean;
     /** The share card of the theme being looked at, drawn from the applied details. */
     cardUrl: string;
     /** Whether there are changes the share card doesn't show yet. */
@@ -24,15 +28,15 @@ const emit = defineEmits<{ activate: [slug: string] }>();
 const previewed = defineModel<string>({ required: true });
 const current = computed(() => props.themes.find((theme) => theme.slug === previewed.value));
 const noteFor = (slug: string) => packageNote(props.package, props.packages, (limits) => includesTheme(limits, slug));
-// Before a package, any theme can be chosen to try; with one, only those it includes.
-const usable = (slug: string) => !props.package || includesTheme(props.package.limits, slug);
+// Any theme can be chosen to try before a package, or once a choice waits for an update, which checks the package.
+const usable = (slug: string) => props.waits || !props.package || includesTheme(props.package.limits, slug);
 </script>
 
 <template>
     <section class="grid gap-5 rounded-xl border border-ui-divider bg-ui-raised px-4.5 py-5" aria-labelledby="themes-heading">
         <div>
             <h2 id="themes-heading" class="text-xl leading-snug font-bold">المظهر</h2>
-            <p class="text-sm text-ui-muted">اضغط على مظهر لمعاينته. لا يتغيّر شيء حتى تختاره.</p>
+            <p class="text-sm text-ui-muted">اضغط على مظهر لمعاينته. لا يتغيّر شيء حتى تختاره{{ waits ? '، ولا يراه ضيوفك حتى تحدّث الدعوة' : '' }}.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4" role="group" aria-label="المظاهر">
             <button
@@ -50,7 +54,8 @@ const usable = (slug: string) => !props.package || includesTheme(props.package.l
                 </span>
                 <span class="flex items-center justify-between gap-1">
                     <span class="truncate text-sm font-bold">{{ theme.name.ar }}</span>
-                    <span v-if="theme.slug === active_theme" class="shrink-0 rounded-full bg-ui-success-wash px-2 text-xs text-ui-success">الحالي</span>
+                    <span v-if="theme.slug === guests_theme" class="shrink-0 rounded-full bg-ui-success-wash px-2 text-xs text-ui-success">الحالي</span>
+                    <span v-else-if="theme.slug === active_theme" class="shrink-0 rounded-full bg-ui-warning-wash px-2 text-xs text-ui-text">في المسودة</span>
                 </span>
                 <span class="truncate text-xs text-ui-muted" dir="ltr">{{ theme.name.en }}</span>
                 <span v-if="noteFor(theme.slug)" class="truncate text-xs text-ui-danger" data-package-note>{{ noteFor(theme.slug) }}</span>
@@ -66,6 +71,7 @@ const usable = (slug: string) => !props.package || includesTheme(props.package.l
                 <span v-if="current.slug === active_theme" class="rounded-full bg-ui-success-wash px-2.5 py-px text-sm text-ui-success">المظهر المختار</span>
                 <Button v-else-if="usable(current.slug)" @click="emit('activate', current.slug)">استخدم هذا المظهر</Button>
                 <span v-else class="text-sm text-ui-danger">{{ noteFor(current.slug) }}، فلا يمكن اختياره.</span>
+                <span v-if="waits && noteFor(current.slug)" class="text-sm text-ui-danger">{{ noteFor(current.slug) }}. جرّبه هنا، ولا يصل إلى ضيوفك إلا بباقة تشمله.</span>
                 <span class="text-xs text-ui-muted">تصميم: {{ current.author }}</span>
             </div>
             <figure class="mt-1 grid gap-1.5">
@@ -78,7 +84,7 @@ const usable = (slug: string) => !props.package || includesTheme(props.package.l
                     loading="lazy"
                 />
                 <figcaption class="text-xs text-ui-muted">
-                    بطاقة المشاركة: الصورة التي تظهر مع رابط الدعوة في واتساب وغيره. تُرسم بهذا المظهر من التفاصيل المحفوظة<span v-if="dirty">، فاحفظ تعديلاتك لتظهر فيها</span>.
+                    بطاقة المشاركة: الصورة التي تظهر مع رابط الدعوة في واتساب وغيره. تُرسم بهذا المظهر من التفاصيل المحفوظة<span v-if="dirty">، {{ waits ? 'فتظهر تعديلاتك فيها حين تحدّث الدعوة' : 'فاحفظ تعديلاتك لتظهر فيها' }}</span>.
                 </figcaption>
             </figure>
         </div>

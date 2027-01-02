@@ -20,7 +20,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
 | 9. Platform identity, dashboard and marketing site | 18 | 7 |
-| 9a. Occasions beyond weddings | 7 | 6 |
+| 9a. Occasions beyond weddings | 7 | 7 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 11 | 0 |
@@ -201,7 +201,7 @@ A first-impression review of the public site on a desktop, kept here as the poin
 
 ## Phase 9a: Occasions beyond weddings
 
-Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second (#106), both released on 2027-01-01 (#108), and P9a-7 a third. Existing weddings don't change.
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second (#106), both released on 2027-01-01 (#108), and P9a-7 a third (#111), released on 2027-01-02 (#113). Existing weddings don't change.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
@@ -211,7 +211,7 @@ Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the own
 | P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | Done (#106) |
 | P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | Done (#106) |
 | P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | Done (#106) |
-| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | In review |
+| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | Done (#111) |
 
 ## Phase 9b: Guided builder and guest journey
 
@@ -221,7 +221,7 @@ Plan: [phases/phase-9b.md](phases/phase-9b.md) (approved on 2027-01-01; after Ph
 | --- | --- | --- | --- |
 | P9b-1 | Builder in steps (essentials, design, content, guest options, review), each opened directly; required fields marked and errors by the field; the draft's state in the step bar; resuming where something is missing (audit M-06) | UX-3, INV-9 | To do |
 | P9b-2 | Theme pictures from Phase 9's link-preview demo cards (a partial answer: they are each theme's card, not its page), tags and filters, the draft badge, one package note (which also says, on the Package tab, when a package doesn't include the invitation's design: Phase 9's browser check), the preview's skeleton, error and retry, the share card's caption; previewing is already apart from choosing (audit M-07) | UX-3, INV-4 | To do |
-| P9b-3 | One editing model: theme, palette and font, photo, music and details wait in the draft until publish or update, the package enforced at applying; pending photos counted, copied and deleted; live actions labelled; the review step (audit M-08) | UX-4, PUB-5 | To do |
+| P9b-3 | One editing model: theme, palette and font, photo, music and details wait in the draft until publish or update, the package enforced at applying; pending photos counted, copied and deleted; live actions labelled; the review step (audit M-08) | UX-4, PUB-5 | In progress: the server side and the builder's update action built (pull request 1 of the plan, in review); the review step and labelling live actions are pull request 2 |
 | P9b-4 | Sample details as hints, labelled in the preview, refused at publishing; RSVPs in the guest options step with their preview (audit M-09) | UX-5, PUB-4 | To do |
 | P9b-5 | A keepsake from the day after the wedding (`dayOver`) in every theme, without the calendar and map links; Owies & Israa's page adopts it with no exemption, released after the owner sees it in their theme with their wishes, their guestbook kept open (audit M-10) | UX-6, PUB-8 | To do |
 | P9b-6 | Guests must choose whether their message and attachment are public before sending, nothing preselected, on every invitation (decided 2027-01-01); the server refuses a missing choice; editing prefills; existing wishes keep theirs; the review queue first on the Overview and a filter for waiting attachments (audit M-11, TD-8). One more step for every guest; released with the owner's approval | UX-7, GST-1 | To do |
@@ -232,7 +232,7 @@ Plan: [phases/phase-9b.md](phases/phase-9b.md) (approved on 2027-01-01; after Ph
 | P9b-11 | End-to-end gate on staging with a disposable account, the audit's §4 PR 6 list, paying through Phase 6's sandbox; needs P8-4, P8-5 and P9b-14 | NFR-8 | To do |
 | P9b-12 | Arabic-only invitations, reaching every reader of the English fields; deferred on 2027-01-01, not in Phase 9b's pull requests (audit M-13) | NFR-3 | Deferred |
 | P9b-13 | M-03's remainder: an address suggested from the names; the Settings tab saying a kept address can't change | PUB-1 | To do |
-| P9b-14 | Provision staging before Phase 9b starts (decided 2027-01-01): a second Forge site, which may share the server, with its own wildcard subdomain and certificate, a separate R2 bucket, a test mail inbox and Phase 6's sandbox; a copy of production data there keeps `STORAGE_EXPIRE` off or has its accounts' emails scrubbed, so no real couple is emailed a retention notice | NFR-6 | To do |
+| P9b-14 | Provision staging before Phase 9b starts (decided 2027-01-01): a second Forge site, which may share the server, with its own wildcard subdomain and certificate, a separate R2 bucket, a test mail inbox and Phase 6's sandbox; a copy of production data there keeps `STORAGE_EXPIRE` off or has its accounts' emails scrubbed, so no real couple is emailed a retention notice | NFR-6 | In progress: the site runs at `staging.marhab.app` from `saas` (a Forge site on the production server, seen on 2027-01-02); its bucket, test mail inbox, invitation subdomains and payment sandbox are still to confirm before the gate (P9b-11) |
 
 ## Phase 10: Platform administration
 
@@ -274,7 +274,7 @@ Each finding of the [UX and identity audit](audits/2027-01-ux-audit.md) of 1 Jan
 | M-05 The list has no picture, date or next step; the primary action doesn't stand out | P1 | 9 | P9-10 | Done |
 | M-06 The builder is one long form with no steps or required marks | P1 | 9b | P9b-1 | To do |
 | M-07 Themes shown as swatches; preview and apply confused; no preview states | P1 | 9b | P9b-2 (link-preview cards, a partial answer; previewing is already apart from choosing) | To do |
-| M-08 Photo, music and design go live at once, details wait | P1 | 9b | P9b-3 | To do |
+| M-08 Photo, music and design go live at once, details wait | P1 | 9b | P9b-3 | In progress |
 | M-09 Placeholder details look real and can be applied | P1 | 9b | P9b-4 | To do |
 | M-10 After the event, calendar and directions remain; invitation-first layout | P1 | 9b | P9b-5 | To do |
 | M-11 Public display ticked by default; waiting items hard to find | P1 | 9b | P9b-6 | To do |

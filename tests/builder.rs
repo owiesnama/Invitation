@@ -1,6 +1,6 @@
 use app::models::{Invitation, User};
 use app::support::share_card::ShareCard;
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -141,13 +141,11 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
         .assert_ok();
 
     // An unfinished draft can't be applied, and nothing changes for guests.
-    app.patch(dashboard(&invitation, "/details"))
+    app.post(dashboard(&invitation, "/update"))
         .acting_as(&owner)
         .from(&dashboard(&invitation, "/edit"))
-        .json(unfinished())
         .await
-        .assert_status(422)
-        .assert_invalid(&["bride.ar", "bride.en", "day", "agenda.0.start"]);
+        .assert_redirect_back_with_errors(&["update"]);
     let kept = Invitation::find_or_fail(invitation.id).await?;
     assert!(kept.draft.is_some());
     assert_eq!(kept.wedding().names().first.ar, "اسم العريس");
@@ -158,12 +156,7 @@ async fn applying_publishes_a_finished_draft_and_lets_it_go(app: Application) ->
         .json(finished())
         .await
         .assert_json(json!({ "missing": [] }));
-    app.patch(dashboard(&invitation, "/details"))
-        .acting_as(&owner)
-        .from(&dashboard(&invitation, "/edit"))
-        .json(finished())
-        .await
-        .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     let applied = Invitation::find_or_fail(invitation.id).await?;
     assert!(applied.draft.is_none());
@@ -269,6 +262,7 @@ async fn the_owner_chooses_the_music_or_none(app: Application) -> laravel::Resul
             .form([("music", music)])
             .await
             .assert_redirect_back_without_errors();
+        update_for_guests(&app, &invitation).await?;
 
         app.get(at(&invitation, "/"))
             .await

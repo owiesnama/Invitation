@@ -31,6 +31,9 @@ const explanations: Record<string, string> = {
 const problemMessages: Record<string, string> = {
     package: 'تحتاج الدعوة إلى باقة لتُنشر.',
     theme: 'المظهر المختار ليس في باقة الدعوة. اختر مظهراً من باقتها في «التصميم».',
+    draft: 'في «التصميم» تعديلات لم تكتمل. أكملها أو تجاهلها لتنشر الدعوة.',
+    looks: 'الألوان والخطوط التي اخترتها ليست في باقة الدعوة. ارجع إلى ألوان المظهر وخطوطه الأصلية في «التصميم».',
+    music: 'الموسيقى ليست في باقة الدعوة. اختر «بلا موسيقى» في «التصميم».',
     details: 'أكمل تفاصيل الدعوة واعتمدها في «التصميم» أولاً.',
     expired: 'انتهت مدة الدعوة.',
     archived: 'أعد الدعوة من الأرشيف أولاً، من «الإعدادات».',
@@ -93,7 +96,7 @@ function visit(method: 'post' | 'delete', path: string, question?: string) {
             >
                 إيقاف النشر
             </Button>
-            <Button v-if="blocked && (problems.includes('details') || problems.includes('theme'))" variant="secondary" :href="`${base}/edit`">
+            <Button v-if="blocked && problems.some((problem) => ['details', 'draft', 'theme', 'looks', 'music'].includes(problem))" variant="secondary" :href="`${base}/edit`">
                 تصميم الدعوة
             </Button>
         </div>

@@ -210,7 +210,7 @@ pub async fn show(
     })
 }
 
-/// The tab an invitation opens on: the design until its details are first applied, its guests once the wedding day
+/// The tab an invitation opens on: the design while it is offline with its details unfinished, its guests once the wedding day
 /// is over, otherwise its overview. Actions redirect to their own tab instead, so their notice isn't spent on a
 /// redirect in between.
 pub fn opening(invitation: &Invitation) -> Redirect {
@@ -219,7 +219,7 @@ pub fn opening(invitation: &Invitation) -> Redirect {
         InvitationStatus::Draft | InvitationStatus::Unpublished
     );
 
-    if unpublished && invitation.details.is_none() {
+    if unpublished && invitation.details_problem().is_some() {
         redirect!(edit, invitation)
     } else if invitation.wedding().days_are_over(0) {
         redirect!(wishes::index, invitation)
@@ -234,6 +234,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
 
     let draft = invitation.wedding_draft();
     let allowance = invitation.allowance().await?;
+    let revised = invitation.revised();
+    let theme = revised.active_theme();
 
     Ok(inertia::render(
         "Dashboard/Builder",
@@ -241,11 +243,14 @@ pub async fn edit(Authenticated(user): Authenticated<User>, invitation: Invitati
             customer => &user.name,
             invitation => InvitationSummary::of(&invitation),
             themes => themes::library(),
-            active_theme => invitation.active_theme(),
-            look => invitation.look(&invitation.active_theme(), &allowance),
-            photo => invitation.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
-            // What guests hear: none when the package excludes music, whatever was chosen.
-            music => invitation.music_for_guests(&allowance),
+            look => invitation.look_in_draft(&theme, &allowance),
+            active_theme => theme,
+            guests_theme => invitation.active_theme(),
+            waits_for_update => invitation.waits_for_update(),
+            pending => invitation.pending_changes(),
+            photo => revised.photo_version().map(|version| format!("/dashboard/invitations/{}/photo?v={version}", invitation.slug)),
+            // What guests would hear, none when the package excludes music, or a piece that waits for an update.
+            music => invitation.music_in_draft(&allowance),
             // What the package includes, or, before there is one, what each would.
             package => allowance.package(),
             packages => Package::on_sale().await?,

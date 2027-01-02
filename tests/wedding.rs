@@ -1,5 +1,5 @@
 use app::models::{Invitation, User};
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::testing::prelude::*;
 
 fn new_details() -> serde_json::Value {
@@ -49,12 +49,12 @@ async fn the_couple_edit_what_their_invitation_says(app: Application) -> laravel
         .equals("wedding.groom.en", "Groom's name")
         .has("wedding.agenda.0.title.ar");
 
-    app.patch(dashboard(&invitation, "/details"))
-        .from(&dashboard(&invitation, "/edit"))
+    app.put(dashboard(&invitation, "/draft"))
         .acting_as(&owner)
         .json(new_details())
         .await
-        .assert_redirect_back_without_errors();
+        .assert_ok();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/"))
         .await
@@ -87,12 +87,12 @@ async fn the_link_preview_follows_the_couples_details(app: Application) -> larav
         .await
         .assert_see(r#"<meta property="og:title" content="دعوة زفاف اسم العريس واسم العروس">"#);
 
-    app.patch(dashboard(&invitation, "/details"))
-        .from(&dashboard(&invitation, "/edit"))
+    app.put(dashboard(&invitation, "/draft"))
         .acting_as(&owner)
         .json(new_details())
         .await
-        .assert_redirect_back_without_errors();
+        .assert_ok();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/"))
         .await
