@@ -40,6 +40,7 @@
                     "XSRF-TOKEN، في الصفحات نفسها، لمدة 90 يوماً، ويحمي النماذج من أن ترسلها مواقع أخرى.",
                     "للعروسين حين يسجّلان الدخول: known_device، لمدة 90 يوماً، ويعفي ذلك المتصفح من حد محاولات كلمة المرور الخاطئة على مستوى الحساب، وremember_web إن اخترت «تذكرني»، لمدة 400 يوم، ويُبقيك مسجّلاً دخولك.",
                     "في صفحة الدعوة يحفظ التخزين المحلي في المتصفح wedding-lang، أي اللغة التي اختارها الضيف، ولا يغادر المتصفح.",
+                    "في الصفحة الرئيسية يحفظ التخزين المحلي في المتصفح marhab-tried، أي الاسمين واليوم اللذين جرّبتما بهما الدعوة، لمدة 30 يوماً من آخر تعديل أو حتى تنشئا دعوة. ولا يصل إلينا إلا إن أنشأتما به دعوة، أو أرسلتما رسالة طلب الانضمام التي تتضمنه.",
                     "وللحدّ من إساءة الاستخدام نعدّ على خادمنا محاولات تسجيل الدخول وإنشاء الحساب وإعادة تعيين كلمة المرور بحسب عنوان IP والحساب، وتهاني الضيوف وردودهم ومرفقاتهم بحسب شبكة عنوان IP في كل دعوة، مدةً أقصاها يوم."
                 ]
             },
@@ -154,6 +155,7 @@
                     "XSRF-TOKEN, on the same pages, for 90 days, which keeps other sites from sending the platform’s forms.",
                     "For couples who sign in: known_device, for 90 days, which spares that browser the account-wide limit on wrong passwords, and remember_web if you choose “remember me”, for 400 days, which keeps you signed in.",
                     "On an invitation’s page, the browser’s local storage keeps wedding-lang, the language the guest chose; it never leaves the browser.",
+                    "On the home page, the browser’s local storage keeps marhab-tried, the names and day you tried an invitation with, for 30 days from the last change or until you create an invitation. It reaches us only if you create an invitation from it, or send the message asking to join, which includes it.",
                     "To limit abuse, we count on our server attempts to sign in, sign up and reset a password by IP address and account, and guests’ wishes, answers and attachments by IP network for each invitation, for a day at most."
                 ]
             },
