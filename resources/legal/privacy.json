@@ -3,7 +3,7 @@
     "updated": "2027-01-02",
     "ar": {
         "title": "سياسة الخصوصية",
-        "summary": "ما يجمعه مرحب من العروسين وضيوفهما، وملفات الارتباط التي يضعها، ومن يرى ماذا، وأين تُحفظ البيانات ومدة حفظها، وكيف تُحذف.",
+        "summary": "ما يجمعه مرحب من أصحاب الدعوات وضيوفهم، وملفات الارتباط التي يضعها، ومن يرى ماذا، وأين تُحفظ البيانات ومدة حفظها، وكيف تُحذف.",
         "sections": [
             {
                 "heading": "من نحن",
@@ -13,10 +13,10 @@
                 ]
             },
             {
-                "heading": "ما نجمعه من العروسين",
+                "heading": "ما نجمعه من أصحاب الدعوات",
                 "items": [
                     "الحساب: اسمك، وبريدك الإلكتروني وهل أكّدته، وكلمة المرور محفوظةً بتجزئة لا يمكننا قراءتها، والعملة التي اخترتها لعرض الأسعار التقريبية.",
-                    "كل دعوة: عنوانها، وتصميمها وخياراته، والتفاصيل التي تكتبها (الأسماء، والعائلتان، ونص الدعوة، واليوم، وبرنامج الحفل بأماكنه وعناوينه وروابط خرائطه، والملاحظات)، وموسيقاها، وصورتكما التي نعدّل اتجاهها ونحفظها صورة JPEG جديدة بلا بياناتها الوصفية كالموقع، وصورة معاينة رابطها المرسومة من هذه التفاصيل.",
+                    "كل دعوة: نوع المناسبة، وعنوانها، وتصميمها وخياراته، والتفاصيل التي تكتبها (الأسماء، والعائلات، ونص الدعوة، واليوم، وبرنامج الحفل بأماكنه وعناوينه وروابط خرائطه، والملاحظات)، وموسيقاها، والصورة التي تضيفها، ونعدّل اتجاهها ونحفظها صورة JPEG جديدة بلا بياناتها الوصفية كالموقع، وصورة معاينة رابطها المرسومة من هذه التفاصيل.",
                     "الباقات: باقة كل دعوة، ومتى فُعّلت ومتى تنتهي، وما دُفع وملاحظتنا عن طريقته، ومتى أُنهيت أو استُردّت إن حدث ذلك.",
                     "حين تطلب باقة أو تراسلنا على واتساب أو بالبريد: تلك الرسالة، في واتساب أو في بريدنا.",
                     "الرسائل التي نرسلها إلى بريدك: لتأكيده، ولإعادة تعيين كلمة المرور، ولإخبارك قبل حذف مرفقات الضيوف. ونرسلها عبر خدمة البريد من Cloudflare ‏(Cloudflare Email Service)."
@@ -25,7 +25,7 @@
             {
                 "heading": "ما نجمعه من الضيوف",
                 "paragraphs": [
-                    "لا يحتاج الضيف إلى حساب. والضيف الذي يرسل تهنئة يعطينا اسمه ورسالته، وهل تُعرض رسالته ومرفقه للجميع أم للعروسين وحدهما، ومعها، إن شملتها الباقة، صورة نعدّل اتجاهها ونحفظها بلا بياناتها الوصفية، أو رسالة صوتية أو فيديو نحفظهما كما أُرسلا.",
+                    "لا يحتاج الضيف إلى حساب. والضيف الذي يرسل تهنئة يعطينا اسمه ورسالته، وهل تُعرض رسالته ومرفقه للجميع أم لأصحاب الدعوة وحدهم، ومعها، إن شملتها الباقة، صورة نعدّل اتجاهها ونحفظها بلا بياناتها الوصفية، أو رسالة صوتية أو فيديو نحفظهما كما أُرسلا.",
                     "والضيف الذي يردّ على الدعوة يعطينا اسمه، وهل سيحضر، وعدد القادمين، وملاحظة إن شاء.",
                     "وتتذكر جلسة متصفح الضيف أيّ تهنئة وأيّ رد له، ليعدّلهما من المتصفح نفسه."
                 ]
@@ -38,7 +38,7 @@
                 "items": [
                     "ملف الجلسة، في صفحات المنصة والدعوات (لا في الصور والملفات)، ويُبقي الزائر مسجّلاً دخوله، ويتيح للضيف تعديل تهنئته. وتُحفظ الجلسة على خادمنا مع عنوان IP للمتصفح ووصفه (user agent)، وتنتهي بعد 90 يوماً دون استخدام.",
                     "XSRF-TOKEN، في الصفحات نفسها، لمدة 90 يوماً، ويحمي النماذج من أن ترسلها مواقع أخرى.",
-                    "للعروسين حين يسجّلان الدخول: known_device، لمدة 90 يوماً، ويعفي ذلك المتصفح من حد محاولات كلمة المرور الخاطئة على مستوى الحساب، وremember_web إن اخترت «تذكرني»، لمدة 400 يوم، ويُبقيك مسجّلاً دخولك.",
+                    "لأصحاب الدعوات حين يسجّلون الدخول: known_device، لمدة 90 يوماً، ويعفي ذلك المتصفح من حد محاولات كلمة المرور الخاطئة على مستوى الحساب، وremember_web إن اخترت «تذكرني»، لمدة 400 يوم، ويُبقيك مسجّلاً دخولك.",
                     "في صفحة الدعوة يحفظ التخزين المحلي في المتصفح wedding-lang، أي اللغة التي اختارها الضيف، ولا يغادر المتصفح.",
                     "في الصفحة الرئيسية يحفظ التخزين المحلي في المتصفح marhab-tried، أي الاسمين واليوم اللذين جرّبتما بهما الدعوة، لمدة 30 يوماً من آخر تعديل أو حتى تنشئا دعوة. ولا يصل إلينا إلا إن أنشأتما به دعوة، أو أرسلتما رسالة طلب الانضمام التي تتضمنه.",
                     "وللحدّ من إساءة الاستخدام نعدّ على خادمنا محاولات تسجيل الدخول وإنشاء الحساب وإعادة تعيين كلمة المرور بحسب عنوان IP والحساب، وتهاني الضيوف وردودهم ومرفقاتهم بحسب شبكة عنوان IP في كل دعوة، مدةً أقصاها يوم."
@@ -62,14 +62,14 @@
                     "Google Fonts: تحمّل صفحة الدعوة، وعرض التصميم التجريبي، ومنه الدعوة الحيّة في الصفحة الرئيسية، ومعاينة الدعوة في لوحة التحكم خطوطها من Google، فيصله عنوان IP للزائر وبيانات متصفحه. أما صفحات المنصة الأخرى فخطوطها من خادمنا.",
                     "خدمة البريد من Cloudflare ‏(Cloudflare Email Service)، التي تديرها شركة Cloudflare, Inc.، ويصلها اسم المستلم وعنوانه ومحتوى الرسالة لتوصيل رسائلنا، وتبلغنا هل وصلت كل رسالة، في بلاغ يذكر المستلم والمرسل وعنوان الرسالة، ينتظر في طابور لديها حتى نقرأه، 14 يوماً على الأكثر؛ وتحتفظ Cloudflare بسجل الإرسال الخاص بها وفق سياسة الاحتفاظ لديها.",
                     "واتساب، حين تختار مراسلتنا عليه أو مشاركة رابط دعوة فيه فقط، وتسري عليه شروطه وسياسة خصوصيته.",
-                    "روابط الخرائط التي يضيفها العروسان، إلى أي موقع تشير إليه، وتقويم Google، حين يفتح الضيف رابطاً منها أو يضيف موعد الدعوة إلى تقويمه فقط."
+                    "روابط الخرائط التي يضيفها أصحاب الدعوة، إلى أي موقع تشير إليه، وتقويم Google، حين يفتح الضيف رابطاً منها أو يضيف موعد الدعوة إلى تقويمه فقط."
                 ]
             },
             {
                 "heading": "من يرى ماذا",
                 "items": [
-                    "كل من لديه عنوان الدعوة، ما دامت منشورة: تفاصيلها، وصورة العروسين، وموسيقاها، وصورة معاينة رابطها، والتهاني التي وافق عليها العروسان، دون ما جعله الضيف خاصاً.",
-                    "العروسان: كل ما في دعواتهما، وكل تهنئة، خاصة كانت أو لا، وكل رد، ويمكنهما تنزيلها.",
+                    "كل من لديه عنوان الدعوة، ما دامت منشورة: تفاصيلها، وصورتها، وموسيقاها، وصورة معاينة رابطها، والتهاني التي وافق عليها أصحابها، دون ما جعله الضيف خاصاً.",
+                    "أصحاب الدعوة: كل ما في دعواتهم، وكل تهنئة، خاصة كانت أو لا، وكل رد، ويمكنهم تنزيلها.",
                     "مديرو المنصة لدينا، حين يحتاج تشغيلها إلى ذلك، كتفعيل باقة أو الرد على طلب أو إصلاح عطل. [للمالك: من هم]",
                     "ولا أحد غير هؤلاء، إلا إن أوجب القانون ذلك."
                 ]
@@ -78,8 +78,8 @@
                 "heading": "مدة الحفظ",
                 "items": [
                     "حسابك ودعواتك، حتى تحذفها.",
-                    "تهاني الضيوف وردودهم، حتى يحذفها العروسان، أو يحذفا الدعوة أو حسابهما.",
-                    "قد تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف بعد انتهاء مدة الدعوة بتسعين يوماً، ولا يكون ذلك إلا بعد رسالة إلى بريد العروسين قبله بأربعة عشر يوماً على الأقل لتنزيلها. وتبقى الأسماء والرسائل وصورة العروسين وصورة معاينة الرابط.",
+                    "تهاني الضيوف وردودهم، حتى يحذفها أصحاب الدعوة، أو يحذفوا الدعوة أو حسابهم.",
+                    "قد تُحذف الصور والرسائل الصوتية والفيديو التي أرفقها الضيوف بعد انتهاء مدة الدعوة بتسعين يوماً، ولا يكون ذلك إلا بعد رسالة إلى بريد صاحب الدعوة قبله بأربعة عشر يوماً على الأقل لتنزيلها. وتبقى الأسماء والرسائل وصورة الدعوة وصورة معاينة الرابط.",
                     "ملفات الدعوة أو الحساب المحذوف تُحذف معه، أو في أقرب وقت نستطيعه إن انقطع الحذف: تُعزل الملفات المتبقية 30 يوماً ثم تُحذف. [للمالك: أكّد تشغيل التنظيف اليومي للملفات المتبقية]",
                     "النسخ الاحتياطية الليلية، وفيها قاعدة البيانات والملفات، تُحفظ على خادمنا 30 يوماً. [للمالك: أكّد أن النسخ الاحتياطي الليلي يعمل] [للمالك: أين تُحفظ النسخ الأخرى وكم مدتها]",
                     "الجلسات، 90 يوماً بعد آخر استخدام، وروابط تأكيد البريد وإعادة تعيين كلمة المرور صالحة ساعة واحدة.",
@@ -91,9 +91,9 @@
             {
                 "heading": "حذف بياناتك وحقوقك",
                 "paragraphs": [
-                    "يحذف العروسان الدعوة من إعداداتها، وحسابهما بكل ما فيه من صفحة الحساب، إلا الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فنحذفهما نحن عند الطلب. ولا يمكن استعادة ما حُذف، ويبقى في النسخ الاحتياطية حتى تنتهي مدتها.",
-                    "ويستطيع الضيف تعديل تهنئته وإزالة مرفقها من المتصفح الذي أرسلها منه. ولحذف تهنئة أو رد، اطلب ذلك من العروسين، أو اكتب إلينا مع عنوان الدعوة.",
-                    "نعالج بياناتك الشخصية وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية: بيانات الحساب والدعوة لنقدّم الخدمة التي طلبها العروسان، وتهنئة الضيف ومرفقها ورده بموافقته التي يعطيها بإرسالها، وله الرجوع عنها بطلب حذفها كما في الفقرة السابقة. ويمنحك النظام الحق في أن تعرف سبب جمع بياناتك وكيف تُستخدم، وأن تطّلع عليها وتحصل على نسخة منها بصيغة مقروءة وواضحة، وأن تطلب تصحيحها أو استكمالها أو تحديثها، وأن تطلب إتلافها متى انتفت الحاجة إليها، وأن ترجع عن موافقتك حيث نعتمد عليها. ولاستعمال أيٍّ من هذه الحقوق اكتب إلينا عبر وسيلة التواصل في القسم الأخير، ونجيبك خلال 30 يوماً، وقد نطلب ما يثبت أن الطلب لك. ولك أن تشتكي إلى الجهة المختصة بتطبيق النظام، وهي حالياً الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)."
+                    "يحذف أصحاب الدعوة دعوتهم من إعداداتها، وحسابهم بكل ما فيه من صفحة الحساب، إلا الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فنحذفهما نحن عند الطلب. ولا يمكن استعادة ما حُذف، ويبقى في النسخ الاحتياطية حتى تنتهي مدتها.",
+                    "ويستطيع الضيف تعديل تهنئته وإزالة مرفقها من المتصفح الذي أرسلها منه. ولحذف تهنئة أو رد، اطلب ذلك من أصحاب الدعوة، أو اكتب إلينا مع عنوان الدعوة.",
+                    "نعالج بياناتك الشخصية وفق نظام حماية البيانات الشخصية في المملكة العربية السعودية: بيانات الحساب والدعوة لنقدّم الخدمة التي طلبها أصحاب الدعوة، وتهنئة الضيف ومرفقها ورده بموافقته التي يعطيها بإرسالها، وله الرجوع عنها بطلب حذفها كما في الفقرة السابقة. ويمنحك النظام الحق في أن تعرف سبب جمع بياناتك وكيف تُستخدم، وأن تطّلع عليها وتحصل على نسخة منها بصيغة مقروءة وواضحة، وأن تطلب تصحيحها أو استكمالها أو تحديثها، وأن تطلب إتلافها متى انتفت الحاجة إليها، وأن ترجع عن موافقتك حيث نعتمد عليها. ولاستعمال أيٍّ من هذه الحقوق اكتب إلينا عبر وسيلة التواصل في القسم الأخير، ونجيبك خلال 30 يوماً، وقد نطلب ما يثبت أن الطلب لك. ولك أن تشتكي إلى الجهة المختصة بتطبيق النظام، وهي حالياً الهيئة السعودية للبيانات والذكاء الاصطناعي (سدايا)."
                 ]
             },
             {
@@ -118,7 +118,7 @@
     },
     "en": {
         "title": "Privacy policy",
-        "summary": "What Marhab collects from couples and their guests, the cookies it sets, who sees what, where data is kept and for how long, and how it is deleted.",
+        "summary": "What Marhab collects from hosts and their guests, the cookies it sets, who sees what, where data is kept and for how long, and how it is deleted.",
         "sections": [
             {
                 "heading": "Who we are",
@@ -128,10 +128,10 @@
                 ]
             },
             {
-                "heading": "What we collect from couples",
+                "heading": "What we collect from hosts",
                 "items": [
                     "Your account: your name, your email address and whether you confirmed it, your password, stored only as a hash we cannot read, and the currency you chose for approximate prices.",
-                    "Each invitation: its address, its design and options, the details you write (names, families, wording, the day, the programme with its places, addresses and map links, notes), its music, your photo, which we turn upright and store as a new JPEG without its metadata, such as its location, and its link preview picture, drawn from those details.",
+                    "Each invitation: the occasion, its address, its design and options, the details you write (names, families, wording, the day, the programme with its places, addresses and map links, notes), its music, the photo you add, which we turn upright and store as a new JPEG without its metadata, such as its location, and its link preview picture, drawn from those details.",
                     "Packages: each invitation’s package, when it was activated and when it ends, what was paid and our note of how, and when it was ended or refunded, if it was.",
                     "When you ask for a package or write to us on WhatsApp or by email: that message, in WhatsApp or our mailbox.",
                     "The emails we send you: to confirm your address, to reset your password, and to tell you before guests’ attachments are deleted. We send them through Cloudflare Email Service."
@@ -140,7 +140,7 @@
             {
                 "heading": "What we collect from guests",
                 "paragraphs": [
-                    "Guests need no account. A guest who sends a wish gives us their name, their message, whether the message and the attachment are shown to everyone or only to the couple, and, where the package includes them, a photo, which we turn upright and store without its metadata, or a voice note or video, stored as sent.",
+                    "Guests need no account. A guest who sends a wish gives us their name, their message, whether the message and the attachment are shown to everyone or only to the hosts, and, where the package includes them, a photo, which we turn upright and store without its metadata, or a voice note or video, stored as sent.",
                     "A guest who answers the invitation gives us their name, whether they are coming, how many they will be and a note if they like.",
                     "The guest’s browser session remembers which wish and answer are theirs, so they can change them from the same browser."
                 ]
@@ -153,7 +153,7 @@
                 "items": [
                     "The session cookie, on the platform’s and invitations’ pages (not on pictures and files), which keeps a visitor signed in and lets a guest change their wish. The session is kept on our server with the browser’s IP address and user agent, and ends after 90 days without use.",
                     "XSRF-TOKEN, on the same pages, for 90 days, which keeps other sites from sending the platform’s forms.",
-                    "For couples who sign in: known_device, for 90 days, which spares that browser the account-wide limit on wrong passwords, and remember_web if you choose “remember me”, for 400 days, which keeps you signed in.",
+                    "For hosts who sign in: known_device, for 90 days, which spares that browser the account-wide limit on wrong passwords, and remember_web if you choose “remember me”, for 400 days, which keeps you signed in.",
                     "On an invitation’s page, the browser’s local storage keeps wedding-lang, the language the guest chose; it never leaves the browser.",
                     "On the home page, the browser’s local storage keeps marhab-tried, the names and day you tried an invitation with, for 30 days from the last change or until you create an invitation. It reaches us only if you create an invitation from it, or send the message asking to join, which includes it.",
                     "To limit abuse, we count on our server attempts to sign in, sign up and reset a password by IP address and account, and guests’ wishes, answers and attachments by IP network for each invitation, for a day at most."
@@ -177,14 +177,14 @@
                     "Google Fonts: an invitation’s page, a design’s demo, the live one on the home page included, and the invitation’s preview in the dashboard load their typefaces from Google, which receives the visitor’s IP address and browser details. The platform’s other pages use fonts served by us.",
                     "Cloudflare Email Service, run by Cloudflare, Inc., which receives the recipient’s name and address and the email’s content to deliver our emails, and tells us whether each one was delivered, in a report naming the recipient, the sender and the subject that waits in a queue there until we read it, 14 days at most; Cloudflare also keeps its own log of what it sent, under its own retention.",
                     "WhatsApp, only when you choose to message us there or share an invitation’s link on it; its own terms and privacy policy apply.",
-                    "The map links a couple adds, to whatever site they point to, and Google Calendar, only when a guest opens one of those links or adds the invitation’s date to their calendar."
+                    "The map links the hosts add, to whatever site they point to, and Google Calendar, only when a guest opens one of those links or adds the invitation’s date to their calendar."
                 ]
             },
             {
                 "heading": "Who sees what",
                 "items": [
-                    "Anyone with an invitation’s address, while it is published: its details, the couple’s photo, its music, its link preview picture and the wishes the couple approved, without what the guest kept private.",
-                    "The couple: everything in their invitations, every wish, private or not, and every answer, which they can download.",
+                    "Anyone with an invitation’s address, while it is published: its details, the invitation’s photo, its music, its link preview picture and the wishes the hosts approved, without what the guest kept private.",
+                    "The hosts: everything in their invitations, every wish, private or not, and every answer, which they can download.",
                     "Our administrators, when running the platform needs it, such as activating a package, answering a request or fixing a fault. [owner: who they are]",
                     "Nobody else, unless the law requires it."
                 ]
@@ -193,8 +193,8 @@
                 "heading": "How long we keep it",
                 "items": [
                     "Your account and invitations, until you delete them.",
-                    "Guests’ wishes and answers, until the couple delete them, the invitation or their account.",
-                    "The photos, voice notes and videos guests attached may be deleted ninety days after the invitation’s period ends, and only after an email to the couple at least fourteen days before, so they can download them. Names, messages, the couple’s photo and the link preview picture stay.",
+                    "Guests’ wishes and answers, until the hosts delete them, the invitation or their account.",
+                    "The photos, voice notes and videos guests attached may be deleted ninety days after the invitation’s period ends, and only after an email to the invitation’s owner at least fourteen days before, so they can download them. Names, messages, the invitation’s photo and the link preview picture stay.",
                     "A deleted invitation’s or account’s files are deleted with it, or as soon as we can if the deletion is interrupted: left-over files are set aside for 30 days, then removed. [owner: confirm the daily clean-up of left-over files is turned on]",
                     "Nightly backups, holding the database and the files, are kept on our server for 30 days. [owner: confirm the nightly backup job runs] [owner: where other copies are kept, and for how long]",
                     "Sessions, for 90 days after their last use; links to confirm an email address or reset a password work for one hour.",
@@ -206,9 +206,9 @@
             {
                 "heading": "Deleting your data, and your rights",
                 "paragraphs": [
-                    "Couples delete an invitation from its settings, and their account, with everything in it, from the account page, except an invitation served at a domain of its own or as the platform’s home page, and its owner’s account, which we delete on request. What is deleted cannot be restored, and stays in backups until they expire.",
-                    "A guest can change their wish and remove its attachment from the browser they sent it from. To have a wish or answer deleted, ask the couple, or write to us with the invitation’s address.",
-                    "We handle your personal data under the Personal Data Protection Law of the Kingdom of Saudi Arabia: account and invitation data to provide the service the couple asked for, and a guest’s wish, its attachment and their answer on the consent the guest gives by sending them, which they withdraw by asking for them to be deleted as the paragraph above says. The law gives you the right to be told why your data are collected and how they are used, to see them and get a copy in a clear, readable format, to ask for them to be corrected, completed or updated, to ask for them to be destroyed once they are no longer needed, and to withdraw your consent where we rely on it. To use any of these rights, write to us through the contact in the last section, and we answer within 30 days; we may ask you to show the request is yours. You can also complain to the authority that oversees the law, currently the Saudi Data and Artificial Intelligence Authority (SDAIA)."
+                    "Hosts delete an invitation from its settings, and their account, with everything in it, from the account page, except an invitation served at a domain of its own or as the platform’s home page, and its owner’s account, which we delete on request. What is deleted cannot be restored, and stays in backups until they expire.",
+                    "A guest can change their wish and remove its attachment from the browser they sent it from. To have a wish or answer deleted, ask the hosts, or write to us with the invitation’s address.",
+                    "We handle your personal data under the Personal Data Protection Law of the Kingdom of Saudi Arabia: account and invitation data to provide the service the hosts asked for, and a guest’s wish, its attachment and their answer on the consent the guest gives by sending them, which they withdraw by asking for them to be deleted as the paragraph above says. The law gives you the right to be told why your data are collected and how they are used, to see them and get a copy in a clear, readable format, to ask for them to be corrected, completed or updated, to ask for them to be destroyed once they are no longer needed, and to withdraw your consent where we rely on it. To use any of these rights, write to us through the contact in the last section, and we answer within 30 days; we may ask you to show the request is yours. You can also complain to the authority that oversees the law, currently the Saudi Data and Artificial Intelligence Authority (SDAIA)."
                 ]
             },
             {

@@ -57,8 +57,8 @@ fn products(lang: Lang, packages: &[Snapshot]) -> Head {
             Product::new()
                 .name(lang.pick(&package.name_ar, &package.name_en))
                 .description(lang.pick(
-                    "باقة لدعوة زفاف إلكترونية واحدة على مرحب، تُدفع مرة واحدة.",
-                    "A package for one wedding invitation on Marhab, paid once.",
+                    "باقة لدعوة إلكترونية واحدة على مرحب، تُدفع مرة واحدة.",
+                    "A package for one invitation on Marhab, paid once.",
                 ))
                 .image(&picture)
                 .sku(&package.slug)

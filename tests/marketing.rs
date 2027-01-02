@@ -42,8 +42,18 @@ fn sending_the_platform_home_to_an_invitation() -> Application {
 #[laravel::test]
 async fn the_landing_page_is_in_arabic_at_its_address_and_in_english_under_en(app: Application) {
     for (path, lang, dir, title) in [
-        ("/", "ar", "rtl", "مرحب · دعوات زفاف إلكترونية بالعربية والإنجليزية"),
-        ("/en", "en", "ltr", "Marhab · Arabic and English wedding invitations"),
+        (
+            "/",
+            "ar",
+            "rtl",
+            "مرحب · دعوات إلكترونية للزفاف وكل مناسبة، بالعربية والإنجليزية",
+        ),
+        (
+            "/en",
+            "en",
+            "ltr",
+            "Marhab · Arabic and English invitations for weddings and every occasion",
+        ),
     ] {
         let response = app.get(path).await;
         response
@@ -92,7 +102,7 @@ async fn an_inertia_visit_brings_the_pages_head_with_it(app: Application) -> lar
         .await
         .assert_ok()
         .assert_head()
-        .title("Marhab · Arabic and English wedding invitations")
+        .title("Marhab · Arabic and English invitations for weddings and every occasion")
         .link("canonical", "http://localhost:8000/en");
 
     Ok(())
@@ -188,7 +198,7 @@ async fn while_sign_up_is_closed_the_landing_page_asks_to_join(app: Application)
             "join.whatsapp",
             format!(
                 "https://wa.me/{NUMBER}?text={}",
-                "%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D9%86%D8%B6%D9%85%D8%A7%D9%85%20%D8%A5%D9%84%D9%89%20%D9%85%D8%B1%D8%AD%D8%A8%20%D9%84%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%AF%D8%B9%D9%88%D8%A9%20%D8%B2%D9%81%D8%A7%D9%81."
+                "%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%A3%D8%B1%D8%BA%D8%A8%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%A7%D9%86%D8%B6%D9%85%D8%A7%D9%85%20%D8%A5%D9%84%D9%89%20%D9%85%D8%B1%D8%AD%D8%A8%20%D9%84%D8%A5%D9%86%D8%B4%D8%A7%D8%A1%20%D8%AF%D8%B9%D9%88%D8%A9."
             ),
         )
         .equals("join.email", "help@example.com");
@@ -198,12 +208,12 @@ async fn while_sign_up_is_closed_the_landing_page_asks_to_join(app: Application)
         .equals(
             "join.whatsapp",
             format!(
-                "https://wa.me/{NUMBER}?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation."
+                "https://wa.me/{NUMBER}?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20an%20invitation."
             ),
         )
         .equals(
             "join.email_link",
-            "mailto:help@example.com?subject=Joining%20Marhab&body=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation.",
+            "mailto:help@example.com?subject=Joining%20Marhab&body=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20an%20invitation.",
         );
     app.get("/register").await.assert_not_found();
 }

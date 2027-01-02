@@ -19,7 +19,7 @@ import {
 } from '@/invitation/preview';
 import { buttonClass } from '@/platform/button';
 import { themeComponent } from '@/themes';
-import type { Lang, Look, MediaKind, ThemeProps } from '@/types';
+import type { Lang, Look, MediaKind, Occasion, ThemeProps } from '@/types';
 
 /* A theme's live demo on the marketing site: the theme as guests see it, drawn with made-up details, with forms that
    send nothing. It opens in its address's language and leaves the one a guest chose on a real invitation alone. The
@@ -39,6 +39,8 @@ const props = defineProps<
         asks_to_join: boolean;
         /** Drawn in the landing page's phone: without its bar, and with the names and day typed there. */
         framed: boolean;
+        /** The same demo with two names and with one. */
+        demos: { occasion: Occasion; href: string }[];
     }
 >();
 
@@ -135,6 +137,8 @@ const words = {
         between: '، ',
         package: 'بعض المزايا حسب الباقة.',
         gallery: 'كل التصاميم',
+        shownFor: 'اعرض التصميم لمناسبة',
+        occasions: { wedding: 'زفاف', graduation: 'تخرج' } as Partial<Record<Occasion, string>>,
         use: 'استخدم هذا التصميم',
         join: 'اطلب الانضمام',
     },
@@ -143,6 +147,8 @@ const words = {
         between: ': ',
         package: 'Some features depend on the package.',
         gallery: 'All designs',
+        shownFor: 'Show the design for',
+        occasions: { wedding: 'A wedding', graduation: 'A graduation' } as Partial<Record<Occasion, string>>,
         use: 'Use this design',
         join: 'Ask to join',
     },
@@ -165,6 +171,16 @@ const t = computed(() => words[props.lang]);
             <p class="basis-full pt-1 text-sm sm:flex-1 sm:basis-auto sm:pt-0">
                 <span class="font-bold">{{ name }}</span>{{ t.between }}{{ t.demo }}. <span data-testid="demo-package">{{ t.package }}</span>
             </p>
+            <nav class="flex items-center gap-1" :aria-label="t.shownFor" data-testid="demo-occasions">
+                <a
+                    v-for="demo in demos"
+                    :key="demo.occasion"
+                    :href="demo.href"
+                    :aria-current="demo.occasion === occasion ? 'page' : undefined"
+                    class="inline-flex min-h-11 items-center rounded-lg px-2 text-ui-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary aria-[current]:font-bold aria-[current]:underline"
+                    >{{ t.occasions[demo.occasion] }}</a
+                >
+            </nav>
             <a
                 :href="gallery"
                 class="inline-flex min-h-11 items-center rounded-lg px-1 text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"

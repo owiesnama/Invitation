@@ -70,7 +70,7 @@ impl Visitor {
     }
 }
 
-/// How a couple can ask for a package now, so a page points only at buttons the Package tab shows.
+/// How a customer can ask for a package now, so a page points only at buttons the Package tab shows.
 #[derive(Serialize)]
 pub struct RequestBy {
     whatsapp: bool,
@@ -129,8 +129,8 @@ fn head(lang: Lang, about: &About, hosts: &Hosts) -> Head {
         None => (
             SITE_PICTURE_URL.as_str(),
             lang.pick(
-                "مرحب: دعوات زفاف إلكترونية بالعربية والإنجليزية",
-                "Marhab: Arabic and English wedding invitations",
+                "مرحب: دعوات إلكترونية للزفاف وكل مناسبة",
+                "Marhab: Invitations for weddings and every occasion",
             ),
         ),
     };

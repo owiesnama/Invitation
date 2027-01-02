@@ -38,6 +38,8 @@ pub struct NewInvitation {
 pub struct StartIn {
     /// The theme a demo's «استخدم هذا التصميم» chose, to preselect.
     pub theme: Option<String>,
+    /// The occasion that demo was for.
+    pub occasion: Option<String>,
 }
 
 /// A theme as the create page's picker shows it.
@@ -141,6 +143,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, Query(start): Quer
             address => Hosts::current().url_of(SLUG_MARK),
             limit_reached => Invitation::limit_reached(&user).await?,
             themes => choices,
+            occasion => start.occasion.as_deref().and_then(Occasion::named).unwrap_or_default(),
             theme => start.theme.filter(|theme| themes::exists(theme)).unwrap_or_else(|| themes::DEFAULT_THEME.to_string()),
         },
     ))

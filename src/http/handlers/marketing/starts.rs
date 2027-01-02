@@ -5,7 +5,7 @@ use crate::config::services::Registration;
 use crate::http::Lang;
 use crate::http::handlers::marketing;
 use crate::http::middleware::{is_visit, source};
-use crate::models::{SiteCount, SiteEvent, User};
+use crate::models::{Occasion, SiteCount, SiteEvent, User};
 use crate::support::themes;
 
 /// What a call to action says about where it was followed.
@@ -15,6 +15,8 @@ pub struct Start {
     pub from: Option<String>,
     /// The theme to start in, from a demo; one that doesn't exist is dropped.
     pub theme: Option<String>,
+    /// The occasion to start with, from a demo; one that doesn't exist is dropped.
+    pub occasion: Option<String>,
     /// The language of the page it was followed from, for the join section while sign-up is closed.
     pub lang: Option<String>,
 }
@@ -30,7 +32,13 @@ pub async fn show(auth: Auth<User>, Query(start): Query<Start>, request: Request
         SiteCount::record(SiteEvent::Start, &page, Some(lang), &source(&request)).await;
     }
     let create = match &theme {
-        Some(theme) => format!("/dashboard/invitations/create?theme={theme}"),
+        Some(theme) => {
+            let occasion = start
+                .occasion
+                .filter(|occasion| Occasion::named(occasion).is_some())
+                .map_or_else(String::new, |occasion| format!("&occasion={occasion}"));
+            format!("/dashboard/invitations/create?theme={theme}{occasion}")
+        }
         None => "/dashboard/invitations/create".to_string(),
     };
 

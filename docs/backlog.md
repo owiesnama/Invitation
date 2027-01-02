@@ -20,7 +20,7 @@ Status: `Done` (merged into `saas`), `In review` (pull request open), `In progre
 | 7. Guests and event management | 6 | 6 |
 | 8. Media and storage | 6 | 5 |
 | 9. Platform identity, dashboard and marketing site | 18 | 7 |
-| 9a. Occasions beyond weddings | 7 | 3 |
+| 9a. Occasions beyond weddings | 7 | 6 |
 | 9b. Guided builder and guest journey | 14 | 0 |
 | 10. Platform administration | 6 | 0 |
 | 11. Production readiness | 11 | 0 |
@@ -198,17 +198,17 @@ A first-impression review of the public site on a desktop, kept here as the poin
 
 ## Phase 9a: Occasions beyond weddings
 
-Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second and P9a-7 a third. Existing weddings don't change.
+Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the owner's request, ahead of the rest of Phase 6; its [progress](phases/phase-9a.md#progress) says what is next). Until it, every invitation was a wedding: a groom and a bride always required, and wedding words for guests whatever the title said. Found by the owner on 2027-01-01, who agreed the seven occasions, the two parts and the order. Part 1, the couple occasions (خطوبة, عقد قران), is P9a-1 to P9a-3; part 2, the one-name ones (تخرج, عيد ميلاد, مولود / عقيقة, مناسبة أخرى), is P9a-4 to P9a-7. Part 1 is one pull request (#105), P9a-4 to P9a-6 a second (#106), both released on 2027-01-01 (#108), and P9a-7 a third. Existing weddings don't change.
 
 | ID | Item | Requirements | Status |
 | --- | --- | --- | --- |
 | P9a-1 | `Occasion` on the invitation's row (default `wedding`), starter text by occasion, copied with the invitation, and only the released occasions accepted | INV-11 | Done (#105) |
 | P9a-2 | Guests' words by occasion in both languages: the forms' messages, headings, titles, link preview, calendar, closed page and email; the marriage verse that 19 themes print moved to one place and shown only where it suits; weddings word for word as today | INV-13 | Done (#105) |
 | P9a-3 | «نوع المناسبة» first on the create page and in the builder, changeable until first published; the dashboard's words; opens خطوبة and عقد قران | INV-11, INV-13 | Done (#105) |
-| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | In review |
-| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | In review |
-| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | In review |
-| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | To do |
+| P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | Done (#106) |
+| P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | Done (#106) |
+| P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | Done (#106) |
+| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | In review |
 
 ## Phase 9b: Guided builder and guest journey
 

@@ -84,14 +84,14 @@ pub async fn show(
         About {
             page: "/",
             title: lang.pick(
-                "مرحب · دعوات زفاف إلكترونية بالعربية والإنجليزية",
-                "Marhab · Arabic and English wedding invitations",
+                "مرحب · دعوات إلكترونية للزفاف وكل مناسبة، بالعربية والإنجليزية",
+                "Marhab · Arabic and English invitations for weddings and every occasion",
             ),
             description: lang.pick(
-                "صمّما دعوة زفافكما بالعربية والإنجليزية، وشاركاها مع ضيوفكما برابط واحد على واتساب. يفتحها الضيوف من \
-                 هواتفهم، ويتركون لكما تهانيهم، ويردّون على الدعوة.",
-                "Design your wedding invitation in Arabic and English and share it with your guests in one link on \
-                 WhatsApp. They open it on their phones, leave you their wishes and tell you whether they are coming.",
+                "صمّموا دعوة زفافكم أو أي مناسبة بالعربية والإنجليزية، وشاركوها مع ضيوفكم برابط واحد على واتساب. يفتحها الضيوف من \
+                 هواتفهم، ويتركون لكم تهانيهم، ويردّون على الدعوة.",
+                "Design the invitation to your wedding or any occasion, in Arabic and English, and share it with your \
+                 guests in one link on WhatsApp. They open it on their phones, leave you their wishes and tell you whether they are coming.",
             ),
             picture: None,
         },
@@ -109,9 +109,10 @@ pub async fn show(
             },
             shared_link => SharedLink { title, summary, picture: templates::card_url(LIVE_THEME, true)? },
             privacy => lang.path("/privacy"),
-            // Made-up names, as no real couple's are shown.
+            // Made-up names, as no real host's are shown.
             example_address => hosts.url_of(EXAMPLE_SLUG).split_once("://").map_or_else(String::new, |(_, address)| address.to_string()),
             join => join(lang, asks_to_join, &Contact::current(), asked.theme.as_deref().and_then(themes::find)),
+            one_name_demo => templates::demo_url(LIVE_THEME, lang, Occasion::Graduation),
             themes => ThemeCard::all_of(themes::library().iter().take(THEMES_SHOWN), lang, None)?,
             theme_count => themes::library().len(),
             gallery => lang.path("/templates"),
@@ -161,20 +162,20 @@ pub fn join(lang: Lang, asks_to_join: bool, contact: &Contact, theme: Option<&Th
             "طلب الانضمام إلى مرحب",
             match theme {
                 Some(theme) => format!(
-                    "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف بتصميم «{}».",
+                    "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة بتصميم «{}».",
                     theme.name.ar
                 ),
-                None => "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة زفاف.".to_string(),
+                None => "السلام عليكم، أرغب في الانضمام إلى مرحب لإنشاء دعوة.".to_string(),
             },
         ),
         (true, Lang::En) => (
             "Joining Marhab",
             match theme {
                 Some(theme) => format!(
-                    "Hello, I would like to join Marhab to make a wedding invitation in the {} design.",
+                    "Hello, I would like to join Marhab to make an invitation in the {} design.",
                     theme.name.en
                 ),
-                None => "Hello, I would like to join Marhab to make a wedding invitation.".to_string(),
+                None => "Hello, I would like to join Marhab to make an invitation.".to_string(),
             },
         ),
         (false, Lang::Ar) => ("سؤال عن مرحب", "السلام عليكم، لديّ سؤال عن مرحب.".to_string()),

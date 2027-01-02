@@ -23,14 +23,8 @@ fn cookie_names(response: &TestResponse) -> Vec<String> {
 #[laravel::test]
 async fn the_gallery_lists_every_theme_in_each_language(app: Application) {
     for (path, lang, dir, title, name) in [
-        ("/templates", "ar", "rtl", "تصاميم دعوات الزفاف · مرحب", "الذهبي"),
-        (
-            "/en/templates",
-            "en",
-            "ltr",
-            "Wedding invitation designs · Marhab",
-            "Gold",
-        ),
+        ("/templates", "ar", "rtl", "تصاميم الدعوات · مرحب", "الذهبي"),
+        ("/en/templates", "en", "ltr", "Invitation designs · Marhab", "Gold"),
     ] {
         let response = app.get(path).await;
         response
@@ -399,11 +393,11 @@ async fn with_sign_up_closed_a_demo_asks_to_join_in_its_theme(app: Application) 
 
     app.get("/en?theme=emerald").await.assert_inertia().equals(
         "join.whatsapp",
-        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation%20in%20the%20Emerald%20night%20design.",
+        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20an%20invitation%20in%20the%20Emerald%20night%20design.",
     );
     app.get("/en?theme=no-such-theme").await.assert_inertia().equals(
         "join.whatsapp",
-        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20a%20wedding%20invitation.",
+        "https://wa.me/999123456789?text=Hello%2C%20I%20would%20like%20to%20join%20Marhab%20to%20make%20an%20invitation.",
     );
     app.get("/en?theme=emerald")
         .await
@@ -711,6 +705,62 @@ async fn the_marketing_pages_are_not_at_an_invitations_host(app: Application) ->
         "/templates/gold/card.jpg",
     ] {
         app.get(at(&invitation, path)).await.assert_not_found();
+    }
+
+    Ok(())
+}
+
+/// A demo is for a wedding unless its address asks for a graduation, whose one name takes the couple's place, and
+/// the choice goes with the visitor to creating their own.
+#[laravel::test]
+async fn a_demo_can_be_seen_with_one_name(app: Application) -> laravel::Result<()> {
+    for (page, wishes_name) in [
+        ("/templates/gold?occasion=graduation", "ليان"),
+        ("/en/templates/gold?occasion=graduation", "Layan"),
+    ] {
+        let demo = app.get(page).await;
+        demo.assert_ok();
+        let props = demo.assert_inertia();
+        props
+            .equals("occasion", "graduation")
+            .equals("wedding.honoree.en", "Layan")
+            .missing("wedding.groom")
+            .missing("wedding.bride");
+        let html = demo.text();
+        assert!(html.contains(wishes_name));
+        for word in ["زفاف", "Yousif", "Sara", "marriage"] {
+            assert!(!html.contains(word), "{page} says {word}");
+        }
+    }
+
+    for page in ["/templates/gold", "/templates/gold?occasion=funeral"] {
+        app.get(page)
+            .await
+            .assert_inertia()
+            .equals("occasion", "wedding")
+            .equals("start", "/start?from=demo&theme=gold")
+            .equals("demos.1.href", "/templates/gold?occasion=graduation");
+    }
+
+    let customer = User::factory().create().await?;
+    app.get("/start?from=demo&theme=gold&occasion=graduation")
+        .acting_as(&customer)
+        .await
+        .assert_redirect_to(format!("{CREATE}?theme=gold&occasion=graduation"));
+    app.get("/start?from=demo&theme=gold&occasion=funeral")
+        .acting_as(&customer)
+        .await
+        .assert_redirect_to(format!("{CREATE}?theme=gold"));
+    for (address, occasion) in [
+        ("?theme=gold&occasion=graduation", "graduation"),
+        ("?occasion=funeral", "wedding"),
+        ("", "wedding"),
+    ] {
+        app.get(format!("{CREATE}{address}"))
+            .acting_as(&customer)
+            .await
+            .assert_inertia()
+            .equals("occasion", occasion);
     }
 
     Ok(())

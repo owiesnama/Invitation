@@ -1,9 +1,9 @@
 {
     "approved": false,
-    "updated": "2027-01-01",
+    "updated": "2027-01-02",
     "ar": {
         "title": "شروط الاستخدام",
-        "summary": "شروط استخدام مرحب لتصميم دعوات الزفاف ونشرها ومشاركتها: الحساب، وما يجوز نشره، والباقات ومددها، وإنهاء الحساب، والمسؤولية، والقانون الحاكم.",
+        "summary": "شروط استخدام مرحب لتصميم دعوات الزفاف وغيره من المناسبات ونشرها ومشاركتها: الحساب، وما يجوز نشره، والباقات ومددها، وإنهاء الحساب، والمسؤولية، والقانون الحاكم.",
         "sections": [
             {
                 "heading": "من يدير مرحب",
@@ -15,7 +15,7 @@
             {
                 "heading": "الخدمة",
                 "paragraphs": [
-                    "يتيح مرحب للعروسين تصميم دعوة زفاف بالعربية والإنجليزية، ومعاينتها معاينة خاصة، ونشرها على عنوان خاص بها، ومشاركة هذا العنوان مع ضيوفهما، فيقرؤونها ويتركون تهانيهم، ومعها مرفق إن شملته الباقة، ويردّون بالحضور أو الاعتذار.",
+                    "يتيح مرحب لأصحاب الدعوة تصميم دعوة لزفاف أو خطوبة أو عقد قران أو تخرج أو عيد ميلاد أو مولود أو مناسبة أخرى، بالعربية والإنجليزية، ومعاينتها معاينة خاصة، ونشرها على عنوان خاص بها، ومشاركة هذا العنوان مع ضيوفهم، فيقرؤونها ويتركون تهانيهم، ومعها مرفق إن شملته الباقة، ويردّون بالحضور أو الاعتذار.",
                     "مرحب منصة جديدة، وقد نضيف مزايا أو نغيّرها أو نزيلها مع نموّها. أما ما تشمله باقة اشتريتها فلا يتغيّر (انظر «الباقات والدفع»)."
                 ]
             },
@@ -40,7 +40,7 @@
                 "heading": "تهاني الضيوف وردودهم",
                 "paragraphs": [
                     "لا تظهر تهنئة الضيف في الدعوة إلا بعد موافقتك عليها، ويجوز للضيف أن يجعل رسالته أو مرفقه خاصاً فلا يراه غيرك. فلا توافق إلا على ما ترضى أن يراه كل من لديه عنوان الدعوة.",
-                    "استخدم أسماء الضيوف وتهانيهم وردودهم لزفافك وحده، لا للتسويق ولا لغيره."
+                    "استخدم أسماء الضيوف وتهانيهم وردودهم لمناسبتك وحدها، لا للتسويق ولا لغيره."
                 ]
             },
             {
@@ -83,7 +83,7 @@
                 "heading": "المسؤولية",
                 "paragraphs": [
                     "نقدّم مرحب كما هو وبحسب توفّره. نعمل على أن يبقى متاحاً وأن تبقى بياناتك سليمة، لكننا لا نضمن أن يكون متاحاً دائماً أو خالياً من الأعطال أو مناسباً لغرض بعينه.",
-                    "لسنا مسؤولين عمّا ينشره العروسان أو ضيوفهما، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
+                    "لسنا مسؤولين عمّا ينشره أصحاب الدعوات أو ضيوفهم، ولا عن عدم وصول الدعوة إلى ضيف أو عدم فتحه لها، ولا عن خسارة تسببها أحداث خارجة عن سيطرتنا المعقولة، مثل انقطاع الإنترنت أو تعطّل مزوّد الاستضافة أو التخزين.",
                     "في الحدود التي تسمح بها الأنظمة، لسنا مسؤولين عن الخسارة غير المباشرة أو التبعية، مثل فوات الربح أو الفرصة أو الإضرار بالسمعة، وأقصى مسؤوليتنا الإجمالية تجاهك عن جميع المطالبات هو مجموع ما دفعته لنا مقابل الباقات في الاثني عشر شهراً السابقة لنشوء المطالبة.",
                     "لا يحدّ شيء في هذه الشروط من مسؤولية لا تجيز الأنظمة الحدّ منها، مثل المسؤولية عن الغش أو الخطأ الجسيم أو الضرر المتعمَّد."
                 ]
@@ -117,7 +117,7 @@
     },
     "en": {
         "title": "Terms of use",
-        "summary": "The terms for using Marhab to design, publish and share wedding invitations: the account, what may be published, packages and their periods, ending an account, liability and the governing law.",
+        "summary": "The terms for using Marhab to design, publish and share invitations to weddings and other occasions: the account, what may be published, packages and their periods, ending an account, liability and the governing law.",
         "sections": [
             {
                 "heading": "Who runs Marhab",
@@ -129,7 +129,7 @@
             {
                 "heading": "The service",
                 "paragraphs": [
-                    "Marhab lets a couple design a wedding invitation in Arabic and English, preview it privately, publish it at an address of its own and share that address with their guests, who read it, leave their wishes, with an attachment where the package includes one, and say whether they are coming.",
+                    "Marhab lets hosts design an invitation to a wedding, an engagement, a marriage contract, a graduation, a birthday, a newborn or another occasion, in Arabic and English, preview it privately, publish it at an address of its own and share that address with their guests, who read it, leave their wishes, with an attachment where the package includes one, and say whether they are coming.",
                     "Marhab is new, and we may add, change or remove features as it grows. What a package you bought includes does not change (see “Packages and payment”)."
                 ]
             },
@@ -154,7 +154,7 @@
                 "heading": "Guests’ wishes and answers",
                 "paragraphs": [
                     "A guest’s wish shows on the invitation only once you approve it, and a guest may keep their message or attachment private, for you alone. Approve only what you are happy for everyone with the invitation’s address to see.",
-                    "Use guests’ names, wishes and answers for your wedding alone, not for marketing or anything else."
+                    "Use guests’ names, wishes and answers for your occasion alone, not for marketing or anything else."
                 ]
             },
             {
@@ -197,7 +197,7 @@
                 "heading": "Liability",
                 "paragraphs": [
                     "Marhab is provided as it is and as available. We work to keep it available and your data intact, but we do not promise that it will always be available, free of faults or suited to a particular purpose.",
-                    "We are not responsible for what couples or their guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
+                    "We are not responsible for what hosts or their guests publish, for a guest not receiving or not opening an invitation, or for loss caused by events outside our reasonable control, such as a failure of the internet or of a hosting or storage provider.",
                     "As far as the law allows, we are not liable for indirect or consequential loss, such as lost profit, lost opportunity or harm to reputation, and our total liability to you for all claims is limited to the total you paid us for packages in the twelve months before the claim arose.",
                     "Nothing in these terms limits a liability that the law does not allow to be limited, such as for fraud, gross negligence or harm caused on purpose."
                 ]
