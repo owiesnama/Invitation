@@ -208,7 +208,7 @@ Plan: [phases/phase-9a.md](phases/phase-9a.md) (started on 2027-01-01 at the own
 | P9a-4 | One-name details (`honoree`), required by the invitation's own occasion on the server; `names` for themes; the builder's names section; details saved before still read | INV-12 | Done (#106) |
 | P9a-5 | One name in all 20 themes and their share cards, with no «و», "&" or gap left; the themes' README | INV-12, PUB-6 | Done (#106) |
 | P9a-6 | Opens تخرج, عيد ميلاد, مولود / عقيقة and مناسبة أخرى, with their starter text and words, after a browser check of every theme | INV-11, INV-13 | Done (#106) |
-| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | To do |
+| P9a-7 | The public site, its structured data and a one-name demo speak of more than weddings; the policies' text drafted for the owner's approval | MKT-1, MKT-4 | In review |
 
 ## Phase 9b: Guided builder and guest journey
 

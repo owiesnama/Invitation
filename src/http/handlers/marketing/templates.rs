@@ -12,6 +12,9 @@ use crate::support::share_card::ShareCard;
 use crate::support::themes::{self, Bilingual, Look, Theme};
 use crate::support::wedding::{self, Wedding};
 
+/// The occasion whose demo has one name, as its address and `/start` write it.
+const GRADUATION: &str = "graduation";
+
 /// A theme as the gallery and the landing page show it, in the page's language.
 #[derive(Serialize)]
 pub struct ThemeCard {
@@ -78,11 +81,11 @@ pub async fn index(lang: Lang, auth: Auth<User>) -> laravel::Result<Response> {
         "Marketing/Templates",
         About {
             page: "/templates",
-            title: lang.pick("تصاميم دعوات الزفاف · مرحب", "Wedding invitation designs · Marhab"),
+            title: lang.pick("تصاميم الدعوات · مرحب", "Invitation designs · Marhab"),
             description: lang.pick(
-                "تصاميم دعوات زفاف بالعربية والإنجليزية، لكلٍّ منها عرض حيّ بتفاصيل افتراضية. اختارا تصميماً وابدآ دعوتكما.",
-                "Wedding invitation designs in Arabic and English, each with a live demo in made-up details. Choose one \
-                 and start your invitation.",
+                "تصاميم دعوات للزفاف وكل مناسبة، بالعربية والإنجليزية، لكلٍّ منها عرض حيّ بتفاصيل افتراضية. اختاروا تصميماً وابدؤوا دعوتكم.",
+                "Invitation designs for weddings and every occasion, in Arabic and English, each with a live demo in \
+                 made-up details. Choose one and start your invitation.",
             ),
             picture: None,
         },
@@ -125,6 +128,8 @@ struct DemoPage {
     /// Signed out while sign-up is closed: the button asks to join, as `/start` leads there.
     asks_to_join: bool,
     framed: bool,
+    /// The demo with two names and with one, the one shown first.
+    demos: [OtherDemo; 2],
 }
 
 /// How a demo is asked for.
@@ -132,6 +137,15 @@ struct DemoPage {
 pub struct Shown {
     /// Given by the landing page's phone (`framed_url`): the demo without its bar, which isn't counted as a view.
     pub frame: Option<String>,
+    /// What the demo is for: `graduation` shows it with one name; anything else is a wedding.
+    pub occasion: Option<String>,
+}
+
+/// The same demo for another occasion, as its bar offers it.
+#[derive(Serialize)]
+struct OtherDemo {
+    occasion: Occasion,
+    href: String,
 }
 
 /// A theme's live demo: the theme drawn with the sample details, as guests would see it, with forms that send
@@ -151,6 +165,12 @@ pub async fn show(
         return Ok(inertia::location(request.full_url())?.into_response());
     }
 
+    let occasion = match shown.occasion.as_deref() {
+        Some(GRADUATION) => Occasion::Graduation,
+        _ => Occasion::Wedding,
+    };
+    let sample = wedding::sample_for(occasion);
+    let start = format!("{}&theme={slug}", starts::link("demo", lang));
     let name = pick(&theme.name, lang);
     let page = format!("/templates/{slug}");
     let title = match lang {
@@ -175,21 +195,38 @@ pub async fn show(
             lang,
             theme: slug.clone(),
             name,
-            occasion: Occasion::Wedding,
-            wedding: wedding::sample(),
+            occasion,
             look: theme.look(None),
             photo: None,
             music: None,
-            approved_wishes: sample_wishes(lang, &wedding::sample()),
+            approved_wishes: sample_wishes(lang, occasion, &sample),
+            wedding: sample,
             own_wish: None,
             wish_media: vec![MediaKind::Photo, MediaKind::Audio, MediaKind::Video],
             gallery: lang.path("/templates"),
-            start: format!("{}&theme={slug}", starts::link("demo", lang)),
+            start: match occasion {
+                Occasion::Graduation => format!("{start}&occasion={GRADUATION}"),
+                _ => start,
+            },
             asks_to_join: !laravel::config().section::<Registration>().open && auth.user().await?.is_none(),
             framed: shown.frame.is_some(),
+            demos: [Occasion::Wedding, Occasion::Graduation].map(|occasion| OtherDemo {
+                occasion,
+                href: demo_url(&slug, lang, occasion),
+            }),
         },
     )
     .into_response())
+}
+
+/// Where a theme's demo is, for a wedding or, with one name, a graduation.
+pub fn demo_url(slug: &str, lang: Lang, occasion: Occasion) -> String {
+    let demo = lang.path(&format!("/templates/{slug}"));
+
+    match occasion {
+        Occasion::Graduation => format!("{demo}?occasion={GRADUATION}"),
+        _ => demo,
+    }
 }
 
 /// A theme's demo as the landing page's phone draws it.
@@ -205,9 +242,19 @@ pub fn card_url(slug: &str, half: bool) -> laravel::Result<String> {
     Ok(format!("/templates/{slug}/card.jpg?v={version}{size}"))
 }
 
-fn sample_wishes(lang: Lang, sample: &Wedding) -> Vec<SampleWish> {
-    let wishes = match lang {
-        Lang::Ar => [
+fn sample_wishes(lang: Lang, occasion: Occasion, sample: &Wedding) -> Vec<SampleWish> {
+    let wishes = match (occasion, lang) {
+        (Occasion::Graduation, Lang::Ar) => [
+            ("منى", "ألف مبروك التخرج يا ليان! تعبك وسهرك أثمرا."),
+            ("عمر", "فخورون بكِ، ومن نجاح إلى نجاح إن شاء الله."),
+            ("ليلى", "فرحتي بكِ لا توصف، وهذه أول الطريق."),
+        ],
+        (Occasion::Graduation, Lang::En) => [
+            ("Mona", "Congratulations, Layan! All that hard work paid off."),
+            ("Omar", "So proud of you. Here is to many more successes."),
+            ("Layla", "I could not be happier for you. This is only the start."),
+        ],
+        (_, Lang::Ar) => [
             (
                 "منى",
                 "ألف مبروك يا سارة ويا يوسف، جعله الله زواجاً مباركاً وأيامكما كلها فرح.",
@@ -215,7 +262,7 @@ fn sample_wishes(lang: Lang, sample: &Wedding) -> Vec<SampleWish> {
             ("عمر", "بالرفاء والبنين، ونراكما في القاعة إن شاء الله!"),
             ("ليلى", "فرحتي بكما لا توصف، ربنا يتمم لكما على خير."),
         ],
-        Lang::En => [
+        (_, Lang::En) => [
             (
                 "Mona",
                 "Congratulations, Sara and Yousif! Wishing you a blessed marriage and many happy years.",

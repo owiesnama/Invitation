@@ -27,9 +27,9 @@ pub async fn show(lang: Lang, auth: Auth<User>) -> laravel::Result<Response> {
             title: lang.pick("المساعدة والأسئلة الشائعة · مرحب", "Help and questions · Marhab"),
             description: lang.pick(
                 "أجوبة عن دعوات مرحب: كيف يفتحها الضيوف، واللغات، والباقات والدفع، والعنوان، وتهاني الضيوف ومرفقاتهم، \
-                 وما يحدث بعد الزفاف، وكيف تتواصلان معنا.",
+                 وما يحدث بعد المناسبة، وكيف تتواصلون معنا.",
                 "Answers about Marhab's invitations: how guests open them, languages, packages and paying, the \
-                 address, guests' wishes and attachments, what happens after the wedding, and how to reach us.",
+                 address, guests' wishes and attachments, what happens after the day, and how to reach us.",
             ),
             picture: None,
         },

@@ -33,6 +33,8 @@ const props = defineProps<{
     /** How to reach the platform, each link missing while its setting isn't. */
     join: { whatsapp: string | null; email_link: string | null; email: string | null };
     status: string | null;
+    /** A demo for an occasion with one name. */
+    one_name_demo: string;
     /** The first of the library's themes, each opening its demo. */
     themes: Theme[];
     theme_count: number;
@@ -48,56 +50,60 @@ const props = defineProps<{
 const words = {
     ar: {
         beta: 'مرحب في مرحلة تجريبية: نفتح الحسابات بدعوة.',
-        title: 'فرحتكما تبدأ من الدعوة',
-        lead: 'صمّما دعوة زفاف إلكترونية تعبّر عنكما، بالعربية والإنجليزية، وشاركاها مع أحبابكما برابط واحد على واتساب.',
-        tryIt: 'اكتبا اسميكما لتريا دعوتكما',
+        title: 'فرحتكم تبدأ من الدعوة',
+        lead: 'صمّموا دعوة إلكترونية تعبّر عنكم، لزفافكم أو لأي مناسبة، بالعربية والإنجليزية، وشاركوها مع أحبابكم برابط واحد على واتساب.',
+        tryIt: 'اكتبوا اسمي العروسين لتروا دعوتكم',
         groom: 'اسم العريس',
         bride: 'اسم العروس',
         day: 'يوم الزفاف',
-        kept: 'يبقى ما تكتبانه في متصفحكما 30 يوماً لتبدآ به دعوتكما، ولا يصل إلينا إلا إن أنشأتما الدعوة أو أرسلتما طلب الانضمام.',
-        tryNow: 'جرّبا دعوتكما الآن',
-        explore: 'استكشفا التصاميم',
-        whole: 'افتحا العرض في صفحة كاملة',
+        kept: 'يبقى ما تكتبونه في متصفحكم 30 يوماً لتبدؤوا به دعوتكم، ولا يصل إلينا إلا إن أنشأتم الدعوة أو أرسلتم طلب الانضمام.',
+        tryNow: 'جرّبوا دعوتكم الآن',
+        explore: 'استكشفوا التصاميم',
+        whole: 'افتحوا العرض في صفحة كاملة',
         start: { join: 'اطلب الانضمام', free: 'ابدأ مجاناً', customer: 'أنشئ دعوة', administrator: 'لوحة التحكم' },
         how: 'كيف يعمل',
         steps: [
-            { title: 'اختارا تصميماً', text: 'من مكتبة تصاميم، كلٌّ منها بالعربية والإنجليزية.' },
-            { title: 'اكتبا تفاصيلكما', text: 'الأسماء والموعد والقاعة وبرنامج الحفل وكلمة للضيوف، باللغتين، ومعها صورتكما إن أردتما.' },
-            { title: 'شاركا رابطاً واحداً', text: 'أرسلا رابط الدعوة على واتساب، فيظهر في المحادثة بصورتها وأسمائكما.' },
+            { title: 'اختاروا تصميماً', text: 'من مكتبة تصاميم، كلٌّ منها بالعربية والإنجليزية.' },
+            { title: 'اكتبوا تفاصيلكم', text: 'الأسماء والموعد والقاعة وبرنامج الحفل وكلمة للضيوف، باللغتين، ومعها صورتكم إن أردتم.' },
+            { title: 'شاركوا رابطاً واحداً', text: 'أرسلوا رابط الدعوة على واتساب، فيظهر في المحادثة بصورتها وأسمائكم.' },
         ],
-        addressIs: 'رابط دعوتكما مثل:',
+        addressIs: 'رابط دعوتكم مثل:',
+        occasions: 'لكل مناسبة دعوتها',
+        occasionsText: 'باسمي العروسين أو باسم واحد. اختاروا نوع المناسبة، فيتبعه نص الدعوة وما يقرؤه ضيوفكم.',
+        occasionNames: ['زفاف', 'خطوبة', 'عقد قران', 'تخرج', 'عيد ميلاد', 'مولود / عقيقة', 'مناسبة أخرى'],
+        oneName: 'شاهدوا دعوة تخرج',
         designs: 'تصاميم للاختيار',
-        designsText: 'افتحا عرض أي تصميم لتريا الدعوة كما يراها الضيوف، بأسماء وتفاصيل افتراضية.',
+        designsText: 'افتحوا عرض أي تصميم لتروا الدعوة كما يراها الضيوف، بأسماء وتفاصيل افتراضية.',
         allDesigns: (count: number) => `كل التصاميم (${count})`,
-        trust: 'خصوصية ضيوفكما بأيديكما',
+        trust: 'خصوصية ضيوفكم بأيديكم',
         trustList: [
-            'لا يظهر شيء من تهاني الضيوف على الدعوة قبل موافقتكما.',
-            'يختار الضيف أن تُعرض تهنئته ومرفقها على الدعوة، أو أن تصل إليكما وحدكما.',
+            'لا يظهر شيء من تهاني الضيوف على الدعوة قبل موافقتكم.',
+            'يختار الضيف أن تُعرض تهنئته ومرفقها على الدعوة، أو أن تصل إليكم وحدكم.',
             'ردود الحضور وأعداد القادمين لا تظهر على الدعوة.',
-            'لا إعلانات على الدعوة، ولا أدوات تتبّع لضيوفكما.',
+            'لا إعلانات على الدعوة، ولا أدوات تتبّع لضيوفكم.',
         ],
         trustMore: 'سياسة الخصوصية',
         prices: 'الباقات والأسعار',
-        pricesText: 'التصميم والمعاينة مجانيان. وحين تنشران الدعوة تختاران باقة، تُدفع مرة واحدة لكل دعوة.',
+        pricesText: 'التصميم والمعاينة مجانيان. وحين تنشرون الدعوة تختارون باقة، تُدفع مرة واحدة لكل دعوة.',
         comparePackages: 'قارن الباقات',
         questions: 'أسئلة شائعة',
         allQuestions: 'كل الأسئلة والمساعدة',
         preview: 'معاينة خاصة قبل النشر',
         previewText: [
-            'تريان الدعوة كما سيراها ضيوفكما، في معاينة خاصة لا يفتحها غيركما، وتعدّلانها حتى تكون جاهزة.',
-            'التصميم والمعاينة مجانيان. وحين تصبح الدعوة جاهزة تطلبان باقة، ثم تنشرانها لضيوفكما.',
+            'ترون الدعوة كما سيراها ضيوفكم، في معاينة خاصة لا يفتحها غيركم، وتعدّلونها حتى تكون جاهزة.',
+            'التصميم والمعاينة مجانيان. وحين تصبح الدعوة جاهزة تطلبون باقة، ثم تنشرونها لضيوفكم.',
         ],
-        guests: 'ما يفعله ضيوفكما',
+        guests: 'ما يفعله ضيوفكم',
         guestsList: [
             'يفتحون الدعوة من هواتفهم، بلا تطبيق ولا حساب.',
-            'يقرؤونها بالعربية أو الإنجليزية، مع عدّ تنازلي إلى يوم الزفاف.',
+            'يقرؤونها بالعربية أو الإنجليزية، مع عدّ تنازلي إلى يوم المناسبة.',
             'يضيفون الموعد إلى تقويمهم، ويجدون الطريق إلى القاعة.',
-            'يتركون لكما تهنئة، ومعها صورة أو رسالة صوتية أو فيديو إن شملتها باقتكما، ولا يظهر منها شيء على الدعوة قبل موافقتكما.',
-            'يردّون بالحضور أو الاعتذار وعدد القادمين، حين تفتحان الردود.',
+            'يتركون لكم تهنئة، ومعها صورة أو رسالة صوتية أو فيديو إن شملتها باقتكم، ولا يظهر منها شيء على الدعوة قبل موافقتكم.',
+            'يردّون بالحضور أو الاعتذار وعدد القادمين، حين تفتحون الردود.',
         ],
         join: 'اطلب الانضمام',
         joinText: 'مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. راسلنا على واتساب أو بالبريد، وسنرد عليك.',
-        joinNames: 'كتبنا في الرسالة ما جرّبتما به الدعوة، ويمكنكما تعديله قبل إرسالها:',
+        joinNames: 'كتبنا في الرسالة ما جرّبتم به الدعوة، ويمكنكم تعديله قبل إرسالها:',
         contact: 'تواصل معنا',
         contactText: 'لسؤال عن مرحب، قبل أن تبدأ أو بعده، راسلنا على واتساب أو بالبريد.',
         whatsapp: 'راسلنا على واتساب',
@@ -110,8 +116,8 @@ const words = {
     en: {
         beta: 'Marhab is in a closed beta: accounts are opened by invitation.',
         title: 'Your joy begins with the invitation',
-        lead: 'Design a wedding invitation that feels like you, in Arabic and English, and share it with the people you love in one link on WhatsApp.',
-        tryIt: 'Write your names to see your invitation',
+        lead: 'Design an invitation that feels like you, for your wedding or any occasion, in Arabic and English, and share it with the people you love in one link on WhatsApp.',
+        tryIt: 'Write the couple’s names to see your invitation',
         groom: 'Groom’s name',
         bride: 'Bride’s name',
         day: 'Wedding day',
@@ -127,6 +133,10 @@ const words = {
             { title: 'Share one link', text: 'Send the invitation’s link on WhatsApp, where it shows with its picture and your names.' },
         ],
         addressIs: 'Your invitation’s address, such as:',
+        occasions: 'An invitation for every occasion',
+        occasionsText: 'With a couple’s two names or with one. Choose the occasion, and the invitation’s text and what your guests read follow it.',
+        occasionNames: ['Wedding', 'Engagement', 'Marriage contract', 'Graduation', 'Birthday', 'Newborn / aqiqah', 'Any other occasion'],
+        oneName: 'See a graduation invitation',
         designs: 'Designs to choose from',
         designsText: 'Open the demo of any design to see the invitation as guests do, with made-up names and details.',
         allDesigns: (count: number) => `All designs (${count})`,
@@ -151,7 +161,7 @@ const words = {
         guests: 'What your guests can do',
         guestsList: [
             'Open the invitation on their phones, with no app and no account.',
-            'Read it in Arabic or English, with a countdown to the wedding day.',
+            'Read it in Arabic or English, with a countdown to the day.',
             'Add the date to their calendar and find the way to the venue.',
             'Leave you a wish, with a photo, voice note or video where your package includes them; none of it shows on the invitation until you approve it.',
             'Tell you whether they are coming and how many they will be, once you open replies.',
@@ -176,7 +186,7 @@ const callToAction = computed(() => {
     if (props.visitor !== 'guest') return t.value.start[props.visitor];
     return closed.value ? t.value.start.join : t.value.start.free;
 });
-// What guests leave the couple comes first, then the designs and the period; the pricing page compares the rest. Music is
+// What guests leave the hosts comes first, then the designs and the period; the pricing page compares the rest. Music is
 // named only where it is included.
 const highlighted: Feature[] = ['media', 'music', 'wishes', 'rsvps', 'themes', 'days'];
 const highlights = (offer: PackagePrice) => {
@@ -275,6 +285,18 @@ function tryIt() {
                     {{ t.addressIs }}
                     <span dir="ltr" class="font-medium wrap-anywhere text-ui-text">{{ example_address }}</span>
                 </p>
+            </div>
+        </section>
+
+        <section aria-labelledby="occasions-title" class="border-b border-ui-divider" data-testid="landing-occasions">
+            <div class="mx-auto grid max-w-3xl justify-items-center gap-4 px-4 py-14 text-center">
+                <h2 id="occasions-title" class="text-2xl font-bold">{{ t.occasions }}</h2>
+                <p class="max-w-prose text-ui-muted">{{ t.occasionsText }}</p>
+                <ul class="flex flex-wrap justify-center gap-2">
+                    <li v-for="name in t.occasionNames" :key="name" class="rounded-full border border-ui-divider bg-ui-raised px-4 py-2">{{ name }}</li>
+                </ul>
+                <!-- A full load, as every demo is. -->
+                <a :href="one_name_demo" :class="buttonClass('secondary')" data-testid="one-name-demo">{{ t.oneName }}</a>
             </div>
         </section>
 

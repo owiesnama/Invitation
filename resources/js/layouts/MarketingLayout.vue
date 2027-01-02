@@ -41,7 +41,7 @@ const words = {
         otherLang: 'en',
         signIn: 'تسجيل الدخول',
         dashboard: 'لوحة التحكم',
-        tagline: 'دعوات زفاف إلكترونية بالعربية والإنجليزية.',
+        tagline: 'دعوات إلكترونية للزفاف وكل مناسبة، بالعربية والإنجليزية.',
     },
     en: {
         skip: 'Skip to content',
@@ -59,7 +59,7 @@ const words = {
         otherLang: 'ar',
         signIn: 'Sign in',
         dashboard: 'Dashboard',
-        tagline: 'Wedding invitations in Arabic and English.',
+        tagline: 'Invitations for weddings and every occasion, in Arabic and English.',
     },
 };
 const home = { ar: '/', en: '/en' };

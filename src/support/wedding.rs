@@ -768,3 +768,33 @@ pub fn sample() -> Wedding {
         rsvp_by: wording("Kindly reply by 1 April", "نرجو الرد قبل ١ أبريل"),
     }
 }
+
+/// The details the demos for `occasion` are drawn with: a couple's wedding, or a graduation with one name.
+pub fn sample_for(occasion: Occasion) -> Wedding {
+    let wedding = sample();
+    if occasion != Occasion::Graduation {
+        return wedding;
+    }
+    let mut agenda = wedding.agenda;
+    agenda[1].title = name("Graduation Celebration", "حفل التخرج");
+
+    Wedding {
+        groom: None,
+        bride: None,
+        honoree: Some(name("Layan", "ليان")),
+        groom_family: Wording::default(),
+        bride_family: Wording::default(),
+        honoree_family: wording("The family of Khalid Al-Amin", "آل خالد الأمين"),
+        title: wording("Graduation Celebration", "حفل تخرج"),
+        invite: wording(
+            "With hearts full of joy, we are delighted to invite you to celebrate the graduation of",
+            "بقلوب يملؤها الفرح، يسعدنا دعوتكم لمشاركتنا فرحة تخرج",
+        ),
+        blessing: wording(
+            "May Allah bless her and open every door of goodness to her.",
+            "بارك الله لها وفتح لها أبواب الخير والتوفيق.",
+        ),
+        agenda,
+        ..wedding
+    }
+}
