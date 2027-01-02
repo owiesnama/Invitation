@@ -1,6 +1,6 @@
 # Phase 9b plan: guided builder and guest journey
 
-Status: approved on 2027-01-01, after its reviews (#70), with your decisions of the same day. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages wait with Arabic-only invitations, P9b-12, deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
+Status: in progress, started on 2027-01-02 once staging existed; approved on 2027-01-01, after its reviews (#70), with your decisions of the same day. [Progress](#progress) has what was built and what is next. Covers backlog items P9b-1 to P9b-14, requirements UX-3 to UX-7 and UX-8's time zones (its guest languages wait with Arabic-only invitations, P9b-12, deferred), and the [UX and identity audit](../audits/2027-01-ux-audit.md)'s findings M-06 to M-11, M-13, M-14, the remainder of M-03, the reporting half of M-15 and M-16, following its §4 pull requests 3 to 6. The order is Phase 9, Phase 6, this phase, then Phase 10: it uses Phase 9's components, tabs and theme cards, and its end-to-end gate pays through Phase 6's payment sandbox.
 
 Phase 9a ([occasions beyond weddings](phase-9a.md)), added on 2027-01-01 after this plan was approved, comes before this phase; [what it changes here](phase-9a.md#what-it-changes-in-phase-9b) is listed in its plan.
 
@@ -257,6 +257,21 @@ Each is a feature test, a text guard in a Rust test that reads source files (as 
 9. **End-to-end gate** (P9b-11; audit PR 6), on staging with a disposable account: sign up, verify and reset; create a draft; an invalid and a taken address; resume a draft; every theme in both languages; a save interrupted offline; a package bought through Phase 6's payment sandbox, with a failure, a cancel and a retry; publish and open anonymously; an RSVP and a wish sent, moderated, public and private media; 320, 390, 768 and 1280 px; keyboard, focus, contrast and 200% zoom; archive, rename and delete on disposable fixtures; an old address redirecting; Owies & Israa's guestbook still working, opened and not written to. Time to first preview and first publish measured during the walk, not from analytics. It needs staging and Phase 8's private media and cleanup (P8-4, P8-5). Then the docs.
 
 Each follows the usual process: a review, the fixes, green CI, then merged into `saas`. It is released to `main` with your approval. These change what guests of live invitations see or are asked, so each is released only with your explicit approval, with Owies & Israa's page checked after it: PR 1 (when changes reach guests), PR 2 (the English `<title>` of every live invitation), PR 4 (the required choice for every guest), PR 7 (the keepsake, after you have seen it in their theme with their wishes), PR 8 (every theme's first screen, the Andalusian's included). Arabic-only invitations (P9b-12), deferred, would join this list when planned.
+
+## Progress
+
+**Pull request 1, the editing model, built on 2027-01-02** (P9b-3, in review). As built, where it goes beyond or differs from the design above:
+
+- **The builder and its preview read `Invitation::revised()`**, the invitation as the next update would leave it, never saved itself; everything guests see still reads the live columns. `pending_changes` names what waits (`theme`, `looks`, `music`, `photo`, `details`), and a change taken back by hand waits for nothing.
+- **A copy takes what waits as its own.** A copy is a draft, whose design changes at once, so pending columns on it would hide later choices. It starts with the original's pending theme, looks, music and a file of its own of the pending photo; its unapplied details stay a draft.
+- **Only a pending change is checked against the package.** What guests already have never stops an update, so a couple whose package became smaller can still correct a detail. Before the first publish, theme, looks and music are refused when chosen, as before.
+- **Unfinished details hold back the whole update,** and publishing too: `details` when none were ever applied, `draft` when applied ones were since left unfinished.
+- **While offline,** the builder's button is «اعتمد التعديلات», which applies for the next publish; publishing takes the draft with it either way.
+- **The «في المسودة» badge** on the theme cards, planned for pull request 3, came with this one, as «الحالي» now names what guests see.
+- **The preview's owner's bar** says when it shows changes guests don't have yet.
+- **After the release,** a builder page opened before it still sends `PATCH /details`, which a published invitation now refuses; what was typed is kept as the draft, and reloading brings the new button.
+
+**Next:** pull request 2, the steps, the review, sample details and the address, read with [what Phase 9a changes here](phase-9a.md#what-it-changes-in-phase-9b).
 
 ## Decisions to confirm
 

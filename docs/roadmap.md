@@ -46,7 +46,7 @@ When a requirement is unclear or a decision is hard to undo, write down the opti
 | 8 | Media and storage | Uploads are isolated per invitation, limited, cleaned up and affordable | All done but enforcing the audio and video checks, which waits for the owner's phone recordings and a release's logs ([plan](phases/phase-8.md)) |
 | 9 | Platform identity, dashboard and marketing site | The platform has its own look, each invitation's dashboard is arranged by task, and a public site lets customers discover templates and prices and buy | Done ([plan](phases/phase-9.md)); the public site goes live once the owner approves the policies ([Production, step by step](phases/phase-9.md#production-step-by-step)) |
 | 9a | Occasions beyond weddings | Customers choose what they are hosting, and the builder, invitation and dashboard speak of it, with one name or two | Done ([plan](phases/phase-9a.md)), released on 2027-01-02; the owner still has the policies to approve |
-| 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | Not started ([plan](phases/phase-9b.md), approved 2027-01-01) |
+| 9b | Guided builder and guest journey | Couples build and publish without guessing, nothing reaches guests unasked, and guests know what they share | In progress ([plan](phases/phase-9b.md)): started on 2027-01-02 once staging existed; the editing model is in review |
 | 10 | Platform administration | The owner runs the business without opening the database | Not started |
 | 11 | Production readiness | Security, backups, monitoring and a limited beta launch | Not started |
 
