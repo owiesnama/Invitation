@@ -20,6 +20,11 @@ pub enum Occasion {
 }
 
 impl Occasion {
+    /// The occasion an address names, if there is such a one.
+    pub fn named(name: &str) -> Option<Self> {
+        serde_json::from_value(name.into()).ok()
+    }
+
     /// Whether it joins two names, a groom's and a bride's; any other has one.
     pub fn is_for_a_couple(self) -> bool {
         matches!(self, Self::Wedding | Self::Engagement | Self::MarriageContract)

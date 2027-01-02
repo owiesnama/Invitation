@@ -12,12 +12,12 @@ const props = defineProps<{ lang: Lang; signed_in: boolean; other_language: stri
 const words = {
     ar: {
         title: 'تصاميم الدعوات',
-        lead: 'كل تصميم بالعربية والإنجليزية، ويعمل على الهاتف. افتحا عرض أيٍّ منها لتريا الدعوة كما يراها الضيوف، بتفاصيل افتراضية. بعض المزايا، كالموسيقى والرسائل الصوتية والفيديو، حسب الباقة.',
+        lead: 'كل تصميم بالعربية والإنجليزية، ويعمل على الهاتف. افتحوا عرض أيٍّ منها لتروا الدعوة كما يراها الضيوف، لزفاف أو لتخرج، بتفاصيل افتراضية. بعض المزايا، كالموسيقى والرسائل الصوتية والفيديو، حسب الباقة.',
         compare: 'قارن الباقات',
     },
     en: {
         title: 'Invitation designs',
-        lead: 'Every design is in Arabic and English and works on a phone. Open any demo to see the invitation as guests do, with made-up details. Some features, such as music, voice notes and videos, depend on the package.',
+        lead: 'Every design is in Arabic and English and works on a phone. Open any demo to see the invitation as guests do, for a wedding or a graduation, with made-up details. Some features, such as music, voice notes and videos, depend on the package.',
         compare: 'Compare the packages',
     },
 };

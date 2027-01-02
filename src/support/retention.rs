@@ -28,6 +28,10 @@ pub const REMOVAL_AFTER_DAYS: i64 = 90;
 /// Days a delivered notice must be old before the attachments it announced are removed.
 pub const NOTICE_DAYS: i64 = 14;
 
+/// How long before a notice's stamp a report that it wasn't delivered may be published and still be about it: the
+/// stamp is written just after Cloudflare accepted the notice, and a bounce can follow within seconds.
+const UNDELIVERED_BEFORE_STAMP_MINUTES: i64 = 60;
+
 /// Why nothing is sent or removed now, or none when retention runs.
 pub fn switched_off() -> Option<String> {
     let mut why = Vec::new();
@@ -446,4 +450,69 @@ async fn delete_files(paths: &[&String]) -> usize {
     }
 
     failures.len()
+}
+
+/// Forgets the notice of each invitation of the recipient's whose notice a report, published at `published_at`, that
+/// an email to them wasn't delivered can be about: stamped at most an hour after the report and at most 14 days
+/// before it, with the attachments still there. Without its stamp nothing is removed, and the next run sends the
+/// notice again. The address is matched case-insensitively and never logged; returns the invitations forgotten.
+pub async fn forget_undelivered_notice(recipient: &str, published_at: Timestamp) -> laravel::Result<Vec<u64>> {
+    let stamped = db::query!(
+        "SELECT invitations.id FROM invitations JOIN users ON users.id = invitations.user_id
+         WHERE LOWER(users.email) = LOWER({recipient})
+           AND invitations.files_notice_sent_at IS NOT NULL AND invitations.files_removed_at IS NULL
+         ORDER BY invitations.id"
+    )
+    .select_as::<(i64,)>()
+    .await?;
+    let mut forgotten = Vec::new();
+
+    for (id,) in stamped {
+        let id = u64::try_from(id)?;
+        let was_forgotten = db::transaction(async |_tx| {
+            let Some(mut current) = Invitation::find(id).await? else {
+                return Ok(false);
+            };
+            let Some(sent_at) = current.files_notice_sent_at else {
+                return Ok(false);
+            };
+            let latest_stamp = published_at
+                .checked_add(UNDELIVERED_BEFORE_STAMP_MINUTES.minutes())
+                .unwrap_or(Timestamp::MAX);
+            if current.files_removed_at.is_some()
+                || sent_at > latest_stamp
+                || days_after(sent_at, NOTICE_DAYS) < published_at
+            {
+                return Ok(false);
+            }
+            let updated_at = current.updated_at;
+            update!(current {
+                files_notice_sent_at: None::<Timestamp>,
+                updated_at
+            })
+            .await?;
+
+            Ok(true)
+        })
+        .await?;
+        if was_forgotten {
+            forgotten.push(id);
+        }
+    }
+
+    Ok(forgotten)
+}
+
+/// Forgets the notice of each of the user's invitations whose attachments are still there, as when their email address
+/// changes: a notice sent to the old address may never have reached them, and a bounce of it names an address no
+/// account has any more. The next run sends it again, once the new address is confirmed.
+pub async fn forget_notices_of(user_id: u64) -> laravel::Result<()> {
+    db::query!(
+        "UPDATE invitations SET files_notice_sent_at = NULL
+         WHERE user_id = {user_id} AND files_notice_sent_at IS NOT NULL AND files_removed_at IS NULL"
+    )
+    .update()
+    .await?;
+
+    Ok(())
 }

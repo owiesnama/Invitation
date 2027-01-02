@@ -31,7 +31,7 @@ pub const RETENTION: [&str; 2] = [
 pub struct Facts {
     /// Whether anyone may make an account, or accounts are opened by invitation.
     registration_open: bool,
-    /// How the Package tab lets a couple ask for a package; neither while no contact is set.
+    /// How the Package tab lets a customer ask for a package; neither while no contact is set.
     request_by: RequestBy,
     /// Whether guests' attachments are removed some time after a period ends.
     retention: bool,
@@ -138,7 +138,7 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
         (false, false) => None,
     };
     let mut free = said(&[
-        "نعم. التصميم والمعاينة مجانيان، بكل التصاميم والخيارات، في معاينة خاصة لا يراها غيركما. ولا تحتاجان إلى باقة إلا لنشر الدعوة للضيوف.",
+        "نعم. التصميم والمعاينة مجانيان، بكل التصاميم والخيارات، في معاينة خاصة لا يراها غيركم. ولا تحتاجون إلى باقة إلا لنشر الدعوة للضيوف.",
     ]);
     if !facts.registration_open {
         free.push("ومرحب الآن في مرحلة تجريبية، نفتح فيها الحسابات بدعوة.".to_string());
@@ -152,8 +152,8 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
                 "what",
                 "ما دعوة مرحب، وكيف يفتحها الضيوف؟",
                 said(&[
-                    "دعوة مرحب صفحة لزفافكما على عنوان خاص بها، تصمّمانها بالعربية والإنجليزية. ترسلان رابطها لضيوفكما على واتساب أو غيره، فيفتحونها من هواتفهم بلا تطبيق ولا حساب.",
-                    "يقرأ الضيوف الدعوة، ويرون العدّ التنازلي إلى يوم الزفاف وبرنامج الحفل وطريق القاعة، ويضيفون الموعد إلى تقويمهم، ويتركون لكما تهنئة، ويردّون بالحضور أو الاعتذار حين تفتحان الردود.",
+                    "دعوة مرحب صفحة لزفافكم أو أي مناسبة على عنوان خاص بها، تصمّمونها بالعربية والإنجليزية. ترسلون رابطها لضيوفكم على واتساب أو غيره، فيفتحونها من هواتفهم بلا تطبيق ولا حساب.",
+                    "يقرأ الضيوف الدعوة، ويرون العدّ التنازلي إلى يوم المناسبة وبرنامج الحفل وطريق القاعة، ويضيفون الموعد إلى تقويمهم، ويتركون لكم تهنئة، ويردّون بالحضور أو الاعتذار حين تفتحون الردود.",
                 ]),
             )
         },
@@ -165,9 +165,9 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
                 "لا دفع إلكترونياً بعد، وتُفعَّل كل باقة يدوياً. تُدفع الباقة مرة واحدة لكل دعوة، بالريال السعودي.".to_string(),
                 match channel {
                     Some(channel) => format!(
-                        "حين تصبح الدعوة جاهزة تطلبان باقتها {channel} من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»، فنردّ عليكما بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة، فتظهر في التبويب وتستطيعان نشر الدعوة."
+                        "حين تصبح الدعوة جاهزة تطلبون باقتها {channel} من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»، فنردّ عليكم بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة، فتظهر في التبويب وتستطيعون نشر الدعوة."
                     ),
-                    None => "حين تصبح الدعوة جاهزة تطلبان باقتها من تبويب «الباقة» في صفحة الدعوة، وسنضيف هناك قريباً طريقة التواصل معنا لطلبها. ثم نردّ عليكما بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة.".to_string(),
+                    None => "حين تصبح الدعوة جاهزة تطلبون باقتها من تبويب «الباقة» في صفحة الدعوة، وسنضيف هناك قريباً طريقة التواصل معنا لطلبها. ثم نردّ عليكم بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة.".to_string(),
                 },
                 "لا نعد بمدة محددة للرد أو التفعيل.".to_string(),
             ],
@@ -176,22 +176,30 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
             "languages",
             "بأي لغة تكون الدعوة؟",
             said(&[
-                "بالعربية والإنجليزية معاً: تكتبان كل نص باللغتين، ويختار الضيف لغته في الدعوة، ويتذكرها متصفحه. والنص الذي تتركانه فارغاً في لغة لا يظهر فيها.",
+                "بالعربية والإنجليزية معاً: تكتبون كل نص باللغتين، ويختار الضيف لغته في الدعوة، ويتذكرها متصفحه. والنص الذي تتركونه فارغاً في لغة لا يظهر فيها.",
                 "أما لوحة التحكم وإنشاء الحساب فبالعربية الآن.",
+            ]),
+        ),
+        question(
+            "occasions",
+            "لأي مناسبة تصلح الدعوة؟",
+            said(&[
+                "للزفاف والخطوبة وعقد القران باسمي العروسين، وللتخرج وعيد الميلاد والمولود أو العقيقة وأي مناسبة أخرى باسم واحد.",
+                "تختارون نوع المناسبة حين تنشئون الدعوة، فيتبعه نص البداية وما يقرؤه الضيوف حول تفاصيلكم، ويمكن تغييره حتى تُنشر الدعوة أول مرة. والتصاميم والباقات هي نفسها لكل المناسبات.",
             ]),
         ),
         match facts.registration_open {
             true => question(
                 "account",
                 "كيف نحصل على حساب؟",
-                said(&["أنشئا حساباً مجاناً من «ابدأ مجاناً»، وأكّدا البريد الإلكتروني من الرسالة التي تصلكما، ثم أنشئا دعوتكما."]),
+                said(&["أنشئوا حساباً مجاناً من «ابدأ مجاناً»، وأكّدوا البريد الإلكتروني من الرسالة التي تصلكم، ثم أنشئوا دعوتكم."]),
             ),
             false => Question {
                 link: link("تواصل معنا", contact),
                 ..question(
                     "account",
                     "كيف نحصل على حساب؟",
-                    said(&["مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. راسلانا من وسائل التواصل، وسنرد عليكما."]),
+                    said(&["مرحب في مرحلة تجريبية، ونفتح الحسابات بدعوة. راسلونا من وسائل التواصل، وسنرد عليكم."]),
                 )
             },
         },
@@ -212,14 +220,14 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
             "changes",
             "هل يمكن تعديل الدعوة بعد إرسالها؟",
             said(&[
-                "نعم. تعدّلان التفاصيل والتصميم متى شئتما، ضمن ما تشمله باقتكما، ويبقى الرابط نفسه. ما تكتبانه يُحفظ مسودة لا يراها الضيوف، فإذا حفظتما التفاصيل رآها الضيوف، وتتبعها صورة معاينة الرابط.",
+                "نعم. تعدّلون التفاصيل والتصميم متى شئتم، ضمن ما تشمله باقتكم، ويبقى الرابط نفسه. ما تكتبونه يُحفظ مسودة لا يراها الضيوف، فإذا حفظتم التفاصيل رآها الضيوف، وتتبعها صورة معاينة الرابط.",
             ]),
         ),
         question(
             "address",
             "هل يمكن تغيير عنوان الدعوة؟",
             said(&[
-                "تختاران العنوان حين تنشئان الدعوة، ويمكن تغييره من تبويب «الإعدادات». ويبقى العنوان القديم محجوزاً لدعوتكما، ويوصل الضيوف إلى الجديد ما دامت الدعوة منشورة، فلا تتعطل الروابط التي أرسلتماها.",
+                "تختارون العنوان حين تنشئون الدعوة، ويمكن تغييره من تبويب «الإعدادات». ويبقى العنوان القديم محجوزاً لدعوتكم، ويوصل الضيوف إلى الجديد ما دامت الدعوة منشورة، فلا تتعطل الروابط التي أرسلتموها.",
                 "لكن الضيف الذي أرسل تهنئة من العنوان القديم لا يستطيع تعديلها من الجديد.",
             ]),
         ),
@@ -229,8 +237,8 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
                 "wishes",
                 "من يرى تهاني الضيوف وردودهم؟",
                 said(&[
-                    "لا تظهر تهنئة في الدعوة حتى توافقا عليها، وللمرفق موافقته أيضاً. ويستطيع الضيف أن يجعل رسالته أو مرفقه خاصاً فلا يراه غيركما، وأن يعدّل تهنئته من المتصفح الذي أرسلها منه.",
-                    "ولا يرى ردود الحضور إلا أنتما، ويمكنكما تنزيل كل التهاني والردود.",
+                    "لا تظهر تهنئة في الدعوة حتى توافقوا عليها، وللمرفق موافقته أيضاً. ويستطيع الضيف أن يجعل رسالته أو مرفقه خاصاً فلا يراه غيركم، وأن يعدّل تهنئته من المتصفح الذي أرسلها منه.",
+                    "ولا يرى ردود الحضور إلا أنتم، ويمكنكم تنزيل كل التهاني والردود.",
                 ]),
             )
         },
@@ -238,20 +246,20 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
             "attachments",
             "ماذا يرفق الضيوف، وهل تُحذف المرفقات؟",
             said(&[
-                "إن شملتها باقتكما يرفق الضيف مع تهنئته صورة أو رسالة صوتية أو فيديو: حتى 10 م.ب للصورة والرسالة الصوتية، و50 م.ب للفيديو، ضمن مساحة ملفات الباقة. ويستطيع إزالة مرفقه من المتصفح الذي أرسله منه.",
+                "إن شملتها باقتكم يرفق الضيف مع تهنئته صورة أو رسالة صوتية أو فيديو: حتى 10 م.ب للصورة والرسالة الصوتية، و50 م.ب للفيديو، ضمن مساحة ملفات الباقة. ويستطيع إزالة مرفقه من المتصفح الذي أرسله منه.",
                 if facts.retention {
                     RETENTION[0]
                 } else {
-                    "وتبقى المرفقات ما بقيت الدعوة، حتى تحذفا التهنئة أو الدعوة أو حسابكما."
+                    "وتبقى المرفقات ما بقيت الدعوة، حتى تحذفوا التهنئة أو الدعوة أو حسابكم."
                 },
             ]),
         ),
         question(
             "after",
-            "ماذا يحدث بعد الزفاف؟",
+            "ماذا يحدث بعد المناسبة؟",
             said(&[
-                "تبقى الدعوة مقروءة، ويقول مكان العدّ التنازلي إن الزفاف تمّ. ويستطيع الضيوف إرسال التهاني وتعديلها حتى ثلاثين يوماً بعد يوم الزفاف، وتبقى التهاني الموافق عليها معروضة.",
-                "وحين تنتهي مدة الباقة لا يظهر على عنوان الدعوة إلا صفحة بأسمائكما تقول إنها انتهت، وتبقى لكما لوحة التحكم بكل التهاني والردود. والباقة الجديدة بعد انتهاء المدة تبدأ مدة جديدة بسعرها الكامل.",
+                "تبقى الدعوة مقروءة، ويقول مكان العدّ التنازلي إن المناسبة انتهت. ويستطيع الضيوف إرسال التهاني وتعديلها حتى ثلاثين يوماً بعد يومها، وتبقى التهاني الموافق عليها معروضة.",
+                "وحين تنتهي مدة الباقة لا يظهر على عنوان الدعوة إلا صفحة بأسمائكم تقول إنها انتهت، وتبقى لكم لوحة التحكم بكل التهاني والردود. والباقة الجديدة بعد انتهاء المدة تبدأ مدة جديدة بسعرها الكامل.",
             ]),
         ),
         Question {
@@ -261,7 +269,7 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
                 "هل تُسترد قيمة الباقة؟",
                 said(&[
                     REFUND[0],
-                    "وفي غير ذلك يكون الاسترداد وفق تقديرنا. وحذف الدعوة أو الحساب يحذف باقتها دون استرداد، فاطلبا الاسترداد قبل الحذف.",
+                    "وفي غير ذلك يكون الاسترداد وفق تقديرنا. وحذف الدعوة أو الحساب يحذف باقتها دون استرداد، فاطلبوا الاسترداد قبل الحذف.",
                 ]),
             )
         },
@@ -271,8 +279,8 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
                 "delete",
                 "كيف نحذف بياناتنا؟",
                 said(&[
-                    "تحذفان الدعوة من تبويب «الإعدادات»، وحسابكما بكل ما فيه من صفحة الحساب، بكلمة المرور وكتابة البريد الإلكتروني. ولا يمكن التراجع عن الحذف.",
-                    "أما الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فلا تُحذف من لوحة التحكم: نحذفهما نحن حين تطلبان ذلك.",
+                    "تحذفون الدعوة من تبويب «الإعدادات»، وحسابكم بكل ما فيه من صفحة الحساب، بكلمة المرور وكتابة البريد الإلكتروني. ولا يمكن التراجع عن الحذف.",
+                    "أما الدعوة التي تُعرض على نطاق خاص بها أو كصفحة المنصة الرئيسية، وحساب صاحبها، فلا تُحذف من لوحة التحكم: نحذفهما نحن حين تطلبون ذلك.",
                 ]),
             )
         },
@@ -301,8 +309,8 @@ fn english(facts: &Facts, contact: &str) -> Vec<Question> {
                 "what",
                 "What is a Marhab invitation, and how do guests open it?",
                 said(&[
-                    "A Marhab invitation is a page for your wedding at an address of its own, which you design in Arabic and English. You send its link to your guests on WhatsApp or anywhere else, and they open it on their phones, with no app and no account.",
-                    "Guests read the invitation, see the countdown to the wedding day, the programme and the way to the venue, add the date to their calendar, leave you a wish and, once you open replies, say whether they are coming.",
+                    "A Marhab invitation is a page for your wedding or any occasion, at an address of its own, which you design in Arabic and English. You send its link to your guests on WhatsApp or anywhere else, and they open it on their phones, with no app and no account.",
+                    "Guests read the invitation, see the countdown to the day, the programme and the way to the venue, add the date to their calendar, leave you a wish and, once you open replies, say whether they are coming.",
                 ]),
             )
         },
@@ -327,6 +335,14 @@ fn english(facts: &Facts, contact: &str) -> Vec<Question> {
             said(&[
                 "Arabic and English together: you write each text in both, and each guest picks their language on the invitation, which their browser remembers. A text you leave blank in one language does not show in it.",
                 "The dashboard and sign-up are in Arabic for now.",
+            ]),
+        ),
+        question(
+            "occasions",
+            "Which occasions is an invitation for?",
+            said(&[
+                "A wedding, an engagement or a marriage contract, with the couple’s two names, and a graduation, a birthday, a newborn or aqiqah, or any other occasion, with one name.",
+                "You choose the occasion when you create the invitation. The starting text and what guests read around your details follow it, and you can change it until the invitation is first published. The designs and packages are the same for every occasion.",
             ]),
         ),
         match facts.registration_open {
@@ -397,9 +413,9 @@ fn english(facts: &Facts, contact: &str) -> Vec<Question> {
         ),
         question(
             "after",
-            "What happens after the wedding?",
+            "What happens after the day?",
             said(&[
-                "The invitation stays readable, and where the countdown was it says the wedding took place. Guests can send and change wishes until thirty days after the wedding day, and the approved wishes stay on show.",
+                "The invitation stays readable, and where the countdown was it says the occasion is over. Guests can send and change wishes until thirty days after the day, and the approved wishes stay on show.",
                 "When the package’s period ends, the invitation’s address shows only a page with your names saying it has ended, and you keep the dashboard with every wish and answer. A new package after the period starts a new period at its full price.",
             ]),
         ),

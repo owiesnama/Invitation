@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const words = {
-    ar: { frame: 'دعوة حيّة بتصميم تجريبي', open: 'افتحا الدعوة', loading: 'تُفتح الدعوة…' },
+    ar: { frame: 'دعوة حيّة بتصميم تجريبي', open: 'افتحوا الدعوة', loading: 'تُفتح الدعوة…' },
     en: { frame: 'A live demo invitation', open: 'Open the invitation', loading: 'Opening the invitation…' },
 };
 

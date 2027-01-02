@@ -375,3 +375,44 @@ async fn the_scheduled_expire_only_lists_with_the_log_mailer(app: Application) -
 
     Ok(())
 }
+
+fn reading_email_events() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("CLOUDFLARE_EMAIL_ACCOUNT_ID", "made-up-account"),
+            ("CLOUDFLARE_EMAIL_API_TOKEN", "made-up-token"),
+            ("CLOUDFLARE_EMAIL_EVENTS_QUEUE_ID", "made-up-queue"),
+        ])
+        .create()
+}
+
+fn email_events_without_a_queue() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("CLOUDFLARE_EMAIL_ACCOUNT_ID", "made-up-account"),
+            ("CLOUDFLARE_EMAIL_API_TOKEN", "made-up-token"),
+        ])
+        .create()
+}
+
+#[laravel::test(app = reading_email_events)]
+async fn bounces_are_read_every_ten_minutes_one_run_at_a_time_with_the_queue_configured(
+    app: Application,
+) -> laravel::Result<()> {
+    assert_eq!(
+        scheduled(&app).await,
+        [("*/10 * * * *".to_owned(), "app mail:bounces".to_owned())]
+    );
+    app.command("schedule:list")
+        .await
+        .assert_error_output_contains(NO_SHARED_LOCKS);
+
+    Ok(())
+}
+
+#[laravel::test(app = email_events_without_a_queue)]
+async fn bounces_arent_read_without_the_queue(app: Application) -> laravel::Result<()> {
+    assert!(scheduled(&app).await.is_empty());
+
+    Ok(())
+}
