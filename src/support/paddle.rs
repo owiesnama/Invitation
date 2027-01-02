@@ -7,11 +7,14 @@
 
 use std::fmt;
 
+use hmac::{Hmac, KeyInit, Mac};
+
 use laravel::http::client::{self, PendingRequest, Response};
 use laravel::time::{Timestamp, ToSpan};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
+use sha2::Sha256;
 use url::Url;
 
 use crate::config::services::Paddle;
@@ -457,6 +460,27 @@ async fn answer<T: DeserializeOwned>(request: PendingRequest) -> Result<T, Error
 
 async fn data<T: DeserializeOwned>(request: PendingRequest) -> Result<T, Error> {
     answer::<Answer<T>>(request).await.map(|answer| answer.data)
+}
+
+/// Whether `body` was signed with `secret`, as its `Paddle-Signature` header (`ts=…;h1=…`) says: some `h1` is the
+/// HMAC-SHA256 of `ts:body`, compared in constant time.
+pub fn signed(secret: &str, header: &str, body: &[u8]) -> bool {
+    let parts = || header.split(';').filter_map(|part| part.trim().split_once('='));
+    let Some((_, timestamp)) = parts().find(|(name, _)| *name == "ts") else {
+        return false;
+    };
+
+    parts()
+        .filter(|(name, _)| *name == "h1")
+        .filter_map(|(_, signature)| hex::decode(signature).ok())
+        .any(|signature| {
+            let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).expect("HMAC takes a key of any length");
+            mac.update(timestamp.as_bytes());
+            mac.update(b":");
+            mac.update(body);
+
+            mac.verify_slice(&signature).is_ok()
+        })
 }
 
 /// A transaction's status. `paid` and `completed` both mean the payment was captured.
