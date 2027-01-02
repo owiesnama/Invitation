@@ -1,7 +1,7 @@
 use app::config::services::Paddle;
 use app::models::Order;
 use app::support::paddle::{
-    AdjustmentAction, AdjustmentStatus, Adjustments, Api, Environment, Error, Refund, RefundOf, Totals,
+    AdjustmentAction, AdjustmentStatus, Adjustments, Api, Environment, Error, NewPrice, Refund, RefundOf, Sold, Totals,
     TransactionStatus,
 };
 use laravel::http::Method;
@@ -17,7 +17,12 @@ fn settings() -> Paddle {
         api_key: Some(KEY.into()),
         client_token: Some("made-up-client-token".into()),
         webhook_secret: Some("made-up-webhook-secret".into()),
-        product_id: None,
+    }
+}
+
+fn one_off() -> Sold {
+    Sold::OneOff {
+        product_id: "pro_01made".into(),
     }
 }
 
@@ -124,11 +129,13 @@ async fn a_test_app_has_no_paddle_to_call(_app: Application) -> laravel::Result<
 }
 
 #[laravel::test]
-async fn an_orders_transaction_is_one_item_at_its_charged_price(_app: Application) -> laravel::Result<()> {
+async fn a_one_off_price_is_one_item_at_the_orders_charged_price_on_the_packages_product(
+    _app: Application,
+) -> laravel::Result<()> {
     let order = Order::factory().create().await?;
     let http = paddle("/transactions", transaction(&order.id.to_string(), "ready"));
 
-    let created = api().create_transaction(&order).await.unwrap();
+    let created = api().create_transaction(&order, &one_off()).await.unwrap();
 
     assert_eq!(created.id, "txn_01made");
     assert_eq!(created.status, TransactionStatus::Ready);
@@ -148,8 +155,9 @@ async fn an_orders_transaction_is_one_item_at_its_charged_price(_app: Applicatio
             && price["tax_mode"] == "internal"
             && price["quantity"] == json!({ "minimum": 1, "maximum": 1 })
             && price["name"] == format!("باقة أساسية لدعوة {address} · Basic package for {address}")
-            && price["product"] == json!({ "name": price["name"], "tax_category": "standard" })
-            && price.get("product_id").is_none()
+            && price["product_id"] == "pro_01made"
+            && price.get("product").is_none()
+            && body["items"][0].get("price_id").is_none()
             && body["currency_code"] == "USD"
             && body["custom_data"] == json!({ "order_id": order.id.to_string() })
             && body.get("customer").is_none()
@@ -160,21 +168,183 @@ async fn an_orders_transaction_is_one_item_at_its_charged_price(_app: Applicatio
 }
 
 #[laravel::test]
-async fn a_catalog_product_carries_the_price_when_one_is_set(_app: Application) -> laravel::Result<()> {
+async fn a_catalog_price_is_sent_by_its_id_alone(_app: Application) -> laravel::Result<()> {
     let order = Order::factory().create().await?;
     let http = paddle("/transactions", transaction(&order.id.to_string(), "ready"));
-    let api = Api::new(&Paddle {
-        product_id: Some("pro_01made".into()),
-        ..settings()
-    })
-    .unwrap();
+    let sold = Sold::Catalog {
+        price_id: "pri_01made".into(),
+    };
 
-    api.create_transaction(&order).await.unwrap();
+    api().create_transaction(&order, &sold).await.unwrap();
 
     http.assert_sent(|request| {
-        let price = &request.data()["items"][0]["price"];
+        let body = request.data();
 
-        price["product_id"] == "pro_01made" && price.get("product").is_none()
+        body["items"] == json!([{ "quantity": 1, "price_id": "pri_01made" }])
+            && body["currency_code"] == "USD"
+            && body["custom_data"] == json!({ "order_id": order.id.to_string() })
+    });
+
+    Ok(())
+}
+
+fn listed(items: serde_json::Value, has_more: bool) -> serde_json::Value {
+    json!({ "data": items, "meta": { "pagination": { "per_page": 200, "has_more": has_more } } })
+}
+
+#[laravel::test]
+async fn the_catalogs_active_products_are_read_page_after_page(_app: Application) -> laravel::Result<()> {
+    let http = paddle(
+        "/products*",
+        client::sequence()
+            .push(listed(
+                json!([
+                    { "id": "pro_01", "name": "أساسية · Basic", "status": "active", "custom_data": { "package": "basic" } },
+                    { "id": "pro_02", "name": "Made by hand", "status": "active", "custom_data": null },
+                ]),
+                true,
+            ))
+            .push(listed(json!([{ "id": "pro_03", "name": "No data", "status": "active" }]), false)),
+    );
+
+    let products = api().products().await.unwrap();
+
+    assert_eq!(products.len(), 3);
+    assert_eq!(products[0].package(), Some("basic"));
+    assert_eq!(products[1].package(), None, "a product made by hand isn't a package's");
+    assert_eq!(products[2].package(), None);
+    http.assert_sent_count(2);
+    http.assert_sent(|request| {
+        request.method() == Method::GET
+            && authorised(request)
+            && request.url().contains("status=active")
+            && request.url().contains("per_page=200")
+            && !request.url().contains("after=")
+    });
+    http.assert_sent(|request| request.url().contains("after=pro_02"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_catalog_price_is_read_with_the_package_it_sells(_app: Application) -> laravel::Result<()> {
+    let _http = paddle(
+        "/prices*",
+        listed(
+            json!([{
+                "id": "pri_01",
+                "product_id": "pro_03",
+                "unit_price": { "amount": "2000", "currency_code": "USD" },
+                "tax_mode": "internal",
+                "status": "active",
+                "custom_data": { "package": "premium", "upgrade_from": "basic" },
+            }]),
+            false,
+        ),
+    );
+
+    let prices = api().prices().await.unwrap();
+
+    assert_eq!(prices[0].product_id, "pro_03");
+    assert_eq!(prices[0].unit_price.amount, 2_000);
+    assert_eq!(prices[0].package(), Some("premium"));
+    assert_eq!(prices[0].upgrade_from(), Some("basic"));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_product_and_its_price_are_created_carrying_the_packages_slug(_app: Application) -> laravel::Result<()> {
+    let http = client::fake()
+        .with(
+            "sandbox-api.paddle.com/products",
+            json!({ "data": { "id": "pro_01", "name": "مميّزة · Standard", "custom_data": { "package": "standard" } } }),
+        )
+        .with(
+            "sandbox-api.paddle.com/prices",
+            json!({ "data": {
+                "id": "pri_01",
+                "product_id": "pro_01",
+                "unit_price": { "amount": "1000", "currency_code": "USD" },
+                "tax_mode": "internal",
+                "custom_data": { "package": "standard", "upgrade_from": "basic" },
+            } }),
+        )
+        .prevent_stray_requests();
+
+    let product = api().create_product("مميّزة · Standard", "standard").await.unwrap();
+    let price = api()
+        .create_price(&NewPrice {
+            product_id: &product.id,
+            description: "Standard, upgrade from Basic",
+            amount: 1_000,
+            currency: "USD",
+            package: "standard",
+            upgrade_from: Some("basic"),
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(price.id, "pri_01");
+    http.assert_sent(|request| {
+        request.method() == Method::POST
+            && request.url() == format!("{SANDBOX}/products")
+            && authorised(request)
+            && request.data()
+                == json!({
+                    "name": "مميّزة · Standard",
+                    "tax_category": "standard",
+                    "custom_data": { "package": "standard" },
+                })
+    });
+    http.assert_sent(|request| {
+        request.method() == Method::POST
+            && request.url() == format!("{SANDBOX}/prices")
+            && request.data()
+                == json!({
+                    "product_id": "pro_01",
+                    "name": "Standard, upgrade from Basic",
+                    "description": "Standard, upgrade from Basic",
+                    "unit_price": { "amount": "1000", "currency_code": "USD" },
+                    "tax_mode": "internal",
+                    "quantity": { "minimum": 1, "maximum": 1 },
+                    "custom_data": { "package": "standard", "upgrade_from": "basic" },
+                })
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_price_is_archived_and_a_product_renamed_by_patching_them(_app: Application) -> laravel::Result<()> {
+    let http = client::fake()
+        .with(
+            "sandbox-api.paddle.com/prices/pri_01",
+            json!({ "data": {
+                "id": "pri_01",
+                "product_id": "pro_01",
+                "unit_price": { "amount": "500", "currency_code": "USD" },
+                "status": "archived",
+            } }),
+        )
+        .with(
+            "sandbox-api.paddle.com/products/pro_01",
+            json!({ "data": { "id": "pro_01", "name": "أولى · First" } }),
+        )
+        .prevent_stray_requests();
+
+    api().archive_price("pri_01").await.unwrap();
+    api().rename_product("pro_01", "أولى · First").await.unwrap();
+
+    http.assert_sent(|request| {
+        request.method() == Method::PATCH
+            && request.url() == format!("{SANDBOX}/prices/pri_01")
+            && request.data() == json!({ "status": "archived" })
+    });
+    http.assert_sent(|request| {
+        request.method() == Method::PATCH
+            && request.url() == format!("{SANDBOX}/products/pro_01")
+            && request.data() == json!({ "name": "أولى · First" })
     });
 
     Ok(())
@@ -542,7 +712,7 @@ async fn a_refusal_names_the_fields_paddle_refused_within_200_characters(_app: A
         .prevent_stray_requests();
     let order = Order::factory().create().await?;
 
-    let fields = api().create_transaction(&order).await.unwrap_err();
+    let fields = api().create_transaction(&order, &one_off()).await.unwrap_err();
     let long = api().cancel_transaction("txn_01made").await.unwrap_err();
 
     assert!(matches!(&fields, Error::Refused { detail, .. } if detail

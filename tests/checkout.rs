@@ -9,7 +9,6 @@ fn paddle() -> Paddle {
         api_key: Some("made-up-api-key".into()),
         client_token: Some("made-up-client-token".into()),
         webhook_secret: Some("made-up-webhook-secret".into()),
-        product_id: None,
     }
 }
 
@@ -79,7 +78,6 @@ async fn nobody_pays_online_by_default(_app: Application) -> laravel::Result<()>
         &paddle.api_key,
         &paddle.client_token,
         &paddle.webhook_secret,
-        &paddle.product_id,
     ] {
         assert!(
             value.as_deref().is_none_or(str::is_empty),
@@ -123,7 +121,6 @@ fn startup_names_what_checkout_is_missing_and_never_a_value() {
         api_key: None,
         client_token: None,
         webhook_secret: None,
-        product_id: None,
     };
     assert!(
         checkout::startup_warnings(&checkout("requests"), &nothing).is_empty(),

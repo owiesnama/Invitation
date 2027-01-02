@@ -5,12 +5,13 @@
 //! failing.
 
 use app::config::services::Paddle;
-use app::models::Order;
+use app::models::{Order, PaddlePrice};
 use app::support::money::Unit;
 use app::support::paddle::{
-    Adjustment, AdjustmentAction, AdjustmentStatus, Adjustments, Api, Environment, Refund, RefundOf, Transaction,
+    Adjustment, AdjustmentAction, AdjustmentStatus, Adjustments, Api, Environment, Refund, RefundOf, Sold, Transaction,
     TransactionStatus,
 };
+use app::support::paddle_catalog;
 use laravel::testing::prelude::*;
 
 fn sandbox() -> Api {
@@ -24,7 +25,6 @@ fn sandbox() -> Api {
         api_key: Some(key),
         client_token: None,
         webhook_secret: None,
-        product_id: std::env::var("PADDLE_SANDBOX_PRODUCT_ID").ok(),
     })
     .expect("the sandbox settings are complete");
     assert_eq!(api.environment(), Environment::Sandbox);
@@ -48,7 +48,7 @@ fn describe(label: &str, transaction: &Transaction) {
         transaction
             .items
             .iter()
-            .map(|item| (item.quantity, &item.price.unit_price))
+            .map(|item| (item.quantity, &item.price.id, &item.price.unit_price))
             .collect::<Vec<_>>(),
         transaction.details.as_ref().map(|details| &details.totals),
         transaction
@@ -109,16 +109,54 @@ async fn order_in(currency: Unit) -> laravel::Result<Order> {
         .await
 }
 
-/// Gate items 2, 3, 4, 6 and 8: a transaction in USD and one in SAR, read back, their adjustments listed, cancelled,
-/// except the USD one while `PADDLE_SANDBOX_KEEP` is set, to pay it or to open and close its checkout.
+/// The catalog made from the packages on sale, or recognised if it is already there, with its price ids kept in the
+/// test's own database, and what each order would be sold by.
+async fn catalog(api: &Api) -> laravel::Result<()> {
+    match paddle_catalog::sync(api, true).await? {
+        Ok(report) => {
+            println!("catalog: {} changes", report.changes);
+            for line in &report.lines {
+                println!("{line}");
+            }
+        }
+        Err(error) => println!("CHECK: the catalog refused: {error}"),
+    }
+    for price in PaddlePrice::current(Environment::Sandbox).await? {
+        println!(
+            "kept: {} {:?} {} {} as {} on {}",
+            price.package,
+            price.upgrade_from,
+            price.amount,
+            price.currency,
+            price.paddle_price_id,
+            price.paddle_product_id
+        );
+    }
+
+    Ok(())
+}
+
+/// Gate items 2, 3, 4, 6 and 8: the catalog, then a transaction in USD by its catalog price and one in SAR by a
+/// one-off price on the package's product, read back, their adjustments listed, cancelled, except the USD one while
+/// `PADDLE_SANDBOX_KEEP` is set, to pay it or to open and close its checkout.
 #[laravel::test]
 #[ignore = "reaches Paddle's sandbox; run by hand for the Phase 6 gate"]
 async fn sandbox_transactions(_app: Application) -> laravel::Result<()> {
     let api = sandbox();
+    catalog(&api).await?;
 
     for currency in [Unit::Usd, Unit::Sar] {
         let order = order_in(currency).await?;
-        let created = match api.create_transaction(&order).await {
+        let Some(sold) = PaddlePrice::sold_for(Environment::Sandbox, &order).await? else {
+            println!("CHECK: {} has no product in the catalog", currency.code());
+            continue;
+        };
+        println!("{} sold by {sold:?}", currency.code());
+        check(
+            currency == Unit::Usd && !matches!(sold, Sold::Catalog { .. }),
+            "the USD order isn't sold by a catalog price",
+        );
+        let created = match api.create_transaction(&order, &sold).await {
             Ok(created) => created,
             Err(error) => {
                 println!("{} refused: {error}", currency.code());
