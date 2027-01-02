@@ -14,7 +14,7 @@ pub async fn grant_package(
     slug: String,
     /// The package's slug, such as `basic`.
     package: String,
-    /// What was paid, in SAR, such as `99` or `99.50`.
+    /// What was paid, in US dollars, such as `5` or `5.50`.
     #[arg(long)]
     paid: String,
     /// Who granted it and why, kept with it.
@@ -40,8 +40,10 @@ pub async fn grant_package(
 
         return Ok(());
     }
-    let Some(paid) = money::parse_sar(&paid) else {
-        console.error(format!("`{paid}` isn't an amount in SAR; write it as 99 or 99.50."));
+    let Some(paid) = money::parse_usd(&paid) else {
+        console.error(format!(
+            "`{paid}` isn't an amount in US dollars; write it as 5 or 5.50."
+        ));
 
         return Ok(());
     };
@@ -75,7 +77,7 @@ pub async fn grant_package(
         Some((_, EntitlementEnd::Upgraded)) => console.info(format!(
             "An upgrade to {}: {} is due, the difference, and the period still counts from the first start.",
             package.name_en,
-            money::sar(quote.due)
+            money::usd(quote.due)
         )),
         Some((_, _)) => console.info(format!(
             "Its package has lapsed: {} starts a new period at full price{}.",
@@ -94,8 +96,8 @@ pub async fn grant_package(
         && !console
             .confirm(format!(
                 "{} is due, but {} was paid. Grant it anyway?",
-                money::sar(quote.due),
-                money::sar(paid)
+                money::usd(quote.due),
+                money::usd(paid)
             ))
             .default(false)
             .await?
@@ -228,7 +230,7 @@ pub async fn end_package(
                 "End `{}`'s {}, paid {} on {}? {}",
                 invitation.slug,
                 active.package().name_en,
-                money::sar(active.paid),
+                money::written(active.paid, active.paid_currency),
                 active.created_at.strftime("%Y-%m-%d"),
                 if invitation.status == InvitationStatus::Published {
                     "It will be unpublished."
@@ -260,7 +262,7 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
             [
                 package.slug.clone(),
                 format!("{} · {}", package.name_ar, package.name_en),
-                money::sar(package.price),
+                money::usd(package.price),
                 if package.available { "yes" } else { "no" }.to_string(),
             ]
         }),
@@ -286,7 +288,7 @@ pub async fn list_packages(console: &mut Console) -> laravel::Result<()> {
         rows.push([
             invitation.slug.clone(),
             package.name_en,
-            money::sar(entitlement.paid),
+            money::written(entitlement.paid, entitlement.paid_currency),
             invitation
                 .expires_at
                 .map_or("no end".to_string(), |ends| ends.strftime("%Y-%m-%d").to_string()),

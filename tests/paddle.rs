@@ -51,11 +51,11 @@ fn transaction(order_id: &str, status: &str) -> serde_json::Value {
                 "quantity": 1,
                 "price": {
                     "id": "pri_01made",
-                    "unit_price": { "amount": "2640", "currency_code": "USD" },
+                    "unit_price": { "amount": "500", "currency_code": "USD" },
                 },
             }],
             "details": {
-                "totals": { "subtotal": "2296", "tax": "344", "total": "2640", "currency_code": "USD" },
+                "totals": { "subtotal": "435", "tax": "65", "total": "500", "currency_code": "USD" },
                 "line_items": [{ "id": "txnitm_01made", "quantity": 1 }],
             },
             "checkout": { "url": "https://marhab.example/pay?_ptxn=txn_01made" },
@@ -74,7 +74,7 @@ fn adjustment(id: &str, status: &str) -> serde_json::Value {
         "status": status,
         "type": "full",
         "currency_code": "USD",
-        "totals": { "subtotal": "2296", "tax": "344", "total": "2640", "currency_code": "USD" },
+        "totals": { "subtotal": "435", "tax": "65", "total": "500", "currency_code": "USD" },
         "created_at": "2027-01-02T10:00:00.5Z",
         "updated_at": "2027-01-02T10:00:00.5Z",
     })
@@ -144,7 +144,7 @@ async fn an_orders_transaction_is_one_item_at_its_charged_price(_app: Applicatio
             && authorised(request)
             && body["items"].as_array().map(Vec::len) == Some(1)
             && body["items"][0]["quantity"] == 1
-            && price["unit_price"] == json!({ "amount": "2640", "currency_code": "USD" })
+            && price["unit_price"] == json!({ "amount": "500", "currency_code": "USD" })
             && price["tax_mode"] == "internal"
             && price["quantity"] == json!({ "minimum": 1, "maximum": 1 })
             && price["name"] == format!("باقة أساسية لدعوة {address} · Basic package for {address}")
@@ -190,14 +190,14 @@ async fn a_transaction_is_read_with_its_totals_and_line_items(_app: Application)
     assert_eq!(read.order_id(), Some(42));
     assert_eq!(read.items.len(), 1);
     assert_eq!(read.items[0].quantity, 1);
-    assert_eq!(read.items[0].price.unit_price.amount, 2640);
+    assert_eq!(read.items[0].price.unit_price.amount, 500);
     assert_eq!(read.items[0].price.unit_price.currency_code, "USD");
     let details = read.details.unwrap();
     assert_eq!(
         details.totals,
         Totals {
-            total: 2640,
-            tax: 344,
+            total: 500,
+            tax: 65,
             currency_code: "USD".into(),
         }
     );
@@ -301,7 +301,7 @@ async fn adjustments_are_listed_by_transaction_a_page_at_a_time(_app: Applicatio
     assert_eq!(adjustment.action, AdjustmentAction::Refund);
     assert_eq!(adjustment.status, AdjustmentStatus::Approved);
     assert_eq!(adjustment.transaction_id, "txn_01made");
-    assert_eq!(adjustment.totals.total, 2640);
+    assert_eq!(adjustment.totals.total, 500);
     assert_eq!(adjustment.totals.currency_code, "USD");
     http.assert_sent(|request| {
         request.method() == Method::GET

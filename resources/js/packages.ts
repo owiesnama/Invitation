@@ -125,9 +125,10 @@ export function packageNote(
     return first > 0 ? `متاح في باقة ${packages[first].name_ar} وما فوقها` : null;
 }
 
-/** Whether a paid package can be upgraded to a pricier one on sale. */
+/** Whether a paid package can be upgraded to a pricier one on sale, as the server quoted each: the two may be priced
+ * in different currencies, so their prices aren't compared here. */
 export function canUpgrade(current: PackageOffer | null, packages: PricedOffer[]): boolean {
-    return current !== null && current.price > 0 && packages.some((offer) => offer.price > current.price);
+    return current !== null && current.price > 0 && packages.some((offer) => offer.request?.upgrade === true);
 }
 
 function rsvpLimit(most: number | null): string {

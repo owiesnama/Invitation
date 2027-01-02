@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{EntitlementEnd, Invitation, Limits, Snapshot};
 use crate::support::hosts::Hosts;
-use crate::support::money;
+use crate::support::money::Unit;
 
 /// Where an order is. Statuses only move forward (`Order::may_become`), so a late or repeated event from Paddle never
 /// undoes a later one.
@@ -73,7 +73,7 @@ pub struct Order {
     pub package_id: u64,
     /// The package as it is bought: activation uses this, never the package as it is by then.
     pub snapshot: Snapshot,
-    /// What is due, in halalas: the full price, or the difference for an upgrade.
+    /// What is due, in US cents: the full price, or the difference for an upgrade.
     pub due: u64,
     /// The entitlement the quote replaces, and why that one ends (`upgraded` or `lapsed`).
     pub replaces_id: Option<u64>,
@@ -82,7 +82,7 @@ pub struct Order {
     pub starts_at: Option<Timestamp>,
     /// How many days its period lasts, or no end.
     pub days: Option<u32>,
-    /// What Paddle is asked to charge, in the smallest unit of `charged_currency` (`money::charged`).
+    /// What Paddle is asked to charge, in the smallest unit of `charged_currency`: `due`, in US dollars.
     pub charged_amount: u64,
     pub charged_currency: String,
     /// What Paddle reports the buyer paid, tax and its own conversion included, for showing only.
@@ -120,8 +120,6 @@ pub struct OrderFactory;
 impl OrderFactory {
     /// A pending order for Basic, for no invitation until `for_invitation` gives it one.
     fn definition(fake: &mut Faker) -> impl IntoCreate<Order> {
-        let charged = money::charged(9_900);
-
         create!(Order {
             invitation_address: format!("https://{}.example.test", fake.unique().slug()),
             // Basic, the first package the migrations sell.
@@ -130,12 +128,13 @@ impl OrderFactory {
                 slug: "basic".into(),
                 name_ar: "أساسية".into(),
                 name_en: "Basic".into(),
-                price: 9_900,
+                price: 500,
+                currency: Unit::Usd,
                 limits: Limits::default(),
             }),
-            due: 9_900u64,
-            charged_amount: charged.amount,
-            charged_currency: charged.currency.code(),
+            due: 500u64,
+            charged_amount: 500u64,
+            charged_currency: Unit::Usd.code(),
             status: OrderStatus::Pending,
             status_at: laravel::now(),
             refunded_charged: 0u64,

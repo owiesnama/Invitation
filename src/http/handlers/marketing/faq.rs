@@ -162,7 +162,7 @@ fn arabic(facts: &Facts, contact: &str) -> Vec<Question> {
             "paying",
             "كيف ندفع ثمن الباقة الآن؟",
             vec![
-                "لا دفع إلكترونياً بعد، وتُفعَّل كل باقة يدوياً. تُدفع الباقة مرة واحدة لكل دعوة، بالريال السعودي.".to_string(),
+                "لا دفع إلكترونياً بعد، وتُفعَّل كل باقة يدوياً. تُدفع الباقة مرة واحدة لكل دعوة، بالدولار الأمريكي.".to_string(),
                 match channel {
                     Some(channel) => format!(
                         "حين تصبح الدعوة جاهزة تطلبون باقتها {channel} من تبويب «الباقة» في صفحة الدعوة، بزرّ «اطلب هذه الباقة»، فنردّ عليكم بطريقة الدفع، وحين يصلنا المبلغ نفعّل الباقة، فتظهر في التبويب وتستطيعون نشر الدعوة."
@@ -319,7 +319,7 @@ fn english(facts: &Facts, contact: &str) -> Vec<Question> {
             "paying",
             "How do we pay for a package now?",
             vec![
-                "There is no online payment yet, and each package is activated by hand. A package is paid once per invitation, in Saudi riyals.".to_string(),
+                "There is no online payment yet, and each package is activated by hand. A package is paid once per invitation, in US dollars.".to_string(),
                 match channel {
                     Some(channel) => format!(
                         "When the invitation is ready, you ask for its package {channel} from the Package tab of the invitation’s dashboard. We reply with how to pay, and once the payment reaches us we activate the package, which then shows in the tab, and you can publish the invitation."

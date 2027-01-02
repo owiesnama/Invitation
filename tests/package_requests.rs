@@ -95,7 +95,7 @@ async fn each_package_asks_by_whatsapp_naming_itself_and_the_invitation(app: App
     assert!(link.starts_with("https://wa.me/99912345678?text="), "{link}");
     assert_eq!(
         carried(&standard["request"]["whatsapp"], "text"),
-        format!("السلام عليكم، أرغب في باقة «مميّزة» لدعوتي:\n{address}\nالسعر: 199 ر.س")
+        format!("السلام عليكم، أرغب في باقة «مميّزة» لدعوتي:\n{address}\nالسعر: 15 دولاراً")
     );
     assert_eq!(standard["request"]["due_shown"], standard["price_shown"]);
     assert_eq!(standard["request"]["upgrade"], json!(false));
@@ -146,7 +146,7 @@ async fn the_price_is_as_the_account_reads_it(app: Application) -> laravel::Resu
     let packages = package_tab(&app, &owner, &invitation).await;
 
     assert!(
-        carried(&packages[0]["request"]["whatsapp"], "text").ends_with("\nالسعر: 99 ر.س (تقريباً 96 ر.ق)"),
+        carried(&packages[0]["request"]["whatsapp"], "text").ends_with("\nالسعر: 5 دولارات (تقريباً 18 ر.ق)"),
         "the same price the panel shows"
     );
 
@@ -156,7 +156,7 @@ async fn the_price_is_as_the_account_reads_it(app: Application) -> laravel::Resu
 #[laravel::test(app = with_whatsapp)]
 async fn an_upgrade_is_asked_for_the_difference(app: Application) -> laravel::Result<()> {
     let (owner, invitation) = owned().await?;
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", invitation.slug))
         .await
         .assert_successful();
 
@@ -164,19 +164,16 @@ async fn an_upgrade_is_asked_for_the_difference(app: Application) -> laravel::Re
 
     assert_eq!(packages[0]["request"], json!(null), "not the one it has");
     assert_eq!(packages[1]["request"]["upgrade"], json!(true));
-    assert_eq!(packages[1]["request"]["due_shown"], "100 ر.س");
+    assert_eq!(packages[1]["request"]["due_shown"], "10 دولارات");
     assert!(
         carried(&packages[2]["request"]["whatsapp"], "text")
             .starts_with("السلام عليكم، أرغب في الترقية إلى باقة «فاخرة» لدعوتي:")
     );
-    assert!(carried(&packages[2]["request"]["whatsapp"], "text").ends_with("\nفرق السعر: 250 ر.س"));
+    assert!(carried(&packages[2]["request"]["whatsapp"], "text").ends_with("\nفرق السعر: 20 دولاراً"));
 
-    app.command(&format!(
-        "package:grant {} premium --paid=250 --note=x",
-        invitation.slug
-    ))
-    .await
-    .assert_successful();
+    app.command(&format!("package:grant {} premium --paid=20 --note=x", invitation.slug))
+        .await
+        .assert_successful();
     let packages = package_tab(&app, &owner, &invitation).await;
     assert!(
         packages
@@ -193,19 +190,16 @@ async fn an_upgrade_is_asked_for_the_difference(app: Application) -> laravel::Re
 #[laravel::test(app = with_whatsapp)]
 async fn an_ended_package_is_asked_for_again_at_full_price(app: Application) -> laravel::Result<()> {
     let (owner, mut invitation) = owned().await?;
-    app.command(&format!(
-        "package:grant {} premium --paid=349 --note=x",
-        invitation.slug
-    ))
-    .await
-    .assert_successful();
+    app.command(&format!("package:grant {} premium --paid=25 --note=x", invitation.slug))
+        .await
+        .assert_successful();
     invitation = Invitation::find_or_fail(invitation.id).await?;
     invitation.set_expiry(Some(laravel::now().timestamp())).await?;
 
     let packages = package_tab(&app, &owner, &invitation).await;
 
     assert_eq!(packages[0]["request"]["upgrade"], json!(false));
-    assert_eq!(packages[2]["request"]["due_shown"], "349 ر.س");
+    assert_eq!(packages[2]["request"]["due_shown"], "25 دولاراً");
     assert!(carried(&packages[2]["request"]["whatsapp"], "text").contains("أرغب في باقة «فاخرة»"));
 
     Ok(())
@@ -219,6 +213,7 @@ async fn a_complimentary_package_asks_for_nothing(app: Application) -> laravel::
         package_id: None::<u64>,
         snapshot: r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{}}"#,
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "A gift",
         started_at: laravel::now().timestamp(),
@@ -284,7 +279,7 @@ async fn without_a_contact_there_is_no_link(app: Application) -> laravel::Result
         .equals("can_request", false)
         .equals("packages.0.request.whatsapp", json!(null))
         .equals("packages.0.request.email", json!(null))
-        .equals("packages.0.request.due_shown", "99 ر.س");
+        .equals("packages.0.request.due_shown", "5 دولارات");
 
     Ok(())
 }
@@ -383,18 +378,15 @@ async fn the_rsvp_limit_offers_an_upgrade_only_when_there_is_one(app: Applicatio
             .cloned()
     };
 
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", invitation.slug))
         .await
         .assert_successful();
     assert_eq!(has_offers("/overview").await, Some(json!(true)));
     assert_eq!(has_offers("/rsvps").await, Some(json!(true)));
 
-    app.command(&format!(
-        "package:grant {} premium --paid=250 --note=x",
-        invitation.slug
-    ))
-    .await
-    .assert_successful();
+    app.command(&format!("package:grant {} premium --paid=20 --note=x", invitation.slug))
+        .await
+        .assert_successful();
     assert_eq!(has_offers("/overview").await, Some(json!(false)));
     assert_eq!(has_offers("/rsvps").await, Some(json!(false)));
 

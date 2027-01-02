@@ -21,7 +21,7 @@ const props = defineProps<{
     can_delete: boolean;
     packages_owned: number;
     status: string | null;
-    /** The currency prices are also shown in beside SAR, or null for SAR alone. */
+    /** The currency prices are also shown in beside the dollar, or null for dollars alone. */
     currency: string | null;
     currencies: ShownCurrency[];
 }>();
@@ -98,12 +98,12 @@ const heading = 'text-xl leading-snug font-bold';
                     <Field
                         id="currency"
                         label="العملة"
-                        hint="تُسعّر الباقات وتُدفع بالريال السعودي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الريال، حين يتوفر لها سعر صرف حديث."
+                        hint="تُسعّر الباقات وتُدفع بالدولار الأمريكي. اختر عملة لترى الأسعار بها أيضاً، تقريباً، بجانب الدولار، حين يتوفر لها سعر صرف حديث."
                         :error="currency.errors.currency ? 'اختر عملة من القائمة.' : null"
                     >
                         <template #default="{ control }">
                             <select v-model="currency.currency" v-bind="control">
-                                <option value="">الريال السعودي وحده</option>
+                                <option value="">الدولار الأمريكي وحده</option>
                                 <option v-for="shown in currencies" :key="shown.code" :value="shown.code">{{ shown.ar }} ({{ shown.code }})</option>
                             </select>
                         </template>

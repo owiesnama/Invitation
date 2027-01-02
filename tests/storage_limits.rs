@@ -244,7 +244,7 @@ async fn an_upgrade_raises_the_limit(app: Application) -> laravel::Result<()> {
     send(&app, &invitation, Some(a_voice_note_of(3000)), Some("storage_full")).await;
 
     app.command(&format!(
-        "package:grant {} premium --paid=150 --note=Upgraded",
+        "package:grant {} premium --paid=10 --note=Upgraded",
         invitation.slug
     ))
     .await
@@ -263,7 +263,7 @@ async fn an_upgrade_raises_the_limit(app: Application) -> laravel::Result<()> {
 async fn without_a_package_or_with_a_complimentary_one_nothing_is_limited(app: Application) -> laravel::Result<()> {
     storage::fake("local")?;
     let unpackaged = Invitation::factory().create().await?;
-    leaving(&unpackaged, 10_000 * MEGABYTE, 0).await?;
+    leaving(&unpackaged, 1_000 * MEGABYTE, 0).await?;
     send(&app, &unpackaged, Some(a_voice_note_of(3000)), None).await;
 
     let complimentary = Invitation::factory().create().await?;
@@ -272,12 +272,13 @@ async fn without_a_package_or_with_a_complimentary_one_nothing_is_limited(app: A
         package_id: None::<u64>,
         snapshot: r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{"themes":null,"looks":true,"music":true,"wish_media":["photo","audio","video"],"wishes":null,"rsvps":null,"storage_megabytes":null,"days":null}}"#,
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "The wedding the platform began with",
         started_at: laravel::now().timestamp(),
     })
     .await?;
-    leaving(&complimentary, 10_000 * MEGABYTE, 0).await?;
+    leaving(&complimentary, 1_000 * MEGABYTE, 0).await?;
     app.get(at(&complimentary, "/"))
         .await
         .assert_inertia()

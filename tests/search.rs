@@ -135,7 +135,7 @@ async fn the_landing_page_says_who_runs_the_site_and_what_it_is(app: Application
 }
 
 #[laravel::test]
-async fn pricing_describes_each_package_on_sale_as_a_product_in_sar(app: Application) -> laravel::Result<()> {
+async fn pricing_describes_each_package_on_sale_as_a_product_in_dollars(app: Application) -> laravel::Result<()> {
     let mut premium = Package::find_by_slug("premium").await?.unwrap();
     update!(premium { available: false }).await?;
     let sold = Package::on_sale().await?;
@@ -162,15 +162,15 @@ async fn pricing_describes_each_package_on_sale_as_a_product_in_sar(app: Applica
             assert!(product["description"].as_str().is_some_and(|text| !text.is_empty()));
             let offer = &product["offers"];
             assert_eq!(offer["@type"], "Offer");
-            assert_eq!(offer["price"], money::sar_decimal(package.price).as_str());
-            assert_eq!(offer["priceCurrency"], "SAR");
+            assert_eq!(offer["price"], money::usd_decimal(package.price).as_str());
+            assert_eq!(offer["priceCurrency"], "USD");
             assert_eq!(offer["availability"], "https://schema.org/InStock");
             assert_eq!(offer["url"], format!("http://localhost:8000{path}"));
         }
     }
-    assert_eq!(money::sar_decimal(9_900), "99.00");
-    assert_eq!(money::sar_decimal(19_950), "199.50");
-    assert_eq!(money::sar_decimal(5), "0.05");
+    assert_eq!(money::usd_decimal(500), "5.00");
+    assert_eq!(money::usd_decimal(19_950), "199.50");
+    assert_eq!(money::usd_decimal(5), "0.05");
 
     Ok(())
 }

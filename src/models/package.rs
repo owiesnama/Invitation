@@ -4,6 +4,7 @@ use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use crate::models::MediaKind;
+use crate::support::money::{self, Unit};
 use crate::support::themes;
 
 /// What a package lets an invitation use. `None` is no limit, and a field missing from an older package or
@@ -60,14 +61,14 @@ impl Default for Limits {
     }
 }
 
-/// A package customers buy once for an invitation, priced in SAR.
+/// A package customers buy once for an invitation, priced in US dollars.
 #[model]
 pub struct Package {
     pub id: u64,
     pub slug: String,
     pub name_ar: String,
     pub name_en: String,
-    /// In halalas.
+    /// In US cents.
     pub price: u64,
     pub limits: Limits,
     pub position: i64,
@@ -106,6 +107,7 @@ impl Package {
             name_ar: self.name_ar.clone(),
             name_en: self.name_en.clone(),
             price: self.price,
+            currency: Unit::Usd,
             limits: self.limits.clone(),
         }
     }
@@ -117,8 +119,18 @@ pub struct Snapshot {
     pub slug: String,
     pub name_ar: String,
     pub name_en: String,
-    /// In halalas.
+    /// In the smallest unit of `currency`; compare and charge `cents()`.
     pub price: u64,
+    /// SAR for a package granted before 2027-01-02, which its stored copy doesn't name.
+    #[serde(default = "Unit::before_dollars")]
+    pub currency: Unit,
     #[serde(default)]
     pub limits: Limits,
+}
+
+impl Snapshot {
+    /// Its price in US cents, whatever it was granted in.
+    pub fn cents(&self) -> u64 {
+        money::in_cents(self.price, self.currency)
+    }
 }

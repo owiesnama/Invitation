@@ -183,7 +183,7 @@ async fn what_a_package_excludes_is_not_shown_and_does_not_block_publishing(app:
         theme_settings: Some(looks.to_string())
     })
     .await?;
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", invitation.slug))
         .await
         .assert_successful();
     let owner = owner_of(&invitation).await?;
@@ -250,7 +250,7 @@ async fn what_a_package_excludes_is_not_shown_and_does_not_block_publishing(app:
 async fn a_theme_outside_the_package_keeps_it_from_being_published(app: Application) -> laravel::Result<()> {
     let mut invitation = draft_with(None).await?;
     update!(invitation { theme: "emerald" }).await?;
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", invitation.slug))
         .await
         .assert_successful()
         .assert_error_output_contains("Its theme `emerald` isn't in Basic");
@@ -317,6 +317,7 @@ async fn a_complimentary_package_allows_everything_and_publishing(app: Applicati
         package_id: None::<u64>,
         snapshot: r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{"themes":null,"looks":true,"music":true,"wish_media":["photo","audio","video"],"wishes":null,"rsvps":null,"storage_megabytes":null,"days":null}}"#,
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "The wedding the platform began with",
         started_at: laravel::now().timestamp(),

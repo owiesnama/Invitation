@@ -32,7 +32,7 @@ async fn pricing_is_in_arabic_at_its_address_and_in_english_under_en(app: Applic
             "rtl",
             "أسعار الباقات · مرحب",
             ["أساسية", "مميّزة", "فاخرة"],
-            ["99 ر.س", "199 ر.س", "349 ر.س"],
+            ["5 دولارات", "15 دولاراً", "25 دولاراً"],
             "/start?from=pricing",
         ),
         (
@@ -41,7 +41,7 @@ async fn pricing_is_in_arabic_at_its_address_and_in_english_under_en(app: Applic
             "ltr",
             "Pricing · Marhab",
             ["Basic", "Standard", "Premium"],
-            ["99 SAR", "199 SAR", "349 SAR"],
+            ["$5", "$15", "$25"],
             "/start?from=pricing&lang=en",
         ),
     ] {
@@ -96,10 +96,11 @@ async fn pricing_is_in_arabic_at_its_address_and_in_english_under_en(app: Applic
 
 #[laravel::test]
 async fn the_currencies_offered_are_those_with_a_recent_rate(app: Application) {
-    // The Gulf's fixed rates, in the order prices are shown; none set by the operator yet.
+    // The riyal's and the Gulf's fixed rates, in the order prices are shown; none set by the operator yet.
     app.get("/en/pricing").await.assert_inertia().equals(
         "currencies",
         json!([
+            { "code": "SAR", "ar": "ر.س" },
             { "code": "AED", "ar": "د.إ" },
             { "code": "QAR", "ar": "ر.ق" },
             { "code": "BHD", "ar": "د.ب" },
@@ -107,12 +108,12 @@ async fn the_currencies_offered_are_those_with_a_recent_rate(app: Application) {
         ]),
     );
 
-    app.command("currency:rate EGP 13.25").await.assert_successful();
+    app.command("currency:rate EGP 49.70").await.assert_successful();
     app.get("/en/pricing")
         .await
         .assert_inertia()
-        .has_count("currencies", 5)
-        .equals("currencies.4.code", "EGP");
+        .has_count("currencies", 6)
+        .equals("currencies.5.code", "EGP");
 }
 
 #[laravel::test]
@@ -120,9 +121,9 @@ async fn a_visitor_chooses_a_currency_shown_approximately(app: Application) {
     let page = app.get("/en/pricing?currency=QAR").await;
     page.assert_inertia()
         .equals("currency", "QAR")
-        .equals("packages.0.price", "99 SAR")
-        .equals("packages.0.approximately", "(approx. 96 QAR)")
-        .equals("packages.2.approximately", "(approx. 339 QAR)");
+        .equals("packages.0.price", "$5")
+        .equals("packages.0.approximately", "(approx. 18 QAR)")
+        .equals("packages.2.approximately", "(approx. 91 QAR)");
     // The canonical link leaves the query out.
     app.get("/en/pricing?currency=QAR")
         .await
@@ -133,36 +134,36 @@ async fn a_visitor_chooses_a_currency_shown_approximately(app: Application) {
         .await
         .assert_inertia()
         .equals("currency", "QAR")
-        .equals("packages.0.price", "99 ر.س")
-        .equals("packages.0.approximately", "(تقريباً 96 ر.ق)");
+        .equals("packages.0.price", "5 دولارات")
+        .equals("packages.0.approximately", "(تقريباً 18 ر.ق)");
 
-    // Worth more than 10 SAR: one decimal.
+    // Worth more than 2 dollars: one decimal.
     app.get("/en/pricing?currency=BHD")
         .await
         .assert_inertia()
-        .equals("packages.2.approximately", "(approx. 35.0 BHD)");
+        .equals("packages.2.approximately", "(approx. 9.4 BHD)");
 }
 
 #[laravel::test]
-async fn an_unknown_currency_shows_sar_alone(app: Application) {
-    for query in ["XYZ", "", "SAR", "USD"] {
+async fn an_unknown_currency_shows_dollars_alone(app: Application) {
+    for query in ["XYZ", "", "USD", "usd"] {
         app.get(format!("/en/pricing?currency={query}"))
             .await
             .assert_inertia()
             .equals("currency", Value::Null)
-            .equals("packages.0.price", "99 SAR")
+            .equals("packages.0.price", "$5")
             .equals("packages.0.approximately", Value::Null);
     }
 }
 
 #[laravel::test]
 async fn an_operator_rate_is_shown_for_30_days_and_not_after(app: Application) {
-    app.command("currency:rate EGP 13.25").await.assert_successful();
+    app.command("currency:rate EGP 49.70").await.assert_successful();
     app.get("/en/pricing?currency=EGP")
         .await
         .assert_inertia()
         .equals("currency", "EGP")
-        .equals("packages.0.approximately", "(approx. 1312 EGP)");
+        .equals("packages.0.approximately", "(approx. 249 EGP)");
 
     app.travel(31.days());
     app.get("/en/pricing?currency=EGP")
@@ -170,12 +171,12 @@ async fn an_operator_rate_is_shown_for_30_days_and_not_after(app: Application) {
         .assert_inertia()
         .equals("currency", Value::Null)
         .equals("packages.0.approximately", Value::Null)
-        .has_count("currencies", 4);
+        .has_count("currencies", 5);
 }
 
 #[laravel::test]
 async fn a_signed_in_visitor_starts_with_their_accounts_currency(app: Application) -> laravel::Result<()> {
-    app.command("currency:rate KWD 0.0816").await.assert_successful();
+    app.command("currency:rate KWD 0.306").await.assert_successful();
     let kuwaiti = customer_choosing("KWD").await?;
 
     app.get("/en/pricing")
@@ -184,21 +185,21 @@ async fn a_signed_in_visitor_starts_with_their_accounts_currency(app: Applicatio
         .assert_inertia()
         .equals("visitor", "customer")
         .equals("currency", "KWD")
-        .equals("packages.0.approximately", "(approx. 8.1 KWD)");
-    // A choice in the address wins, SAR alone included.
+        .equals("packages.0.approximately", "(approx. 1.5 KWD)");
+    // A choice in the address wins, dollars alone included.
     app.get("/en/pricing?currency=QAR")
         .acting_as(&kuwaiti)
         .await
         .assert_inertia()
-        .equals("packages.0.approximately", "(approx. 96 QAR)");
-    app.get("/en/pricing?currency=SAR")
+        .equals("packages.0.approximately", "(approx. 18 QAR)");
+    app.get("/en/pricing?currency=USD")
         .acting_as(&kuwaiti)
         .await
         .assert_inertia()
         .equals("currency", Value::Null)
         .equals("packages.0.approximately", Value::Null);
 
-    // An account currency without a recent rate shows SAR alone.
+    // An account currency without a recent rate shows dollars alone.
     let egyptian = customer_choosing("EGP").await?;
     app.get("/pricing")
         .acting_as(&egyptian)
@@ -281,7 +282,7 @@ async fn with_no_package_on_sale_the_pages_list_none(app: Application) -> larave
 
 #[laravel::test]
 async fn the_landing_page_shows_the_packages_prices(app: Application) {
-    for (path, pricing, price) in [("/", "/pricing", "99 ر.س"), ("/en", "/en/pricing", "99 SAR")] {
+    for (path, pricing, price) in [("/", "/pricing", "5 دولارات"), ("/en", "/en/pricing", "$5")] {
         app.get(path)
             .await
             .assert_inertia()
@@ -331,26 +332,26 @@ fn prices_are_written_in_the_pages_language() {
     let qar = money::find("QAR").unwrap();
     let kwd = money::find("KWD").unwrap();
 
-    assert_eq!(money::price(9_900, None, Lang::En), "99 SAR");
-    assert_eq!(money::price(9_950, None, Lang::En), "99.50 SAR");
+    assert_eq!(money::price(500, None, Lang::En), "$5");
+    assert_eq!(money::price(550, None, Lang::En), "$5.50");
     assert_eq!(
-        money::price(9_900, Some((qar, 970_667)), Lang::En),
-        "99 SAR (approx. 96 QAR)"
+        money::price(500, Some((qar, 3_640_000)), Lang::En),
+        "$5 (approx. 18 QAR)"
     );
     assert_eq!(
-        money::price(9_900, Some((kwd, 81_600)), Lang::En),
-        "99 SAR (approx. 8.1 KWD)"
+        money::price(500, Some((kwd, 306_000)), Lang::En),
+        "$5 (approx. 1.5 KWD)"
     );
     // Arabic, as the Package tab and `currency:rate` write it, is unchanged.
-    assert_eq!(money::price(9_900, None, Lang::Ar), "99 ر.س");
-    assert_eq!(money::price(9_950, None, Lang::Ar), "99.50 ر.س");
+    assert_eq!(money::price(500, None, Lang::Ar), "5 دولارات");
+    assert_eq!(money::price(550, None, Lang::Ar), "5.50 دولار");
     assert_eq!(
-        money::price(9_900, Some((qar, 970_667)), Lang::Ar),
-        "99 ر.س (تقريباً 96 ر.ق)"
+        money::price(500, Some((qar, 3_640_000)), Lang::Ar),
+        "5 دولارات (تقريباً 18 ر.ق)"
     );
     assert_eq!(
-        money::price(9_900, Some((kwd, 81_600)), Lang::Ar),
-        "99 ر.س (تقريباً 8.1 د.ك)"
+        money::price(500, Some((kwd, 306_000)), Lang::Ar),
+        "5 دولارات (تقريباً 1.5 د.ك)"
     );
 }
 
@@ -398,13 +399,13 @@ async fn the_other_language_keeps_the_currency_shown(app: Application) -> larave
     for (path, other) in [
         ("/pricing?currency=QAR", "/en/pricing?currency=QAR"),
         ("/en/pricing?currency=qar", "/pricing?currency=QAR"),
-        ("/en/pricing?currency=SAR", "/pricing?currency=SAR"),
+        ("/en/pricing?currency=USD", "/pricing?currency=USD"),
         ("/en/pricing?currency=XYZ", "/pricing"),
         ("/en/pricing", "/pricing"),
     ] {
         app.get(path).await.assert_inertia().equals("other_language", other);
     }
-    // An account's currency is kept too, so the other language doesn't fall back to it after SAR was chosen.
+    // An account's currency is kept too, so the other language doesn't fall back to it after dollars alone were chosen.
     let qatari = customer_choosing("QAR").await?;
     app.get("/pricing")
         .acting_as(&qatari)
@@ -471,6 +472,7 @@ async fn the_package_tab_describes_a_complimentary_and_an_older_package(app: App
             package_id: None::<u64>,
             snapshot,
             paid: 0_u64,
+            paid_currency: app::support::money::Unit::Usd,
             source: EntitlementSource::Complimentary,
             note: "A gift",
             started_at: laravel::now().timestamp(),

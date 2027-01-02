@@ -8,11 +8,11 @@ use crate::support::money;
 #[laravel::input]
 #[validate(authenticated)]
 pub struct CurrencyChoice {
-    /// Empty for SAR alone.
+    /// Empty for dollars alone.
     currency: Option<String>,
 }
 
-/// The currency the account sees prices in beside SAR.
+/// The currency the account sees prices in beside the dollar.
 pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Valid(choice): Valid<CurrencyChoice>,
