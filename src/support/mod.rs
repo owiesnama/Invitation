@@ -2,6 +2,7 @@ pub mod backups;
 pub mod checkout;
 pub mod cloudflare_email;
 pub mod csv;
+pub mod email_events;
 pub mod hosts;
 pub mod legal;
 pub mod media;

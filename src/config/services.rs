@@ -118,3 +118,12 @@ pub struct CloudflareEmail {
     #[env("CLOUDFLARE_EMAIL_API_TOKEN")]
     pub api_token: Option<String>,
 }
+
+/// The Cloudflare Queue that Email Service publishes marhab.app's sending events to, read by `mail:bounces` through its
+/// HTTP pull consumer with the account and token of [`CloudflareEmail`], the token then needing Queues Read and Write.
+#[derive(Debug, Clone, Section)]
+pub struct CloudflareEmailEvents {
+    /// The queue's id, as its page in the dashboard shows it; unset, no event is read.
+    #[env("CLOUDFLARE_EMAIL_EVENTS_QUEUE_ID")]
+    pub queue_id: Option<String>,
+}
