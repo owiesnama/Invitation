@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use laravel::Application;
 use laravel::foundation::ApplicationBuilder;
+use laravel::testing::MakesHttpRequests;
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::{Event, Metadata, Subscriber};
@@ -65,6 +66,18 @@ pub fn at(invitation: &crate::models::Invitation, path: &str) -> String {
 /// The address of a page of an invitation in its owner's dashboard.
 pub fn dashboard(invitation: &crate::models::Invitation, path: &str) -> String {
     format!("/dashboard/invitations/{}{path}", invitation.slug)
+}
+
+/// Gives guests what waits in the invitation's draft, as its owner's update does.
+pub async fn update_for_guests(app: &Application, invitation: &crate::models::Invitation) -> laravel::Result<()> {
+    let owner = crate::models::User::find_or_fail(invitation.user_id).await?;
+    app.post(dashboard(invitation, "/update"))
+        .acting_as(&owner)
+        .from(&dashboard(invitation, "/edit"))
+        .await
+        .assert_redirect_back_without_errors();
+
+    Ok(())
 }
 
 /// A guest's session that remembers sending `wish_id` to the invitation.

@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::storage;
 use laravel::validation::invalid;
 
-use crate::http::cache;
+use crate::http::cache::{self, Version};
 use crate::http::handlers::dashboard;
 use crate::models::{Invitation, InvitationPolicy, User};
 use crate::support::photos::{Photo, PhotoError};
@@ -18,10 +18,21 @@ pub struct PhotoUpload {
 }
 
 /// The photo as the builder's preview shows it, from the dashboard's host.
-pub async fn show(Authenticated(user): Authenticated<User>, invitation: Invitation) -> laravel::Result<Response> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    invitation: Invitation,
+    Query(version): Query<Version>,
+) -> laravel::Result<Response> {
     dashboard::authorize(&user, &invitation).await?;
 
-    let Some(path) = invitation.photo.as_deref() else {
+    // The version tells the photo guests see from the one that waits to replace it.
+    let revised = invitation.revised();
+    let shown = if version.v.is_some() && version.v.as_deref() == invitation.photo_version() {
+        &invitation
+    } else {
+        &revised
+    };
+    let Some(path) = shown.photo.as_deref() else {
         return Err(laravel::abort(404));
     };
 
@@ -38,8 +49,8 @@ pub async fn store(mut invitation: Invitation, Valid(upload): Valid<PhotoUpload>
         Err(_) => invalid!(photo => "unreadable"),
     };
 
-    // Replacing the photo counts the new one less the old; removing it is always accepted.
-    let replacing = invitation.photo.as_ref().map(|_| invitation.photo_bytes.unwrap_or(0));
+    // Replacing a photo counts the new one less the old; removing one is always accepted.
+    let replacing = invitation.photo_bytes_replaced();
     let allowance = invitation.allowance().await?;
     if !invitation
         .has_room_for(&allowance, photo.jpeg.len() as u64, replacing)

@@ -1,6 +1,6 @@
 use app::http::handlers::wishes::own_wish_key;
 use app::models::{Invitation, MediaKind, Rsvp, User, Wish, WishStatus};
-use app::testing::{at, dashboard, guest_session, rsvp_session};
+use app::testing::{at, dashboard, guest_session, rsvp_session, update_for_guests};
 use laravel::storage;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -605,12 +605,12 @@ async fn an_owner_of_two_invitations_changes_only_the_one_they_open(app: Applica
         .form([("theme", "emerald")])
         .await
         .assert_redirect_back_without_errors();
-    app.patch(dashboard(&changed, "/details"))
-        .from(&dashboard(&changed, "/theme"))
+    app.put(dashboard(&changed, "/draft"))
         .acting_as(&owner)
         .json(details)
         .await
-        .assert_redirect_back_without_errors();
+        .assert_ok();
+    update_for_guests(&app, &changed).await?;
 
     app.get(at(&changed, "/"))
         .await

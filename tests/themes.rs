@@ -2,7 +2,7 @@ use std::path::Path;
 
 use app::models::{Invitation, User};
 use app::support::themes;
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -85,6 +85,7 @@ async fn the_couple_choose_the_theme_their_guests_see(app: Application) -> larav
         .form([("theme", "emerald")])
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/"))
         .await
@@ -102,6 +103,7 @@ async fn the_couple_choose_the_theme_their_guests_see(app: Application) -> larav
         .form([("theme", "minimal")])
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/"))
         .await

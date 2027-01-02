@@ -40,7 +40,7 @@ const peopleComing = computed(() => peopleComingCount(props.rsvps?.people ?? 0))
 
 const steps = computed<Record<NextStep, { text: string; action?: string; href?: string }>>(() => ({
     details: { text: 'اكتب أسماءكما وتاريخ الحفل وبرنامجه، واعتمدها لتظهر في دعوتك.', action: 'أكمل التصميم', href: `${base.value}/edit` },
-    theme: { text: 'المظهر المختار ليس في باقة دعوتك. اختر مظهراً تشمله باقتها.', action: 'اختر مظهراً', href: `${base.value}/edit` },
+    theme: { text: 'في تصميم دعوتك ما لا تشمله باقتها. غيّره من «التصميم»، أو رقِّ الباقة.', action: 'تصميم الدعوة', href: `${base.value}/edit` },
     package: { text: 'دعوتك جاهزة للمعاينة. لتنشرها تحتاج إلى باقة، تطلبها من «الباقة».', action: 'اطلب باقة', href: `${base.value}/package#packages` },
     renew: { text: 'انتهت مدة الدعوة، فلم تعد تصل إلى الضيوف. لتعود إليهم تحتاج إلى باقة جديدة.', action: 'اطلب باقة جديدة', href: `${base.value}/package#packages` },
     publish: { text: 'كل شيء جاهز. انشر الدعوة من «حالة الدعوة» أدناه ليفتحها ضيوفك.' },

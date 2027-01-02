@@ -107,13 +107,15 @@ pub fn next_step(invitation: &Invitation, problems: &[&'static str], pending: u6
         return "renew";
     }
     if invitation.status != InvitationStatus::Published {
-        return ["details", "theme", "package", "expired"]
+        return ["details", "draft", "theme", "looks", "music", "package", "expired"]
             .into_iter()
             .find(|problem| problems.contains(problem))
-            .map_or(
-                "publish",
-                |problem| if problem == "expired" { "renew" } else { problem },
-            );
+            .map_or("publish", |problem| match problem {
+                "draft" => "details",
+                "looks" | "music" => "theme",
+                "expired" => "renew",
+                problem => problem,
+            });
     }
 
     if pending > 0 {

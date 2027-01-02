@@ -5,13 +5,15 @@ import { ref } from 'vue';
 import type { Look, LookChoice, ThemeManifest } from '@/types';
 
 const props = defineProps<{
-    /** The theme guests see: settings apply to it alone. */
+    /** The chosen theme: settings apply to it alone. */
     theme: ThemeManifest;
     look: Look;
     /** Where the settings are saved. */
     url: string;
     /** Whether the package lets the couple choose; without, only the theme's own may be. */
     allowed: boolean;
+    /** Whether a choice waits for an update. */
+    waits: boolean;
     /** Which package includes choosing, or that this one doesn't. */
     note: string | null;
 }>();
@@ -53,9 +55,9 @@ const unavailable = 'text-ui-control disabled:cursor-not-allowed!';
     <section class="grid gap-5 rounded-xl border border-ui-divider bg-ui-raised px-4.5 py-5" aria-labelledby="look-heading">
         <div>
             <h2 id="look-heading" class="text-xl leading-snug font-bold">ألوان «{{ theme.name.ar }}» وخطوطه</h2>
-            <p class="text-sm text-ui-muted">اختياراتك تُحفظ فوراً، ويراها ضيوفك ما دامت الدعوة منشورة، وتتبعها بطاقة المشاركة.</p>
+            <p class="text-sm text-ui-muted">{{ waits ? 'تُحفظ اختياراتك في المسودة، ولا يراها ضيوفك حتى تحدّث الدعوة. وتتبعها بطاقة المشاركة.' : 'تُحفظ اختياراتك فوراً، ويراها ضيوفك حين تنشر الدعوة، وتتبعها بطاقة المشاركة.' }}</p>
             <p v-if="note" class="text-sm text-ui-danger" data-package-note>
-                {{ note }}<template v-if="!allowed">، فيرى الضيوف ألوان المظهر وخطوطه الأصلية.</template>
+                {{ note }}<template v-if="waits">. جرّبها هنا، ولا تصل إلى ضيوفك إلا بباقة تشملها.</template><template v-else-if="!allowed">، فيرى الضيوف ألوان المظهر وخطوطه الأصلية.</template>
             </p>
         </div>
 

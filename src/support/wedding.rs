@@ -365,6 +365,70 @@ impl WeddingDraft {
         missing
     }
 
+    /// The draft as details, with `placeholder`'s in place of each required field it lacks, as the builder's preview
+    /// shows it. One that lacks none ([`WeddingDraft::missing`]) keeps only what the owner wrote.
+    pub fn completed_from(self, placeholder: &Wedding) -> Wedding {
+        let filled = |value: Option<String>, fallback: &str| {
+            value
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or_else(|| fallback.to_string())
+        };
+        let name = |name: NameDraft, fallback: &Name| Name {
+            en: filled(name.en, &fallback.en),
+            ar: filled(name.ar, &fallback.ar),
+        };
+        let first = &placeholder.agenda[0];
+        let agenda = match self.agenda.is_empty() {
+            true => placeholder.agenda.clone(),
+            false => self
+                .agenda
+                .into_iter()
+                .map(|item| AgendaItem {
+                    title: name(item.title, &first.title),
+                    start: filled(item.start, &first.start),
+                    end: item.end,
+                    place: item.place,
+                    address: item.address,
+                    map: item.map,
+                })
+                .collect(),
+        };
+        let for_a_couple = placeholder.honoree.is_none();
+
+        Wedding {
+            groom: placeholder.groom.as_ref().map(|fallback| name(self.groom, fallback)),
+            bride: placeholder.bride.as_ref().map(|fallback| name(self.bride, fallback)),
+            honoree: placeholder
+                .honoree
+                .as_ref()
+                .map(|fallback| name(self.honoree, fallback)),
+            groom_family: if for_a_couple {
+                self.groom_family
+            } else {
+                Wording::default()
+            },
+            bride_family: if for_a_couple {
+                self.bride_family
+            } else {
+                Wording::default()
+            },
+            honoree_family: if for_a_couple {
+                Wording::default()
+            } else {
+                self.honoree_family
+            },
+            title: self.title,
+            invite: self.invite,
+            blessing: self.blessing,
+            closing: self.closing,
+            day: self.day.unwrap_or(placeholder.day),
+            time_zone: filled(self.time_zone, &placeholder.time_zone),
+            agenda,
+            dress_code: self.dress_code,
+            rsvp_by: self.rsvp_by,
+        }
+    }
+
     /// The draft with any of `old`'s starter text the owner never changed in `new`'s words, and the rest as written.
     pub fn reworded(mut self, old: &Wedding, new: &Wedding) -> Self {
         for (text, old, new) in [

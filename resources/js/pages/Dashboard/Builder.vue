@@ -20,7 +20,14 @@ const props = defineProps<{
     customer: string;
     invitation: InvitationSummary;
     themes: ThemeManifest[];
+    /** The theme chosen, which may wait for an update. */
     active_theme: string;
+    /** The theme guests see. */
+    guests_theme: string;
+    /** Once it has been published: what changes waits until the owner updates it for their guests. */
+    waits_for_update: boolean;
+    /** What waits: `theme`, `looks`, `music`, `photo` or `details`. */
+    pending: string[];
     /** The palette and font pair picked in the active theme. */
     look: Look;
     /** Where the photo is served for the preview, if there is one. */
@@ -41,10 +48,11 @@ const props = defineProps<{
     packages: PackageOffer[];
 }>();
 
-const looksAllowed = computed(() => !props.package || props.package.limits.looks);
-const musicAllowed = computed(() => !props.package || props.package.limits.music);
+// What waits for an update may be tried whatever the package, which decides when it is updated.
+const looksAllowed = computed(() => props.waits_for_update || !props.package || props.package.limits.looks);
+const musicAllowed = computed(() => props.waits_for_update || !props.package || props.package.limits.music);
 
-// Applied details reach guests at once only while the invitation is published; otherwise publishing comes after.
+// An update reaches guests at once only while the invitation is published; otherwise publishing comes after.
 const live = computed(() => props.invitation.state === 'published');
 const base = `/dashboard/invitations/${props.invitation.slug}`;
 const justCreated = computed(() => usePage().props.status === 'invitation-created');
@@ -54,6 +62,11 @@ const justCopied = computed(() => usePage().props.status === 'invitation-copied'
 const previewedTheme = ref(props.active_theme);
 const activeManifest = computed(() => props.themes.find((theme) => theme.slug === props.active_theme));
 const previewedName = computed(() => props.themes.find((theme) => theme.slug === previewedTheme.value)?.name.ar ?? '');
+
+watch(
+    () => props.active_theme,
+    (chosen) => (previewedTheme.value = chosen),
+);
 
 /* The share card is drawn on the server from the applied details, so it changes only when they are applied. */
 const cardDrawnAt = ref(Date.now());
@@ -173,6 +186,92 @@ function apply() {
     );
 }
 
+/* ---------------- Updating: everything that waits, for guests at once ---------------- */
+const changeNames: Record<string, string> = { theme: 'المظهر', looks: 'الألوان والخطوط', music: 'الموسيقى', photo: 'الصورة', details: 'التفاصيل' };
+const updateMessages: Record<string, string> = {
+    theme: 'المظهر الذي اخترته ليس في باقتك. اختر مظهراً منها، أو رقِّ باقتك من «الباقة».',
+    looks: 'باقتك لا تشمل اختيار الألوان والخطوط. ارجع إلى ألوان المظهر وخطوطه الأصلية، أو رقِّ باقتك من «الباقة».',
+    music: 'باقتك لا تشمل الموسيقى. اختر «بلا موسيقى»، أو رقِّ باقتك من «الباقة».',
+    draft: 'أكمل الحقول الناقصة أولاً.',
+    details: 'أكمل الحقول الناقصة أولاً.',
+};
+
+const updating = ref(false);
+const updateProblem = ref<string | null>(null);
+/* A draft saved as the owner types isn't in the page's props until its next visit. */
+const waiting = computed(() => {
+    const others = props.pending.filter((change) => change !== 'details');
+
+    return props.waits_for_update ? (hasDraft.value ? [...others, 'details'] : others) : [];
+});
+
+/* The server applies the draft it holds, so the last change is saved first. */
+async function update() {
+    updating.value = true;
+    updateProblem.value = null;
+    await saveDraft();
+
+    if (unsaved || drafting.value === 'refused') {
+        updating.value = false;
+        return;
+    }
+
+    await enqueue(
+        () =>
+            new Promise<void>((done) => {
+                const submitted = plain();
+
+                router.post(
+                    `${base}/update`,
+                    {},
+                    {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onSuccess: (page) => {
+                            if ((page.flash as Record<string, unknown> | undefined)?.update !== 'applied') return;
+
+                            form.defaults(submitted);
+                            form.clearErrors();
+                            hasDraft.value = false;
+                            missing.value = [];
+                            cardDrawnAt.value = Date.now();
+                            // What was typed while it was being applied becomes a new draft.
+                            if (unsaved || JSON.stringify(plain()) !== JSON.stringify(submitted)) {
+                                unsaved = true;
+                                void saveDraft();
+                            } else {
+                                drafting.value = 'idle';
+                                applied.value = true;
+                            }
+                        },
+                        onError: (errors) => {
+                            updateProblem.value = updateMessages[errors.update ?? ''] ?? 'تعذّر تحديث الدعوة. أعد تحميل الصفحة وحاول مجدداً.';
+                            if (errors.update === 'draft' || errors.update === 'details') {
+                                form.setError(
+                                    Object.fromEntries(missing.value.map((path) => [path, 'هذا الحقل مطلوب.'])) as Partial<Record<keyof Wedding, string>>,
+                                );
+                            }
+                        },
+                        onFinish: () => done(),
+                    },
+                );
+            }),
+    );
+    updating.value = false;
+}
+
+const submit = () => (props.waits_for_update ? void update() : apply());
+
+// What a refused update named may be what has just been changed.
+watch(
+    () => [props.active_theme, props.look, props.music],
+    () => {
+        updateProblem.value = null;
+        applied.value = false;
+    },
+    { deep: true },
+);
+
 function discard() {
     clearTimeout(pause);
     unsaved = false;
@@ -190,6 +289,7 @@ function discard() {
                         form.clearErrors();
                         hasDraft.value = false;
                         missing.value = [];
+                        updateProblem.value = null;
                         drafting.value = 'idle';
                     },
                     onFinish: () => {
@@ -255,7 +355,7 @@ async function changeOccasion(occasion: Occasion) {
 }
 
 const hasErrors = computed(() => Object.keys(form.errors).length > 0);
-const canApply = computed(() => !form.processing && (form.isDirty || hasDraft.value));
+const canApply = computed(() => !form.processing && !updating.value && (form.isDirty || hasDraft.value || waiting.value.length > 0));
 
 /* ---------------- Leaving ---------------- */
 /* The page won't wait for the queue, so the last change is sent at once; it holds the newest details. */
@@ -295,7 +395,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
             <h2 class="text-xl leading-snug font-bold">تصميم الدعوة</h2>
             <p class="text-ui-muted">اختر المظهر واكتب تفاصيل الدعوة، وشاهد النتيجة مباشرة قبل أن يراها ضيوفك.</p>
             <p v-if="invitation.state !== 'published'" class="mt-1 text-sm text-ui-muted" data-testid="builder-state">
-                لا يراها الضيوف حتى تنشرها من <Link :href="`${base}/overview`" class="inline-flex min-h-11 items-center rounded-sm font-medium text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary">نظرة عامة</Link>.
+                {{ waits_for_update ? 'الدعوة ليست عند الضيوف الآن. يرونها حين تنشرها من' : 'لا يراها الضيوف حتى تنشرها من' }} <Link :href="`${base}/overview`" class="inline-flex min-h-11 items-center rounded-sm font-medium text-ui-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary">نظرة عامة</Link>.
             </p>
         </div>
 
@@ -312,7 +412,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
             class="mx-auto grid max-w-6xl gap-6 px-4 pt-5 pb-32"
             :class="device === 'desktop' ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]' : 'lg:grid-cols-[minmax(0,1fr)_390px]'"
         >
-            <form class="grid content-start gap-5" :class="{ 'max-lg:hidden': showing !== 'details' }" novalidate @submit.prevent="apply">
+            <form class="grid content-start gap-5" :class="{ 'max-lg:hidden': showing !== 'details' }" novalidate @submit.prevent="submit">
                 <Notice v-if="justCopied" tone="success">
                     نُسخت الدعوة إلى عنوانها الجديد، ولم تُنسخ رسائل الضيوف. غيّر ما تريد، ثم احفظ ليراه ضيوف هذه النسخة.
                 </Notice>
@@ -321,18 +421,26 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     أُنشئت دعوتك، وفيها نص مبدئي. اختر مظهرها، واكتب أسماءكما وتاريخ الحفل وبرنامجه، ثم احفظها وانشر الدعوة ليراها ضيوفك.
                 </Notice>
 
-                <section v-if="hasDraft" class="grid gap-2 rounded-lg border-s-4 border-ui-warning bg-ui-warning-wash px-4 py-3 text-sm" aria-labelledby="draft-heading">
-                    <h2 id="draft-heading" class="font-bold">لديك مسودة لم تُحفظ بعد</h2>
+                <section v-if="hasDraft || waiting.length" class="grid gap-2 rounded-lg border-s-4 border-ui-warning bg-ui-warning-wash px-4 py-3 text-sm" aria-labelledby="draft-heading">
+                    <h2 id="draft-heading" class="font-bold">
+                        {{ !waits_for_update ? 'لديك مسودة لم تُحفظ بعد' : live ? 'لديك تعديلات لم تصل إلى ضيوفك' : 'لديك تعديلات لم تُعتمد بعد' }}
+                    </h2>
+                    <p v-if="waiting.length" data-testid="pending-changes">
+                        تغيّر: <strong>{{ waiting.map((change) => changeNames[change] ?? change).join('، ') }}</strong>.
+                    </p>
                     <p>
                         <template v-if="live">
-                            ما تكتبه يُحفظ تلقائياً مسودةً لا يراها ضيوفك. يرى ضيوفك التفاصيل المنشورة حتى تضغط «احفظ وانشر للضيوف».
+                            يُحفظ كل ما تغيّره تلقائياً مسودةً. يرى ضيوفك الدعوة كما كانت حتى تضغط «حدّث الدعوة للضيوف».
+                        </template>
+                        <template v-else-if="waits_for_update">
+                            يُحفظ كل ما تغيّره تلقائياً مسودةً. اضغط «اعتمد التعديلات»، أو انشر الدعوة من صفحتها لتصل إلى ضيوفك بتعديلاتها.
                         </template>
                         <template v-else>
                             ما تكتبه يُحفظ تلقائياً مسودةً. اضغط «احفظ التفاصيل» لاعتمادها، ثم انشر الدعوة من صفحتها ليراها الضيوف.
                         </template>
                     </p>
                     <div v-if="missing.length" class="grid gap-1">
-                        <p>قبل الحفظ، أكمل:</p>
+                        <p>{{ waits_for_update ? 'قبل التحديث، أكمل:' : 'قبل الحفظ، أكمل:' }}</p>
                         <ul class="list-inside list-disc font-medium">
                             <li v-for="path in missing" :key="path">{{ missingLabel(path, invitation.occasion) }}</li>
                         </ul>
@@ -342,7 +450,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                         class="inline-flex min-h-11 cursor-pointer items-center justify-self-start rounded-lg font-medium text-ui-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                         @click="discard"
                     >
-                        احذف المسودة وارجع إلى المنشور
+                        {{ waits_for_update ? 'تجاهل التعديلات كلها وارجع إلى ما يراه ضيوفك' : 'احذف المسودة وارجع إلى التفاصيل المحفوظة' }}
                     </button>
                 </section>
 
@@ -350,6 +458,8 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     v-model="previewedTheme"
                     :themes="themes"
                     :active_theme="active_theme"
+                    :guests_theme="guests_theme"
+                    :waits="waits_for_update"
                     :card-url="cardUrl"
                     :dirty="form.isDirty || hasDraft"
                     :package="package"
@@ -364,6 +474,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     :look="look"
                     :url="`${base}/theme-settings`"
                     :allowed="looksAllowed"
+                    :waits="waits_for_update"
                     :note="packageNote(package, packages, (limits) => limits.looks)"
                     @saved="cardDrawnAt = Date.now()"
                 />
@@ -373,6 +484,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     :music="music"
                     :base="base"
                     :music-allowed="musicAllowed"
+                    :waits="waits_for_update"
                     :music-note="packageNote(package, packages, (limits) => limits.music)"
                 />
 
@@ -397,10 +509,12 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                 >
                     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
                         <Button type="submit" :disabled="!canApply">
-                            <template v-if="live">{{ form.processing ? 'جارٍ النشر…' : 'احفظ وانشر للضيوف' }}</template>
+                            <template v-if="live">{{ updating ? 'جارٍ التحديث…' : 'حدّث الدعوة للضيوف' }}</template>
+                            <template v-else-if="waits_for_update">{{ updating ? 'جارٍ الحفظ…' : 'اعتمد التعديلات' }}</template>
                             <template v-else>{{ form.processing ? 'جارٍ الحفظ…' : 'احفظ التفاصيل' }}</template>
                         </Button>
-                        <p class="text-sm" role="status">
+                        <p v-if="updateProblem" class="text-sm text-ui-danger" role="alert">{{ updateProblem }}</p>
+                        <p v-else class="text-sm" role="status">
                             <span v-if="drafting === 'refused' || (hasErrors && drafting !== 'waiting')" class="text-ui-danger">
                                 راجع الحقول المعلّمة بالأحمر.
                             </span>
@@ -410,8 +524,9 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                             <span v-else-if="drafting === 'failed'" class="text-ui-danger">تعذّر حفظ المسودة. تحقّق من اتصالك، وسنحاول مجدداً عند التعديل التالي.</span>
                             <span v-else-if="drafting === 'waiting' || drafting === 'saving'" class="text-ui-muted">جارٍ حفظ المسودة…</span>
                             <span v-else-if="drafting === 'saved'" class="text-ui-muted">حُفظت المسودة. ضيوفك لا يرونها بعد.</span>
-                            <span v-else-if="applied && live" class="text-ui-success">نُشرت التفاصيل، ويراها ضيوفك الآن.</span>
-                            <span v-else-if="applied" class="text-ui-success">حُفظت التفاصيل. انشر الدعوة من صفحتها ليراها ضيوفك.</span>
+                            <span v-else-if="applied && live" class="text-ui-success">حُدّثت الدعوة، ويراها ضيوفك الآن.</span>
+                            <span v-else-if="waiting.length" class="text-ui-muted">حُفظت المسودة. ضيوفك لا يرونها بعد.</span>
+                            <span v-else-if="applied" class="text-ui-success">{{ waits_for_update ? 'اعتُمدت التعديلات.' : 'حُفظت التفاصيل.' }} انشر الدعوة من صفحتها ليراها ضيوفك.</span>
                         </p>
                     </div>
                 </div>
@@ -423,7 +538,7 @@ const viewTab = (shown: boolean) => buttonClass(shown ? 'primary' : 'secondary')
                     :url="previewUrl"
                     :wedding="previewed"
                     :theme-name="previewedName"
-                    :other-than-guests="previewedTheme !== active_theme"
+                    :other-than-guests="previewedTheme !== guests_theme"
                 />
             </aside>
         </main>

@@ -1,7 +1,7 @@
 use std::io::Cursor;
 
-use app::models::{Invitation, User};
-use app::testing::{at, dashboard, sideways_jpeg};
+use app::models::{Invitation, InvitationStatus, User};
+use app::testing::{at, dashboard, sideways_jpeg, update_for_guests};
 use image::codecs::webp::WebPEncoder;
 use image::{ImageEncoder, ImageFormat, RgbImage};
 use laravel::http::client::Attachment;
@@ -94,6 +94,7 @@ async fn the_owner_adds_a_photo_their_guests_see(app: Application) -> laravel::R
         .attach("photo", Attachment::from_data(png(640, 480), "us.png"))
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     let saved = Invitation::find_or_fail(invitation.id).await?;
     let path = saved.photo.clone().expect("the photo is stored");
@@ -138,7 +139,10 @@ async fn the_owner_adds_a_photo_their_guests_see(app: Application) -> laravel::R
 #[laravel::test]
 async fn jpeg_png_and_webp_photos_are_taken(app: Application) -> laravel::Result<()> {
     storage::fake("local")?;
-    let invitation = Invitation::factory().create().await?;
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
     for (name, bytes) in [
@@ -166,7 +170,10 @@ async fn a_stored_photo_is_upright_small_enough_and_tells_nothing_about_where_it
     app: Application,
 ) -> laravel::Result<()> {
     storage::fake("local")?;
-    let invitation = Invitation::factory().create().await?;
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
 
     app.post(dashboard(&invitation, "/photo"))
@@ -274,6 +281,7 @@ async fn a_replaced_or_removed_photo_is_deleted(app: Application) -> laravel::Re
         .attach("photo", Attachment::from_data(png(64, 32), "first.png"))
         .await
         .assert_redirect();
+    update_for_guests(&app, &invitation).await?;
     let first = Invitation::find_or_fail(invitation.id)
         .await?
         .photo
@@ -284,6 +292,7 @@ async fn a_replaced_or_removed_photo_is_deleted(app: Application) -> laravel::Re
         .attach("photo", Attachment::from_data(webp(32, 64), "second.webp"))
         .await
         .assert_redirect();
+    update_for_guests(&app, &invitation).await?;
     let second = Invitation::find_or_fail(invitation.id)
         .await?
         .photo
@@ -298,6 +307,7 @@ async fn a_replaced_or_removed_photo_is_deleted(app: Application) -> laravel::Re
         .from(&dashboard(&invitation, "/edit"))
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     assert!(Invitation::find_or_fail(invitation.id).await?.photo.is_none());
     disk.assert_missing(&second).await;
@@ -319,6 +329,7 @@ async fn a_photo_is_served_only_from_its_own_invitation(app: Application) -> lar
         .attach("photo", Attachment::from_data(png(64, 32), "us.png"))
         .await
         .assert_redirect();
+    update_for_guests(&app, &invitation).await?;
 
     app.get(at(&invitation, "/photo.jpg")).await.assert_ok();
     app.get(at(&neighbour, "/photo.jpg")).await.assert_not_found();

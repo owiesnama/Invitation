@@ -3,7 +3,7 @@ use app::support::photos::Photo;
 use app::support::share_card::ShareCard;
 use app::support::themes::{self, Chosen, Look};
 use app::support::wedding::{self, Wedding};
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::model::update;
 use laravel::storage;
 use laravel::testing::prelude::*;
@@ -156,6 +156,7 @@ async fn every_theme_shows_its_page_with_any_details_photo_and_look(app: Applica
                     } else {
                         invitation.remove_photo().await?;
                     }
+                    invitation.apply_draft().await?;
 
                     let page = app.get(at(&invitation, "/")).await;
                     let page = page.assert_ok().assert_inertia();
@@ -232,6 +233,7 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         .form([("theme", "emerald")])
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     let emerald = ShareCard::of(
         invitation.id,
@@ -245,11 +247,12 @@ async fn the_share_card_follows_the_couples_theme_and_details(app: Application) 
         .assert_see(&format!("og-card.jpg?v={}", emerald.version));
 
     let sparse = sparse_details();
-    app.patch(dashboard(&invitation, "/details"))
+    app.put(dashboard(&invitation, "/draft"))
         .acting_as(&owner)
         .json(serde_json::to_value(&sparse)?)
         .await
-        .assert_redirect();
+        .assert_ok();
+    update_for_guests(&app, &invitation).await?;
 
     let updated = ShareCard::of(
         invitation.id,

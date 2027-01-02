@@ -1,4 +1,4 @@
-use app::models::{Invitation, Rsvp, User, Wish, WishStatus};
+use app::models::{Invitation, InvitationStatus, Rsvp, User, Wish, WishStatus};
 use app::support::share_card::{ShareCard, Size};
 use app::support::themes;
 use app::support::wedding::{self, Name};
@@ -436,7 +436,10 @@ async fn the_sample_wishes_were_sent_before_the_sample_day(app: Application) {
 
 #[laravel::test]
 async fn the_sample_details_are_a_valid_wedding_well_ahead(app: Application) -> laravel::Result<()> {
-    let invitation = Invitation::factory().create().await?;
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .create()
+        .await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let sample = wedding::sample();
 

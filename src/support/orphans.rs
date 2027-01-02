@@ -514,7 +514,10 @@ async fn still_orphaned(orphan: &Orphan) -> laravel::Result<bool> {
 /// Whether a row names this key now.
 async fn is_named(path: &str) -> laravel::Result<bool> {
     let named = Wish::query().filter(Wish::media_path.eq(path)).count().await?
-        + Invitation::query().filter(Invitation::photo.eq(path)).count().await?;
+        + Invitation::query()
+            .filter(Invitation::photo.eq(path) | Invitation::draft_photo.eq(path))
+            .count()
+            .await?;
 
     Ok(named > 0)
 }
@@ -622,12 +625,13 @@ async fn highest_id() -> laravel::Result<u64> {
     Ok(u64::try_from(highest)?)
 }
 
-/// Every key a row names: guests' attachments and the couple's photos. Every column that holds a storage key must
+/// Every key a row names: guests' attachments and the couple's photos, waiting ones included. Every column that holds a storage key must
 /// be read here, or prune would take its files for orphans; `tests/prune.rs` checks the schema for new ones.
 async fn named_keys() -> laravel::Result<HashSet<String>> {
     let keys = db::query!(
         "SELECT media_path FROM wishes WHERE media_path IS NOT NULL
-         UNION SELECT photo FROM invitations WHERE photo IS NOT NULL"
+         UNION SELECT photo FROM invitations WHERE photo IS NOT NULL
+         UNION SELECT draft_photo FROM invitations WHERE draft_photo IS NOT NULL"
     )
     .select_as::<(String,)>()
     .await?;

@@ -1,4 +1,4 @@
-use app::models::{Entitlement, EntitlementSource, Invitation, MediaKind, User, Wish};
+use app::models::{Entitlement, EntitlementSource, Invitation, InvitationStatus, MediaKind, User, Wish};
 use app::support::photos::Photo;
 use app::testing::{at, dashboard, guest_session};
 use laravel::http::client::Attachment;
@@ -447,7 +447,11 @@ async fn a_larger_photo_takes_the_place_of_the_old_one_when_the_difference_fits(
     app: Application,
 ) -> laravel::Result<()> {
     storage::fake("local")?;
-    let invitation = Invitation::factory().with_package("basic").create().await?;
+    let invitation = Invitation::factory()
+        .state(|invitation, _| invitation.status(InvitationStatus::Draft))
+        .with_package("basic")
+        .create()
+        .await?;
     let owner = User::find_or_fail(invitation.user_id).await?;
     let (plain, busy) = (stored_size(&a_png()), stored_size(&a_busy_png()));
     assert!(busy > plain + 1000, "the busy photo is genuinely larger");

@@ -1,5 +1,5 @@
 use app::models::{Invitation, MediaKind, User, Wish};
-use app::testing::{at, dashboard};
+use app::testing::{at, dashboard, update_for_guests};
 use laravel::http::client::Attachment;
 use laravel::model::update;
 use laravel::storage;
@@ -125,6 +125,7 @@ async fn new_files_go_to_the_bucket_and_deleting_reaches_both(app: Application) 
         .attach("photo", Attachment::fake_image("us.png", 640, 480))
         .await
         .assert_redirect_back_without_errors();
+    update_for_guests(&app, &invitation).await?;
 
     let photo = Invitation::find_or_fail(invitation.id)
         .await?
