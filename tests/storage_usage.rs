@@ -371,6 +371,7 @@ async fn a_complimentary_invitation_has_no_storage_limit(app: Application) -> la
         package_id: None::<u64>,
         snapshot: r#"{"slug":"complimentary","name_ar":"مجانية","name_en":"Complimentary","price":0,"limits":{"themes":null,"looks":true,"music":true,"wish_media":["photo","audio","video"],"wishes":null,"rsvps":null,"storage_megabytes":null,"days":null}}"#,
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "The wedding the platform began with",
         started_at: laravel::now().timestamp(),

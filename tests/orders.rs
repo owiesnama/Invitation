@@ -202,7 +202,7 @@ async fn deleting_an_account_keeps_its_orders_without_it(app: Application) -> la
         (None, None, None)
     );
     assert_eq!(paid.status, OrderStatus::Paid);
-    assert_eq!(paid.due, 9_900, "the purchase is still on record");
+    assert_eq!(paid.due, 500, "the purchase is still on record");
 
     let their_open = reload(&their_open).await?;
     assert_eq!(
@@ -271,10 +271,10 @@ async fn an_order_activates_from_its_own_snapshot(_app: Application) -> laravel:
     .await?
     .expect("granted as ordered");
 
-    assert_eq!(quote.due, 19_900);
+    assert_eq!(quote.due, 1_500);
     assert_eq!(granted.source, EntitlementSource::Order);
     assert_eq!(granted.package(), ordered);
-    assert_eq!(granted.paid, 19_900);
+    assert_eq!(granted.paid, 1_500);
 
     // It reads back as an order's, with the period it was ordered with.
     let read = Entitlement::active_for(&invitation).await?.expect("active");
@@ -323,29 +323,29 @@ async fn ending_by_id_ends_only_that_entitlement_while_it_is_active(_app: Applic
     Ok(())
 }
 
-/// What Paddle is asked to charge: in US dollars at the peg until SAR is found to be charged, for each package and
-/// each upgrade's difference, and stated beside the SAR price.
+/// Prices are in US cents and written in dollars; a package granted while prices were in SAR counts, for an upgrade,
+/// at the riyal's peg.
 #[test]
-fn packages_are_charged_in_dollars_at_the_peg() {
+fn prices_are_written_in_dollars() {
     use app::http::Lang;
-    use app::support::money::{self, Charge};
-
-    let cents = |halalas| money::charged_in(halalas, Charge::Usd).amount;
-    // Basic, Standard, Premium; Basic to Standard, Basic to Premium, Standard to Premium.
-    assert_eq!(
-        [9_900, 19_900, 34_900, 10_000, 25_000, 15_000].map(cents),
-        [2_640, 5_307, 9_307, 2_667, 6_667, 4_000]
-    );
-    assert_eq!(money::charged(9_900).currency.code(), "USD");
-    assert_eq!(money::charged_in(9_900, Charge::Sar).amount, 9_900);
+    use app::support::money::{self, Unit};
 
     assert_eq!(
-        money::fee_in(9_900, Charge::Usd, Lang::Ar),
-        "99 ر.س، تُدفع 26.40 دولاراً أمريكياً عبر Paddle"
+        [500, 1_500, 2_500, 100, 10_000, 550].map(|cents| money::in_usd(cents, Lang::Ar)),
+        ["5 دولارات", "15 دولاراً", "25 دولاراً", "1 دولار", "100 دولار", "5.50 دولار"]
     );
+    assert_eq!(money::in_usd(1_500, Lang::En), "$15");
+    assert_eq!(money::in_usd(550, Lang::En), "$5.50");
+    assert_eq!(money::usd(2_500), "25 USD");
+    assert_eq!(money::written(9_950, Unit::Sar), "99.50 SAR");
+    assert_eq!(money::usd_decimal(500), "5.00");
+    assert_eq!(money::parse_usd("5.5"), Some(550));
+    assert_eq!(money::parse_usd("5.555"), None);
+
+    assert_eq!(money::in_cents(1_500, Unit::Usd), 1_500);
+    // 99, 199 and 349 SAR.
     assert_eq!(
-        money::fee_in(15_000, Charge::Usd, Lang::En),
-        "150 SAR, paid as 40.00 USD through Paddle"
+        [9_900, 19_900, 34_900].map(|halalas| money::in_cents(halalas, Unit::Sar)),
+        [2_640, 5_307, 9_307]
     );
-    assert_eq!(money::fee_in(9_950, Charge::Sar, Lang::En), "99.50 SAR");
 }

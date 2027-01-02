@@ -1,14 +1,14 @@
 use laravel::model::{create, model, update};
 use laravel::time::{Timestamp, ToSpan};
 
-/// How much of a currency one SAR buys, for showing prices approximately in it. Nothing is charged in it.
+/// How much of a currency one US dollar buys, for showing prices approximately in it. Nothing is charged in it.
 #[model]
 pub struct ExchangeRate {
     pub id: u64,
     pub currency: String,
-    /// In millionths: QAR's 0.970667 is 970667.
+    /// In millionths: QAR's 3.64 is 3640000.
     pub rate: u64,
-    /// Pegged to the US dollar as SAR is, so it never goes stale.
+    /// Pegged to the US dollar, so it never goes stale.
     pub fixed: bool,
     pub set_at: Timestamp,
     pub created_at: Timestamp,

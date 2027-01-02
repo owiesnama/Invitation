@@ -6,7 +6,7 @@
 
 use app::config::services::Paddle;
 use app::models::Order;
-use app::support::money::{self, Charge};
+use app::support::money::Unit;
 use app::support::paddle::{
     Adjustment, AdjustmentAction, AdjustmentStatus, Adjustments, Api, Environment, Refund, RefundOf, Transaction,
     TransactionStatus,
@@ -96,15 +96,15 @@ fn describe_adjustment(adjustment: &Adjustment) {
     );
 }
 
-async fn order_in(currency: Charge) -> laravel::Result<Order> {
-    let charged = money::charged_in(9_900, currency);
+async fn order_in(currency: Unit) -> laravel::Result<Order> {
+    // Basic: 5 USD, or the same at the riyal's peg.
+    let amount: u64 = match currency {
+        Unit::Usd => 500,
+        Unit::Sar => 1_875,
+    };
 
     Order::factory()
-        .state(move |order, _| {
-            order
-                .charged_amount(charged.amount)
-                .charged_currency(charged.currency.code())
-        })
+        .state(move |order, _| order.charged_amount(amount).charged_currency(currency.code()))
         .create()
         .await
 }
@@ -116,7 +116,7 @@ async fn order_in(currency: Charge) -> laravel::Result<Order> {
 async fn sandbox_transactions(_app: Application) -> laravel::Result<()> {
     let api = sandbox();
 
-    for currency in [Charge::Usd, Charge::Sar] {
+    for currency in [Unit::Usd, Unit::Sar] {
         let order = order_in(currency).await?;
         let created = match api.create_transaction(&order).await {
             Ok(created) => created,
@@ -139,7 +139,7 @@ async fn sandbox_transactions(_app: Application) -> laravel::Result<()> {
             Ok(page) => println!("adjustments: {} (more: {})", page.items.len(), page.has_more),
             Err(error) => println!("adjustments refused: {error}"),
         }
-        if currency == Charge::Usd && std::env::var("PADDLE_SANDBOX_KEEP").is_ok() {
+        if currency == Unit::Usd && std::env::var("PADDLE_SANDBOX_KEEP").is_ok() {
             println!("kept open: pay it, or open its checkout and close it");
             continue;
         }

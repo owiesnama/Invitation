@@ -133,7 +133,7 @@ async fn a_new_invitation_is_published_once_its_owner_applies_their_details(app:
         .equals("publishing_problems", json!(["package", "details"]));
     assert_refused(&app, &owner, &invitation, "post", "/publication", "package").await;
 
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", invitation.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", invitation.slug))
         .await
         .assert_successful();
     app.get(dashboard(&invitation, "/overview"))

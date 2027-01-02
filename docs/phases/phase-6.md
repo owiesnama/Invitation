@@ -368,7 +368,7 @@ The variables below (`PADDLE_SANDBOX_KEEP=1`, `PADDLE_SANDBOX_TRANSACTION=txn_�
 
 ## Revision of 2027-01-02: dollar prices, the catalog and the visitor's currency
 
-Status: written on 2027-01-02 from the owner's decisions of that day; awaiting the owner's approval before any code. It changes three things the plan above decided, and where the two disagree this section wins: the prices and their currency ([Currency](#currency)), the catalog ("Catalog or not" in [Decisions](#decisions-to-confirm)) and how the second currency a price is shown in is chosen. Everything else stands, the gate included: these three pull requests need no checkout, so they are built before it.
+Status: written on 2027-01-02 from the owner's decisions of that day, and approved by the owner the same day. Pull request A is built. It changes three things the plan above decided, and where the two disagree this section wins: the prices and their currency ([Currency](#currency)), the catalog ("Catalog or not" in [Decisions](#decisions-to-confirm)) and how the second currency a price is shown in is chosen. Everything else stands, the gate included: these three pull requests need no checkout, so they are built before it.
 
 ### Decided by the owner on 2027-01-02
 
@@ -383,7 +383,7 @@ Status: written on 2027-01-02 from the owner's decisions of that day; awaiting t
 ### Dollar prices (P6-10)
 
 - **`packages.price` is in US cents**: 500, 1500 and 2500, set by a migration. So the upgrades are 10 USD (Basic to Standard), 20 USD (Basic to Premium) and 10 USD (Standard to Premium).
-- **What was already granted stays as it was.** A `Snapshot` gains `currency` (`SAR` when missing, so every stored snapshot reads as before) and `entitlements` a `paid_currency` column defaulting to `SAR`; no stored row is rewritten. `Entitlement::quote` for an upgrade from a package granted in SAR takes that package's price at the peg (`halalas × 4 / 15`, today's `money::charged_in`, kept for this alone), so the difference is in cents.
+- **What was already granted stays as it was.** A `Snapshot` gains `currency` (`SAR` when missing, so every stored snapshot reads as before) and `entitlements` a `paid_currency` column defaulting to `SAR`; no stored row is rewritten. `Entitlement::quote` for an upgrade from a package granted in SAR takes that package's price at the peg (`halalas × 4 / 15`, today's `money::charged_in`, kept for this alone), so the difference is in cents. A package that cost more in SAR than the new one does in dollars (Basic at 99 SAR was 26.40 USD, more than Premium's 25) isn't an upgrade: the operator ends it and grants the new one, if the owner wants that.
 - **Orders** are in cents: `due` is what is charged, and `charged_amount` and `charged_currency` repeat it (`USD`). No order exists in production, since checkout never opened, so nothing is migrated.
 - **`src/support/money.rs`** writes dollars as the price («5 دولارات», "$5") and, beside it, the approximate amount in a shown currency, as it does today beside SAR. `CHARGED_IN`, `fee` and the wording «تُدفع … دولاراً أمريكياً عبر Paddle» go: the price is the charge.
 - **`exchange_rates` are per US dollar.** The migration multiplies each stored rate by 3.75, and SAR joins the shown currencies as the twelfth, at the peg. `currency:rate` then takes a rate per dollar.

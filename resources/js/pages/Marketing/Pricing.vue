@@ -26,7 +26,7 @@ const props = defineProps<{
     /** The refund policy, which states the whole rule. */
     refunds: string;
     packages: PackagePrice[];
-    /** The currency prices are also shown in, or null for SAR alone. */
+    /** The currency prices are also shown in, or null for dollars alone. */
     currency: string | null;
     /** The currencies with a recent rate, which a price can be shown in. */
     currencies: ShownCurrency[];
@@ -41,18 +41,18 @@ type Step = string | (string | { ar: string })[];
 const words = {
     ar: {
         title: 'الأسعار',
-        lead: 'صمّموا دعوتكم وعاينوها مجاناً. ولتنشروها لضيوفكم تختارون باقة، تُدفع مرة واحدة لكل دعوة، بالريال السعودي.',
+        lead: 'صمّموا دعوتكم وعاينوها مجاناً. ولتنشروها لضيوفكم تختارون باقة، تُدفع مرة واحدة لكل دعوة، بالدولار الأمريكي.',
         beta: 'مرحب في مرحلة تجريبية: نفتح الحسابات بدعوة.',
         compared: 'مقارنة الباقات',
         price: 'السعر',
         none: 'لا باقات معروضة الآن. يبقى التصميم والمعاينة مجانيين.',
         currency: 'اعرض الأسعار أيضاً بعملة',
-        sarAlone: 'الريال السعودي وحده',
+        usdAlone: 'الدولار الأمريكي وحده',
         show: 'اعرض',
-        currencyHint: 'تُسعّر الباقات وتُدفع بالريال السعودي. السعر بالعملة الأخرى تقريبي، بسعر صرف حديث.',
+        currencyHint: 'تُسعّر الباقات وتُدفع بالدولار الأمريكي. السعر بالعملة الأخرى تقريبي، بسعر صرف حديث.',
         shownIn: (name: string) => `تظهر الأسعار أيضاً بعملة ${name}، تقريباً.`,
-        shownInSar: 'تظهر الأسعار بالريال السعودي وحده.',
-        noRate: 'لا سعر صرف حديثاً لهذه العملة الآن، فتظهر الأسعار بالريال السعودي وحده.',
+        shownInUsd: 'تظهر الأسعار بالدولار الأمريكي وحده.',
+        noRate: 'لا سعر صرف حديثاً لهذه العملة الآن، فتظهر الأسعار بالدولار الأمريكي وحده.',
         how: 'كيف تحصلون على باقة الآن',
         channel: { both: 'برسالة واتساب أو بريد', whatsapp: 'برسالة واتساب', email: 'برسالة بريد' },
         steps: (channel: string | null): Step[] => [
@@ -69,18 +69,18 @@ const words = {
     },
     en: {
         title: 'Pricing',
-        lead: 'Design and preview your invitation for free. To publish it to your guests, you choose a package, paid once per invitation, in Saudi riyals.',
+        lead: 'Design and preview your invitation for free. To publish it to your guests, you choose a package, paid once per invitation, in US dollars.',
         beta: 'Marhab is in a closed beta: accounts are opened by invitation.',
         compared: 'The packages compared',
         price: 'Price',
         none: 'No packages are on sale right now. Designing and previewing stay free.',
         currency: 'Also show prices in',
-        sarAlone: 'Saudi riyals alone',
+        usdAlone: 'US dollars alone',
         show: 'Show',
-        currencyHint: 'Packages are priced and paid in Saudi riyals. A price in another currency is approximate, at a recent exchange rate.',
+        currencyHint: 'Packages are priced and paid in US dollars. A price in another currency is approximate, at a recent exchange rate.',
         shownIn: (name: string) => `Prices are also shown in ${name}, approximately.`,
-        shownInSar: 'Prices are shown in Saudi riyals alone.',
-        noRate: 'There is no recent exchange rate for that currency now, so prices are shown in Saudi riyals alone.',
+        shownInUsd: 'Prices are shown in US dollars alone.',
+        noRate: 'There is no recent exchange rate for that currency now, so prices are shown in US dollars alone.',
         how: 'How to get a package for now',
         channel: { both: 'by a WhatsApp message or an email', whatsapp: 'by a WhatsApp message', email: 'by email' },
         steps: (channel: string | null): Step[] => [
@@ -138,7 +138,7 @@ const nameOf = (code: string) => {
     return `${names.value.of(code)} (${props.lang === 'ar' && shown ? shown.ar : code})`;
 };
 
-const chosen = ref(props.currency ?? 'SAR');
+const chosen = ref(props.currency ?? 'USD');
 const announcement = ref('');
 // The page stays as it is, so focus stays on «Show»; the status line says what the prices are now in.
 function show() {
@@ -150,8 +150,8 @@ function show() {
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
-                chosen.value = props.currency ?? 'SAR';
-                announcement.value = props.currency ? t.value.shownIn(nameOf(props.currency)) : asked === 'SAR' ? t.value.shownInSar : t.value.noRate;
+                chosen.value = props.currency ?? 'USD';
+                announcement.value = props.currency ? t.value.shownIn(nameOf(props.currency)) : asked === 'USD' ? t.value.shownInUsd : t.value.noRate;
             },
         },
     );
@@ -235,7 +235,7 @@ const galleryLink =
                             :aria-describedby="`${id}-hint`"
                             class="min-h-11 min-w-0 flex-1 rounded-lg border border-ui-control bg-ui-raised px-3 py-2 text-base text-ui-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-primary"
                         >
-                            <option value="SAR">{{ t.sarAlone }}</option>
+                            <option value="USD">{{ t.usdAlone }}</option>
                             <option v-for="shown in currencies" :key="shown.code" :value="shown.code">
                                 {{ nameOf(shown.code) }}
                             </option>

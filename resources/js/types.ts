@@ -241,8 +241,10 @@ export interface PackageOffer {
     slug: string;
     name_ar: string;
     name_en: string;
-    /** In halalas; 0 for a complimentary package. */
+    /** In the smallest unit of `currency`; 0 for a complimentary package. */
     price: number;
+    /** `USD`, or `SAR` for a package granted before packages were priced in dollars. */
+    currency: 'USD' | 'SAR';
     limits: PackageLimits;
     /** How many of the library's themes its limits allow. */
     themes_included?: number;
@@ -254,7 +256,7 @@ export interface ActivePackage extends PackageOffer {
     ends_before_wishes_close: boolean;
 }
 
-/** A currency prices are also shown in, approximately, beside SAR. */
+/** A currency prices are also shown in, approximately, beside the dollar. */
 export interface ShownCurrency {
     code: string;
     ar: string;
@@ -264,9 +266,9 @@ export interface ShownCurrency {
 export interface PackagePrice {
     slug: string;
     name: string;
-    /** In SAR: «99 ر.س» or "99 SAR". */
+    /** In dollars: «5 دولارات» or "$5". */
     price: string;
-    /** In the visitor's currency, in brackets: «(تقريباً 96 ر.ق)» or "(approx. 96 QAR)"; null for SAR alone. */
+    /** In the visitor's currency, in brackets: «(تقريباً 19 ر.س)» or "(approx. 19 SAR)"; null for dollars alone. */
     approximately: string | null;
     limits: PackageLimits;
     themes_included: number;

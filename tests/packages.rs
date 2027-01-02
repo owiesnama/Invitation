@@ -18,7 +18,7 @@ async fn package(slug: &str) -> laravel::Result<Package> {
 }
 
 #[laravel::test]
-async fn the_packages_are_sold_in_order_priced_in_halalas(_app: Application) -> laravel::Result<()> {
+async fn the_packages_are_sold_in_order_priced_in_cents(_app: Application) -> laravel::Result<()> {
     let packages = Package::in_order().await?;
     let sold: Vec<_> = packages
         .iter()
@@ -27,9 +27,9 @@ async fn the_packages_are_sold_in_order_priced_in_halalas(_app: Application) -> 
     assert_eq!(
         sold,
         [
-            ("basic", 9_900, true),
-            ("standard", 19_900, true),
-            ("premium", 34_900, true)
+            ("basic", 500, true),
+            ("standard", 1_500, true),
+            ("premium", 2_500, true)
         ]
     );
 
@@ -65,7 +65,7 @@ async fn granting_a_package_keeps_it_as_it_was_and_starts_the_period(app: Applic
     app.travel_to(noon(2027, 1, 10));
 
     app.command(&format!(
-        "package:grant {} basic --paid=99 --note='Paid by bank transfer'",
+        "package:grant {} basic --paid=5 --note='Paid by bank transfer'",
         invitation.slug
     ))
     .await
@@ -73,7 +73,7 @@ async fn granting_a_package_keeps_it_as_it_was_and_starts_the_period(app: Applic
     .assert_error_output_contains("has Basic until 2027-04-10");
 
     let granted = Entitlement::active_for(&invitation).await?.expect("it has a package");
-    assert_eq!(granted.paid, 9_900);
+    assert_eq!(granted.paid, 500);
     assert_eq!(granted.source, EntitlementSource::Manual);
     assert_eq!(granted.note, "Paid by bank transfer");
     assert_eq!(granted.started_at, noon(2027, 1, 10));
@@ -98,7 +98,7 @@ async fn granting_a_package_keeps_it_as_it_was_and_starts_the_period(app: Applic
         .await?
         .expect("it still has it")
         .package();
-    assert_eq!((kept.price, kept.limits.wishes), (9_900, Some(150)));
+    assert_eq!((kept.price, kept.limits.wishes), (500, Some(150)));
 
     app.command("package:list")
         .await
@@ -121,7 +121,7 @@ async fn a_package_with_no_end_leaves_the_invitation_without_one(app: Applicatio
     update!(premium { limits }).await?;
 
     app.command(&format!(
-        "package:grant {} premium --paid=349 --note=Lifetime",
+        "package:grant {} premium --paid=25 --note=Lifetime",
         invitation.slug
     ))
     .await
@@ -137,24 +137,24 @@ async fn a_grant_needs_a_real_invitation_package_amount_and_note(app: Applicatio
     let invitation = Invitation::factory().create().await?;
     let slug = &invitation.slug;
 
-    app.command("package:grant nobody-here basic --paid=99 --note=x")
+    app.command("package:grant nobody-here basic --paid=5 --note=x")
         .await
         .assert_error_output_contains("no invitation");
-    app.command(&format!("package:grant {slug} gold --paid=99 --note=x"))
+    app.command(&format!("package:grant {slug} gold --paid=5 --note=x"))
         .await
         .assert_error_output_contains("no package");
     for amount in ["99.555", "-1", "abc", "99.", ".50"] {
         app.command(&format!("package:grant {slug} basic --paid={amount} --note=x"))
             .await
-            .assert_error_output_contains("isn't an amount in SAR");
+            .assert_error_output_contains("isn't an amount in US dollars");
     }
-    app.command(&format!("package:grant {slug} basic --paid=99 --note=' '"))
+    app.command(&format!("package:grant {slug} basic --paid=5 --note=' '"))
         .await
         .assert_error_output_contains("--note");
 
     let mut basic = package("basic").await?;
     update!(basic { available: false }).await?;
-    app.command(&format!("package:grant {slug} basic --paid=99 --note=x"))
+    app.command(&format!("package:grant {slug} basic --paid=5 --note=x"))
         .await
         .assert_error_output_contains("no longer sold");
 
@@ -167,10 +167,10 @@ async fn a_grant_needs_a_real_invitation_package_amount_and_note(app: Applicatio
 #[laravel::test]
 async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
-    let question = "199 SAR is due, but 150.50 SAR was paid. Grant it anyway?";
+    let question = "15 USD is due, but 10.50 USD was paid. Grant it anyway?";
 
     app.command(&format!(
-        "package:grant {} standard --paid=150.50 --note=Discount",
+        "package:grant {} standard --paid=10.50 --note=Discount",
         invitation.slug
     ))
     .expects_confirmation(question, false)
@@ -179,7 +179,7 @@ async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> 
     assert!(Entitlement::active_for(&invitation).await?.is_none());
 
     app.command(&format!(
-        "package:grant {} standard --paid=150.50 --note=Discount",
+        "package:grant {} standard --paid=10.50 --note=Discount",
         invitation.slug
     ))
     .expects_confirmation(question, true)
@@ -187,7 +187,7 @@ async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> 
     .assert_successful();
     assert_eq!(
         Entitlement::active_for(&invitation).await?.map(|granted| granted.paid),
-        Some(15_050)
+        Some(1_050)
     );
 
     let unasked = Invitation::factory().create().await?;
@@ -209,7 +209,7 @@ async fn a_payment_other_than_the_price_is_confirmed_first(app: Application) -> 
 async fn the_same_package_twice_is_refused(app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     app.command(&format!(
-        "package:grant {} basic --paid=99 --note=First",
+        "package:grant {} basic --paid=5 --note=First",
         invitation.slug
     ))
     .await
@@ -217,7 +217,7 @@ async fn the_same_package_twice_is_refused(app: Application) -> laravel::Result<
     let ends = Invitation::find_or_fail(invitation.id).await?.expires_at;
 
     app.command(&format!(
-        "package:grant {} basic --paid=99 --note=Second",
+        "package:grant {} basic --paid=5 --note=Second",
         invitation.slug
     ))
     .await
@@ -233,7 +233,7 @@ async fn the_same_package_twice_is_refused(app: Application) -> laravel::Result<
 async fn the_database_refuses_a_second_active_package(_app: Application) -> laravel::Result<()> {
     let invitation = Invitation::factory().create().await?;
     let mut copy = invitation.clone();
-    Entitlement::grant(&mut copy, &package("basic").await?, 9_900, "First")
+    Entitlement::grant(&mut copy, &package("basic").await?, 500, "First")
         .await?
         .expect("granted");
 
@@ -270,11 +270,11 @@ async fn the_operator_is_warned_when_a_package_ends_before_wishes_close(app: App
     let soon = on(civil::date(2027, 3, 1)).await?;
     let late = on(civil::date(2027, 3, 20)).await?;
 
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", soon.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", soon.slug))
         .await
         .assert_successful()
         .assert_error_output_missing("ends before the wedding day");
-    app.command(&format!("package:grant {} basic --paid=99 --note=x", late.slug))
+    app.command(&format!("package:grant {} basic --paid=5 --note=x", late.slug))
         .await
         .assert_successful()
         .assert_error_output_contains("ends before the wedding day");
@@ -290,6 +290,7 @@ async fn a_snapshot_reads_what_it_lacks_as_no_limit(_app: Application) -> larave
         package_id: None::<u64>,
         snapshot: r#"{"slug":"basic","name_ar":"أساسية","name_en":"Basic","price":9900,"limits":{"looks":false}}"#,
         paid: 9_900_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Manual,
         note: "Sold before the other limits existed",
         started_at: laravel::now().timestamp(),
@@ -321,7 +322,7 @@ async fn a_snapshot_reads_what_it_lacks_as_no_limit(_app: Application) -> larave
 async fn a_copy_starts_without_the_originals_package(app: Application) -> laravel::Result<()> {
     let owner = User::factory().create().await?;
     let mut original = Invitation::factory().for_(Invitation::user, &owner).create().await?;
-    Entitlement::grant(&mut original, &package("standard").await?, 19_900, "x")
+    Entitlement::grant(&mut original, &package("standard").await?, 1_500, "x")
         .await?
         .expect("granted");
 
@@ -351,10 +352,10 @@ async fn deleting_an_invitation_takes_its_package_after_warning(app: Application
         .assert_inertia()
         .equals("has_package", false);
 
-    Entitlement::grant(&mut invitation, &package("basic").await?, 9_900, "x")
+    Entitlement::grant(&mut invitation, &package("basic").await?, 500, "x")
         .await?
         .expect("granted");
-    Entitlement::grant(&mut other, &package("basic").await?, 9_900, "x")
+    Entitlement::grant(&mut other, &package("basic").await?, 500, "x")
         .await?
         .expect("granted");
     app.get(dashboard(&invitation, "/settings"))
@@ -392,10 +393,10 @@ async fn deleting_an_account_takes_its_packages_after_warning(app: Application) 
         .assert_inertia()
         .equals("packages_owned", 0);
 
-    Entitlement::grant(&mut invitation, &package("basic").await?, 9_900, "x")
+    Entitlement::grant(&mut invitation, &package("basic").await?, 500, "x")
         .await?
         .expect("granted");
-    Entitlement::grant(&mut other, &package("basic").await?, 9_900, "x")
+    Entitlement::grant(&mut other, &package("basic").await?, 500, "x")
         .await?
         .expect("granted");
     app.get("/account")
@@ -411,6 +412,7 @@ async fn deleting_an_account_takes_its_packages_after_warning(app: Application) 
         package_id: None::<u64>,
         snapshot: "{}",
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "A gift",
         started_at: laravel::now().timestamp(),

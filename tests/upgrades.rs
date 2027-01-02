@@ -41,25 +41,25 @@ fn grant(slug: &str, package: &str, paid: &str) -> String {
 async fn an_upgrade_charges_the_difference_and_keeps_the_first_start(app: Application) -> laravel::Result<()> {
     app.travel_to(noon(2027, 1, 10));
     let invitation = Invitation::factory().create().await?;
-    app.command(&grant(&invitation.slug, "basic", "99"))
+    app.command(&grant(&invitation.slug, "basic", "5"))
         .await
         .assert_successful();
 
     app.travel_to(noon(2027, 2, 1));
-    app.command(&grant(&invitation.slug, "standard", "199"))
-        .expects_confirmation("100 SAR is due, but 199 SAR was paid. Grant it anyway?", false)
+    app.command(&grant(&invitation.slug, "standard", "15"))
+        .expects_confirmation("10 USD is due, but 15 USD was paid. Grant it anyway?", false)
         .await
         .assert_successful();
     assert_eq!(entitlements_of(&invitation).await?.len(), 1, "nothing changed");
 
-    app.command(&grant(&invitation.slug, "standard", "100"))
+    app.command(&grant(&invitation.slug, "standard", "10"))
         .await
         .assert_successful()
-        .assert_error_output_contains("An upgrade to Standard: 100 SAR is due");
+        .assert_error_output_contains("An upgrade to Standard: 10 USD is due");
     // Standard's 180 days, from the first start.
     assert_eq!(reload(&invitation).await?.expires_at, Some(noon(2027, 7, 9)));
 
-    app.command(&grant(&invitation.slug, "premium", "150"))
+    app.command(&grant(&invitation.slug, "premium", "10"))
         .await
         .assert_successful();
     assert_eq!(reload(&invitation).await?.expires_at, Some(noon(2028, 1, 10)));
@@ -81,17 +81,17 @@ async fn an_upgrade_charges_the_difference_and_keeps_the_first_start(app: Applic
         [
             (
                 "basic".to_string(),
-                9_900,
+                500,
                 Some(EntitlementEnd::Upgraded),
                 noon(2027, 1, 10)
             ),
             (
                 "standard".to_string(),
-                10_000,
+                1_000,
                 Some(EntitlementEnd::Upgraded),
                 noon(2027, 1, 10)
             ),
-            ("premium".to_string(), 15_000, None, noon(2027, 1, 10)),
+            ("premium".to_string(), 1_000, None, noon(2027, 1, 10)),
         ]
     );
     assert!(chain[0].ended_at.is_some() && chain[1].ended_at.is_some());
@@ -124,7 +124,7 @@ async fn an_upgrade_from_a_package_with_no_end_has_none(app: Application) -> lar
     let invitation = Invitation::factory().with_package("basic").create().await?;
     assert_eq!(reload(&invitation).await?.expires_at, None);
 
-    app.command(&grant(&invitation.slug, "standard", "100"))
+    app.command(&grant(&invitation.slug, "standard", "10"))
         .await
         .assert_successful();
     assert_eq!(reload(&invitation).await?.expires_at, None);
@@ -143,7 +143,7 @@ async fn a_complimentary_package_is_ended_before_another(app: Application) -> la
     .statement()
     .await?;
 
-    app.command(&grant(&invitation.slug, "premium", "349"))
+    app.command(&grant(&invitation.slug, "premium", "25"))
         .await
         .assert_error_output_contains("has a complimentary package");
     assert_eq!(entitlements_of(&invitation).await?.len(), 1);
@@ -161,7 +161,7 @@ async fn buying_again_after_a_lapse_starts_anew_at_full_price(app: Application) 
     assert_eq!(reload(&invitation).await?.state(), "expired");
 
     // Cheaper than before is fine: it is a new purchase, not a downgrade.
-    app.command(&grant(&invitation.slug, "basic", "99"))
+    app.command(&grant(&invitation.slug, "basic", "5"))
         .await
         .assert_successful()
         .assert_error_output_contains("has lapsed");
@@ -196,7 +196,7 @@ async fn after_a_lapse_the_new_package_decides_the_theme(app: Application) -> la
     let owner = User::find_or_fail(invitation.user_id).await?;
     app.travel_to(noon(2028, 2, 1));
 
-    app.command(&grant(&invitation.slug, "basic", "99"))
+    app.command(&grant(&invitation.slug, "basic", "5"))
         .await
         .assert_successful();
 
@@ -223,7 +223,7 @@ async fn a_refund_unpublishes_and_deletes_nothing(app: Application) -> laravel::
         invitation.slug
     );
     let question = format!(
-        "End `{}`'s Basic, paid 99 SAR on {}? It will be unpublished.",
+        "End `{}`'s Basic, paid 5 USD on {}? It will be unpublished.",
         invitation.slug,
         laravel::now().strftime("%Y-%m-%d")
     );
@@ -260,7 +260,7 @@ async fn a_refund_unpublishes_and_deletes_nothing(app: Application) -> laravel::
         .assert_error_output_contains("no package to end");
 
     // Bought again, it can be published again.
-    app.command(&grant(&invitation.slug, "basic", "99"))
+    app.command(&grant(&invitation.slug, "basic", "5"))
         .await
         .assert_successful();
     app.post(dashboard(&invitation, "/publication"))
@@ -358,7 +358,7 @@ async fn an_upgrade_never_brings_the_end_earlier(app: Application) -> laravel::R
 
     // Standard's 180 days from the first start would end on 9 July, already past.
     app.travel_to(noon(2027, 8, 1));
-    app.command(&grant(&invitation.slug, "standard", "100"))
+    app.command(&grant(&invitation.slug, "standard", "10"))
         .await
         .assert_successful();
     let upgraded = reload(&invitation).await?;
@@ -368,7 +368,7 @@ async fn an_upgrade_never_brings_the_end_earlier(app: Application) -> laravel::R
     app.command(&format!("invitation:expire {} --never --force", invitation.slug))
         .await
         .assert_successful();
-    app.command(&grant(&invitation.slug, "premium", "150"))
+    app.command(&grant(&invitation.slug, "premium", "10"))
         .await
         .assert_successful();
     assert_eq!(reload(&invitation).await?.expires_at, None);
@@ -388,7 +388,7 @@ async fn the_same_package_can_be_bought_again_after_a_lapse_and_a_draft_stays_a_
         .await?;
     app.travel_to(noon(2027, 5, 1));
 
-    app.command(&grant(&invitation.slug, "basic", "99"))
+    app.command(&grant(&invitation.slug, "basic", "5"))
         .await
         .assert_successful();
 
@@ -415,12 +415,12 @@ async fn a_kept_invitation_is_bought_again_after_a_lapse_only_with_force(app: Ap
         .await?;
     app.travel_to(noon(2027, 5, 1));
 
-    app.command(&grant("owies-israa", "basic", "99"))
+    app.command(&grant("owies-israa", "basic", "5"))
         .await
         .assert_error_output_contains("Pass --force");
     assert_eq!(entitlements_of(&invitation).await?.len(), 1);
 
-    app.command(&format!("{} --force", grant("owies-israa", "basic", "99")))
+    app.command(&format!("{} --force", grant("owies-israa", "basic", "5")))
         .await
         .assert_successful();
     assert_eq!(entitlements_of(&invitation).await?.len(), 2);
@@ -444,7 +444,7 @@ async fn a_grant_refuses_when_what_is_due_changed_after_it_was_confirmed(app: Ap
         &mut invitation,
         standard.id,
         &standard.snapshot(),
-        10_000,
+        1_000,
         EntitlementSource::Manual,
         "x",
         &confirmed,
@@ -458,6 +458,47 @@ async fn a_grant_refuses_when_what_is_due_changed_after_it_was_confirmed(app: Ap
         .map(|entitlement| entitlement.end_reason)
         .collect();
     assert_eq!(ends, [None], "the old one is still active");
+
+    Ok(())
+}
+
+/// A package granted while prices were in SAR keeps its halalas, and counts at the riyal's peg when a dollar-priced
+/// package is quoted against it.
+#[laravel::test]
+async fn a_package_granted_in_sar_is_quoted_against_at_the_peg(_app: Application) -> laravel::Result<()> {
+    use app::support::money::Unit;
+
+    let grant_in_sar = async |halalas: u64| -> laravel::Result<Invitation> {
+        let invitation = Invitation::factory().create().await?;
+        let (id, snapshot) = (
+            invitation.id,
+            // As stored before snapshots named a currency.
+            format!(
+                r#"{{"slug":"basic","name_ar":"أساسية","name_en":"Basic","price":{halalas},"limits":{{"days":90}}}}"#
+            ),
+        );
+        laravel::db::query!(
+            "INSERT INTO entitlements (invitation_id, snapshot, paid, source, note, started_at, created_at, updated_at)
+             VALUES ({id}, {snapshot}, {halalas}, 'manual', 'x', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        .statement()
+        .await?;
+
+        Ok(invitation)
+    };
+    let standard = Package::find_by_slug("standard").await?.expect("sold").snapshot();
+
+    // 30 SAR is 8 USD, so Standard's 15 USD is 7 more.
+    let cheaper = grant_in_sar(3_000).await?;
+    let active = Entitlement::active_for(&cheaper).await?.expect("active");
+    assert_eq!((active.paid, active.paid_currency), (3_000, Unit::Sar));
+    assert_eq!((active.package().currency, active.package().cents()), (Unit::Sar, 800));
+    let quote = Entitlement::quote(&cheaper, &standard).await?.expect("an upgrade");
+    assert_eq!(quote.due, 700);
+
+    // Basic at 99 SAR cost 26.40 USD, more than Standard does now, so it isn't an upgrade.
+    let dearer = grant_in_sar(9_900).await?;
+    assert!(Entitlement::quote(&dearer, &standard).await?.is_err());
 
     Ok(())
 }

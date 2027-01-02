@@ -7,6 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{Invitation, InvitationStatus, Limits, MediaKind, Package, Snapshot, User};
+use crate::support::money::{self, Unit};
 
 /// How an invitation came to have a package.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -40,8 +41,9 @@ pub struct Entitlement {
     /// The package as it was, as JSON; read it with `package()`.
     #[serde(skip)]
     pub snapshot: String,
-    /// What was paid, in halalas.
+    /// What was paid, in the smallest unit of `paid_currency`: US cents, or halalas before 2027-01-02.
     pub paid: u64,
+    pub paid_currency: Unit,
     pub source: EntitlementSource,
     /// Who granted it and why.
     pub note: String,
@@ -67,7 +69,7 @@ pub enum GrantRefused {
 
 /// What granting a package would do, so the operator sees what is due before confirming.
 pub struct Quote {
-    /// What is due, in halalas: the full price, or the difference for an upgrade.
+    /// What is due, in US cents: the full price, or the difference for an upgrade.
     pub due: u64,
     /// The entitlement it replaces and why that one ends, if any.
     pub replaces: Option<(Entitlement, EntitlementEnd)>,
@@ -144,6 +146,7 @@ impl Entitlement {
                 name_ar: String::new(),
                 name_en: String::new(),
                 price: 0,
+                currency: Unit::Usd,
                 limits: Limits::default(),
             }
         })
@@ -155,7 +158,7 @@ impl Entitlement {
     pub async fn quote(invitation: &Invitation, package: &Snapshot) -> laravel::Result<Result<Quote, GrantRefused>> {
         let now = laravel::now().timestamp();
         let fresh = |replaces| Quote {
-            due: package.price,
+            due: package.cents(),
             replaces,
             starts: now,
             expires_at: Self::end_of(now, package.limits.days),
@@ -172,7 +175,7 @@ impl Entitlement {
         }
 
         let was = current.package();
-        if package.price <= was.price {
+        if package.cents() <= was.cents() {
             return Ok(Err(GrantRefused::NotAnUpgrade));
         }
         // Without an end before, the upgrade has none either; and it never brings the end the invitation has, which
@@ -187,7 +190,7 @@ impl Entitlement {
         };
 
         Ok(Ok(Quote {
-            due: package.price - was.price,
+            due: package.cents() - was.cents(),
             starts: current.started_at,
             expires_at,
             replaces: Some((current, EntitlementEnd::Upgraded)),
@@ -259,6 +262,7 @@ impl Entitlement {
                 package_id: Some(package_id),
                 snapshot,
                 paid,
+                paid_currency: Unit::Usd,
                 source,
                 note,
                 started_at,
@@ -279,10 +283,10 @@ impl Entitlement {
         };
         if let Ok(entitlement) = &granted {
             tracing::info!(
-                "Package `{}` granted to `{}` for {} halalas (entitlement {}): {note}",
+                "Package `{}` granted to `{}` for {} (entitlement {}): {note}",
                 package.slug,
                 invitation.slug,
-                paid,
+                money::usd(paid),
                 entitlement.id
             );
         }

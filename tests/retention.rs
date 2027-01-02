@@ -572,6 +572,7 @@ async fn kept_and_complimentary_invitations_are_never_touched(app: Application) 
         package_id: None::<u64>,
         snapshot: "{}",
         paid: 0_u64,
+        paid_currency: app::support::money::Unit::Usd,
         source: EntitlementSource::Complimentary,
         note: "A gift",
         started_at: laravel::now().timestamp(),
